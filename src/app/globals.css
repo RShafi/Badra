@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+/*
+ * Tactile Ceramic — locked palette (SPEC.md §2). Do not add colors here.
+ * Reset Tailwind's default color, blur and shadow scales so banned utilities
+ * (slate-*, gray-*, zinc-*, indigo-*, purple-*, violet-*, cyan-*, blur-3xl,
+ * backdrop-blur-*, shadow-lg, ...) generate no CSS at all. The only shadow in the
+ * system is the arbitrary ink press-lip used by CeramicButton and WordTile.
+ */
+@theme {
+  --color-*: initial;
+  --blur-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+}
+
+:root {
+  --canvas: #f7f3ea;
+  --surface: #efe8da;
+  --surface-elevated: #fffdf8;
+  --ink: #1b2432;
+  --ink-muted: #5a6370;
+  --divider: #ddd4c3;
+  --learn: #1e6b5c;
+  --learn-lip: #144a3f;
+  --play: #c85a38;
+  --play-lip: #943f25;
+  --gold: #e5a93b;
+  --gold-lip: #b27e1e;
+  --error: #b9382c;
+  --error-lip: #85251c;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-divider: var(--divider);
+  --color-learn: var(--learn);
+  --color-learn-lip: var(--learn-lip);
+  --color-play: var(--play);
+  --color-play-lip: var(--play-lip);
+  --color-gold: var(--gold);
+  --color-gold-lip: var(--gold-lip);
+  --color-error: var(--error);
+  --color-error-lip: var(--error-lip);
+
+  /* next/font exposes --font-ui, --font-calligraphy, --font-arabic-body on <html>. */
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-amiri: var(--font-calligraphy), "Amiri", serif;
+  --font-naskh: var(--font-arabic-body), "Noto Naskh Arabic", serif;
+}
+
+@layer base {
+  html {
+    background: var(--canvas);
+    color: var(--ink);
+    color-scheme: light;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* RTL Arabic safety net: ArabicText applies these explicitly; this catches any stray lang="ar" node. */
+  [lang="ar"] {
+    direction: rtl;
+    unicode-bidi: isolate;
+    line-height: 1.9;
+    font-feature-settings: "kern", "liga", "calt";
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0ms !important;
+      animation-duration: 0ms !important;
+    }
+  }
+}

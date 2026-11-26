@@ -10,11 +10,13 @@
   - Everyday Words shelf; `ArabicText`; `/learn/[lessonId]`; `generate-audio.ts`.
 
 ## Sprint 0: Clean-Room Scaffold, Tactile Ceramic Kit & Shell
-- [ ] `S0-01` Fresh Next.js (App Router, TS strict, Tailwind v4) scaffold + `framer-motion`, `zustand`, `ts-fsrs`, `tsx` (dev) + `.env.local.example`
-- [ ] `S0-02` Google Fonts (`Plus Jakarta Sans`, `Amiri`, `Noto Naskh Arabic`) + locked Tactile Ceramic `@theme inline` tokens in `globals.css`
-- [ ] `S0-03` 6 Ceramic primitives (`SurfacePlate`, `CeramicButton`, `WordTile`, `CustomGlyph`, `ProgressBar`, `ArabicText`). `ArabicText` enforces `dir="rtl"`, `[unicode-bidi:isolate]`, `leading-[1.9]`, and the Amiri / Noto Naskh Arabic variants.
-- [ ] `S0-04` Responsive `NavShell` (Mobile 4-tab bottom bar / PC `220px` left rail; hidden on `/learn/[lessonId]`) + placeholder routes (`/`, `/learn`, `/learn/[lessonId]`, `/roots`, `/battle`)
-- [ ] `S0-05` Verify `npm run build` + Playwright MCP at `390x844` and `1440x900`
+- [x] `S0-01` Fresh Next.js (App Router, TS strict, Tailwind v4) scaffold + `framer-motion`, `zustand`, `ts-fsrs`, `tsx` (dev) + `.env.local.example`
+- [x] `S0-02` Google Fonts (`Plus Jakarta Sans`, `Amiri`, `Noto Naskh Arabic`) + locked Tactile Ceramic `@theme inline` tokens in `globals.css`
+- [x] `S0-03` 6 Ceramic primitives (`SurfacePlate`, `CeramicButton`, `WordTile`, `CustomGlyph`, `ProgressBar`, `ArabicText`). `ArabicText` enforces `dir="rtl"`, `[unicode-bidi:isolate]`, `leading-[1.9]`, and the Amiri / Noto Naskh Arabic variants.
+- [x] `S0-04` Responsive `NavShell` (Mobile 4-tab bottom bar / PC `220px` left rail; hidden on `/learn/[lessonId]`) + placeholder routes (`/`, `/learn`, `/learn/[lessonId]`, `/roots`, `/battle`)
+- [x] `S0-05` Verify `npm run build` + Playwright MCP at `390x844` and `1440x900`
+  - Verified 2026-11-25 with a Playwright script (no Playwright MCP in that session) against dev and production builds.
+  - All 5 routes plus `/learn/L2-P` and `/?dev=1` at both viewports: 0 console errors, 0 horizontal overflow, palette-only colors, press-lip-only shadows, 4-tab bottom bar (>=48px targets) vs. 220px rail.
 
 ## Sprint 1: Vetted Lexicon, Pure Engines, Store & Smart Launchpad
 - [ ] `S1-01` `src/engine/arabicUtils.ts` (`stripHarakat` stripping `U+064B–U+0652` + dagger alif `U+0670`, non-connectors, safe root highlighting)
@@ -57,7 +59,10 @@
 - [ ] `S4-04` Full New-User Golden Path Playwright MCP sweep (`390x844` & `1440x900`) + MVP Readiness Report
 
 ## QA & Bug Queue
-- [ ] `QA-01` Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles
+- [ ] `QA-01` Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles (blocked until S1-02: no vetted Arabic renders in Sprint 0)
+- [ ] `QA-02` `NavShell` gets `SHELL_PREVIEW_MILESTONE = 4` from `src/app/layout.tsx`, so all 4 tabs show. Replace with the store-derived milestone in S1-04/S1-05 (M0 = Home + Learn only).
+- [ ] `QA-03` `CeramicButton`/`WordTile` author `border-[1.5px]`, but headless Chromium reports a computed `1px` (at 1x and 2x). Eyeball on a real high-DPI device.
+- [ ] `QA-04` `WordTile` (1★ root highlight / 2★ / 3★ + required context phrase) type-checks but has not been rendered yet. Verify visually once `mvpLexicon.ts` lands (S1-02).
 
 ## Deferred Backlog (`v0.2+`)
 - [ ] Supabase Auth & cloud sync (swap `src/store/storage.ts` adapter)
