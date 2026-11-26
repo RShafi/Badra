@@ -24,8 +24,8 @@ Always read `SPEC.md` and `TASKS.md` before writing or modifying code. Treat `SP
 
 ## 3. Arabic Linguistics & Typography
 - **Zero Hallucinated Arabic:** NEVER invent or modify Arabic words, harakat, roots, or translations. Import 100% of Arabic text from `src/data/mvpLexicon.ts` and `src/data/mvpCurriculum.ts`.
-- **Vetted Fields Are Verbatim:** `ttsOverride` and `phrasePartial` are used exactly as vetted and are never computed. `phraseTargetIndex` (0-based whitespace token) locates the target word in `phrase`, `phrasePartial`, and `stripHarakat(phrase)`.
-- **Normalization:** `stripHarakat()` removes `U+064B–U+0652` **and** dagger alif `U+0670` (`هٰذَا` → `هذا`). It is the only sanctioned way to derive unvoweled text.
+- **Vetted Fields Are Verbatim:** `ttsOverride` and `phrasePartial` are used exactly as vetted and are never computed. `phraseTargetIndex` (0-based whitespace token) locates the target word in `phraseVoweled`, `phrasePartial`, and `phraseUnvoweled` (= `stripHarakat(phraseVoweled)`).
+- **Normalization:** `stripHarakat()` removes `U+064B–U+065F`, `U+0610–U+061A`, `U+06D6–U+06ED` **and** dagger alif `U+0670` (`هٰذَا` → `هذا`). It is the only sanctioned way to derive unvoweled text.
 - **RTL Isolation via `ArabicText`:**
   - Render every Arabic string through `ArabicText`.
   - It enforces `dir="rtl"`, `[unicode-bidi:isolate]`, and generous line-height (`leading-[1.9]`) so harakat never clip.

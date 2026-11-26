@@ -1,0 +1,64 @@
+"use client";
+
+import { SurfacePlate } from "@/components/ceramic";
+import type { GameState } from "@/engine/gameTypes";
+import { resolveHeroState } from "@/engine/heroState";
+import { isFeatureUnlocked, TAB_MILESTONE } from "@/engine/milestones";
+import { useNow } from "@/hooks/useNow";
+import { cn } from "@/lib/cn";
+import { selectUiTier, useBadraStore } from "@/store/useBadraStore";
+import { IdleRewardCard } from "./IdleRewardCard";
+import { NextBossCard } from "./NextBossCard";
+import { RecentRoots } from "./RecentRoots";
+import { SmartHeroCard } from "./SmartHeroCard";
+import { SquadStrip } from "./SquadStrip";
+
+/**
+ * Home — Smart Launchpad (SPEC §3) with strict Milestone 0–4 gating.
+ * Mobile: Squad Strip → Smart Hero → two thumb-zone tiles. PC: 65/35 grid with a right rail.
+ */
+export function HomeLaunchpad() {
+  const store = useBadraStore();
+  const tier = useBadraStore(selectUiTier);
+  const now = useNow();
+
+  if (!store.hydrated || now === null) {
+    return (
+      <SurfacePlate tone="elevated" padding="lg" className="min-h-72">
+        <span className="sr-only">Loading</span>
+      </SurfacePlate>
+    );
+  }
+
+  const state: GameState = store;
+  const m = state.milestone;
+  const showSquad = isFeatureUnlocked("squadStrip", m);
+  const showIdle = isFeatureUnlocked("idleInk", m);
+  const showBoss = m >= TAB_MILESTONE.battle;
+  const showRoots = m >= TAB_MILESTONE.roots;
+  const hasRail = showIdle || showBoss || showRoots;
+  const hero = resolveHeroState(state, now);
+
+  return (
+    <div className={cn("grid gap-4 lg:gap-6", hasRail && "lg:grid-cols-[65fr_35fr]")} data-milestone={m}>
+      <div className="flex flex-col gap-4 lg:gap-6">
+        {showSquad ? <SquadStrip state={state} /> : null}
+        <SmartHeroCard hero={hero} tier={tier} />
+      </div>
+
+      {hasRail ? (
+        <div className="flex flex-col gap-4">
+          <div className={cn("grid gap-3 lg:grid-cols-1 lg:gap-4", showIdle && showBoss ? "grid-cols-2" : "grid-cols-1")}>
+            {showIdle ? <IdleRewardCard state={state} now={now} /> : null}
+            {showBoss ? <NextBossCard state={state} /> : null}
+          </div>
+          {showRoots ? (
+            <div className="hidden lg:block">
+              <RecentRoots state={state} />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}

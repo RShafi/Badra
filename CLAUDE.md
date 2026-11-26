@@ -16,8 +16,8 @@
 2. **Zero Invented Arabic:**
    - Never generate new Arabic words, roots, or harakat. Pull strictly from `src/data/mvpLexicon.ts` and `src/data/mvpCurriculum.ts`.
    - Render every Arabic string through `ArabicText`, which enforces `dir="rtl"`, `[unicode-bidi:isolate]`, `leading-[1.9]`, and Amiri / Noto Naskh Arabic so harakat never clip.
-   - `ttsOverride` and `phrasePartial` are vetted fields used verbatim (never computed). `phraseTargetIndex` (0-based whitespace token) locates the target word in every phrase form.
-   - The only derived Arabic is `stripHarakat()` output (strips `U+064B–U+0652` + dagger alif `U+0670`) for 3★ phrases and answer matching.
+   - `ttsOverride` and `phrasePartial` are vetted fields used verbatim (never computed). `phraseTargetIndex` (0-based whitespace token) locates the target word in `phraseVoweled`, `phrasePartial`, and `phraseUnvoweled`.
+   - The only derived Arabic is `stripHarakat()` output (strips `U+064B–U+065F`, `U+0610–U+061A`, `U+06D6–U+06ED` + dagger alif `U+0670`) for 3★ phrases and answer matching.
 3. **Pure Deterministic Engines:** `src/engine/*` must have zero React imports and zero timers (`setTimeout`/`setInterval`).
 4. **Global Audio Mutex:** All audio goes through `src/lib/audio.ts` (`/audio/{key}.mp3` → `/api/tts` → `speechSynthesis`).
 5. **Plain-English Progressive UX:**
@@ -32,5 +32,6 @@
 ## Standard Commands
 - Dev server: `npm run dev`
 - Type/production check: `npm run build`
+- Engine + vetted-content test (re-checks lexicon/stages against SPEC.md): `npx tsx scripts/test-sprint1-engines.ts`
 - Deterministic battle engine test: `npx tsx scripts/test-battle-sim.ts`
 - Generate static ElevenLabs MP3s: `npx tsx scripts/generate-audio.ts`

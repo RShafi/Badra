@@ -1,0 +1,77 @@
+/**
+ * Plain-English progressive labels (SPEC §4). Tier 1 = plain English, Tier 2 = bilingual,
+ * Tier 3 = authentic Arabic. Arabic terms come from mvpLexicon.ts — never typed here.
+ * Labels are returned as parts so the UI can render Arabic parts through ArabicText.
+ */
+import { PATTERNS, PATTERN_FOR_ROLE, TERMS } from "@/data/mvpLexicon";
+import type { BattleRole, PatternId } from "@/data/types";
+import type { UiTier } from "@/engine/gameTypes";
+
+export type { UiTier } from "@/engine/gameTypes";
+
+export type LabelPart = { text: string; lang: "en" | "ar" };
+export type UiLabel = { parts: LabelPart[]; /** Tooltip (Tier 3 English gloss). */ hover?: string };
+
+export type LabelConcept = "root" | "pattern" | PatternId | "review";
+
+const en = (text: string): LabelPart => ({ text, lang: "en" });
+const ar = (text: string): LabelPart => ({ text, lang: "ar" });
+
+const PATTERN_ENGLISH: Readonly<Record<PatternId, { tier1: string; short: string }>> = {
+  faail: { tier1: "Doer (Unit)", short: "Doer" },
+  mifaal: { tier1: "Tool (Gear)", short: "Tool" },
+  mafal: { tier1: "Place (Row Buff)", short: "Place" },
+  mafool: { tier1: "State (Ward)", short: "State" },
+};
+
+const REVIEW_ENGLISH = "Quick Review (2× Boost)";
+
+/** Resolves a concept label for the active UI tier (SPEC §4 terminology table). */
+export function getLabel(concept: LabelConcept, tier: UiTier): UiLabel {
+  switch (concept) {
+    case "root":
+      if (tier === 1) return { parts: [en("Root")] };
+      if (tier === 2) return { parts: [en("Root ("), ar(TERMS.root), en(")")] };
+      return { parts: [ar(TERMS.root)], hover: "Root" };
+    case "pattern":
+      if (tier === 1) return { parts: [en("Word Shape")] };
+      if (tier === 2) return { parts: [en("Pattern ("), ar(TERMS.pattern), en(")")] };
+      return { parts: [ar(TERMS.pattern)], hover: "Pattern" };
+    case "review":
+      if (tier === 3) return { parts: [ar(TERMS.review), en(" (2× Boost)")] };
+      return { parts: [en(REVIEW_ENGLISH)] };
+    default: {
+      const english = PATTERN_ENGLISH[concept];
+      if (tier === 1) return { parts: [en(english.tier1)] };
+      if (tier === 2) return { parts: [ar(PATTERNS[concept]), en(` · ${english.short}`)] };
+      return { parts: [ar(PATTERNS[concept])] };
+    }
+  }
+}
+
+/** Label for a Battle tile's role badge. */
+export function roleLabel(role: BattleRole, tier: UiTier): UiLabel {
+  return getLabel(PATTERN_FOR_ROLE[role], tier);
+}
+
+/** Flattens a label to plain text (aria-labels, titles). */
+export function labelText(label: UiLabel): string {
+  return label.parts.map((p) => p.text).join("");
+}
+
+/** Fixed plain-English UI copy (never fantasy jargon). */
+export const UI_TEXT = {
+  tabs: { home: "Home", learn: "Learn", roots: "Roots", battle: "Battle" },
+  words: "Words",
+  ink: "Ink",
+  idleReward: "Idle Reward",
+  claim: "Claim",
+  nextBoss: "Next Boss",
+  battle: "Battle",
+  startFirstWord: "Start Your First Word",
+  placementSkip: "Already read Arabic? 60s Skip",
+  nextLesson: "Next Lesson",
+  bossReady: "Boss Ready",
+  activeSquad: "Active Squad",
+  recentRoots: "Recent Roots",
+} as const;

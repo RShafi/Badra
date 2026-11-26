@@ -1,24 +1,45 @@
 /**
  * Pure Arabic text helpers (SPEC §8). Zero React, zero timers.
- * These helpers only split, mark or strip existing vetted strings — they never add letters or harakat.
+ * Every helper only splits, measures, or strips existing vetted strings — none adds letters or harakat.
  */
 
-/** Harakat U+064B–U+0652 (tanwin, fatha, damma, kasra, shadda, sukun) + dagger alif U+0670. */
-const HARAKAT_RE = /[ً-ْٰ]/g;
-
-/** Any Arabic combining mark that attaches to the preceding base letter. */
-const COMBINING_RE = /[ؐ-ًؚ-ٰٟۖ-ۭ]/;
+/**
+ * Tashkeel / harakat: U+064B–U+065F (tanwin, fatha, damma, kasra, shadda, sukun, extended marks),
+ * U+0610–U+061A (honorific / small high marks), U+06D6–U+06ED (Quranic annotation marks),
+ * plus the dagger alif U+0670.
+ */
+const HARAKAT_CLASS = "\\u064B-\\u065F\\u0610-\\u061A\\u06D6-\\u06ED\\u0670";
+const HARAKAT_GLOBAL = new RegExp(`[${HARAKAT_CLASS}]`, "g");
+const HARAKAT_SINGLE = new RegExp(`^[${HARAKAT_CLASS}]$`);
 
 /** The only sanctioned way to derive unvoweled text: `هٰذَا` → `هذا`. */
 export function stripHarakat(text: string): string {
-  return text.replace(HARAKAT_RE, "");
+  return text.replace(HARAKAT_GLOBAL, "");
 }
 
-/** Splits a word into clusters of one base letter plus its trailing marks (e.g. `كَ`, `ا`, `تِ`, `ب`). */
+/** True for a single tashkeel / harakat code point (including the dagger alif). */
+export function isHaraka(char: string): boolean {
+  return HARAKAT_SINGLE.test(char);
+}
+
+/** Letters that never connect to the following (left-hand) letter. */
+export const NON_CONNECTORS: ReadonlySet<string> = new Set(["ا", "د", "ذ", "ر", "ز", "و"]);
+
+/** Whether a letter (with or without harakat) is a non-connector: `ا د ذ ر ز و`. */
+export function isNonConnector(char: string): boolean {
+  return NON_CONNECTORS.has(stripHarakat(char));
+}
+
+/** Splits a vetted phrase on whitespace. Token indices match `phraseTargetIndex`. */
+export function splitArabicTokens(phrase: string): string[] {
+  return phrase.trim().split(/\s+/u).filter(Boolean);
+}
+
+/** Splits a word into clusters of one base letter plus its trailing harakat (`كَاتِب` → `كَ`,`ا`,`تِ`,`ب`). */
 export function segmentLetters(word: string): string[] {
   const clusters: string[] = [];
   for (const char of word) {
-    if (COMBINING_RE.test(char) && clusters.length > 0) {
+    if (isHaraka(char) && clusters.length > 0) {
       clusters[clusters.length - 1] += char;
     } else {
       clusters.push(char);
@@ -27,17 +48,18 @@ export function segmentLetters(word: string): string[] {
   return clusters;
 }
 
-export type MarkedLetter = { text: string; isRoot: boolean };
+export type RootLetterSegment = { text: string; isRoot: boolean };
 
 /**
- * Marks the root letters of a word, matching them left-to-right in root order against each
- * cluster's base letter (e.g. `كَاتِب` with root ك-ت-ب marks ك, ت, ب but not ا).
+ * Identifies which letter clusters of `word` are its root letters, matching root letters in order
+ * against each cluster's base letter (harakat ignored). E.g. `كَاتِب` + [ك,ت,ب] → [true,false,true,true].
+ * Each returned segment keeps its harakat attached, so rendering segments as color-only spans inside
+ * one ArabicText node never breaks cursive joining.
  */
-export function markRootLetters(word: string, rootLetters: readonly string[]): MarkedLetter[] {
+export function getRootLetterMask(word: string, rootLetters: readonly string[]): RootLetterSegment[] {
   let next = 0;
   return segmentLetters(word).map((cluster) => {
-    const base = stripHarakat(cluster);
-    const isRoot = next < rootLetters.length && base === rootLetters[next];
+    const isRoot = next < rootLetters.length && stripHarakat(cluster) === rootLetters[next];
     if (isRoot) next += 1;
     return { text: cluster, isRoot };
   });

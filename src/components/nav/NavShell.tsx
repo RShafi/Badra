@@ -43,20 +43,22 @@ function Wordmark({ className }: { className?: string }) {
   return <span className={cn("text-[15px] font-extrabold tracking-[0.16em] text-ink", className)}>BADRA</span>;
 }
 
-function Counters({ words, ink, layout }: { words: number; ink: number; layout: "inline" | "stacked" }) {
+const show = (value: number | null) => (value === null ? "–" : formatCount.format(value));
+
+function Counters({ words, ink, layout }: { words: number | null; ink: number | null; layout: "inline" | "stacked" }) {
   if (layout === "inline") {
     return (
-      <p className="flex items-center gap-2 text-sm font-semibold text-ink tabular-nums" aria-label={`${words} words, ${ink} ink`}>
+      <p className="flex items-center gap-2 text-sm font-semibold text-ink tabular-nums" aria-label={`${show(words)} words, ${show(ink)} ink`}>
         <span className="flex items-center gap-1">
           <CustomGlyph name="seed" size={16} className="text-learn" />
-          {formatCount.format(words)} Words
+          {show(words)} Words
         </span>
         <span className="text-divider" aria-hidden>
           ·
         </span>
         <span className="flex items-center gap-1">
           <CustomGlyph name="ink" size={16} className="text-gold-lip" />
-          {formatCount.format(ink)} Ink
+          {show(ink)} Ink
         </span>
       </p>
     );
@@ -68,14 +70,14 @@ function Counters({ words, ink, layout }: { words: number; ink: number; layout: 
           <CustomGlyph name="seed" size={18} className="text-learn" />
           Words
         </span>
-        <span className="text-ink tabular-nums">{formatCount.format(words)}</span>
+        <span className="text-ink tabular-nums">{show(words)}</span>
       </span>
       <span className="flex items-center justify-between">
         <span className="flex items-center gap-2 text-ink-muted">
           <CustomGlyph name="ink" size={18} className="text-gold-lip" />
           Ink
         </span>
-        <span className="text-ink tabular-nums">{formatCount.format(ink)}</span>
+        <span className="text-ink tabular-nums">{show(ink)}</span>
       </span>
     </SurfacePlate>
   );
@@ -84,8 +86,9 @@ function Counters({ words, ink, layout }: { words: number; ink: number; layout: 
 type NavShellProps = {
   children: ReactNode;
   milestone: Milestone;
-  words: number;
-  ink: number;
+  /** null until the store has hydrated. */
+  words: number | null;
+  ink: number | null;
   /** Opens the Settings drawer (S4-02). The trigger is disabled until a handler exists. */
   onOpenSettings?: () => void;
 };

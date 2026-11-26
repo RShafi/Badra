@@ -1,0 +1,80 @@
+/**
+ * Behavior-gated milestones, UI tiers, and staggered equip-slot gating (SPEC §4). Pure.
+ * Milestones are cumulative and only ever ratchet upward.
+ */
+import { isDue } from "./fsrsEngine";
+import type { GameState, Milestone, UiTier } from "./gameTypes";
+
+/** Highest milestone whose trigger has fired (SPEC §4). */
+export function triggeredMilestone(state: GameState, now: number): Milestone {
+  const completed = new Set(state.completedLessonIds);
+  const progress = Object.entries(state.unlockedWords);
+
+  const m4 = state.highestStageCleared >= 5 || progress.some(([, p]) => (p?.starTier ?? 1) >= 2);
+  if (m4) return 4;
+
+  const m3 =
+    completed.has("L1-4") ||
+    state.unlockedWords.miftah !== undefined ||
+    progress.some(([, p]) => p !== undefined && isDue(p.fsrsCard, now));
+  if (m3) return 3;
+
+  if (state.highestStageCleared >= 1 || state.placementPassed) return 2;
+  if (completed.has("L1-1")) return 1;
+  return 0;
+}
+
+/** Monotonic: never drops below the stored milestone. */
+export function nextMilestone(state: GameState, now: number): Milestone {
+  return Math.max(state.milestone, triggeredMilestone(state, now)) as Milestone;
+}
+
+/** Word-count tier: 0–10 → 1, 11–18 → 2, 19+ → 3. */
+export function wordCountTier(wordCount: number): UiTier {
+  if (wordCount >= 19) return 3;
+  if (wordCount >= 11) return 2;
+  return 1;
+}
+
+/**
+ * Tier 2 auto-shift unlocks at Milestone 3; Tier 3 at Milestone 4 (SPEC §4).
+ * A manual override (Settings / `?dev=1`) always wins.
+ */
+export function resolveUiTier(wordCount: number, milestone: Milestone, override: UiTier | null): UiTier {
+  if (override !== null) return override;
+  const ceiling: UiTier = milestone >= 4 ? 3 : milestone >= 3 ? 2 : 1;
+  return Math.min(wordCountTier(wordCount), ceiling) as UiTier;
+}
+
+/* ---------- Staggered equip-slot gating ---------- */
+
+export type EquipSlotKind = "unit" | "place" | "ward" | "tool";
+
+/** M1: Units + Place rows · M2: Ward · M3: Tools. */
+export const EQUIP_SLOT_MILESTONE: Readonly<Record<EquipSlotKind, Milestone>> = {
+  unit: 1,
+  place: 1,
+  ward: 2,
+  tool: 3,
+};
+
+export function isEquipSlotUnlocked(kind: EquipSlotKind, milestone: Milestone): boolean {
+  return milestone >= EQUIP_SLOT_MILESTONE[kind];
+}
+
+/* ---------- Tabs & features ---------- */
+
+export const TAB_MILESTONE = { home: 0, learn: 0, battle: 1, roots: 2 } as const;
+
+export const FEATURE_MILESTONE = {
+  squadStrip: 2,
+  idleInk: 2,
+  familyBonus: 2,
+  quickReview: 3,
+  chapter2Stages: 4,
+  starChallenges: 4,
+} as const;
+
+export function isFeatureUnlocked(feature: keyof typeof FEATURE_MILESTONE, milestone: Milestone): boolean {
+  return milestone >= FEATURE_MILESTONE[feature];
+}

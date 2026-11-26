@@ -2,9 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
-
-/** Placeholder until S1-02 moves the lesson list into src/data/mvpCurriculum.ts. */
-const LESSON_IDS = ["L1-1", "L1-2", "L1-3", "L1-4", "L1-P", "L2-1", "L2-2", "L2-3", "L2-4", "L2-P"] as const;
+import { LESSON_IDS, LESSONS_BY_ID, isLessonId, lessonLabel } from "@/data/mvpCurriculum";
 
 export function generateStaticParams() {
   return LESSON_IDS.map((lessonId) => ({ lessonId }));
@@ -13,11 +11,12 @@ export function generateStaticParams() {
 /** Reads the URL param inside Suspense so the full-screen shell stays instant (Cache Components). */
 async function LessonStage({ params }: { params: PageProps<"/learn/[lessonId]">["params"] }) {
   const { lessonId } = await params;
-  if (!(LESSON_IDS as readonly string[]).includes(lessonId)) notFound();
+  if (!isLessonId(lessonId)) notFound();
+  const lesson = LESSONS_BY_ID[lessonId];
 
   return (
     <SurfacePlate tone="elevated" padding="lg" className="flex flex-col gap-4">
-      <p className="text-sm font-semibold text-ink-muted">Lesson {lessonId.slice(1)}</p>
+      <p className="text-sm font-semibold text-ink-muted">Lesson {lessonLabel(lesson.id)} · {lesson.title}</p>
       <h1 className="text-2xl font-extrabold text-ink">The lesson stage is coming soon</h1>
       <p className="text-[15px] text-ink-muted">This full-screen stage will host the five-beat lesson loop.</p>
       <CeramicButton href="/learn" variant="neutral">

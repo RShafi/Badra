@@ -8,7 +8,7 @@ type SurfacePlateProps = {
   /** Hairline `1px solid var(--divider)` (default) or borderless sand. */
   bordered?: boolean;
   padding?: "none" | "sm" | "md" | "lg";
-  as?: "div" | "section" | "article" | "aside" | "header" | "li";
+  as?: "div" | "span" | "section" | "article" | "aside" | "header" | "li";
   className?: string;
   "aria-label"?: string;
 };

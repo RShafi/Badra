@@ -19,15 +19,22 @@
   - All 5 routes plus `/learn/L2-P` and `/?dev=1` at both viewports: 0 console errors, 0 horizontal overflow, palette-only colors, press-lip-only shadows, 4-tab bottom bar (>=48px targets) vs. 220px rail.
 
 ## Sprint 1: Vetted Lexicon, Pure Engines, Store & Smart Launchpad
-- [ ] `S1-01` `src/engine/arabicUtils.ts` (`stripHarakat` stripping `U+064B–U+0652` + dagger alif `U+0670`, non-connectors, safe root highlighting)
-- [ ] `S1-02` Data files:
+- [x] `S1-01` `src/engine/arabicUtils.ts` (`stripHarakat` stripping `U+064B–U+065F`, `U+0610–U+061A`, `U+06D6–U+06ED` + dagger alif `U+0670`; `NON_CONNECTORS`; `splitArabicTokens`; `getRootLetterMask`)
+- [x] `S1-02` Data files:
   - `src/data/mvpLexicon.ts`: 21 `WordEntity` records with verbatim `ttsOverride`, `phrasePartial`, `phraseTargetIndex`, and `craftInkCost: number | null` (non-null only on `maktub`, `miftah`, `maftuh`, `malam`, `malum`); glue words; duel syllables.
   - `mvpCurriculum.ts` (`L1-1`–`L2-P`, sequential).
   - `mvpStages.ts` (`1-1`–`2-5` with `stageIndex: 1..10`).
-- [ ] `S1-03` Pure engines: `idleEconomy.ts` (Foundational Words count toward `totalWordStars` + completed families), `fsrsEngine.ts` (`ts-fsrs` + implicit grading), `uiLabels.ts`
-- [ ] `S1-04` Local-first `storage.ts` (`badra-storage`, `schemaVersion: 1`) + `useBadraStore.ts` + `?dev=1` `DevQaDrawer`
-- [ ] `S1-05` Home Screen (`/`) Smart Launchpad with cumulative Milestone `0–4` gating (Mobile stack / PC 65-35)
-- [ ] `S1-06` Verify Milestones `0–4` & `+6h` Idle Claim via Playwright MCP (`390x844` & `1440x900`)
+- [x] `S1-03` Pure engines: `idleEconomy.ts` (Foundational Words count toward `totalWordStars` + completed families), `fsrsEngine.ts` (`ts-fsrs` + implicit grading), `uiLabels.ts`
+- [x] `S1-04` Local-first `storage.ts` (`badra-storage`, `schemaVersion: 1`) + `useBadraStore.ts` + `?dev=1` `DevQaDrawer`
+- [x] `S1-05` Home Screen (`/`) Smart Launchpad with cumulative Milestone `0–4` gating (Mobile stack / PC 65-35)
+- [x] `S1-06` Verify Milestones `0–4` & `+6h` Idle Claim via Playwright MCP (`390x844` & `1440x900`)
+  - `npx tsx scripts/test-sprint1-engines.ts`: 37/37 pass. The lexicon and stages are re-parsed against SPEC §7B/§7E verbatim.
+  - Browser QA (Playwright script against the production build, 2026-11-25) at both viewports:
+    - M0–M4 tabs, hero, and cards are gated correctly.
+    - +6h claim = 186 Ink (31/hr × 6h) and persists across reload (`badra-storage`, `schemaVersion: 1`).
+    - Force-6-due → Quick Review hero; the Tier 3 label renders in Arabic.
+    - 0 console errors, 0 overflow, palette-only colors.
+    - Every Arabic node is RTL-isolated with leading ≥ 1.9 and unclipped.
 
 ## Sprint 2: Audio Pipeline, Cursive Morph, Lessons & Quick Review
 - [ ] `S2-01` `scripts/generate-audio.ts` (`npx tsx`, imports `mvpLexicon.ts` / `mvpCurriculum.ts`, sends `ttsOverride` verbatim), `/api/tts/route.ts`, and `src/lib/audio.ts` global mutex
@@ -59,10 +66,19 @@
 - [ ] `S4-04` Full New-User Golden Path Playwright MCP sweep (`390x844` & `1440x900`) + MVP Readiness Report
 
 ## QA & Bug Queue
-- [ ] `QA-01` Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles (blocked until S1-02: no vetted Arabic renders in Sprint 0)
-- [ ] `QA-02` `NavShell` gets `SHELL_PREVIEW_MILESTONE = 4` from `src/app/layout.tsx`, so all 4 tabs show. Replace with the store-derived milestone in S1-04/S1-05 (M0 = Home + Learn only).
+- [ ] `QA-01` Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles. Home chips, seal words, root rows, and the Tier 3 label pass automated clip checks in S1-06. `WordTile` still has no rendering surface until S2-03.
+- [x] `QA-02` (fixed in Sprint 1: `AppShell` now feeds the store milestone) `NavShell` got `SHELL_PREVIEW_MILESTONE = 4` from `src/app/layout.tsx`, so all 4 tabs show. Replace with the store-derived milestone in S1-04/S1-05 (M0 = Home + Learn only).
 - [ ] `QA-03` `CeramicButton`/`WordTile` author `border-[1.5px]`, but headless Chromium reports a computed `1px` (at 1x and 2x). Eyeball on a real high-DPI device.
-- [ ] `QA-04` `WordTile` (1★ root highlight / 2★ / 3★ + required context phrase) type-checks but has not been rendered yet. Verify visually once `mvpLexicon.ts` lands (S1-02).
+- [ ] `QA-04` `WordTile` (1★ root highlight / 2★ / 3★ + required context phrase) type-checks but has not been rendered yet. The lexicon landed in S1-02, but no screen renders `WordTile` until S2-03. Verify visually then.
+- [ ] `QA-05` Home CTAs for features not built yet are rendered disabled: `Already read Arabic? 60s Skip` (Placement Gate, S2-04) and `Start Review` (Quick Review modal, S2-04). Wire them up in Sprint 2.
+- [ ] `QA-06` Product decisions made in Sprint 1 that need sign-off:
+  - Quick Review queue takes due cards only, capped at 8, with no top-up to 6.
+  - A clean review = correct with 0 hints/replays.
+  - Hints 1–2 under 6s grade as Good.
+  - Stage Ink pays on first clear only.
+  - L1-1 auto-deploys `katib` + `maktab` when the board is empty.
+  - Cousin foil sets use `maktub`/`malum`/`malam` with same-pattern impostors.
+  - FSRS runs with short-term learning steps off.
 
 ## Deferred Backlog (`v0.2+`)
 - [ ] Supabase Auth & cloud sync (swap `src/store/storage.ts` adapter)

@@ -226,20 +226,22 @@ interface WordEntity {
   partial: string;            // 2★ form
   unvoweled: string;          // 3★ form
   english: string;
-  phrase: string;             // 1★ context phrase (fully voweled)
+  phraseVoweled: string;      // 1★ context phrase (fully voweled)
   phraseEnglish: string;
   phrasePartial: string;      // 2★ context phrase (vetted verbatim; never computed)
-  phraseTargetIndex: number;  // 0-based whitespace-token index of this word inside phrase / phrasePartial / stripHarakat(phrase)
+  phraseUnvoweled: string;    // 3★ context phrase = stripHarakat(phraseVoweled), derived at load (never hand-authored)
+  phraseTargetIndex: number;  // 0-based whitespace-token index of this word inside phraseVoweled / phrasePartial / phraseUnvoweled
   ttsOverride: string;        // vetted string sent to TTS (verbatim; never computed)
-  stats?: { hp: number; atk: number; ticks: number }; // units only
+  pattern?: PatternId;        // derived words only: faail | mifaal | mafal | mafool
+  baseStats?: BattleStats;    // the 14 Battle Tiles only (unit / tool / place / ward); omitted on Foundational words
   craftInkCost: number | null; // null = not early-craftable (only maktub, miftah, maftuh, malam, malum are non-null)
   lessonId: LessonId;         // free Learn node that unlocks this word
 }
 ```
 
 **Phrase rules:**
-- The 3★ phrase is always `stripHarakat(phrase)` (§8). It is never hand-authored.
-- `phraseTargetIndex` is the 0-based whitespace-token index of the target word. It is identical across `phrase`, `phrasePartial`, and `stripHarakat(phrase)`, and is what `phrase_fill` blanks out.
+- The 3★ phrase is always `stripHarakat(phraseVoweled)` (§8). It is never hand-authored.
+- `phraseTargetIndex` is the 0-based whitespace-token index of the target word. It is identical across `phraseVoweled`, `phrasePartial`, and `phraseUnvoweled`, and is what `phrase_fill` blanks out.
 - The target token at `phraseTargetIndex` may carry the `الـ` prefix (e.g. `الكِتاب`).
 
 | ID | Root | Role (`Pattern`) | 1★ Voweled | 2★ Partial | 3★ Unvoweled | English | Context Phrase (1★) | Phrase English | Stats (HP/ATK/Ticks) | `craftInkCost` | `ttsOverride` | `phrasePartial` (2★) | `phraseTargetIndex` |
@@ -317,7 +319,7 @@ Each stage carries an explicit integer `stageIndex` (`1..10`). `highestStageClea
 - Runtime fallback chain: `/audio/{key}.mp3` → `/api/tts` → `window.speechSynthesis` (`ar-SA`) behind a singleton `AbortController` mutex. Battle audio fires **only** on Boss Lock-Break and Root Resonance casts (max 1 clip per `2500ms`).
 
 ### Harakat Normalization (`src/engine/arabicUtils.ts`)
-- `stripHarakat()` removes all Arabic diacritics `U+064B–U+0652` (tanwin, fatha, damma, kasra, shadda, sukun) **and** the dagger alif `U+0670`, so `هٰذَا` normalizes cleanly to `هذا`.
+- `stripHarakat()` removes all Arabic tashkeel/harakat: `U+064B–U+065F` (tanwin, fatha, damma, kasra, shadda, sukun and extended marks), `U+0610–U+061A`, `U+06D6–U+06ED`, **and** the dagger alif `U+0670`, so `هٰذَا` normalizes cleanly to `هذا`.
 - It is the only sanctioned way to derive unvoweled text (3★ phrases, answer matching). It never adds or reorders letters.
 
 ### Cursive Morph (`src/components/morph/CursiveMorphStage.tsx`)

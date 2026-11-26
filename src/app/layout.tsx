@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Amiri, Noto_Naskh_Arabic, Plus_Jakarta_Sans } from "next/font/google";
-import { NavShell, type Milestone } from "@/components/nav/NavShell";
+import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -34,12 +34,6 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-/**
- * Sprint 0 shell preview: every tab visible so the shell can be verified.
- * S1-04/S1-05 replace this with the store-derived milestone (Milestone 0 shows Home + Learn only).
- */
-const SHELL_PREVIEW_MILESTONE: Milestone = 4;
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -47,9 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${plusJakartaSans.variable} ${amiri.variable} ${notoNaskhArabic.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-canvas text-ink">
-        <NavShell milestone={SHELL_PREVIEW_MILESTONE} words={0} ink={0}>
-          {children}
-        </NavShell>
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );

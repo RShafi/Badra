@@ -7,7 +7,7 @@ export type CeramicVariant = "learn" | "play" | "gold" | "neutral";
 type CommonProps = {
   children: ReactNode;
   variant?: CeramicVariant;
-  size?: "md" | "lg";
+  size?: "sm" | "md" | "lg";
   fullWidth?: boolean;
   className?: string;
 };
@@ -23,6 +23,7 @@ const VARIANT: Record<CeramicVariant, string> = {
 };
 
 const SIZE = {
+  sm: "min-h-10 px-3 text-sm",
   md: "min-h-12 px-5 text-[15px]",
   lg: "min-h-14 px-6 text-base",
 } as const;

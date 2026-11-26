@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { markRootLetters } from "@/engine/arabicUtils";
+import { getRootLetterMask } from "@/engine/arabicUtils";
 import { cn } from "@/lib/cn";
 import { ArabicText } from "./ArabicText";
 import { ceramicPressClasses } from "./CeramicButton";
@@ -65,7 +65,7 @@ function StarBadge({ stars }: { stars: 1 | 2 | 3 }) {
 function TileWord(props: WordTileProps) {
   const size = WORD_SIZE[props.size ?? "md"];
   if (props.stars === 1) {
-    const letters = props.rootLetters ? markRootLetters(props.voweled, props.rootLetters) : null;
+    const letters = props.rootLetters ? getRootLetterMask(props.voweled, props.rootLetters) : null;
     return (
       <ArabicText variant="calligraphy" className={cn(size, "text-ink")}>
         {letters
