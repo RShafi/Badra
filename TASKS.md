@@ -1,0 +1,66 @@
+# Badra MVP Task Board
+
+> Update checkboxes (`[x]`) directly upon verified completion. Log regressions under **QA & Bug Queue**.
+
+## Pre-Sprint: Spec Lock
+- [x] `SL-01` Resolve audit findings in `SPEC.md` / `CLAUDE.md` / `.cursorrules` / `TASKS.md`:
+  - Foundational vs. Battle Bench split; vetted `ttsOverride` / `phrasePartial` / `phraseTargetIndex`; `stripHarakat()` dagger alif.
+  - Combat spec (healer, `Exposed`, Family scope, `miftah`, targeting); Early Craft rules + `craftInkCost: number | null`.
+  - Sequential path + Placement; Lesson Ink + `stageIndex`; lesson cadence; staggered equip-slot gating.
+  - Everyday Words shelf; `ArabicText`; `/learn/[lessonId]`; `generate-audio.ts`.
+
+## Sprint 0: Clean-Room Scaffold, Tactile Ceramic Kit & Shell
+- [ ] `S0-01` Fresh Next.js (App Router, TS strict, Tailwind v4) scaffold + `framer-motion`, `zustand`, `ts-fsrs`, `tsx` (dev) + `.env.local.example`
+- [ ] `S0-02` Google Fonts (`Plus Jakarta Sans`, `Amiri`, `Noto Naskh Arabic`) + locked Tactile Ceramic `@theme inline` tokens in `globals.css`
+- [ ] `S0-03` 6 Ceramic primitives (`SurfacePlate`, `CeramicButton`, `WordTile`, `CustomGlyph`, `ProgressBar`, `ArabicText`). `ArabicText` enforces `dir="rtl"`, `[unicode-bidi:isolate]`, `leading-[1.9]`, and the Amiri / Noto Naskh Arabic variants.
+- [ ] `S0-04` Responsive `NavShell` (Mobile 4-tab bottom bar / PC `220px` left rail; hidden on `/learn/[lessonId]`) + placeholder routes (`/`, `/learn`, `/learn/[lessonId]`, `/roots`, `/battle`)
+- [ ] `S0-05` Verify `npm run build` + Playwright MCP at `390x844` and `1440x900`
+
+## Sprint 1: Vetted Lexicon, Pure Engines, Store & Smart Launchpad
+- [ ] `S1-01` `src/engine/arabicUtils.ts` (`stripHarakat` stripping `U+064B–U+0652` + dagger alif `U+0670`, non-connectors, safe root highlighting)
+- [ ] `S1-02` Data files:
+  - `src/data/mvpLexicon.ts`: 21 `WordEntity` records with verbatim `ttsOverride`, `phrasePartial`, `phraseTargetIndex`, and `craftInkCost: number | null` (non-null only on `maktub`, `miftah`, `maftuh`, `malam`, `malum`); glue words; duel syllables.
+  - `mvpCurriculum.ts` (`L1-1`–`L2-P`, sequential).
+  - `mvpStages.ts` (`1-1`–`2-5` with `stageIndex: 1..10`).
+- [ ] `S1-03` Pure engines: `idleEconomy.ts` (Foundational Words count toward `totalWordStars` + completed families), `fsrsEngine.ts` (`ts-fsrs` + implicit grading), `uiLabels.ts`
+- [ ] `S1-04` Local-first `storage.ts` (`badra-storage`, `schemaVersion: 1`) + `useBadraStore.ts` + `?dev=1` `DevQaDrawer`
+- [ ] `S1-05` Home Screen (`/`) Smart Launchpad with cumulative Milestone `0–4` gating (Mobile stack / PC 65-35)
+- [ ] `S1-06` Verify Milestones `0–4` & `+6h` Idle Claim via Playwright MCP (`390x844` & `1440x900`)
+
+## Sprint 2: Audio Pipeline, Cursive Morph, Lessons & Quick Review
+- [ ] `S2-01` `scripts/generate-audio.ts` (`npx tsx`, imports `mvpLexicon.ts` / `mvpCurriculum.ts`, sends `ttsOverride` verbatim), `/api/tts/route.ts`, and `src/lib/audio.ts` global mutex
+- [ ] `S2-02` `CursiveMorphStage.tsx` (isolated tiles + stopper edge → RTL sweep + golden bridge → delayed *nuqat*)
+- [ ] `S2-03` 6 exercise components (`SoundDotMatch`, `JoinOrBreak`, `MorphCraft`, `RootSpotter`, `PhraseFill` using `phraseTargetIndex`, `AcousticOrCousin`) + PC keyboard shortcuts
+- [ ] `S2-04` `LessonRunner` (`L1-1` guided arc, standard 5-beat loop once per lesson, mini-passages, Mastery Check, per-lesson Ink), `PlacementGate` (60s skip → `L1-1`+`L1-2` complete, M2), `QuickReviewModal` (6–8 card FSRS sprint + `2×` Boost)
+- [ ] `S2-05` `/learn` sequential Chapter Path (Mobile vertical / PC 60-40 Master-Detail) + `/learn/[lessonId]` full-screen lesson route (locked IDs redirect to `/learn`)
+- [ ] `S2-06` Verify `L1-1` golden path, Placement Gate, and Quick Review `2×` Boost via Playwright MCP (deep-link `/learn/L1-1?dev=1`)
+
+## Sprint 3: Living Root Garden & Deterministic 3×2 Auto-Battler
+- [ ] `S3-01` `/roots` Living Root Garden:
+  - Mobile 2-col + drawer / PC 40-60 Split Codex; 5 Roots only.
+  - Everyday Words shelf (`bab` inspector + Glue Word chips).
+  - `1★/2★/3★` inspector, Early Ink Craft micro-flow (5 off-path words, "or unlock free in Lesson X" sub-label), Level Upgrade.
+- [ ] `S3-02` `src/engine/battleSim.ts` (pure deterministic reducer: targeting order, healer, `Exposed`, Family scope, `miftah` perk) + `scripts/test-battle-sim.ts` passing
+- [ ] `S3-03` `/battle` 3×2 Arena:
+  - Mobile vertical / PC Left-vs-Right layouts.
+  - Tabbed Bench with derived words only; staggered slot gating (M1 Unit + Place, M2 Ward, M3 Tool).
+  - `BossSealModal` (`RootSpotter` / counter-root shatter); Framer Motion playback (`1×/2×`).
+- [ ] `S3-04` Verify early Root crafting, Family Bonus `2/2`, and Stage `1-5` Boss Lock-Break victory via Playwright MCP
+
+## Sprint 4: Hardening, Audio Generation & Full-Loop QA Sweep
+- [ ] `S4-01` Full `.cursorrules` audit:
+  - Zero banned classes, zero raw `new Audio`.
+  - All Arabic via `ArabicText`; harakat headroom.
+  - Zero computed `ttsOverride` / `phrasePartial`.
+- [ ] `S4-02` `SettingsDrawer` (Sound toggle, UI Tier preview, MSA note) + tab-visibility battle safety + "Auto-Deploy Best Squad" empty-state helper
+- [ ] `S4-03` Run `npx tsx scripts/generate-audio.ts` (if key present) & verify offline/fallback chain
+- [ ] `S4-04` Full New-User Golden Path Playwright MCP sweep (`390x844` & `1440x900`) + MVP Readiness Report
+
+## QA & Bug Queue
+- [ ] `QA-01` Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles
+
+## Deferred Backlog (`v0.2+`)
+- [ ] Supabase Auth & cloud sync (swap `src/store/storage.ts` adapter)
+- [ ] Tiered Async Arena (ghost squad JSON snapshots)
+- [ ] Shifting/Weak Roots (`ق-و-ل`, `ب-ي-ع`) & Verb Forms II–X
+- [ ] Collectible calligraphy scripts (*Thuluth* / *Ruq'ah*) & ink shaders

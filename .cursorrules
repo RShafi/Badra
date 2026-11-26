@@ -1,0 +1,42 @@
+# BADRA — CURSOR AGENT RULES
+
+Always read `SPEC.md` and `TASKS.md` before writing or modifying code. Treat `SPEC.md` as the single source of truth. After completing tasks, update their checkboxes in `TASKS.md` and log any discovered issues under the QA & Bug Queue.
+
+## 1. Visual System: "Tactile Ceramic" (STRICT ENFORCEMENT)
+- **Allowed Palette ONLY:** Use semantic CSS variables from `globals.css` (`--canvas`, `--surface`, `--surface-elevated`, `--ink`, `--ink-muted`, `--divider`, `--learn`, `--learn-lip`, `--play`, `--play-lip`, `--gold`, `--gold-lip`, `--error`, `--error-lip`).
+- **HARD BAN:** NEVER use Tailwind `slate-*`, `gray-*`, `zinc-*`, `indigo-*`, `purple-*`, `violet-*`, `cyan-*`, `backdrop-blur`, `blur-3xl`, neon glows, dark-mode glassmorphism, decorative fake architectural clip-art SVGs, or emojis inside UI buttons/labels.
+- **The One Tactile Rule:** Info containers, panels, and backgrounds MUST stay flat (`border border-[var(--divider)]` or borderless sand, ZERO shadow). ONLY clickable buttons (`CeramicButton`) and interactive Arabic word tiles (`WordTile`) may use the ceramic press-lip (`border-[1.5px] border-[var(--ink)] shadow-[0_3px_0_var(--ink)]` compressing on `:active` to `translate-y-[2px] shadow-[0_1px_0_var(--ink)]` in `120ms`).
+- **Reuse Primitives:** Always compose UI from the 6 locked primitives in `src/components/ceramic/*` (`SurfacePlate`, `CeramicButton`, `WordTile`, `CustomGlyph`, `ProgressBar`, `ArabicText`). Do not style ad-hoc card or button `<div>`s in feature pages.
+- **Icons:** Use `CustomGlyph` SVGs only.
+
+## 2. UX Clarity & Progressive Disclosure
+- **Plain-English First:** Never use invented fantasy jargon (*Scriptorium*, *Pattern Prism*, *Attunement*, *Unwritten Guardian*). Respect `uiTier` via `src/lib/uiLabels.ts`.
+- **Strict Milestone Gating:**
+  - Never render locked features (Squad Strip, Idle Ink, Roots tab, Battle tab, equip slots) before their exact milestone in `SPEC.md`.
+  - Milestones are cumulative.
+  - Equip slots unlock in stages: M1 = Unit + Place (Row) slots, M2 = Ward slot, M3 = Tool (Gear) slots.
+- **Sequential Free Learn Path:** Lessons unlock in order (`L1-1` → `L2-P`) and run full-screen at `/learn/[lessonId]`. Locked IDs redirect to `/learn`.
+- **Battle Bench = Derived Words Only:**
+  - Only the 14 `unit` / `tool` / `place` / `ward` words are deployable.
+  - The 7 Foundational Words (`verb` / `noun`) live in the Root Garden and never appear on the Bench. `bab` (no root) and Glue Word chips sit on the Everyday Words shelf below the 5-Root grid.
+  - Early Craft exists only for the 5 words with non-null `craftInkCost`.
+- **Responsive Parity:** Every page must work cleanly on Mobile (`390x844`, pinned 4-tab bottom bar) and PC (`1440x900`, `220px` left rail, asymmetric split workspaces).
+
+## 3. Arabic Linguistics & Typography
+- **Zero Hallucinated Arabic:** NEVER invent or modify Arabic words, harakat, roots, or translations. Import 100% of Arabic text from `src/data/mvpLexicon.ts` and `src/data/mvpCurriculum.ts`.
+- **Vetted Fields Are Verbatim:** `ttsOverride` and `phrasePartial` are used exactly as vetted and are never computed. `phraseTargetIndex` (0-based whitespace token) locates the target word in `phrase`, `phrasePartial`, and `stripHarakat(phrase)`.
+- **Normalization:** `stripHarakat()` removes `U+064B–U+0652` **and** dagger alif `U+0670` (`هٰذَا` → `هذا`). It is the only sanctioned way to derive unvoweled text.
+- **RTL Isolation via `ArabicText`:**
+  - Render every Arabic string through `ArabicText`.
+  - It enforces `dir="rtl"`, `[unicode-bidi:isolate]`, and generous line-height (`leading-[1.9]`) so harakat never clip.
+  - It uses `Amiri` for hero text and tiles, and `Noto Naskh Arabic` for phrases and options.
+- **Contextual Unvoweled Rule:** Never display unvoweled 3★ flashcards in isolation; always pair with a contextual 2–4 word phrase.
+- **Non-Connectors:** `ا د ذ ر ز و` never connect to the left.
+
+## 4. Architecture & Stability
+- **Pure Engines:** `src/engine/battleSim.ts`, `idleEconomy.ts`, `fsrsEngine.ts`, and `arabicUtils.ts` MUST have ZERO React imports and ZERO `setInterval`/`setTimeout`.
+- **Audio Safety:** Route ALL audio through `src/lib/audio.ts` global mutex. Never call raw `new Audio()` or `window.speechSynthesis` in UI components. Static clips come from `npx tsx scripts/generate-audio.ts`, which imports the data files directly and never duplicates Arabic strings.
+- **Zero Free-Learning Gates:** Main **Learn** path nodes must always remain 100% free.
+
+## 5. Verification Protocol
+After each sprint, run `npm run build` (0 TypeScript/lint errors) and verify `http://localhost:3000?dev=1` via Playwright MCP at both `390x844` and `1440x900` for zero console errors, zero hydration mismatches, zero horizontal overflow, and zero clipped harakat. Deep-link lessons via `/learn/[lessonId]?dev=1`.
