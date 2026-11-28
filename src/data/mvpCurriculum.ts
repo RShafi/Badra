@@ -21,6 +21,12 @@ export const PLACEMENT_GATE = {
   setsMilestone: 2,
 } as const;
 
+/**
+ * SPEC §5 `sound_dot_match`: letters that share one base shape and differ only by their dots.
+ * Copied verbatim from SPEC.md (`ب ت ث`).
+ */
+export const DOT_FAMILIES: readonly (readonly string[])[] = [["ب", "ت", "ث"]];
+
 /** M1 guided Stage 1-1 squad (SPEC §4): auto-deployed on first L1-1 completion if the board is empty. */
 export const GUIDED_FIRST_SQUAD = { unitId: "katib", frontTerrainId: "maktab" } as const satisfies Record<string, WordId>;
 
@@ -59,7 +65,11 @@ export interface LessonNode {
   /** Root Spotter prep for a Boss Lock-Break stage. */
   rootSpotterPrepForStage?: "1-5" | "2-5";
   onboardingArc?: readonly OnboardingStep[];
-  passage?: { text: string; phraseTaps: number };
+  /**
+   * Mini-passage. `phraseTapWordIds` names the vetted words whose own context phrases are used for
+   * the phrase taps (each of those phrases, or its target word, appears in the passage).
+   */
+  passage?: { text: string; phraseTaps: number; phraseTapWordIds: readonly WordId[] };
   /** First-completion Ink (§6 Lesson Ink). */
   inkReward: number;
 }
@@ -129,7 +139,7 @@ export const LESSONS: readonly LessonNode[] = [
     wordIds: [],
     gluesIntroduced: [],
     exercises: ["phrase_fill"],
-    passage: { text: "هٰذَا بَاب المَكْتَب. الكَاتِب فِي المَكْتَب. الكِتَاب عَلَى المَكْتَب.", phraseTaps: 2 },
+    passage: { text: "هٰذَا بَاب المَكْتَب. الكَاتِب فِي المَكْتَب. الكِتَاب عَلَى المَكْتَب.", phraseTaps: 2, phraseTapWordIds: ["bab", "katib"] },
     inkReward: 40,
   },
   {
@@ -190,6 +200,7 @@ export const LESSONS: readonly LessonNode[] = [
     passage: {
       text: "هٰذَا مِفْتَاح البَاب. فَتَحَ الفَاتِح البَاب وَ الكِتَاب مَفْتُوح. العَالِم فِي المَعْلَم وَ الكِتَاب مَحْفُوظ.",
       phraseTaps: 3,
+      phraseTapWordIds: ["miftah", "maftuh", "mahfuz"],
     },
     inkReward: 60,
   },

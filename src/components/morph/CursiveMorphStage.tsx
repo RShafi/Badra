@@ -1,0 +1,186 @@
+"use client";
+
+import { motion, useReducedMotion } from "framer-motion";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
+import { getRootLetterMask, hasNuqat, isNonConnector, segmentLetters } from "@/engine/arabicUtils";
+import { playAudio } from "@/lib/audio";
+import { cn } from "@/lib/cn";
+
+/**
+ * Cursive Morph choreography (SPEC §8), using real Amiri glyphs (no hand-drawn paths):
+ *   1. Isolated ceramic letter tiles slide together. Non-connectors (ا د ذ ر ز و) carry a crisp flat
+ *      stopper on their left edge; connectors carry an open golden notch.
+ *   2. The joined word is revealed by a right-to-left baseline sweep with a golden ligature bridge.
+ *   3. Strictly after the sweep, audio starts; the *nuqat* pulse fires on audio onset.
+ */
+type Phase = "tiles" | "sweep" | "nuqat" | "done";
+
+type CursiveMorphStageProps = {
+  /** Vetted voweled word (from mvpLexicon.ts). */
+  word: string;
+  /** Manifest audio key played after the sweep. */
+  audioKey?: string;
+  /** Colors the root letters in the final form. */
+  rootLetters?: readonly string[];
+  /** Fires once the first full run (sweep + nuqat) finishes. */
+  onDone?: () => void;
+  /** Counted by the caller as an audio replay. */
+  onReplay?: () => void;
+  size?: "md" | "lg";
+  className?: string;
+};
+
+const TILE_MS = 650;
+const SWEEP_MS = 900;
+/** If audio never reports onset (muted / no voice), the pulse still follows the sweep. */
+const ONSET_FALLBACK_MS = 700;
+const NUQAT_MS = 900;
+
+const WORD_SIZE = { md: "text-[56px]", lg: "text-[72px]" } as const;
+
+export function CursiveMorphStage({ word, audioKey, rootLetters, onDone, onReplay, size = "lg", className }: CursiveMorphStageProps) {
+  const reduced = useReducedMotion() ?? false;
+  const [phase, setPhase] = useState<Phase>("tiles");
+  const [run, setRun] = useState(0);
+  const doneRef = useRef(false);
+  const onDoneRef = useRef(onDone);
+  useEffect(() => {
+    onDoneRef.current = onDone;
+  });
+
+  const clusters = segmentLetters(word);
+  const segments = rootLetters ? getRootLetterMask(word, rootLetters) : clusters.map((text) => ({ text, isRoot: false }));
+
+  // Phase 1 → 2: tiles slide together, then the joined word sweeps in.
+  useEffect(() => {
+    if (phase !== "tiles") return;
+    const t = window.setTimeout(() => setPhase("sweep"), reduced ? 0 : TILE_MS + clusters.length * 60);
+    return () => window.clearTimeout(t);
+  }, [phase, run, reduced, clusters.length]);
+
+  // Phase 2 → 3: audio starts only after the sweep; nuqat pulse on onset (or a short fallback).
+  useEffect(() => {
+    if (phase !== "sweep") return;
+    let pulsed = false;
+    let cancelled = false;
+    let fallback: number | undefined;
+    const pulse = () => {
+      if (pulsed || cancelled) return;
+      pulsed = true;
+      setPhase("nuqat");
+    };
+    const sweepTimer = window.setTimeout(() => {
+      if (audioKey) {
+        void playAudio(audioKey, { onStart: pulse }).then((outcome) => {
+          if (outcome !== "aborted") pulse();
+        });
+      }
+      fallback = window.setTimeout(pulse, audioKey ? ONSET_FALLBACK_MS : 0);
+    }, reduced ? 0 : SWEEP_MS);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(sweepTimer);
+      if (fallback !== undefined) window.clearTimeout(fallback);
+    };
+  }, [phase, run, audioKey, reduced]);
+
+  // Phase 3 → done.
+  useEffect(() => {
+    if (phase !== "nuqat") return;
+    const t = window.setTimeout(() => {
+      setPhase("done");
+      if (!doneRef.current) {
+        doneRef.current = true;
+        onDoneRef.current?.();
+      }
+    }, reduced ? 0 : NUQAT_MS);
+    return () => window.clearTimeout(t);
+  }, [phase, reduced]);
+
+  const replay = useCallback(() => {
+    onReplay?.();
+    setRun((r) => r + 1);
+    setPhase("tiles");
+  }, [onReplay]);
+
+  const joined = phase !== "tiles";
+
+  return (
+    <SurfacePlate tone="elevated" padding="md" className={cn("flex flex-col items-center gap-4", className)} aria-label="Word morph">
+      <div className="relative flex min-h-[150px] w-full items-center justify-center overflow-hidden" data-phase={phase}>
+        {!joined ? (
+          <div dir="rtl" className="flex items-end justify-center gap-2" key={`tiles-${run}`} aria-hidden>
+            {clusters.map((cluster, i) => {
+              const last = i === clusters.length - 1;
+              const stopper = isNonConnector(cluster);
+              const spread = (i - (clusters.length - 1) / 2) * 26;
+              return (
+                <motion.span
+                  key={i}
+                  initial={reduced ? false : { x: -spread, opacity: 0 }}
+                  animate={{ x: 0, opacity: 1 }}
+                  transition={{ duration: TILE_MS / 1000, delay: i * 0.06, ease: "easeOut" }}
+                  className={cn(
+                    "relative flex h-20 w-16 items-center justify-center rounded-xl border border-divider bg-surface",
+                    !last && stopper && "border-l-[3px] border-l-ink rounded-l-sm",
+                  )}
+                  data-edge={last ? "end" : stopper ? "stopper" : "notch"}
+                >
+                  <ArabicText variant="calligraphy" className="text-[38px] text-ink">
+                    {cluster}
+                  </ArabicText>
+                  {!last && !stopper ? (
+                    <span className="absolute top-1/2 -left-[7px] h-4 w-[7px] -translate-y-1/2 rounded-l-full bg-gold" />
+                  ) : null}
+                </motion.span>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="relative" key={`word-${run}`}>
+            <motion.div
+              initial={reduced ? false : { clipPath: "inset(0 0 0 100%)" }}
+              animate={{ clipPath: "inset(0 0 0 0%)" }}
+              transition={{ duration: SWEEP_MS / 1000, ease: "easeInOut" }}
+            >
+              <ArabicText variant="calligraphy" className={cn(WORD_SIZE[size], "block px-2 text-ink")}>
+                {segments.map((seg, i) => {
+                  const dotted = phase !== "sweep" && hasNuqat(seg.text);
+                  return (
+                    <motion.span
+                      key={i}
+                      animate={
+                        phase === "nuqat" && dotted
+                          ? { color: ["var(--ink)", "var(--gold-lip)", "var(--ink)"] }
+                          : { color: seg.isRoot && phase === "done" ? "var(--learn)" : "var(--ink)" }
+                      }
+                      transition={{ duration: phase === "nuqat" ? NUQAT_MS / 1000 : 0.3 }}
+                      data-nuqat={dotted ? "1" : undefined}
+                    >
+                      {seg.text}
+                    </motion.span>
+                  );
+                })}
+              </ArabicText>
+            </motion.div>
+            {/* Golden ligature bridge: grows right→left along the baseline with the sweep, then fades. */}
+            <motion.span
+              aria-hidden
+              className="absolute inset-x-2 bottom-[30%] h-[3px] origin-right rounded-full bg-gold"
+              initial={reduced ? { scaleX: 1, opacity: 0 } : { scaleX: 0, opacity: 0.9 }}
+              animate={{ scaleX: 1, opacity: phase === "sweep" ? 0.9 : 0 }}
+              transition={{ scaleX: { duration: SWEEP_MS / 1000, ease: "easeInOut" }, opacity: { duration: 0.4 } }}
+              data-qa="golden-bridge"
+            />
+          </div>
+        )}
+      </div>
+
+      <CeramicButton size="sm" variant="neutral" onClick={replay} aria-label="Replay word">
+        <CustomGlyph name="speaker" size={18} />
+        Replay
+      </CeramicButton>
+    </SurfacePlate>
+  );
+}

@@ -263,16 +263,22 @@ export function record2StarPhraseFill(state: GameState, wordId: WordId, attempt:
   return ok({ ...state, unlockedWords: { ...state.unlockedWords, [wordId]: withAscension(counted) } }, now);
 }
 
+export interface ReviewAttempt {
+  wordId: WordId;
+  attempt: AttemptSignal;
+  /** The item was a 2★ partial-vowel Phrase Fill (a clean one counts toward 3★). */
+  twoStarPhraseFill?: boolean;
+}
+
 /** Quick Review Sprint completion: applies every attempt, +30 Ink, and a 12h 2× Idle Ink boost. */
-export function completeQuickReview(
-  state: GameState,
-  attempts: ReadonlyArray<{ wordId: WordId; attempt: AttemptSignal }>,
-  now: number,
-): TransitionResult {
+export function completeQuickReview(state: GameState, attempts: ReadonlyArray<ReviewAttempt>, now: number): TransitionResult {
   if (attempts.length === 0) return refuse("No reviews in this sprint.");
   let next = state;
-  for (const { wordId, attempt } of attempts) {
-    const result = recordReview(next, wordId, attempt, now);
+  for (const { wordId, attempt, twoStarPhraseFill } of attempts) {
+    const result =
+      twoStarPhraseFill && next.unlockedWords[wordId]?.starTier === 2
+        ? record2StarPhraseFill(next, wordId, attempt, now)
+        : recordReview(next, wordId, attempt, now);
     if (!result.ok) return result;
     next = result.state;
   }

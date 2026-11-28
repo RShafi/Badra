@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { SurfacePlate } from "@/components/ceramic";
+import { PlacementGate } from "@/components/lesson/PlacementGate";
+import { QuickReviewModal } from "@/components/lesson/QuickReviewModal";
 import type { GameState } from "@/engine/gameTypes";
 import { resolveHeroState } from "@/engine/heroState";
 import { isFeatureUnlocked, TAB_MILESTONE } from "@/engine/milestones";
@@ -21,6 +24,7 @@ export function HomeLaunchpad() {
   const store = useBadraStore();
   const tier = useBadraStore(selectUiTier);
   const now = useNow();
+  const [overlay, setOverlay] = useState<"placement" | "review" | null>(null);
 
   if (!store.hydrated || now === null) {
     return (
@@ -43,7 +47,12 @@ export function HomeLaunchpad() {
     <div className={cn("grid gap-4 lg:gap-6", hasRail && "lg:grid-cols-[65fr_35fr]")} data-milestone={m}>
       <div className="flex flex-col gap-4 lg:gap-6">
         {showSquad ? <SquadStrip state={state} /> : null}
-        <SmartHeroCard hero={hero} tier={tier} />
+        <SmartHeroCard
+          hero={hero}
+          tier={tier}
+          onStartPlacement={() => setOverlay("placement")}
+          onStartReview={() => setOverlay("review")}
+        />
       </div>
 
       {hasRail ? (
@@ -59,6 +68,9 @@ export function HomeLaunchpad() {
           ) : null}
         </div>
       ) : null}
+
+      {overlay === "placement" ? <PlacementGate onClose={() => setOverlay(null)} /> : null}
+      {overlay === "review" ? <QuickReviewModal onClose={() => setOverlay(null)} /> : null}
     </div>
   );
 }

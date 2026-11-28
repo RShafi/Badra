@@ -26,6 +26,8 @@ type OneStarProps = BaseProps & {
   voweled: string;
   rootLetters?: readonly string[];
   english: string;
+  /** Hide the English gloss (audio-first checks, where English would give the answer away). */
+  showGloss?: boolean;
 };
 
 /** 2★ Glazed: partial vowels, zero English. */
@@ -111,7 +113,7 @@ export function WordTile(props: WordTileProps) {
 
   // Strip tile-specific props so they never reach the DOM.
   const domProps = { ...rest } as Record<string, unknown>;
-  for (const key of ["voweled", "partial", "unvoweled", "english", "rootLetters", "contextPhrase", "size"]) {
+  for (const key of ["voweled", "partial", "unvoweled", "english", "rootLetters", "contextPhrase", "size", "showGloss"]) {
     delete domProps[key];
   }
 
@@ -123,8 +125,7 @@ export function WordTile(props: WordTileProps) {
       disabled={disabled}
       aria-pressed={selected}
       className={cn(
-        "relative flex min-h-24 min-w-28 flex-col items-center justify-center gap-0.5 rounded-2xl px-4 pb-3 text-ink",
-        hasBadges ? "pt-7" : "pt-3",
+        "relative flex min-h-24 min-w-28 flex-col items-center justify-center gap-0.5 rounded-2xl px-3 pt-2 pb-3 text-ink",
         ceramicPressClasses,
         STATE_BG[state],
         selected && "translate-y-[2px] bg-surface shadow-[0_1px_0_var(--ink)]",
@@ -134,8 +135,9 @@ export function WordTile(props: WordTileProps) {
       {...(domProps as Omit<ComponentProps<"button">, "type">)}
     >
       {hasBadges ? (
-        <span className="absolute inset-x-2.5 top-2 flex items-center justify-between gap-2 text-[11px] font-semibold text-ink-muted">
-          <span className="flex items-center gap-1.5">
+        // In normal flow (not absolute) so a long role label can never overlap the word or its harakat.
+        <span className="flex w-full items-center justify-between gap-3 text-[11px] font-semibold text-ink-muted">
+          <span className="flex items-center gap-1.5 whitespace-nowrap">
             {roleLabel ? <span>{roleLabel}</span> : null}
             {level !== undefined ? <span className="text-ink">Lv {level}</span> : null}
           </span>
@@ -145,7 +147,7 @@ export function WordTile(props: WordTileProps) {
 
       <TileWord {...props} />
 
-      {props.stars === 1 ? (
+      {props.stars === 1 && props.showGloss !== false ? (
         <span className="text-sm font-semibold text-ink-muted">{props.english}</span>
       ) : null}
       {props.stars === 3 ? (

@@ -64,3 +64,20 @@ export function getRootLetterMask(word: string, rootLetters: readonly string[]):
     return { text: cluster, isRoot };
   });
 }
+
+/**
+ * Letters that carry nuqat (dots). Used only to choose which existing letters to accent during the
+ * Cursive Morph *nuqat* pulse — it never adds or changes text.
+ */
+export const DOTTED_LETTERS: ReadonlySet<string> = new Set([
+  "ب", "ت", "ث", "ج", "خ", "ذ", "ز", "ش", "ض", "ظ", "غ", "ف", "ق", "ن", "ي", "ة",
+]);
+
+export function hasNuqat(cluster: string): boolean {
+  return DOTTED_LETTERS.has(stripHarakat(cluster));
+}
+
+/** Answer matching: two vetted strings match when they are identical once harakat are stripped. */
+export function matchesUnvoweled(a: string, b: string): boolean {
+  return stripHarakat(a).trim() === stripHarakat(b).trim();
+}

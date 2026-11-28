@@ -33,5 +33,6 @@
 - Dev server: `npm run dev`
 - Type/production check: `npm run build`
 - Engine + vetted-content test (re-checks lexicon/stages against SPEC.md): `npx tsx scripts/test-sprint1-engines.ts`
-- Deterministic battle engine test: `npx tsx scripts/test-battle-sim.ts`
-- Generate static ElevenLabs MP3s: `npx tsx scripts/generate-audio.ts`
+- Engine / content tests: `npx tsx scripts/test-sprint1-engines.ts` and `npx tsx scripts/test-sprint2-lessons.ts`
+- Deterministic battle engine test: `npx tsx scripts/test-battle-sim.ts` (arrives in S3-02)
+- Generate static ElevenLabs MP3s: `npx tsx scripts/generate-audio.ts` (`--dry-run` lists clips without calling the API)

@@ -1,0 +1,144 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
+import { getRootLetterMask } from "@/engine/arabicUtils";
+import { useLessonKeys } from "@/hooks/useLessonKeys";
+import { cn } from "@/lib/cn";
+import type { ExerciseOutcome } from "./useChoiceExercise";
+
+/** Event-time clock (only ever called from click / key handlers and effects). */
+const clock = () => performance.now();
+
+type RootSpotterProps = {
+  /** Vetted voweled word. */
+  word: string;
+  /** The word's 3 root letters (from ROOTS). */
+  rootLetters: readonly string[];
+  onComplete: (outcome: ExerciseOutcome) => void;
+  eyebrow?: string;
+  title?: string;
+  /** Label for the final button (e.g. "Break the Seal" in BossSealModal). */
+  continueLabel?: string;
+};
+
+/**
+ * `root_spotter` (SPEC §5): tap the 3 root letters inside a joined word. Reused by the Sprint 3
+ * BossSealModal, so it takes a plain word + root letters rather than a lesson step.
+ * Keys: `1`–`9` toggle letters (right to left), `Enter` checks / continues.
+ */
+export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spotter", title, continueLabel = "Continue" }: RootSpotterProps) {
+  const segments = getRootLetterMask(word, rootLetters);
+  const rootIdx = segments.flatMap((s, i) => (s.isRoot ? [i] : []));
+  const [picked, setPicked] = useState<number[]>([]);
+  const [hinted, setHinted] = useState<number[]>([]);
+  const [checked, setChecked] = useState(false);
+  const startedAt = useRef(0);
+  const pickedAt = useRef(0);
+  const outcome = useRef<ExerciseOutcome | null>(null);
+
+  useEffect(() => {
+    startedAt.current = clock();
+  }, []);
+
+  const toggle = (i: number) => {
+    if (checked || i < 0 || i >= segments.length || hinted.includes(i)) return;
+    pickedAt.current = clock();
+    setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : p.length < rootLetters.length ? [...p, i] : p));
+  };
+
+  const selected = [...new Set([...picked, ...hinted])];
+  const ready = selected.length === rootLetters.length;
+  const correct = ready && rootIdx.every((i) => selected.includes(i));
+
+  const check = () => {
+    if (!ready || checked) return;
+    outcome.current = { correct, latencyMs: Math.round(pickedAt.current - startedAt.current), hintTaps: hinted.length, audioReplays: 0 };
+    setChecked(true);
+  };
+  const proceed = () => outcome.current && onComplete(outcome.current);
+
+  const hint = () => {
+    if (checked) return;
+    const next = rootIdx.find((i) => !hinted.includes(i) && !picked.includes(i));
+    if (next === undefined) return;
+    setHinted((h) => [...h, next]);
+  };
+
+  useLessonKeys({ onNumber: (n) => toggle(n - 1), onEnter: () => (checked ? proceed() : check()) });
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-1 text-center">
+        <p className="text-sm font-semibold text-ink-muted">{eyebrow}</p>
+        <h2 className="text-xl font-extrabold text-ink lg:text-2xl">{title ?? "Tap the 3 root letters"}</h2>
+      </div>
+
+      <div className="flex justify-center">
+        <ArabicText variant="calligraphy" className="text-[60px] text-ink">
+          {segments.map((s, i) => (
+            <span key={i} className={cn((checked ? s.isRoot : selected.includes(i)) && "text-learn")}>
+              {s.text}
+            </span>
+          ))}
+        </ArabicText>
+      </div>
+
+      <div dir="rtl" className="flex flex-wrap justify-center gap-2" role="group" aria-label="Letters">
+        {segments.map((s, i) => {
+          const on = selected.includes(i);
+          const state = checked ? (s.isRoot ? "correct" : on ? "wrong" : "dim") : on ? "selected" : "idle";
+          return (
+            <div key={i} className="flex flex-col items-center gap-1">
+              <CeramicButton
+                variant="neutral"
+                aria-pressed={on}
+                aria-label={`Letter ${i + 1}`}
+                data-state={state}
+                onClick={() => toggle(i)}
+                className={cn(
+                  "h-[72px] w-16 px-0",
+                  state === "selected" && "translate-y-[2px] bg-surface shadow-[0_1px_0_var(--ink)]",
+                  state === "correct" && "bg-[color-mix(in_srgb,var(--learn)_14%,var(--surface-elevated))]",
+                  state === "wrong" && "bg-[color-mix(in_srgb,var(--error)_14%,var(--surface-elevated))]",
+                  state === "dim" && "opacity-55",
+                  hinted.includes(i) && !checked && "text-learn",
+                )}
+              >
+                <ArabicText variant="calligraphy" className="text-[32px]">
+                  {s.text}
+                </ArabicText>
+              </CeramicButton>
+              <span aria-hidden className="hidden text-xs font-bold text-ink-muted lg:block">
+                {i + 1}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {checked ? (
+        <SurfacePlate padding="sm" className={cn("px-4 text-[15px] font-bold", correct ? "text-learn-lip" : "text-error-lip")} aria-live="polite">
+          <span className="flex flex-wrap items-center gap-2">
+            {correct ? <CustomGlyph name="check" size={18} /> : null}
+            {correct ? "Root found:" : "Not quite. The root is"}
+            <ArabicText variant="calligraphy" className="text-xl text-learn">
+              {rootLetters.join("-")}
+            </ArabicText>
+          </span>
+        </SurfacePlate>
+      ) : null}
+
+      <div className="flex gap-3">
+        {!checked ? (
+          <CeramicButton variant="neutral" size="lg" onClick={hint} disabled={hinted.length >= rootLetters.length - 1}>
+            Hint
+          </CeramicButton>
+        ) : null}
+        <CeramicButton variant="learn" size="lg" fullWidth disabled={!checked && !ready} onClick={checked ? proceed : check}>
+          {checked ? continueLabel : `Check (${selected.length}/${rootLetters.length})`}
+        </CeramicButton>
+      </div>
+    </div>
+  );
+}

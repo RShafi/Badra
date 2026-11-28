@@ -1,0 +1,178 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { CeramicButton, CustomGlyph, SurfacePlate, WordTile } from "@/components/ceramic";
+import { ROOTS, WORDS } from "@/data/mvpLexicon";
+import type { WordId } from "@/data/types";
+import { cn } from "@/lib/cn";
+import type { ChoiceExercise, OptionState } from "./useChoiceExercise";
+
+/** Prompt plate shared by every exercise. */
+export function ExercisePrompt({ eyebrow, title, children }: { eyebrow: string; title: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1 text-center">
+      <p className="text-sm font-semibold text-ink-muted">{eyebrow}</p>
+      <h2 className="text-xl leading-snug font-extrabold text-ink lg:text-2xl">{title}</h2>
+      {children ? <div className="mt-1 text-[15px] text-ink-muted">{children}</div> : null}
+    </div>
+  );
+}
+
+const OPTION_STATE: Record<OptionState, string> = {
+  idle: "",
+  selected: "translate-y-[2px] shadow-[0_1px_0_var(--ink)] bg-surface",
+  correct: "bg-[color-mix(in_srgb,var(--learn)_14%,var(--surface-elevated))] text-learn-lip",
+  wrong: "bg-[color-mix(in_srgb,var(--error)_14%,var(--surface-elevated))] text-error-lip",
+  dim: "opacity-55",
+};
+
+function KeyHint({ n }: { n: number }) {
+  return (
+    <span aria-hidden className="pointer-events-none hidden text-xs font-bold text-ink-muted lg:block">
+      {n}
+    </span>
+  );
+}
+
+/** A ceramic option button (letters, shapes, meanings, sounds) with its PC key number. */
+export function OptionButton({
+  index,
+  state,
+  onPick,
+  children,
+  className,
+  label,
+}: {
+  index: number;
+  state: OptionState;
+  onPick: (i: number) => void;
+  children: ReactNode;
+  className?: string;
+  label?: string;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      <CeramicButton
+        variant="neutral"
+        size="lg"
+        fullWidth
+        aria-pressed={state === "selected"}
+        aria-label={label}
+        data-state={state}
+        className={cn("min-h-16 py-2", OPTION_STATE[state], className)}
+        onClick={() => onPick(index)}
+      >
+        {children}
+      </CeramicButton>
+      <KeyHint n={index + 1} />
+    </div>
+  );
+}
+
+/** A WordTile option: 1★ voweled form, no English (audio-first). */
+export function WordOption({
+  index,
+  state,
+  onPick,
+  wordId,
+  reveal = false,
+}: {
+  index: number;
+  state: OptionState;
+  onPick: (i: number) => void;
+  wordId: WordId;
+  /** After checking: show the gloss and root colors. */
+  reveal?: boolean;
+}) {
+  const word = WORDS[wordId];
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      <WordTile
+        stars={1}
+        voweled={word.voweled}
+        english={word.english}
+        showGloss={reveal}
+        rootLetters={reveal && word.rootId ? ROOTS[word.rootId].letters : undefined}
+        showStars={false}
+        selected={state === "selected"}
+        state={state === "correct" ? "correct" : state === "wrong" ? "wrong" : "idle"}
+        className={cn("w-full", state === "dim" && "opacity-55")}
+        aria-label={`Option ${index + 1}`}
+        data-state={state}
+        onClick={() => onPick(index)}
+      />
+      <KeyHint n={index + 1} />
+    </div>
+  );
+}
+
+export function OptionGrid({ count, children }: { count: number; children: ReactNode }) {
+  return (
+    <div
+      className={cn("grid gap-3", count === 2 ? "grid-cols-2" : count === 4 ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-3")}
+      role="group"
+      aria-label="Choices"
+    >
+      {children}
+    </div>
+  );
+}
+
+export function ListenButton({ onClick, label = "Play again" }: { onClick: () => void; label?: string }) {
+  return (
+    <CeramicButton variant="neutral" size="md" onClick={onClick} className="self-center" aria-label={label}>
+      <CustomGlyph name="speaker" size={20} />
+      {label}
+      <span aria-hidden className="hidden text-xs text-ink-muted lg:inline">
+        Space
+      </span>
+    </CeramicButton>
+  );
+}
+
+/** Feedback line + Check / Continue. Hidden for instant (tap = answer) exercises. */
+export function ExerciseFooter({
+  ex,
+  feedback,
+  children,
+}: {
+  ex: ChoiceExercise;
+  /** Extra copy shown after checking (e.g. the explanation). */
+  feedback?: ReactNode;
+  children?: ReactNode;
+}) {
+  if (ex.instant) return null;
+  return (
+    <div className="flex flex-col gap-3">
+      {ex.checked ? (
+        <SurfacePlate
+          padding="sm"
+          className={cn("flex flex-col gap-1 px-4 text-[15px]", ex.correct ? "text-learn-lip" : "text-error-lip")}
+          aria-live="polite"
+        >
+          <p className="flex items-center gap-2 font-bold">
+            {ex.correct ? <CustomGlyph name="check" size={18} /> : null}
+            {ex.correct ? "That's it." : "Not quite — the right answer is highlighted."}
+          </p>
+          {feedback ? <div className="text-ink-muted">{feedback}</div> : null}
+        </SurfacePlate>
+      ) : null}
+      {children}
+      {ex.checked ? (
+        <CeramicButton variant="learn" size="lg" fullWidth onClick={ex.proceed}>
+          Continue
+          <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
+            Enter
+          </span>
+        </CeramicButton>
+      ) : (
+        <CeramicButton variant="learn" size="lg" fullWidth disabled={ex.selected === null} onClick={ex.check}>
+          Check
+          <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
+            Enter
+          </span>
+        </CeramicButton>
+      )}
+    </div>
+  );
+}

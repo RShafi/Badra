@@ -1,0 +1,236 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { CeramicButton, CustomGlyph, ProgressBar, SurfacePlate, WordTile } from "@/components/ceramic";
+import { GUIDED_FIRST_SQUAD, LESSONS_BY_ID, lessonLabel } from "@/data/mvpCurriculum";
+import { ROOTS, WORDS, isBattleRole } from "@/data/mvpLexicon";
+import type { LessonId, WordId } from "@/data/types";
+import type { AttemptSignal } from "@/engine/fsrsEngine";
+import { nextLessonId } from "@/engine/gameState";
+import type { Milestone } from "@/engine/gameTypes";
+import { lessonCompletionInk } from "@/engine/idleEconomy";
+import { buildLessonPlan } from "@/engine/lessonPlan";
+import { useLessonKeys } from "@/hooks/useLessonKeys";
+import { stopAudio } from "@/lib/audio";
+import { labelText, roleLabel } from "@/lib/uiLabels";
+import { useBadraStore, useUiTier } from "@/store/useBadraStore";
+import { StepView } from "./StepView";
+import { useStepQueue } from "./useStepQueue";
+
+interface Summary {
+  ink: number;
+  isReplay: boolean;
+  milestoneBefore: Milestone;
+  milestoneAfter: Milestone;
+  newWords: WordId[];
+  masteryChecks: WordId[];
+  next: LessonId | null;
+  error?: string;
+}
+
+/**
+ * Full-screen lesson takeover (SPEC §5): `L1-1` guided arc, the standard 5-beat loop once per lesson,
+ * and mini-passages. Grading is implicit — the first Deploy & Bloom blind-audio attempt per word is the
+ * FSRS signal; already-unlocked words run as a Mastery Check.
+ */
+export function LessonRunner({ lessonId }: { lessonId: LessonId }) {
+  const router = useRouter();
+  const lesson = LESSONS_BY_ID[lessonId];
+  const [start] = useState(() => {
+    const s = useBadraStore.getState();
+    return {
+      isReplay: s.completedLessonIds.includes(lessonId),
+      unlocked: new Set(Object.keys(s.unlockedWords) as WordId[]),
+      milestone: s.milestone,
+      plan: buildLessonPlan(lessonId, { starOf: (id) => s.unlockedWords[id]?.starTier }),
+    };
+  });
+  const queue = useStepQueue(start.plan.steps);
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [confirmExit, setConfirmExit] = useState(false);
+  const finished = useRef(false);
+
+  useEffect(() => () => stopAudio(), []);
+
+  // Deploy & Bloom: commit the lesson once every step (and gentle retry) is done.
+  useEffect(() => {
+    if (!queue.done || finished.current) return;
+    finished.current = true;
+    const attempts: Partial<Record<WordId, AttemptSignal>> = {};
+    for (const step of start.plan.steps) {
+      if (step.kind !== "blind_audio") continue;
+      const outcome = queue.firstOutcomes.get(step.id);
+      if (outcome && !attempts[step.wordId]) attempts[step.wordId] = outcome;
+    }
+    const store = useBadraStore.getState();
+    const result = store.completeLesson(lessonId, attempts);
+    const after = useBadraStore.getState();
+    // Deferred so the summary isn't set synchronously inside the effect body.
+    queueMicrotask(() =>
+      setSummary({
+        ink: result.ok ? lessonCompletionInk(lessonId, start.isReplay) : 0,
+        isReplay: start.isReplay,
+        milestoneBefore: start.milestone,
+        milestoneAfter: after.milestone,
+        newWords: lesson.wordIds.filter((id) => !start.unlocked.has(id)),
+        masteryChecks: lesson.wordIds.filter((id) => start.unlocked.has(id)),
+        next: nextLessonId(after),
+        error: result.ok ? undefined : result.reason,
+      }),
+    );
+  }, [queue.done, queue.firstOutcomes, lessonId, lesson.wordIds, start]);
+
+  useLessonKeys({ onEscape: () => (summary ? router.push("/learn") : setConfirmExit(true)) });
+
+  const progress = summary ? queue.total : queue.index;
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-canvas">
+      <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-divider bg-canvas px-4 lg:px-8">
+        <button
+          type="button"
+          onClick={() => (summary ? router.push("/learn") : setConfirmExit(true))}
+          className="flex min-h-11 items-center gap-2 rounded-xl px-2 text-[15px] font-bold text-ink-muted hover:text-ink"
+        >
+          <CustomGlyph name="arrowRight" size={20} className="rotate-180" />
+          Exit
+          <span aria-hidden className="hidden text-xs font-semibold lg:inline">
+            Esc
+          </span>
+        </button>
+        <ProgressBar value={progress} max={queue.total} label="Lesson progress" size="sm" className="flex-1" />
+        <span className="hidden text-sm font-semibold text-ink-muted sm:inline">Lesson {lessonLabel(lessonId)}</span>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-6 lg:py-10" data-lesson={lessonId}>
+        {summary ? (
+          <LessonSummary lessonId={lessonId} summary={summary} />
+        ) : queue.current ? (
+          <div key={queue.current.key} data-step={queue.current.step.kind}>
+            {queue.current.retry ? (
+              <p className="mb-3 text-center text-sm font-semibold text-learn">One more try — you&apos;ve got this.</p>
+            ) : null}
+            <StepView step={queue.current.step} retry={queue.current.retry} onComplete={queue.complete} />
+          </div>
+        ) : null}
+      </main>
+
+      {confirmExit ? <ExitDialog onStay={() => setConfirmExit(false)} onLeave={() => router.push("/learn")} /> : null}
+    </div>
+  );
+}
+
+function ExitDialog({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
+  useLessonKeys({ onEscape: onStay, onEnter: onStay }, { modal: true });
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-[color-mix(in_srgb,var(--ink)_35%,transparent)] p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="exit-title">
+      <SurfacePlate tone="elevated" padding="lg" className="flex w-full max-w-sm flex-col gap-4">
+        <div>
+          <h2 id="exit-title" className="text-xl font-extrabold text-ink">
+            Leave this lesson?
+          </h2>
+          <p className="mt-1 text-[15px] text-ink-muted">You can start it again any time — it&apos;s always free.</p>
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row-reverse">
+          <CeramicButton variant="learn" fullWidth onClick={onStay} autoFocus>
+            Keep going
+          </CeramicButton>
+          <CeramicButton variant="neutral" fullWidth onClick={onLeave}>
+            Leave lesson
+          </CeramicButton>
+        </div>
+      </SurfacePlate>
+    </div>
+  );
+}
+
+function LessonSummary({ lessonId, summary }: { lessonId: LessonId; summary: Summary }) {
+  const tier = useUiTier();
+  const router = useRouter();
+  const unlockedWords = useBadraStore((s) => s.unlockedWords);
+  const lesson = LESSONS_BY_ID[lessonId];
+  const battleUnlocked = summary.milestoneBefore < 1 && summary.milestoneAfter >= 1;
+  const primaryHref = battleUnlocked ? "/battle" : summary.next ? `/learn/${summary.next}` : "/learn";
+  const primaryLabel = battleUnlocked ? "Try your first battle" : summary.next ? `Next: Lesson ${lessonLabel(summary.next)}` : "Back to Learn";
+
+  useLessonKeys({ onEnter: () => router.push(primaryHref) });
+
+  if (summary.error) {
+    return (
+      <SurfacePlate tone="elevated" padding="lg" className="flex flex-col gap-4">
+        <h1 className="text-2xl font-extrabold text-ink">This lesson couldn&apos;t be saved</h1>
+        <p className="text-[15px] text-ink-muted">{summary.error}</p>
+        <CeramicButton href="/learn" variant="learn">
+          Back to Learn
+        </CeramicButton>
+      </SurfacePlate>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-5" data-qa="lesson-summary">
+      <div className="text-center">
+        <p className="text-sm font-semibold text-ink-muted">Lesson {lessonLabel(lessonId)} complete</p>
+        <h1 className="text-[28px] font-extrabold tracking-[-0.02em] text-ink">{lesson.title}</h1>
+        <p className="mt-2 inline-flex items-center gap-1.5 text-lg font-extrabold text-gold-lip" data-qa="lesson-ink">
+          <CustomGlyph name="ink" size={20} />+{summary.ink} Ink{summary.isReplay ? " (replay)" : ""}
+        </p>
+      </div>
+
+      {summary.newWords.length > 0 ? (
+        <section className="flex flex-col gap-2" aria-label="New words">
+          <h2 className="text-center text-sm font-bold text-ink">Glazed to 1★ and planted in your Root Garden</h2>
+          <div className="flex flex-wrap justify-center gap-3">
+            {summary.newWords.map((id) => {
+              const w = WORDS[id];
+              return (
+                <WordTile
+                  key={id}
+                  stars={1}
+                  voweled={w.voweled}
+                  english={w.english}
+                  rootLetters={w.rootId ? ROOTS[w.rootId].letters : undefined}
+                  roleLabel={isBattleRole(w.role) ? labelText(roleLabel(w.role, tier)) : undefined}
+                  tabIndex={-1}
+                />
+              );
+            })}
+          </div>
+          {summary.newWords.some((id) => isBattleRole(WORDS[id].role)) && summary.milestoneAfter >= 1 ? (
+            <p className="text-center text-sm text-ink-muted">Derived words also joined your Battle Bench.</p>
+          ) : null}
+        </section>
+      ) : null}
+
+      {summary.masteryChecks.length > 0 ? (
+        <SurfacePlate padding="sm" className="px-4 text-center text-[15px] text-ink" aria-label="Mastery check">
+          <span className="font-bold">Mastery Check:</span> {summary.masteryChecks.map((id) => WORDS[id].english).join(", ")} — logged
+          as a review toward 2★
+          {summary.masteryChecks.some((id) => (unlockedWords[id]?.starTier ?? 1) >= 2) ? " (now 2★)" : ""}.
+        </SurfacePlate>
+      ) : null}
+
+      {battleUnlocked ? (
+        <SurfacePlate padding="sm" className="flex items-center gap-2 px-4 text-[15px] font-semibold text-play" aria-live="polite">
+          <CustomGlyph name="battle" size={20} />
+          Battle unlocked — {WORDS[GUIDED_FIRST_SQUAD.unitId].english} and {WORDS[GUIDED_FIRST_SQUAD.frontTerrainId].english} are ready for Stage 1-1.
+        </SurfacePlate>
+      ) : null}
+
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <CeramicButton href={primaryHref} variant={battleUnlocked ? "play" : "learn"} size="lg" fullWidth>
+          {primaryLabel}
+          <CustomGlyph name="arrowRight" size={20} />
+        </CeramicButton>
+        <CeramicButton href="/learn" variant="neutral" size="lg" fullWidth>
+          Back to Learn
+        </CeramicButton>
+      </div>
+      <Link href="/" className="self-center text-sm font-semibold text-ink-muted underline underline-offset-4 hover:text-ink">
+        Home
+      </Link>
+    </div>
+  );
+}

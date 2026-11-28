@@ -41,7 +41,17 @@ function HeroFrame({
 }
 
 /** Single primary CTA that adapts automatically (SPEC §3). */
-export function SmartHeroCard({ hero, tier }: { hero: HeroState; tier: UiTier }) {
+export function SmartHeroCard({
+  hero,
+  tier,
+  onStartPlacement,
+  onStartReview,
+}: {
+  hero: HeroState;
+  tier: UiTier;
+  onStartPlacement: () => void;
+  onStartReview: () => void;
+}) {
   switch (hero.kind) {
     case "start_first_word":
       return (
@@ -55,7 +65,7 @@ export function SmartHeroCard({ hero, tier }: { hero: HeroState; tier: UiTier })
             {UI_TEXT.startFirstWord}
             <CustomGlyph name="arrowRight" size={20} />
           </CeramicButton>
-          <CeramicButton variant="neutral" size="lg" disabled title="The 60-second placement check arrives with lessons">
+          <CeramicButton variant="neutral" size="lg" onClick={onStartPlacement}>
             {UI_TEXT.placementSkip}
           </CeramicButton>
         </HeroFrame>
@@ -70,7 +80,7 @@ export function SmartHeroCard({ hero, tier }: { hero: HeroState; tier: UiTier })
           title={<UiLabelText label={getLabel("review", tier)} />}
           body="A short, calm review. Finishing doubles your Idle Ink for 12 hours."
         >
-          <CeramicButton variant="learn" size="lg" disabled title="Quick Review opens with the lesson engine">
+          <CeramicButton variant="learn" size="lg" onClick={onStartReview}>
             Start Review
             <CustomGlyph name="arrowRight" size={20} />
           </CeramicButton>

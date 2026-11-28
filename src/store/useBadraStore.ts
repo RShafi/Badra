@@ -27,7 +27,7 @@ interface BadraActions {
   passPlacement(score: number): ActionResult;
   recordReview(wordId: WordId, attempt: AttemptSignal): ActionResult;
   record2StarPhraseFill(wordId: WordId, attempt: AttemptSignal): ActionResult;
-  completeQuickReview(attempts: ReadonlyArray<{ wordId: WordId; attempt: AttemptSignal }>): ActionResult;
+  completeQuickReview(attempts: ReadonlyArray<game.ReviewAttempt>): ActionResult;
   claimIdleInk(): ActionResult;
   earlyCraft(wordId: WordId): ActionResult;
   upgradeLevel(wordId: WordId): ActionResult;
