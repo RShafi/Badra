@@ -4,7 +4,7 @@ import { useEffect, useReducer, useRef } from "react";
 import { wordAudioKey } from "@/data/audioManifest";
 import type { WordId } from "@/data/types";
 import { TICK_MS, type BattleEvent, type BattleResult, type Side } from "@/engine/battleSim";
-import { playBattleAudio } from "@/lib/audio";
+import { playBattleAudio, stopAudio } from "@/lib/audio";
 
 export type FighterKey = `${Side}:${number}`;
 export const fighterKey = (side: Side, slot: number): FighterKey => `${side}:${slot}`;
@@ -18,6 +18,8 @@ export interface Floater {
 }
 
 export interface PlaybackState {
+  /** The result this state belongs to (guards against reading a previous battle's `finished`). */
+  source: BattleResult | null;
   tick: number;
   hp: Partial<Record<FighterKey, number>>;
   shield: Partial<Record<FighterKey, number>>;
@@ -39,7 +41,7 @@ const FLOATER_TICKS = 4;
 function initial(result: BattleResult | null): PlaybackState {
   const hp: PlaybackState["hp"] = {};
   for (const c of result?.roster ?? []) hp[fighterKey(c.side, c.slot)] = c.maxHp;
-  return { tick: 0, hp, shield: {}, ko: [], floaters: [], flashing: [], striking: [], exposedUntil: -1, sealActive: result?.sealActive ?? false, finished: false };
+  return { source: result, tick: 0, hp, shield: {}, ko: [], floaters: [], flashing: [], striking: [], exposedUntil: -1, sealActive: result?.sealActive ?? false, finished: false };
 }
 
 function apply(state: PlaybackState, tick: number, events: BattleEvent[]): PlaybackState {
@@ -149,11 +151,25 @@ export function useBattlePlayback(
     const byTick = groupByTick(result.events);
     let tick = 0;
     let timer: number | undefined;
+    let done = false;
     const stop = () => {
       if (timer !== undefined) window.clearTimeout(timer);
       timer = undefined;
     };
-    stopRef.current = stop;
+    // Tab-visibility safety: pause while hidden (no throttled / frozen timers, no stray audio), resume
+    // from the same tick when visible again.
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        stop();
+        stopAudio();
+      } else if (!done && timer === undefined) {
+        timer = window.setTimeout(step, TICK_MS / speedRef.current);
+      }
+    };
+    stopRef.current = () => {
+      done = true;
+      stop();
+    };
     const step = () => {
       const events = byTick.get(tick) ?? [];
       dispatch({ type: "tick", tick, events });
@@ -164,15 +180,23 @@ export function useBattlePlayback(
         }
         if (e.type === "seal" && !e.active && audioRef.current.sealWord) playBattleAudio(wordAudioKey(audioRef.current.sealWord));
       }
+      timer = undefined;
       if (tick >= result.ticks) {
+        done = true;
         dispatch({ type: "finish", result });
         return;
       }
       tick += 1;
+      if (document.visibilityState === "hidden") return; // resumed by onVisibility
       timer = window.setTimeout(step, TICK_MS / speedRef.current);
     };
+    document.addEventListener("visibilitychange", onVisibility);
     timer = window.setTimeout(step, 300);
-    return stop;
+    return () => {
+      done = true;
+      stop();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [result]);
 
   const skip = () => {

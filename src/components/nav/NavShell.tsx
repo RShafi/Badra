@@ -89,7 +89,7 @@ type NavShellProps = {
   /** null until the store has hydrated. */
   words: number | null;
   ink: number | null;
-  /** Opens the Settings drawer (S4-02). The trigger is disabled until a handler exists. */
+  /** Opens the Settings drawer (mobile top bar + PC rail). */
   onOpenSettings?: () => void;
 };
 
@@ -107,7 +107,18 @@ export function NavShell({ children, milestone, words, ink, onOpenSettings }: Na
           {/* Mobile: read-only top bar */}
           <header className="fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between border-b border-divider bg-canvas px-4 lg:hidden">
             <Wordmark />
-            <Counters words={words} ink={ink} layout="inline" />
+            <div className="flex items-center gap-1">
+              <Counters words={words} ink={ink} layout="inline" />
+              <button
+                type="button"
+                onClick={onOpenSettings}
+                disabled={!onOpenSettings}
+                aria-label="Settings"
+                className="-mr-2 flex h-11 w-11 items-center justify-center rounded-xl text-ink-muted hover:text-ink disabled:opacity-60"
+              >
+                <CustomGlyph name="settings" size={22} />
+              </button>
+            </div>
           </header>
 
           {/* Mobile: pinned labeled bottom tab bar */}

@@ -20,6 +20,7 @@ import {
   type TileRef,
 } from "../src/engine/battleSim";
 import type { StarTier } from "../src/engine/fsrsEngine";
+import { applyBestSquad } from "../src/engine/autoDeploy";
 import { completeLesson, createInitialState, recordStageClear } from "../src/engine/gameState";
 import type { GameState, TransitionResult } from "../src/engine/gameTypes";
 
@@ -281,6 +282,33 @@ test("boardFromState + recordStageClear: guided 1-1 win → M2, +35 Ink first cl
   assert.equal(s.milestone, 2);
   assert.equal(s.ink, ink + 35);
   assert.equal(must(recordStageClear(s, 1, 0)).ink, ink + 35);
+});
+
+test("Auto-Deploy Best Squad: M1 deploys Units + Places only and wins Stage 1-1", () => {
+  let s = must(completeLesson(createInitialState(), "L1-1", 0));
+  s = { ...s, squad: { ...s.squad, units: [null, null, null, null, null, null], frontTerrain: null } };
+  const auto = must(applyBestSquad(s, S["1-1"], 0));
+  assert.equal(auto.squad.units[0], "katib");
+  assert.equal(auto.squad.frontTerrain, "maktab");
+  assert.equal(auto.squad.ward, null, "Ward slot is still locked at M1");
+  assert.equal(simulateBattle(boardFromState(auto), S["1-1"], 1, false, { familyBonus: false }).outcome, "victory");
+  assert.equal(applyBestSquad(createInitialState(), S["1-1"], 0).ok, false, "no Units → refused");
+});
+
+test("Auto-Deploy: Wards from M2, Tools only from M3, and a seal-breaker Unit on boss stages", () => {
+  let s = must(completeLesson(createInitialState(), "L1-1", 0));
+  s = must(recordStageClear(s, 1, 0));
+  for (const id of ["L1-2", "L1-3", "L1-4"] as const) s = must(completeLesson(s, id, 0));
+  assert.equal(s.milestone, 3);
+  const boss = must(applyBestSquad(s, S["1-5"], 0));
+  assert.ok(boss.squad.units.includes("fatih"), "fth Unit fielded against the fth seal");
+  assert.equal(resolveSeal(boardFromState(boss), S["1-5"], false).active, false);
+  assert.ok(boss.squad.ward !== null);
+  assert.ok(boss.squad.tools.includes("miftah"), "Tools unlock at M3");
+  const m2 = must(applyBestSquad({ ...s, milestone: 2 }, S["1-2"], 0));
+  assert.ok(m2.squad.tools.every((t) => t === null), "no Tools at M2");
+  assert.ok(m2.squad.ward !== null, "Ward at M2");
+  assert.ok(m2.squad.units.filter(Boolean).length <= 4);
 });
 
 test("engine purity: battleSim.ts has no React imports and no timers", () => {

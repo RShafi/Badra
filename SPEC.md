@@ -191,6 +191,8 @@ Main Learn path nodes are 100% free and unlock strictly in order: `L1-1` → `L1
 - **Multipliers:**
   - Star Literacy: `1★ = 1.0`, `2★ = 1.45`, `3★ = 2.0`. Level: `1 + 0.08 * (level - 1)`.
   - Root Family Bonus: **All** unique deployed tiles (Units, Tools, Places, Ward) count toward the threshold. `2` unique tiles from the same root = `+20% HP & ATK`; `3+` = `+40% HP & ATK` + **Root Resonance** strike (`+50% ATK`) every 3rd attack. The HP/ATK bonus and Resonance apply to every deployed Unit of that Root **plus** any host Unit equipping a Tool of that Root.
+    - **No stacking on a host:** a Unit whose own root and whose Tool's root both qualify gets the **better** of the two bonuses (never the sum). Resonance applies if either of those families has `3+` tiles.
+  - **What Star × Level scale:** Unit HP, ATK and heal, and the Ward shield amount (`22 × Star × Level`). Tool (`+25% ATK`, `+35%` vs Boss, `+25%` crit), Place (`+20%`) and `Exposed` (`+15%`) percentages stay flat.
   - Tool (`مِفْعَال`): `+25% ATK` to host unit + perk:
     - `مِفْتَاح` (`miftah`): the standard `+25% ATK` (always active, not additional) + auto-shatters `fth` Boss Seals + `+35%` bonus damage against Boss enemies (whether sealed or unsealed).
     - `مِنْظَار` (`minzar`): `+25%` crit chance for `1.75×` dmg (rolled via the seeded RNG).

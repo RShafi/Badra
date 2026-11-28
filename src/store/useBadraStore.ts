@@ -8,6 +8,8 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { LessonId, WordId } from "@/data/types";
 import type { AttemptSignal } from "@/engine/fsrsEngine";
+import { stageByIndex } from "@/data/mvpStages";
+import { applyBestSquad } from "@/engine/autoDeploy";
 import * as game from "@/engine/gameState";
 import type { GameState, Milestone, TransitionResult, UiTier } from "@/engine/gameTypes";
 import { HOUR_MS } from "@/engine/idleEconomy";
@@ -38,6 +40,8 @@ interface BadraActions {
   equipTool(slot: number, toolId: WordId | null): ActionResult;
   setTerrain(row: "front" | "back", placeId: WordId | null): ActionResult;
   setWard(wardId: WordId | null): ActionResult;
+  /** One-click "Auto-Deploy Best Squad" for a stage (respects staggered slot gating). */
+  autoDeploy(stageIndex: number): ActionResult;
 
   setSoundEnabled(enabled: boolean): void;
   setUiTierOverride(tier: UiTier | null): void;
@@ -111,6 +115,7 @@ export const useBadraStore = create<BadraStore>()(
         equipTool: (slot, toolId) => run((s, t) => game.equipTool(s, slot, toolId, t)),
         setTerrain: (row, placeId) => run((s, t) => game.setTerrain(s, row, placeId, t)),
         setWard: (wardId) => run((s, t) => game.setWard(s, wardId, t)),
+        autoDeploy: (stageIndex) => run((s, t) => applyBestSquad(s, stageByIndex(stageIndex), t)),
 
         setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
         setUiTierOverride: (uiTierOverride) => set({ uiTierOverride }),

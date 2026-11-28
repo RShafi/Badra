@@ -69,7 +69,9 @@ export function BattleArena() {
   // Playback finished → record the clear (first clear pays Ink and may raise the Milestone).
   const recorded = useRef<BattleResult | null>(null);
   useEffect(() => {
-    if (phase !== "playing" || !result || !playback.state.finished || recorded.current === result) return;
+    // Only this battle's playback can finish it: right after a new result is set, the playback state
+    // still belongs to the previous battle for one render.
+    if (phase !== "playing" || !result || playback.state.source !== result || !playback.state.finished || recorded.current === result) return;
     recorded.current = result;
     const before = useBadraStore.getState();
     const firstClear = stage.stageIndex > before.highestStageCleared;
@@ -87,7 +89,7 @@ export function BattleArena() {
       });
       setPhase("result");
     });
-  }, [phase, result, playback.state.finished, stage]);
+  }, [phase, result, playback.state.source, playback.state.finished, stage]);
 
   if (!store.hydrated) {
     return (
@@ -253,6 +255,15 @@ export function BattleArena() {
         </p>
       ) : null}
 
+      {editing && !hasAnyUnit(board) ? (
+        <SurfacePlate tone="elevated" padding="md" className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between" data-qa="auto-deploy-helper">
+          <p className="text-[15px] text-ink">Your board is empty. Deploy a Unit to battle — or let Badra pick a squad from your tiles.</p>
+          <CeramicButton variant="learn" onClick={() => act(store.autoDeploy(stage.stageIndex))} data-qa="auto-deploy">
+            Auto-Deploy Best Squad
+          </CeramicButton>
+        </SurfacePlate>
+      ) : null}
+
       {editing ? (
         <>
           <SurfacePlate padding="md">
@@ -260,7 +271,7 @@ export function BattleArena() {
             <p className="mt-1 text-xs text-ink-muted">Tap a tile to deploy it, or tap it again to bench it. Tap an empty slot first to choose where a Unit goes; tap a Unit twice to remove it.</p>
           </SurfacePlate>
           <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 lg:static">
-            <CeramicButton variant="play" size="lg" fullWidth onClick={startBattle} data-qa="battle-cta">
+            <CeramicButton variant="play" size="lg" fullWidth onClick={startBattle} disabled={!hasAnyUnit(board)} data-qa="battle-cta">
               <CustomGlyph name="battle" size={20} />
               Battle
             </CeramicButton>

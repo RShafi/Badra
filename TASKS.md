@@ -67,13 +67,23 @@
   - 0 console errors, 0 overflow, Arabic unclipped, shadows only on buttons and tiles. Fixed during QA: battle playback dropped the page padding on PC (NavShell takeover vs. full-screen routes).
 
 ## Sprint 4: Hardening, Audio Generation & Full-Loop QA Sweep
-- [ ] `S4-01` Full `.cursorrules` audit:
+- [x] `S4-01` Full `.cursorrules` audit:
   - Zero banned classes, zero raw `new Audio`.
   - All Arabic via `ArabicText`; harakat headroom.
   - Zero computed `ttsOverride` / `phrasePartial`.
-- [ ] `S4-02` `SettingsDrawer` (Sound toggle, UI Tier preview, MSA note) + tab-visibility battle safety + "Auto-Deploy Best Squad" empty-state helper
-- [ ] `S4-03` Run `npx tsx scripts/generate-audio.ts` (if key present) & verify offline/fallback chain
-- [ ] `S4-04` Full New-User Golden Path Playwright MCP sweep (`390x844` & `1440x900`) + MVP Readiness Report
+  - Verified 2026-11-28: static scan of `src/` + `scripts/` found zero banned color classes, zero `backdrop-blur` / `blur-3xl`, zero `new Audio()` / `speechSynthesis` outside `src/lib/audio.ts` (eslint also enforces this), and zero emojis (`★` in star labels is the spec's text notation). `ttsOverride` / `phrasePartial` are only written in `mvpLexicon.ts`, and everywhere else only read. The only Arabic outside `src/data/` is the `NON_CONNECTORS` / `DOTTED_LETTERS` letter classes (`QA-09`) and vetted test fixtures. At runtime, the golden-path sweep walks every visible Arabic text node and confirms it sits in an `ArabicText` node (`dir="rtl"`, `unicode-bidi: isolate`, leading ≥ 1.9, unclipped).
+- [x] `S4-02` `SettingsDrawer` (Sound toggle, UI Tier preview, MSA note) + tab-visibility battle safety + "Auto-Deploy Best Squad" empty-state helper
+  - `SettingsDrawer` opens from the PC rail and a new mobile top-bar button: Sound On/Off, label tier Auto / 1 / 2 / 3 with a live preview, and the MSA note.
+  - Battle playback pauses its timer (and stops audio) while the tab is hidden and resumes from the same tick; page padding is kept during playback.
+  - `/battle` with no Units shows "Auto-Deploy Best Squad" (pure `src/engine/autoDeploy.ts`, built through the normal squad transitions so slot gating holds) and disables `Battle`.
+  - Fixed during QA: a second battle in one session skipped its playback, because the arena read the previous battle's `finished` flag. Playback state is now tagged with its result.
+- [x] `S4-03` Run `npx tsx scripts/generate-audio.ts` (if key present) & verify offline/fallback chain
+  - Key present in `.env.local` (gitignored): 57/57 clips generated (1.9 MB, valid MP3s), `index.json` lists 57, and a re-run skips all 57.
+  - Live `/api/tts`: a known key → `200 audio/mpeg`; an unknown key → `404`; free text → `400`.
+  - Fallback: with `/audio/index.json` empty and `/api/tts` → `204`, the lesson speaks the vetted `ttsOverride` through `speechSynthesis` with `lang="ar-SA"`, with zero console errors.
+- [x] `S4-04` Full New-User Golden Path Playwright MCP sweep (`390x844` & `1440x900`) + MVP Readiness Report
+  - Verified 2026-11-28 with a Playwright script (no Playwright MCP in that session) against the production build, as one continuous playthrough per viewport with no state patching: M0 → `L1-1` → M1 → Stage `1-1` (tab hidden/visible mid-fight) → M2 → +6h Idle claim (+186 Ink) → `/roots` 3★ inspector → `L1-2`..`L1-4` → M3 → Quick Review (6 cards) → 2× Boost → empty board → Auto-Deploy → Stages `1-2`..`1-4` → Stage `1-5` Seal cracked + won → M4 → Settings.
+  - 82/82 checks: zero console errors and hydration warnings, zero horizontal overflow, static MP3s served with zero failures. Regression: Sprint 2 browser QA 83/83, Sprint 3 112/112. Tests: Sprint 1 37/37, Sprint 2 33/33, battle sim 20/20. `npm run build` + `tsc` + `eslint`: 0 errors.
 
 ## QA & Bug Queue
 - [x] `QA-01` (verified in S2-06: automated clip checks pass on WordTiles, phrases, morph stage and option tiles in both fonts at both viewports) Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles. Home chips, seal words, root rows, and the Tier 3 label pass automated clip checks in S1-06. `WordTile` still has no rendering surface until S2-03.
@@ -104,8 +114,8 @@
   - The `L1-1` arc runs phrase fills on 2 of its 5 words (`katib`, `kitab`) to stay inside 5–8 min; blind audio still covers all 5.
   - Phrase-fill foils are verbatim target tokens from other vetted phrases in the same star form, preferring the same `الـ` status.
   - The *nuqat* pulse colors existing dotted letters gold (a `DOTTED_LETTERS` character class, like `NON_CONNECTORS`); no glyph paths.
-- [ ] `QA-08` Audio is only verified up to the fallback path: `/audio/index.json` is empty and `/api/tts` answers `204` without a key, so headless runs fall through to `speechSynthesis`. Add `ELEVENLABS_API_KEY` / `ELEVENLABS_VOICE_ID` to `.env.local`, then check `/api/tts` and `generate-audio.ts` against the real API in S4-03.
-- [ ] `QA-10` Combat and Root Garden decisions made in Sprint 3 that need sign-off:
+- [x] `QA-08` (resolved in S4-03: 57 clips generated, live `/api/tts` and the `speechSynthesis` fallback verified) Audio is only verified up to the fallback path: `/audio/index.json` is empty and `/api/tts` answers `204` without a key, so headless runs fall through to `speechSynthesis`. Add `ELEVENLABS_API_KEY` / `ELEVENLABS_VOICE_ID` to `.env.local`, then check `/api/tts` and `generate-audio.ts` against the real API in S4-03.
+- [x] `QA-10` (signed off 2026-11-28; the two combat rules are synced into SPEC §6) Combat and Root Garden decisions made in Sprint 3:
   - Family Bonus on a host: a Unit gets the better of its own root's bonus and its Tool's root bonus (no stacking); Resonance applies if either family has 3+ tiles.
   - Star × Level scale Unit HP, ATK, heal and the Ward shield amount. Tool, Place and Exposed percentages stay flat.
   - Tick order: wards, then player units by slot, then enemies by slot. Damage rounds to whole numbers (min 1). No win by tick 80 = defeat.
@@ -114,6 +124,8 @@
   - Bench taps auto-place: Units go to the selected empty slot or the first empty one; Places fill Front, then Back; Tools go on the selected Unit or the first one without a Tool; tapping a deployed tile benches it.
   - The stage picker lists only unlocked stages. Each battle's seed is the stage id + time, so the engine stays deterministic per seed.
   - The locked-word inspector shows the vetted word faded, plus its English and free lesson.
+- [ ] `QA-11` Listen through the 57 generated clips on a real device (word stress, the final sukun on isolated nouns, `ح`/`ه` and `ع`/`ا` duel syllables, passage pacing). Headless QA confirms the files exist and play, not how they sound.
+- [ ] `QA-12` Dev hygiene: the repo lives under `~/Documents`, and a sync service (likely iCloud "Desktop & Documents") created `* 2` conflict copies inside `.next/`, which broke `tsc`. Deleting `.next` fixed it. Consider excluding the repo from sync.
 
 ## Deferred Backlog (`v0.2+`)
 - [ ] Supabase Auth & cloud sync (swap `src/store/storage.ts` adapter)

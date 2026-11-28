@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { DevQaDrawer } from "@/components/dev/DevQaDrawer";
 import { NavShell } from "@/components/nav/NavShell";
+import { SettingsDrawer } from "@/components/nav/SettingsDrawer";
 import { useNow } from "@/hooks/useNow";
 import { setAudioEnabled } from "@/lib/audio";
 import { selectWordCount, useBadraStore } from "@/store/useBadraStore";
@@ -16,6 +17,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const refresh = useBadraStore((s) => s.refresh);
   const soundEnabled = useBadraStore((s) => s.soundEnabled);
   const now = useNow();
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   useEffect(() => {
     void useBadraStore.persist.rehydrate();
@@ -33,9 +35,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <NavShell milestone={hydrated ? milestone : 0} words={hydrated ? words : null} ink={hydrated ? ink : null}>
+      <NavShell
+        milestone={hydrated ? milestone : 0}
+        words={hydrated ? words : null}
+        ink={hydrated ? ink : null}
+        onOpenSettings={hydrated ? () => setSettingsOpen(true) : undefined}
+      >
         {children}
       </NavShell>
+      {settingsOpen ? <SettingsDrawer onClose={() => setSettingsOpen(false)} /> : null}
       <DevQaDrawer />
     </>
   );
