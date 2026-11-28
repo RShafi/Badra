@@ -85,6 +85,33 @@
   - Verified 2026-11-28 with a Playwright script (no Playwright MCP in that session) against the production build, as one continuous playthrough per viewport with no state patching: M0 → `L1-1` → M1 → Stage `1-1` (tab hidden/visible mid-fight) → M2 → +6h Idle claim (+186 Ink) → `/roots` 3★ inspector → `L1-2`..`L1-4` → M3 → Quick Review (6 cards) → 2× Boost → empty board → Auto-Deploy → Stages `1-2`..`1-4` → Stage `1-5` Seal cracked + won → M4 → Settings.
   - 82/82 checks: zero console errors and hydration warnings, zero horizontal overflow, static MP3s served with zero failures. Regression: Sprint 2 browser QA 83/83, Sprint 3 112/112. Tests: Sprint 1 37/37, Sprint 2 33/33, battle sim 20/20. `npm run build` + `tsc` + `eslint`: 0 errors.
 
+## Sprint 5 (`v0.1.5`): Teach-First Lessons, Final-`ب` Audio & Word-Forge Vaults (SPEC §10)
+- [x] `S5-01` SPEC §10 added (brief verbatim + §10D rules as built); §1–§9 and `CLAUDE.md` synced (Vaults replace the 3×2 auto-battler; teach-first guardrail; Vault table in §7E).
+- [x] `S5-02` Final-`ب` audio (§10B):
+  - `ttsOverride` for `bab`, `kitab`, `katib`, `maktab`, `maktub` now ends in a period (`بَاب.` …), in both `mvpLexicon.ts` and SPEC §7B.
+  - `generate-audio.ts` gained `--keys=a,b` and `--force`. ElevenLabs voice settings are now `stability 0.70`, `similarity_boost 0.75`, `style 0.0` (shared by `/api/tts`).
+  - Re-voiced the 5 clips with `--force --keys=…`: 5/5 valid MP3s; `bab` went from 1.49s to 1.15s. How they sound still needs ears (`QA-11`).
+- [x] `S5-03` Teach → Touch → Build lessons (§10A):
+  - A `Teacher` in `lessonPlan.ts` inserts Micro-Teach cards for any letter, vowel mark, dot rule, joining rule, root, Word Shape, sound pair or cousin rule a step needs.
+  - New exercises: Dot-Placer (`ٮ` / `ح` / `ع` bases, zones above / below, 1–3 dots), Live Letter Hinge (toggleable seam), RTL Word Builder, and the root-slot Forge.
+  - Paced `L1-1` arc. Early Craft is teach-first too.
+  - `npx tsx scripts/test-sprint2-lessons.ts`: 37/37. It walks the whole path in order and fails on any untaught concept.
+- [x] `S5-04` Word-Forge Vaults engine (§10C):
+  - Pure `vaultEngine.ts` with `mvpVaults.ts` (10 Vaults, 9 charms) and `workbench.ts` (Auto-Slot suggestion + v1 → v2 save migration).
+  - Removed `battleSim.ts`, `autoDeploy.ts`, `mvpStages.ts` and the battle test.
+  - `npx tsx scripts/test-vault-engine.ts`: 19/19. Covers the rules, guardrails, charms and Boss Locks. A careful reader cracks ≥ 90% (final boss ≥ 80%); random clicking ≤ 25% in the 4-tile tutorial Vaults and ≤ 5% after.
+- [x] `S5-05` `/vaults` UI (`/battle` redirects):
+  - Vault picker, Vault card and Workbench (3 charm slots, rack by kind, Auto-Slot).
+  - Full-screen Vault: Lock panel, Arabic-only hand with star / root markers, structural preview with `?×`, Forge / Redraw, post-Forge reveal, result modal with a free retry.
+  - `BossLockModal`. Home Workbench Strip and Next Boss Vault. Roots inspector shows Vault Power and charm effects. Nav tab and `vault` glyph.
+- [x] `S5-06` Verify:
+  - Verified 2026-11-28 with a Playwright script against the production build at `390x844` (taps) and `1440x900` (keyboard): 298/298 checks.
+  - One continuous playthrough per viewport: M0 → `L1-1` (a deliberately bounced build re-queues once) → Vault 1-1 → M2 → `/battle` redirect → +6h Idle claim (+186) → Roots inspector → `L1-2` → Vault 1-2 (Redraw once, 3 misses hold it, "Try again" cracks it) → `L1-3`, `L1-4` → M3 → Quick Review (charms first) + 2× Boost → Vaults 1-3, 1-4 → Boss Vault 1-5 (Boss Lock modal + RootSpotter breaks it) → M4 → Chapter 2 open → Settings.
+  - Also checked: a v1 save migrates (charms kept, `schemaVersion 2`, Ink kept), and the `speechSynthesis` fallback speaks `بَاب.`.
+  - Zero console errors, zero failed audio requests, zero overflow. Arabic is RTL-isolated and unclipped; shadows only on buttons and tiles.
+  - Tests: Sprint 1 36/36, Sprint 2 37/37, Vault 19/19. `npm run build` + `tsc` + `eslint`: 0 errors.
+  - The Sprint 2–4 browser scripts drove the old battler and are retired; this sweep replaces them.
+
 ## QA & Bug Queue
 - [x] `QA-01` (verified in S2-06: automated clip checks pass on WordTiles, phrases, morph stage and option tiles in both fonts at both viewports) Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles. Home chips, seal words, root rows, and the Tier 3 label pass automated clip checks in S1-06. `WordTile` still has no rendering surface until S2-03.
 - [x] `QA-02` (fixed in Sprint 1: `AppShell` now feeds the store milestone) `NavShell` got `SHELL_PREVIEW_MILESTONE = 4` from `src/app/layout.tsx`, so all 4 tabs show. Replace with the store-derived milestone in S1-04/S1-05 (M0 = Home + Learn only).
@@ -125,7 +152,25 @@
   - The stage picker lists only unlocked stages. Each battle's seed is the stage id + time, so the engine stays deterministic per seed.
   - The locked-word inspector shows the vetted word faded, plus its English and free lesson.
 - [ ] `QA-11` Listen through the 57 generated clips on a real device (word stress, the final sukun on isolated nouns, `ح`/`ه` and `ع`/`ا` duel syllables, passage pacing). Headless QA confirms the files exist and play, not how they sound.
-- [ ] `QA-12` Dev hygiene: the repo lives under `~/Documents`, and a sync service (likely iCloud "Desktop & Documents") created `* 2` conflict copies inside `.next/`, which broke `tsc`. Deleting `.next` fixed it. Consider excluding the repo from sync.
+  - S5-02 re-voiced `bab`, `kitab`, `katib`, `maktab`, `maktub` (period ending, new voice settings). Check first that the final `ب` no longer drags. The other 52 clips still use the old voice settings; re-voice them with `--force` if the new delivery sounds better.
+- [x] `QA-12` (resolved 2026-11-28: the repo now lives at `~/dev/Badra`, outside the synced Documents folder) Dev hygiene: the repo lived under `~/Documents`, and a sync service (likely iCloud "Desktop & Documents") created `* 2` conflict copies inside `.next/`, which broke `tsc`. Deleting `.next` fixed it.
+
+- [ ] `QA-13` (awaiting sign-off) Design decisions made building `v0.1.5`, where SPEC §10 left the detail open:
+  - **Forge rule:** 1–3 tiles per Forge. A Meaning or Whisper Lock hits when the target is included and every extra tile shares its root. A Root Chain Lock hits with 2+ tiles all from its root (1 if the hand has no pair). Anything else is a miss and scores 0 ("burns the Forge").
+  - **Glaze:** a Forge scores at the streak value from before it. A hit then climbs one step, and a 2+ same-root chain climbs one more (max ×2.5). Two glaze-guard Wards don't stack.
+  - **Numbers:** hidden Lock multiplier ×2 everywhere. Tile base Power 30 for Foundational words, 40 for derived. Star 1.0 / 1.45 / 2.0; level +8% (derived words only). Targets 300 / 380 / 400 / 450 / 500 / 520 / 530 / 550 / 580 / 600, set by simulation. Hand size 5.
+  - **Locks per Vault:** 1-1 Meaning, 1-2 Whisper, 1-3 Root Chain, 1-4 Meaning, 1-5 Whisper (boss), 2-1 Root Chain, 2-2 Whisper, 2-3 Meaning, 2-4 Root Chain, 2-5 Meaning (boss). A new Lock is drawn each Forge from the current hand, so it's always answerable.
+  - **Boss Lock:** kept the v0.1 seal words (`مَفْتُوح` / `مَعْلُوم`) and the 60% reduction, now as ×0.4 on Forge scores. It breaks by spotting the root, by a `مِفْتَاح` charm (`fth` only), or by a hit containing a counter-root tile. The `+30` lock-breaker bonus is added straight to the score.
+  - **Redraw:** swaps the selected tiles, or the whole hand if none are selected, and always draws a fresh Lock, so it can't hint at the old answer.
+  - **Hand and charms:** the hand is every unlocked word, including Foundational words (`bab` must be playable for `مِفْتَاح`'s ×1.5), minus slotted charms. `L1-1` auto-slots `مَكْتَب`; Placement auto-slots `مَكْتَب` + `مَكْتُوب` (the old Unit slot has no Vault equivalent).
+  - **Markers and reveals:** hand tiles show the root letters as a small marker, as §10C.1 asks. That makes Root Chain Locks a visual match; Meaning and Whisper Locks still need reading. English appears only after a Forge commits.
+  - **Removed:** the Family Bonus milestone feature (no Vault equivalent). M2 now unlocks Ward charms, the Workbench Strip, Idle Ink and Roots.
+  - **Labels:** tier-1 labels are now `Doer` / `Tool (Charm)` / `Place (Charm)` / `State (Ward Charm)` (SPEC §4).
+  - **Dot families:** the `ح` (`ح ج خ`) and `ع` (`ع غ`) families and the dotless base `ٮ` come from §10A's "`ٮ` or `ح`/`ع` family". `ج خ غ ث` appear only as family siblings, never as answers. Dot-Placers are added to `L1-3` and `L2-1`. `L2-3` reviews the `ح` family because `ظ` has no vetted sibling.
+  - **Letter Hinge:** `L1-2` now uses it for `و`. `ر` never has a following letter in the vetted words, so its joining rule is taught by card only.
+  - **Teach cards:** the letter, vowel and dot notes are plain-English copy written for this (in `LETTER_NOTES` and `TeachBeat.tsx`). The Word Builder shows a muted target word as a guide. A build counts as correct only with zero bounces; FSRS grades still come only from blind audio.
+  - **Lesson foils:** blind-audio and phrase foils now prefer words already learned.
+  - **Saves:** `schemaVersion` bumped to 2 with a v1 migration. A v1 board's Places, Ward and Tools become charms; Units are dropped.
 
 ## Deferred Backlog (`v0.2+`)
 - [ ] Supabase Auth & cloud sync (swap `src/store/storage.ts` adapter)

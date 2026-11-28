@@ -8,12 +8,12 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { LessonId, WordId } from "@/data/types";
 import type { AttemptSignal } from "@/engine/fsrsEngine";
-import { stageByIndex } from "@/data/mvpStages";
-import { applyBestSquad } from "@/engine/autoDeploy";
+import { vaultByIndex } from "@/data/mvpVaults";
 import * as game from "@/engine/gameState";
 import type { GameState, Milestone, TransitionResult, UiTier } from "@/engine/gameTypes";
 import { HOUR_MS } from "@/engine/idleEconomy";
-import { isEquipSlotUnlocked, resolveUiTier, type EquipSlotKind } from "@/engine/milestones";
+import { resolveUiTier } from "@/engine/milestones";
+import { applySuggestedCharms, migrateToV2 } from "@/engine/workbench";
 import { buildDevFixture } from "./devFixtures";
 import { SCHEMA_VERSION, STORAGE_KEY, createLocalStorageRepository, createPersistStorage } from "./storage";
 
@@ -33,15 +33,12 @@ interface BadraActions {
   claimIdleInk(): ActionResult;
   earlyCraft(wordId: WordId): ActionResult;
   upgradeLevel(wordId: WordId): ActionResult;
-  recordStageClear(stageIndex: number): ActionResult;
+  recordVaultClear(vaultIndex: number): ActionResult;
 
-  deployUnit(slot: number, wordId: WordId): ActionResult;
-  clearSlot(slot: number): ActionResult;
-  equipTool(slot: number, toolId: WordId | null): ActionResult;
-  setTerrain(row: "front" | "back", placeId: WordId | null): ActionResult;
-  setWard(wardId: WordId | null): ActionResult;
-  /** One-click "Auto-Deploy Best Squad" for a stage (respects staggered slot gating). */
-  autoDeploy(stageIndex: number): ActionResult;
+  slotCharm(wordId: WordId): ActionResult;
+  unslotCharm(wordId: WordId): ActionResult;
+  /** One-click "Auto-Slot Best Charms" for a Vault (respects staggered charm gating). */
+  autoSlotCharms(vaultIndex: number): ActionResult;
 
   setSoundEnabled(enabled: boolean): void;
   setUiTierOverride(tier: UiTier | null): void;
@@ -72,8 +69,8 @@ function pickGameState(store: BadraStore): GameState {
     ink: store.ink,
     lastInkClaimAt: store.lastInkClaimAt,
     boostExpiresAt: store.boostExpiresAt,
-    squad: store.squad,
-    highestStageCleared: store.highestStageCleared,
+    charms: store.charms,
+    highestVaultCleared: store.highestVaultCleared,
     soundEnabled: store.soundEnabled,
     devClockOffsetMs: store.devClockOffsetMs,
   };
@@ -108,14 +105,15 @@ export const useBadraStore = create<BadraStore>()(
         claimIdleInk: () => run((s, t) => game.claimIdleInk(s, t)),
         earlyCraft: (wordId) => run((s, t) => game.earlyCraft(s, wordId, t)),
         upgradeLevel: (wordId) => run((s, t) => game.upgradeLevel(s, wordId, t)),
-        recordStageClear: (stageIndex) => run((s, t) => game.recordStageClear(s, stageIndex, t)),
+        recordVaultClear: (vaultIndex) => run((s, t) => game.recordVaultClear(s, vaultIndex, t)),
 
-        deployUnit: (slot, wordId) => run((s, t) => game.deployUnit(s, slot, wordId, t)),
-        clearSlot: (slot) => run((s, t) => game.clearSlot(s, slot, t)),
-        equipTool: (slot, toolId) => run((s, t) => game.equipTool(s, slot, toolId, t)),
-        setTerrain: (row, placeId) => run((s, t) => game.setTerrain(s, row, placeId, t)),
-        setWard: (wardId) => run((s, t) => game.setWard(s, wardId, t)),
-        autoDeploy: (stageIndex) => run((s, t) => applyBestSquad(s, stageByIndex(stageIndex), t)),
+        slotCharm: (wordId) => run((s, t) => game.slotCharm(s, wordId, t)),
+        unslotCharm: (wordId) => run((s, t) => game.unslotCharm(s, wordId, t)),
+        autoSlotCharms: (vaultIndex) => {
+          const vault = vaultByIndex(vaultIndex);
+          if (!vault) return { ok: false, reason: "Unknown Vault." };
+          return run((s, t) => applySuggestedCharms(s, vault, t));
+        },
 
         setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
         setUiTierOverride: (uiTierOverride) => set({ uiTierOverride }),
@@ -141,8 +139,7 @@ export const useBadraStore = create<BadraStore>()(
       storage: createPersistStorage(() => createLocalStorageRepository()),
       skipHydration: true,
       partialize: (store) => pickGameState(store),
-      migrate: (persisted, version) =>
-        version === SCHEMA_VERSION ? (persisted as GameState) : game.createInitialState(),
+      migrate: (persisted, version) => (version === SCHEMA_VERSION ? (persisted as GameState) : migrateToV2(persisted, version)),
       merge: (persisted, current) => ({ ...current, ...(persisted as Partial<GameState>) }),
       onRehydrateStorage: () => () => {
         useBadraStore.setState({ hydrated: true });
@@ -161,11 +158,6 @@ export const selectUiTier = (s: BadraStore): UiTier =>
 
 export function useUiTier(): UiTier {
   return useBadraStore(selectUiTier);
-}
-
-/** Staggered equip-slot helper: M1 Units + Place rows, M2 Ward, M3 Tools. */
-export function useEquipSlotUnlocked(kind: EquipSlotKind): boolean {
-  return useBadraStore((s) => isEquipSlotUnlocked(kind, s.milestone));
 }
 
 export const DEV_CLOCK_STEP_MS = 6 * HOUR_MS;

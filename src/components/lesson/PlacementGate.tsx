@@ -20,7 +20,7 @@ const TICK_MS = 250;
 
 /**
  * 60s Placement Gate (SPEC §5): 5 audio-to-word taps. ≥ 4/5 completes L1-1 + L1-2 (+60 Ink in place of
- * their lesson Ink), auto-deploys katib + maktab + maktub, and sets Milestone 2.
+ * their lesson Ink), auto-slots the maktab + maktub charms, and sets Milestone 2.
  */
 export function PlacementGate({ onClose }: { onClose: () => void }) {
   const passPlacement = useBadraStore((s) => s.passPlacement);
@@ -135,11 +135,8 @@ export function PlacementGate({ onClose }: { onClose: () => void }) {
               <CustomGlyph name="ink" size={18} className="text-gold-lip" />+{PLACEMENT_GATE.inkReward} Ink
             </li>
             <li className="flex items-center gap-2">
-              <CustomGlyph name="battle" size={18} className="text-play" />
-              {Object.values(PLACEMENT_GATE.autoDeploy)
-                .map((id) => WORDS[id].english)
-                .join(", ")}{" "}
-              deployed to your squad
+              <CustomGlyph name="vault" size={18} className="text-play" />
+              {PLACEMENT_GATE.autoCharms.map((id) => WORDS[id].english).join(" and ")} slotted as Workbench Charms
             </li>
           </ul>
           <CeramicButton variant="learn" size="lg" onClick={onClose}>

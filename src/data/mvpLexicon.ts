@@ -6,7 +6,7 @@ import { stripHarakat } from "@/engine/arabicUtils";
 import type {
   AcousticDuel,
   AcousticDuelId,
-  BattleRole,
+  PatternRole,
   CousinFoilSet,
   GlueId,
   GlueWord,
@@ -38,7 +38,7 @@ export const PATTERNS: Readonly<Record<PatternId, string>> = {
   mafool: "مَفْعُول",
 };
 
-export const PATTERN_FOR_ROLE: Readonly<Record<BattleRole, PatternId>> = {
+export const PATTERN_FOR_ROLE: Readonly<Record<PatternRole, PatternId>> = {
   unit: "faail",
   tool: "mifaal",
   place: "mafal",
@@ -50,16 +50,6 @@ export const TERMS = {
   root: "الجذر",
   pattern: "الوزن",
   review: "مُرَاجَعَة",
-} as const;
-
-/* ---------- Shared battle stat blocks (SPEC §6) ---------- */
-
-const PLACE_STATS = { kind: "place", frontRowHpBonus: 0.2, backRowAtkBonus: 0.2 } as const;
-const SHIELD_WARD = { kind: "ward", triggerTicks: [0, 24], effect: { type: "shield", amount: 22 } } as const;
-const EXPOSED_WARD = {
-  kind: "ward",
-  triggerTicks: [0, 24],
-  effect: { type: "exposed", damageTakenBonus: 0.15, durationTicks: 16 },
 } as const;
 
 type WordInput = Omit<WordEntity, "phraseUnvoweled">;
@@ -75,7 +65,7 @@ const WORD_LIST: readonly WordEntity[] = [
   defineWord({
     id: "bab", rootId: null, role: "noun",
     voweled: "بَاب", partial: "باب", unvoweled: "باب", english: "Door",
-    ttsOverride: "بَابْ",
+    ttsOverride: "بَاب.",
     phraseVoweled: "هٰذَا بَاب المَكْتَب", phrasePartial: "هذا باب المكتب", phraseTargetIndex: 1,
     phraseEnglish: "This is the office door",
     craftInkCost: null, lessonId: "L1-1",
@@ -91,7 +81,7 @@ const WORD_LIST: readonly WordEntity[] = [
   defineWord({
     id: "kitab", rootId: "ktb", role: "noun",
     voweled: "كِتَاب", partial: "كِتاب", unvoweled: "كتاب", english: "Book",
-    ttsOverride: "كِتَابْ",
+    ttsOverride: "كِتَاب.",
     phraseVoweled: "الكِتَاب عَلَى المَكْتَب", phrasePartial: "الكِتاب على المكتب", phraseTargetIndex: 0,
     phraseEnglish: "The book is on the desk",
     craftInkCost: null, lessonId: "L1-1",
@@ -99,29 +89,26 @@ const WORD_LIST: readonly WordEntity[] = [
   defineWord({
     id: "katib", rootId: "ktb", role: "unit", pattern: "faail",
     voweled: "كَاتِب", partial: "كاتِب", unvoweled: "كاتب", english: "Writer",
-    ttsOverride: "كَاتِبْ",
+    ttsOverride: "كَاتِب.",
     phraseVoweled: "الكَاتِب فِي المَكْتَب", phrasePartial: "الكاتِب في المكتب", phraseTargetIndex: 0,
     phraseEnglish: "The writer is in the office",
     craftInkCost: null, lessonId: "L1-1",
-    baseStats: { kind: "unit", hp: 110, atk: 22, ticks: 5, archetype: "DPS" },
   }),
   defineWord({
     id: "maktab", rootId: "ktb", role: "place", pattern: "mafal",
     voweled: "مَكْتَب", partial: "مَكتَب", unvoweled: "مكتب", english: "Desk / Office",
-    ttsOverride: "مَكْتَبْ",
+    ttsOverride: "مَكْتَب.",
     phraseVoweled: "هٰذَا مَكْتَب الكَاتِب", phrasePartial: "هذا مَكتَب الكاتب", phraseTargetIndex: 1,
     phraseEnglish: "This is the writer's desk",
     craftInkCost: null, lessonId: "L1-1",
-    baseStats: PLACE_STATS,
   }),
   defineWord({
     id: "maktub", rootId: "ktb", role: "ward", pattern: "mafool",
     voweled: "مَكْتُوب", partial: "مَكتُوب", unvoweled: "مكتوب", english: "Written / Letter",
-    ttsOverride: "مَكْتُوبْ",
+    ttsOverride: "مَكْتُوب.",
     phraseVoweled: "هٰذَا كِتَاب مَكْتُوب", phrasePartial: "هذا كتاب مَكتُوب", phraseTargetIndex: 2,
     phraseEnglish: "This is a written book",
     craftInkCost: 45, lessonId: "L1-2",
-    baseStats: SHIELD_WARD,
   }),
   defineWord({
     id: "fataha", rootId: "fth", role: "verb",
@@ -138,7 +125,6 @@ const WORD_LIST: readonly WordEntity[] = [
     phraseVoweled: "هٰذَا فَاتِح البَاب", phrasePartial: "هذا فاتِح الباب", phraseTargetIndex: 1,
     phraseEnglish: "This is the door opener",
     craftInkCost: null, lessonId: "L1-3",
-    baseStats: { kind: "unit", hp: 115, atk: 20, ticks: 5, archetype: "Breaker" },
   }),
   defineWord({
     id: "miftah", rootId: "fth", role: "tool", pattern: "mifaal",
@@ -147,11 +133,6 @@ const WORD_LIST: readonly WordEntity[] = [
     phraseVoweled: "هٰذَا مِفْتَاح البَاب", phrasePartial: "هذا مِفتاح الباب", phraseTargetIndex: 1,
     phraseEnglish: "This is the door key",
     craftInkCost: 55, lessonId: "L1-4",
-    baseStats: {
-      kind: "tool",
-      atkBonus: 0.25,
-      perk: { type: "seal_breaker", shattersSealRootId: "fth", bossDamageBonus: 0.35 },
-    },
   }),
   defineWord({
     id: "maftuh", rootId: "fth", role: "ward", pattern: "mafool",
@@ -160,7 +141,6 @@ const WORD_LIST: readonly WordEntity[] = [
     phraseVoweled: "البَاب مَفْتُوح", phrasePartial: "الباب مَفتُوح", phraseTargetIndex: 1,
     phraseEnglish: "The door is open",
     craftInkCost: 55, lessonId: "L1-4",
-    baseStats: EXPOSED_WARD,
   }),
   defineWord({
     id: "alima", rootId: "alm", role: "verb",
@@ -177,7 +157,6 @@ const WORD_LIST: readonly WordEntity[] = [
     phraseVoweled: "العَالِم فِي المَكْتَب", phrasePartial: "العالِم في المكتب", phraseTargetIndex: 0,
     phraseEnglish: "The scholar is in the office",
     craftInkCost: null, lessonId: "L2-1",
-    baseStats: { kind: "unit", hp: 105, atk: 14, ticks: 5, archetype: "Support", heal: 16 },
   }),
   defineWord({
     id: "malam", rootId: "alm", role: "place", pattern: "mafal",
@@ -186,7 +165,6 @@ const WORD_LIST: readonly WordEntity[] = [
     phraseVoweled: "هٰذَا مَعْلَم مَعْلُوم", phrasePartial: "هذا مَعلَم معلوم", phraseTargetIndex: 1,
     phraseEnglish: "This is a known landmark",
     craftInkCost: 60, lessonId: "L2-2",
-    baseStats: PLACE_STATS,
   }),
   defineWord({
     id: "malum", rootId: "alm", role: "ward", pattern: "mafool",
@@ -195,7 +173,6 @@ const WORD_LIST: readonly WordEntity[] = [
     phraseVoweled: "هٰذَا الكِتَاب مَعْلُوم", phrasePartial: "هذا الكتاب مَعلُوم", phraseTargetIndex: 2,
     phraseEnglish: "This book is known",
     craftInkCost: 60, lessonId: "L2-2",
-    baseStats: EXPOSED_WARD,
   }),
   defineWord({
     id: "hafiza", rootId: "hfz", role: "verb",
@@ -212,7 +189,6 @@ const WORD_LIST: readonly WordEntity[] = [
     phraseVoweled: "الحَافِظ فِي المَعْلَم", phrasePartial: "الحافِظ في المعلم", phraseTargetIndex: 0,
     phraseEnglish: "The guardian is at the landmark",
     craftInkCost: null, lessonId: "L2-3",
-    baseStats: { kind: "unit", hp: 165, atk: 15, ticks: 6, archetype: "Tank" },
   }),
   defineWord({
     id: "mahfuz", rootId: "hfz", role: "ward", pattern: "mafool",
@@ -221,7 +197,6 @@ const WORD_LIST: readonly WordEntity[] = [
     phraseVoweled: "الكِتَاب مَحْفُوظ فِي المَكْتَب", phrasePartial: "الكتاب مَحفُوظ في المكتب", phraseTargetIndex: 1,
     phraseEnglish: "The book is protected in the office",
     craftInkCost: null, lessonId: "L2-3",
-    baseStats: SHIELD_WARD,
   }),
   defineWord({
     id: "nazara", rootId: "nzr", role: "verb",
@@ -238,7 +213,6 @@ const WORD_LIST: readonly WordEntity[] = [
     phraseVoweled: "النَّاظِر فِي المَنْظَر", phrasePartial: "الناظِر في المنظر", phraseTargetIndex: 0,
     phraseEnglish: "The watcher is at the lookout",
     craftInkCost: null, lessonId: "L2-4",
-    baseStats: { kind: "unit", hp: 100, atk: 24, ticks: 4, archetype: "Scout" },
   }),
   defineWord({
     id: "minzar", rootId: "nzr", role: "tool", pattern: "mifaal",
@@ -247,7 +221,6 @@ const WORD_LIST: readonly WordEntity[] = [
     phraseVoweled: "هٰذَا مِنْظَار النَّاظِر", phrasePartial: "هذا مِنظار الناظر", phraseTargetIndex: 1,
     phraseEnglish: "This is the watcher's spyglass",
     craftInkCost: null, lessonId: "L2-4",
-    baseStats: { kind: "tool", atkBonus: 0.25, perk: { type: "crit", critChance: 0.25, critMultiplier: 1.75 } },
   }),
   defineWord({
     id: "manzar", rootId: "nzr", role: "place", pattern: "mafal",
@@ -256,7 +229,6 @@ const WORD_LIST: readonly WordEntity[] = [
     phraseVoweled: "هٰذَا مَنْظَر مَعْلُوم", phrasePartial: "هذا مَنظَر معلوم", phraseTargetIndex: 1,
     phraseEnglish: "This is a known view",
     craftInkCost: null, lessonId: "L2-4",
-    baseStats: PLACE_STATS,
   }),
 ];
 
@@ -270,15 +242,15 @@ export function getWord(id: WordId): WordEntity {
   return WORDS[id];
 }
 
-export function isBattleRole(role: WordEntity["role"]): role is BattleRole {
+export function isPatternRole(role: WordEntity["role"]): role is PatternRole {
   return role === "unit" || role === "tool" || role === "place" || role === "ward";
 }
 
 /** The 14 derived pattern words that become Battle Bench tiles. */
-export const BATTLE_TILE_IDS: readonly WordId[] = WORD_LIST.filter((w) => isBattleRole(w.role)).map((w) => w.id);
+export const PATTERN_WORD_IDS: readonly WordId[] = WORD_LIST.filter((w) => isPatternRole(w.role)).map((w) => w.id);
 
 /** The 7 Foundational Words (verb / noun): Root Garden only, never the Bench. */
-export const FOUNDATIONAL_IDS: readonly WordId[] = WORD_LIST.filter((w) => !isBattleRole(w.role)).map((w) => w.id);
+export const FOUNDATIONAL_IDS: readonly WordId[] = WORD_LIST.filter((w) => !isPatternRole(w.role)).map((w) => w.id);
 
 export function wordsOfRoot(rootId: RootId): readonly WordEntity[] {
   return WORD_LIST.filter((w) => w.rootId === rootId);

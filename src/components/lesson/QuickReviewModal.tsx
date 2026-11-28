@@ -23,7 +23,7 @@ interface Result {
 }
 
 /**
- * Quick Review Sprint (SPEC §5): due cards only (deployed squad tiles first, then lowest
+ * Quick Review Sprint (SPEC §5): due cards only (slotted Workbench Charms first, then lowest
  * retrievability), capped at 8. Missed cards re-queue gently at the end; the first attempt grades.
  * Completion: +30 Ink and a 12h 2× Idle Ink Boost, with any 1★→2★→3★ promotions shown.
  */

@@ -1,7 +1,7 @@
 /**
  * `?dev=1` Milestone jumps. Each fixture replays real engine transitions from a fresh state,
  * so QA exercises the same code paths a player does.
- *   M0: fresh · M1: L1-1 · M2: + Stage 1-1 · M3: + L1-2..L1-4 · M4: + L1-P, Stages 1-2..1-5
+ *   M0: fresh · M1: L1-1 · M2: + Vault 1-1 · M3: + L1-2..L1-4 · M4: + L1-P, Vaults 1-2..1-5
  */
 import * as game from "@/engine/gameState";
 import type { GameState, Milestone, TransitionResult } from "@/engine/gameTypes";
@@ -19,13 +19,13 @@ export function buildDevFixture(target: Milestone, now: number): GameState {
   s = must(game.completeLesson(s, "L1-1", now));
   if (target === 1) return s;
 
-  s = must(game.recordStageClear(s, 1, now));
+  s = must(game.recordVaultClear(s, 1, now));
   if (target === 2) return s;
 
   for (const id of ["L1-2", "L1-3", "L1-4"] as LessonId[]) s = must(game.completeLesson(s, id, now));
   if (target === 3) return s;
 
   s = must(game.completeLesson(s, "L1-P", now));
-  for (const stageIndex of [2, 3, 4, 5]) s = must(game.recordStageClear(s, stageIndex, now));
+  for (const vaultIndex of [2, 3, 4, 5]) s = must(game.recordVaultClear(s, vaultIndex, now));
   return s;
 }

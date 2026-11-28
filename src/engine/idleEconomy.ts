@@ -16,8 +16,8 @@ export const MAX_CERAMIC_LEVEL = 5;
 export const LEVEL_STAT_BONUS = 0.08;
 
 export interface RateInputs {
-  /** Highest cleared stageIndex, 0..10 (0 = none). */
-  highestStageCleared: number;
+  /** Highest cracked vaultIndex, 0..10 (0 = none). */
+  highestVaultCleared: number;
   /** Sum of current stars across all unlocked words (Foundational included). */
   totalWordStars: number;
   /** Roots whose every word (Foundational + derived) is unlocked. */
@@ -29,9 +29,9 @@ export function completedRootsBonus(completedRootFamilyCount: number): number {
   return 1 + ROOT_FAMILY_BONUS * completedRootFamilyCount;
 }
 
-/** `(12 + 4 * highestStageCleared + 3 * totalWordStars) * completedRootsBonus`. */
-export function baseRatePerHour({ highestStageCleared, totalWordStars, completedRootFamilyCount }: RateInputs): number {
-  return (12 + 4 * highestStageCleared + 3 * totalWordStars) * completedRootsBonus(completedRootFamilyCount);
+/** `(12 + 4 * highestVaultCleared + 3 * totalWordStars) * completedRootsBonus`. */
+export function baseRatePerHour({ highestVaultCleared, totalWordStars, completedRootFamilyCount }: RateInputs): number {
+  return (12 + 4 * highestVaultCleared + 3 * totalWordStars) * completedRootsBonus(completedRootFamilyCount);
 }
 
 /** `2` while the Quick Review boost is active, else `1`. */
@@ -72,7 +72,7 @@ export function levelUpgradeCost(currentLevel: number): number | null {
   return currentLevel >= MAX_CERAMIC_LEVEL ? null : 40 * currentLevel;
 }
 
-/** Battle stat multiplier from ceramic level: `1 + 0.08 * (level - 1)`. */
+/** Vault Power multiplier from ceramic level: `1 + 0.08 * (level - 1)`. */
 export function levelMultiplier(level: number): number {
   return 1 + LEVEL_STAT_BONUS * (level - 1);
 }

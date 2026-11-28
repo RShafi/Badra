@@ -171,15 +171,15 @@ export async function playAudio(key: string, options: PlayOptions = {}): Promise
   }
 }
 
-/* ---------- Battle audio (SPEC §8): Boss Lock-Break + Root Resonance only, max 1 clip / 2500ms ---------- */
+/* ---------- Vault cues (SPEC §8, §10C): Boss Lock-Break only, max 1 clip / 2500ms ---------- */
 
-export const BATTLE_AUDIO_COOLDOWN_MS = 2500;
-let lastBattleClipAt = Number.NEGATIVE_INFINITY;
+export const VAULT_CUE_COOLDOWN_MS = 2500;
+let lastCueAt = Number.NEGATIVE_INFINITY;
 
-/** Plays a battle clip unless one started less than 2500ms ago. Returns whether it played. */
-export function playBattleAudio(key: string, now: number = performance.now()): boolean {
-  if (now - lastBattleClipAt < BATTLE_AUDIO_COOLDOWN_MS) return false;
-  lastBattleClipAt = now;
+/** Plays a Vault cue clip unless one started less than 2500ms ago. Returns whether it played. */
+export function playVaultCue(key: string, now: number = performance.now()): boolean {
+  if (now - lastCueAt < VAULT_CUE_COOLDOWN_MS) return false;
+  lastCueAt = now;
   void playAudio(key);
   return true;
 }

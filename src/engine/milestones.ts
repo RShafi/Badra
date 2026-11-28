@@ -1,7 +1,8 @@
 /**
- * Behavior-gated milestones, UI tiers, and staggered equip-slot gating (SPEC §4). Pure.
+ * Behavior-gated milestones, UI tiers, and staggered charm-kind gating (SPEC §4). Pure.
  * Milestones are cumulative and only ever ratchet upward.
  */
+import type { CharmKind } from "@/data/mvpVaults";
 import { isDue } from "./fsrsEngine";
 import type { GameState, Milestone, UiTier } from "./gameTypes";
 
@@ -10,7 +11,7 @@ export function triggeredMilestone(state: GameState, now: number): Milestone {
   const completed = new Set(state.completedLessonIds);
   const progress = Object.entries(state.unlockedWords);
 
-  const m4 = state.highestStageCleared >= 5 || progress.some(([, p]) => (p?.starTier ?? 1) >= 2);
+  const m4 = state.highestVaultCleared >= 5 || progress.some(([, p]) => (p?.starTier ?? 1) >= 2);
   if (m4) return 4;
 
   const m3 =
@@ -19,7 +20,7 @@ export function triggeredMilestone(state: GameState, now: number): Milestone {
     progress.some(([, p]) => p !== undefined && isDue(p.fsrsCard, now));
   if (m3) return 3;
 
-  if (state.highestStageCleared >= 1 || state.placementPassed) return 2;
+  if (state.highestVaultCleared >= 1 || state.placementPassed) return 2;
   if (completed.has("L1-1")) return 1;
   return 0;
 }
@@ -46,32 +47,28 @@ export function resolveUiTier(wordCount: number, milestone: Milestone, override:
   return Math.min(wordCountTier(wordCount), ceiling) as UiTier;
 }
 
-/* ---------- Staggered equip-slot gating ---------- */
+/* ---------- Staggered Workbench Charm gating ---------- */
 
-export type EquipSlotKind = "unit" | "place" | "ward" | "tool";
-
-/** M1: Units + Place rows · M2: Ward · M3: Tools. */
-export const EQUIP_SLOT_MILESTONE: Readonly<Record<EquipSlotKind, Milestone>> = {
-  unit: 1,
+/** M1: Places · M2: Wards · M3: Tools. */
+export const CHARM_KIND_MILESTONE: Readonly<Record<CharmKind, Milestone>> = {
   place: 1,
   ward: 2,
   tool: 3,
 };
 
-export function isEquipSlotUnlocked(kind: EquipSlotKind, milestone: Milestone): boolean {
-  return milestone >= EQUIP_SLOT_MILESTONE[kind];
+export function isCharmKindUnlocked(kind: CharmKind, milestone: Milestone): boolean {
+  return milestone >= CHARM_KIND_MILESTONE[kind];
 }
 
 /* ---------- Tabs & features ---------- */
 
-export const TAB_MILESTONE = { home: 0, learn: 0, battle: 1, roots: 2 } as const;
+export const TAB_MILESTONE = { home: 0, learn: 0, vaults: 1, roots: 2 } as const;
 
 export const FEATURE_MILESTONE = {
-  squadStrip: 2,
+  workbenchStrip: 2,
   idleInk: 2,
-  familyBonus: 2,
   quickReview: 3,
-  chapter2Stages: 4,
+  chapter2Vaults: 4,
   starChallenges: 4,
 } as const;
 

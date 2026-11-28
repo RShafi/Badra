@@ -2,14 +2,14 @@
 
 import { ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
 import { UiLabelText } from "@/components/UiLabelText";
-import { ROOTS, isBattleRole, wordsOfRoot } from "@/data/mvpLexicon";
+import { ROOTS, isPatternRole, wordsOfRoot } from "@/data/mvpLexicon";
 import type { RootId, WordId } from "@/data/types";
 import { ROOT_FAMILY_BONUS } from "@/engine/idleEconomy";
 import { cn } from "@/lib/cn";
 import { getLabel, labelText, roleLabel } from "@/lib/uiLabels";
 import { useBadraStore, useUiTier } from "@/store/useBadraStore";
 
-/** A root's family: Foundation words, then derived Battle Tiles. Selecting a word drives the inspector. */
+/** A root's family: Foundation words, then derived pattern words. Selecting a word drives the inspector. */
 export function FamilyTree({ rootId, selected, onSelect }: { rootId: RootId; selected: WordId | null; onSelect: (id: WordId) => void }) {
   const tier = useUiTier();
   const unlocked = useBadraStore((s) => s.unlockedWords);
@@ -18,8 +18,8 @@ export function FamilyTree({ rootId, selected, onSelect }: { rootId: RootId; sel
   const grown = words.filter((w) => unlocked[w.id]).length;
   const mastered = grown === words.length;
   const groups = [
-    { label: "Root Foundation", items: words.filter((w) => !isBattleRole(w.role)) },
-    { label: "Battle Tiles", items: words.filter((w) => isBattleRole(w.role)) },
+    { label: "Root Foundation", items: words.filter((w) => !isPatternRole(w.role)) },
+    { label: "Pattern Words", items: words.filter((w) => isPatternRole(w.role)) },
   ];
 
   return (
@@ -51,7 +51,7 @@ export function FamilyTree({ rootId, selected, onSelect }: { rootId: RootId; sel
             <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {g.items.map((w) => {
                 const p = unlocked[w.id];
-                const role = isBattleRole(w.role) ? labelText(roleLabel(w.role, 1)) : w.role === "verb" ? "Action" : "Thing";
+                const role = isPatternRole(w.role) ? labelText(roleLabel(w.role, 1)) : w.role === "verb" ? "Action" : "Thing";
                 return (
                   <li key={w.id}>
                     <CeramicButton

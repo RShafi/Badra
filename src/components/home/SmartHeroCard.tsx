@@ -88,27 +88,27 @@ export function SmartHeroCard({
       );
 
     case "boss_ready": {
-      const seal = hero.stage.seal ? WORDS[hero.stage.seal.wordId] : null;
+      const seal = hero.vault.bossLock ? WORDS[hero.vault.bossLock.wordId] : null;
       return (
         <HeroFrame
           glyph="lock"
           tone="play"
-          eyebrow={`${UI_TEXT.bossReady} · Stage ${hero.stage.id}`}
-          title={hero.stage.name}
+          eyebrow={`${UI_TEXT.bossReady} · Vault ${hero.vault.id}`}
+          title={hero.vault.name}
           body={
             seal ? (
               <span className="flex flex-wrap items-center gap-x-2">
-                Its seal word is
+                Its Boss Lock word is
                 <ArabicText variant="calligraphy" className="text-2xl text-ink">
                   {seal.voweled}
                 </ArabicText>
-                — spot its root letters, or field a tile from the same root.
+                — spot its root letters, or forge a tile from the same root.
               </span>
             ) : null
           }
         >
-          <CeramicButton href="/battle" variant="play" size="lg">
-            {UI_TEXT.battle}
+          <CeramicButton href="/vaults" variant="play" size="lg">
+            {UI_TEXT.openVault}
             <CustomGlyph name="arrowRight" size={20} />
           </CeramicButton>
         </HeroFrame>

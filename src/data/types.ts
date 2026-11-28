@@ -11,11 +11,12 @@ export type WordId =
 
 export type LessonId = "L1-1" | "L1-2" | "L1-3" | "L1-4" | "L1-P" | "L2-1" | "L2-2" | "L2-3" | "L2-4" | "L2-P";
 
-export type StageId = "1-1" | "1-2" | "1-3" | "1-4" | "1-5" | "2-1" | "2-2" | "2-3" | "2-4" | "2-5";
+export type VaultId = "1-1" | "1-2" | "1-3" | "1-4" | "1-5" | "2-1" | "2-2" | "2-3" | "2-4" | "2-5";
 
 export type FoundationalRole = "verb" | "noun";
-export type BattleRole = "unit" | "tool" | "place" | "ward";
-export type WordRole = FoundationalRole | BattleRole;
+/** The 14 derived pattern words: فَاعِل Doer, مِفْعَال Tool, مَفْعَل Place, مَفْعُول State. */
+export type PatternRole = "unit" | "tool" | "place" | "ward";
+export type WordRole = FoundationalRole | PatternRole;
 
 /** فَاعِل (Doer/Unit), مِفْعَال (Tool), مَفْعَل (Place), مَفْعُول (State/Ward). */
 export type PatternId = "faail" | "mifaal" | "mafal" | "mafool";
@@ -28,50 +29,6 @@ export interface RootEntity {
   core: string;
   archetype: Archetype;
 }
-
-/* ---------- Battle tile base stats (SPEC §6, §7B) ---------- */
-
-export interface UnitStats {
-  kind: "unit";
-  hp: number;
-  atk: number;
-  /** Ticks between actions (250ms per tick). */
-  ticks: number;
-  archetype: Archetype;
-  /** Base heal per action (alim only). */
-  heal?: number;
-}
-
-export type ToolPerk =
-  | { type: "seal_breaker"; shattersSealRootId: RootId; bossDamageBonus: number }
-  | { type: "crit"; critChance: number; critMultiplier: number };
-
-export interface ToolStats {
-  kind: "tool";
-  /** Host unit ATK bonus (+25%). */
-  atkBonus: number;
-  perk: ToolPerk;
-}
-
-export interface PlaceStats {
-  kind: "place";
-  /** Front Row: +20% Max HP. */
-  frontRowHpBonus: number;
-  /** Back Row: +20% ATK. */
-  backRowAtkBonus: number;
-}
-
-export type WardEffect =
-  | { type: "shield"; amount: number }
-  | { type: "exposed"; damageTakenBonus: number; durationTicks: number };
-
-export interface WardStats {
-  kind: "ward";
-  triggerTicks: readonly number[];
-  effect: WardEffect;
-}
-
-export type BattleStats = UnitStats | ToolStats | PlaceStats | WardStats;
 
 export interface WordEntity {
   id: WordId;
@@ -99,8 +56,6 @@ export interface WordEntity {
   phraseEnglish: string;
   /** null = not early-craftable. */
   craftInkCost: number | null;
-  /** The 14 Battle Tiles only. */
-  baseStats?: BattleStats;
   /** Free Learn node that unlocks this word. */
   lessonId: LessonId;
 }

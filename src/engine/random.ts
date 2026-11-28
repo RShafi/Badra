@@ -1,4 +1,4 @@
-/** Seeded, deterministic randomness (pure; shared by lesson plans and, later, the battle sim). */
+/** Seeded, deterministic randomness (pure; shared by lesson plans and the Vault engine). */
 
 /** FNV-1a string hash → 32-bit seed. */
 export function hashSeed(text: string): number {

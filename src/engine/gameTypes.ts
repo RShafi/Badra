@@ -7,7 +7,7 @@ export type UiTier = 1 | 2 | 3;
 
 export interface WordProgress {
   starTier: StarTier;
-  /** Ceramic level 1–5 (battle tiles). */
+  /** Ceramic level 1–5 (derived pattern words). */
   level: number;
   fsrsCard: StoredCard;
   /** Clean reviews after unlock (count toward 2★). */
@@ -16,21 +16,6 @@ export interface WordProgress {
   clean2StarPhraseFills: number;
   unlockedAt: number;
   source: "lesson" | "placement" | "craft";
-}
-
-export const SQUAD_SLOTS = 6;
-export const MAX_ACTIVE_UNITS = 4;
-export const FRONT_SLOTS = [0, 1, 2] as const;
-export const BACK_SLOTS = [3, 4, 5] as const;
-
-export interface SquadState {
-  /** Unit word per board slot: front 0–2, back 3–5. */
-  units: Array<WordId | null>;
-  /** Tool equipped on the unit in the same slot. */
-  tools: Array<WordId | null>;
-  frontTerrain: WordId | null;
-  backTerrain: WordId | null;
-  ward: WordId | null;
 }
 
 export interface GameState {
@@ -43,9 +28,10 @@ export interface GameState {
   /** Idle Ink accrual start (set when Idle Ink unlocks at Milestone 2). */
   lastInkClaimAt: number | null;
   boostExpiresAt: number | null;
-  squad: SquadState;
-  /** Highest cleared stageIndex, 0..10. */
-  highestStageCleared: number;
+  /** Workbench Charms slotted for Vaults (max 3; place / tool / ward words). */
+  charms: WordId[];
+  /** Highest cracked vaultIndex, 0..10. */
+  highestVaultCleared: number;
   soundEnabled: boolean;
   /** Dev QA clock offset (`?dev=1` "+6h"). */
   devClockOffsetMs: number;

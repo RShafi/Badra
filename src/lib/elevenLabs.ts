@@ -4,6 +4,12 @@
  */
 export const ELEVENLABS_MODEL_ID = "eleven_multilingual_v2";
 
+/**
+ * SPEC §10B: steadier delivery with no style exaggeration, so isolated words end cleanly (no trailing
+ * vocal fry on a final voiced stop such as `ب`).
+ */
+export const ELEVENLABS_VOICE_SETTINGS = { stability: 0.7, similarity_boost: 0.75, style: 0 } as const;
+
 export interface ElevenLabsConfig {
   apiKey: string;
   voiceId: string;
@@ -24,7 +30,7 @@ export async function synthesizeSpeech(config: ElevenLabsConfig, text: string, s
     body: JSON.stringify({
       text,
       model_id: ELEVENLABS_MODEL_ID,
-      voice_settings: { stability: 0.6, similarity_boost: 0.8 },
+      voice_settings: ELEVENLABS_VOICE_SETTINGS,
     }),
     signal,
   });

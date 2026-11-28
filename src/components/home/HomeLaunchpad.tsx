@@ -14,11 +14,11 @@ import { IdleRewardCard } from "./IdleRewardCard";
 import { NextBossCard } from "./NextBossCard";
 import { RecentRoots } from "./RecentRoots";
 import { SmartHeroCard } from "./SmartHeroCard";
-import { SquadStrip } from "./SquadStrip";
+import { WorkbenchStrip } from "./WorkbenchStrip";
 
 /**
  * Home — Smart Launchpad (SPEC §3) with strict Milestone 0–4 gating.
- * Mobile: Squad Strip → Smart Hero → two thumb-zone tiles. PC: 65/35 grid with a right rail.
+ * Mobile: Workbench Strip → Smart Hero → two thumb-zone tiles. PC: 65/35 grid with a right rail.
  */
 export function HomeLaunchpad() {
   const store = useBadraStore();
@@ -36,9 +36,9 @@ export function HomeLaunchpad() {
 
   const state: GameState = store;
   const m = state.milestone;
-  const showSquad = isFeatureUnlocked("squadStrip", m);
+  const showWorkbench = isFeatureUnlocked("workbenchStrip", m);
   const showIdle = isFeatureUnlocked("idleInk", m);
-  const showBoss = m >= TAB_MILESTONE.battle;
+  const showBoss = m >= TAB_MILESTONE.vaults;
   const showRoots = m >= TAB_MILESTONE.roots;
   const hasRail = showIdle || showBoss || showRoots;
   const hero = resolveHeroState(state, now);
@@ -46,7 +46,7 @@ export function HomeLaunchpad() {
   return (
     <div className={cn("grid gap-4 lg:gap-6", hasRail && "lg:grid-cols-[65fr_35fr]")} data-milestone={m}>
       <div className="flex flex-col gap-4 lg:gap-6">
-        {showSquad ? <SquadStrip state={state} /> : null}
+        {showWorkbench ? <WorkbenchStrip state={state} /> : null}
         <SmartHeroCard
           hero={hero}
           tier={tier}

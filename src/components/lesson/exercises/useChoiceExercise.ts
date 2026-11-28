@@ -24,6 +24,8 @@ interface Options {
   autoPlay?: boolean;
   /** Tap = answer (Placement Gate). Auto-continues after brief feedback. */
   instant?: boolean;
+  /** Overrides the default `1`–`9` = pick option mapping (e.g. the Dot-Placer's zone keys). */
+  onNumberKey?: (n: number) => void;
 }
 
 const INSTANT_FEEDBACK_MS = 650;
@@ -32,7 +34,7 @@ const INSTANT_FEEDBACK_MS = 650;
  * Shared pick → check → continue flow with the PC keyboard map (`1`–`4` pick, `Enter` check/continue,
  * `Space` replay). Latency runs from mount to the final pick before checking.
  */
-export function useChoiceExercise({ optionCount, correctIndex, onComplete, audioKey, autoPlay = true, instant = false }: Options) {
+export function useChoiceExercise({ optionCount, correctIndex, onComplete, audioKey, autoPlay = true, instant = false, onNumberKey }: Options) {
   const [selected, setSelected] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
   const [replays, setReplays] = useState(0);
@@ -89,7 +91,7 @@ export function useChoiceExercise({ optionCount, correctIndex, onComplete, audio
   }, [checked]);
 
   useLessonKeys({
-    onNumber: (n) => pick(n - 1),
+    onNumber: (n) => (onNumberKey ? !checked && onNumberKey(n) : pick(n - 1)),
     onEnter: () => (checked ? !instant && finish() : check()),
     onSpace: audioKey ? replay : undefined,
   });

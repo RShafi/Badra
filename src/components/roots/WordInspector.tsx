@@ -5,7 +5,7 @@ import { ArabicText, CeramicButton, CustomGlyph, SurfacePlate, WordTile } from "
 import { UiLabelText } from "@/components/UiLabelText";
 import { phraseAudioKey, wordAudioKey } from "@/data/audioManifest";
 import { lessonLabel } from "@/data/mvpCurriculum";
-import { ROOTS, WORDS, isBattleRole } from "@/data/mvpLexicon";
+import { ROOTS, WORDS, isPatternRole } from "@/data/mvpLexicon";
 import type { WordId } from "@/data/types";
 import { ASCENSION, type StarTier } from "@/engine/fsrsEngine";
 import { isRootUnlocked } from "@/engine/gameState";
@@ -13,7 +13,7 @@ import { isFeatureUnlocked } from "@/engine/milestones";
 import { levelUpgradeCost, MAX_CERAMIC_LEVEL } from "@/engine/idleEconomy";
 import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
-import { tileStatLines } from "@/lib/tileInfo";
+import { charmLabel, tilePowerLine } from "@/lib/vaultInfo";
 import { roleLabel } from "@/lib/uiLabels";
 import { useBadraStore, useUiTier } from "@/store/useBadraStore";
 
@@ -22,7 +22,7 @@ const STAR_NAMES = { 1: "Raw Clay", 2: "Glazed", 3: "Master" } as const;
 
 /**
  * Word Inspector (SPEC §3): 1★/2★/3★ preview toggle (voweled / partial / unvoweled-in-phrase), audio,
- * role + stats (or "Root Foundation"), Level Upgrade for Battle Tiles, and Early Craft for locked
+ * role + Vault Power (and charm effect), Level Upgrade for pattern words, and Early Craft for locked
  * off-path words.
  */
 export function WordInspector({ wordId, onCraft }: { wordId: WordId; onCraft: (wordId: WordId) => void }) {
@@ -34,12 +34,12 @@ export function WordInspector({ wordId, onCraft }: { wordId: WordId; onCraft: (w
   const state = useBadraStore();
   const [preview, setPreview] = useState<StarTier>(progress?.starTier ?? 1);
   const root = word.rootId ? ROOTS[word.rootId] : null;
-  const role = isBattleRole(word.role) ? word.role : null;
-  const battle = role !== null;
+  const role = isPatternRole(word.role) ? word.role : null;
+  const leveled = role !== null;
 
   if (!progress) return <LockedWord wordId={wordId} ink={ink} canCraft={Boolean(word.rootId && isRootUnlocked(state, word.rootId) && isFeatureUnlocked("idleInk", state.milestone))} onCraft={onCraft} />;
 
-  const cost = battle ? levelUpgradeCost(progress.level) : null;
+  const cost = leveled ? levelUpgradeCost(progress.level) : null;
   const phrase = preview === 1 ? word.phraseVoweled : preview === 2 ? word.phrasePartial : word.phraseUnvoweled;
 
   return (
@@ -53,7 +53,7 @@ export function WordInspector({ wordId, onCraft }: { wordId: WordId; onCraft: (w
         </div>
         <span className="text-right text-xs font-semibold text-ink-muted">
           Earned {progress.starTier}★ · {STAR_NAMES[progress.starTier]}
-          {battle ? <span className="block text-ink">Lv {progress.level}</span> : null}
+          {leveled ? <span className="block text-ink">Lv {progress.level}</span> : null}
         </span>
       </div>
 
@@ -87,13 +87,14 @@ export function WordInspector({ wordId, onCraft }: { wordId: WordId; onCraft: (w
         </CeramicButton>
       </SurfacePlate>
 
-      {battle ? (
-        <ul className="flex flex-col gap-0.5 text-sm text-ink" aria-label="Battle stats">
-          {tileStatLines(wordId, progress.starTier, progress.level).map((l) => (
-            <li key={l}>{l}</li>
-          ))}
-        </ul>
-      ) : null}
+      <ul className="flex flex-col gap-0.5 text-sm text-ink" aria-label="Vault stats">
+        <li>{tilePowerLine(wordId, progress.starTier, progress.level)}</li>
+        {charmLabel(wordId) ? (
+          <li>
+            Charm: <UiLabelText label={charmLabel(wordId)!} />
+          </li>
+        ) : null}
+      </ul>
 
       {progress.starTier === 1 ? (
         <p className="text-xs text-ink-muted">
@@ -105,7 +106,7 @@ export function WordInspector({ wordId, onCraft }: { wordId: WordId; onCraft: (w
         </p>
       ) : null}
 
-      {battle ? (
+      {leveled ? (
         cost === null ? (
           <p className="text-sm font-semibold text-gold-lip">Max level ({MAX_CERAMIC_LEVEL})</p>
         ) : (

@@ -1,5 +1,11 @@
 /**
- * Static MP3 generator (SPEC §8). Run: npx tsx scripts/generate-audio.ts [--dry-run]
+ * Static MP3 generator (SPEC §8, §10B).
+ * Run: npx tsx scripts/generate-audio.ts [--dry-run] [--force] [--keys=bab,kitab,...]
+ *
+ * - `--keys=a,b` limits the run to those manifest keys (unknown keys are an error).
+ * - `--force` regenerates the selected clips even if their MP3 already exists. Without `--keys` it
+ *   regenerates every clip, so pair it with `--keys` to re-voice specific words.
+ * - `--dry-run` lists what would be generated without calling the API.
  *
  * - Imports the vetted data files directly (via the clip manifest); keeps no Arabic of its own.
  * - Sends each word's `ttsOverride` verbatim, plus every 1★ phrase, glue word, duel syllable and
@@ -18,7 +24,11 @@ import { readElevenLabsConfig, synthesizeSpeech } from "../src/lib/elevenLabs";
 const ROOT = join(__dirname, "..");
 const AUDIO_DIR = join(ROOT, "public", "audio");
 const INDEX_FILE = join(AUDIO_DIR, "index.json");
-const dryRun = process.argv.includes("--dry-run");
+const args = process.argv.slice(2);
+const dryRun = args.includes("--dry-run");
+const force = args.includes("--force");
+const keysArg = args.find((a) => a.startsWith("--keys="));
+const onlyKeys = keysArg ? keysArg.slice("--keys=".length).split(",").map((k) => k.trim()).filter(Boolean) : null;
 
 function loadEnv() {
   const file = join(ROOT, ".env.local");
@@ -47,8 +57,18 @@ function writeIndex() {
 async function main() {
   assertVerbatim();
   mkdirSync(AUDIO_DIR, { recursive: true });
-  const pending = AUDIO_CLIPS.filter((c) => !existsSync(join(AUDIO_DIR, `${c.key}.mp3`)));
-  console.log(`${AUDIO_CLIPS.length} clips in manifest · ${AUDIO_CLIPS.length - pending.length} on disk · ${pending.length} to generate`);
+  const unknown = (onlyKeys ?? []).filter((k) => !AUDIO_CLIPS_BY_KEY.has(k));
+  if (unknown.length > 0) {
+    console.error(`Unknown clip keys: ${unknown.join(", ")}`);
+    process.exitCode = 1;
+    return;
+  }
+  const selected = onlyKeys ? AUDIO_CLIPS.filter((c) => onlyKeys.includes(c.key)) : AUDIO_CLIPS;
+  const onDisk = selected.filter((c) => existsSync(join(AUDIO_DIR, `${c.key}.mp3`)));
+  const pending = force ? selected : selected.filter((c) => !onDisk.includes(c));
+  console.log(
+    `${AUDIO_CLIPS.length} clips in manifest · ${selected.length} selected · ${onDisk.length} on disk · ${pending.length} to generate${force ? " (--force)" : ""}`,
+  );
 
   if (dryRun) {
     for (const c of pending) console.log(`  ${c.kind.padEnd(7)} ${c.key.padEnd(18)} ${c.text}`);

@@ -1,12 +1,13 @@
 /**
- * Local-first persistence (SPEC §1): `localStorage` key `badra-storage`, `schemaVersion: 1`,
+ * Local-first persistence (SPEC §1): `localStorage` key `badra-storage`, `schemaVersion: 2`
+ * (v2 = Word-Forge Vaults; v1 saves migrate in the store),
  * behind an async repository interface so v0.2 can swap in Supabase sync without touching the store.
  */
 import type { PersistStorage, StorageValue } from "zustand/middleware";
 import type { GameState } from "@/engine/gameTypes";
 
 export const STORAGE_KEY = "badra-storage";
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export interface PersistedEnvelope {
   schemaVersion: number;

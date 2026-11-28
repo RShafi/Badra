@@ -4,7 +4,7 @@
  * Labels are returned as parts so the UI can render Arabic parts through ArabicText.
  */
 import { PATTERNS, PATTERN_FOR_ROLE, TERMS } from "@/data/mvpLexicon";
-import type { BattleRole, PatternId } from "@/data/types";
+import type { PatternId, PatternRole } from "@/data/types";
 import type { UiTier } from "@/engine/gameTypes";
 
 export type { UiTier } from "@/engine/gameTypes";
@@ -18,10 +18,10 @@ const en = (text: string): LabelPart => ({ text, lang: "en" });
 const ar = (text: string): LabelPart => ({ text, lang: "ar" });
 
 const PATTERN_ENGLISH: Readonly<Record<PatternId, { tier1: string; short: string }>> = {
-  faail: { tier1: "Doer (Unit)", short: "Doer" },
-  mifaal: { tier1: "Tool (Gear)", short: "Tool" },
-  mafal: { tier1: "Place (Row Buff)", short: "Place" },
-  mafool: { tier1: "State (Ward)", short: "State" },
+  faail: { tier1: "Doer", short: "Doer" },
+  mifaal: { tier1: "Tool (Charm)", short: "Tool" },
+  mafal: { tier1: "Place (Charm)", short: "Place" },
+  mafool: { tier1: "State (Ward Charm)", short: "State" },
 };
 
 const REVIEW_ENGLISH = "Quick Review (2× Boost)";
@@ -49,8 +49,8 @@ export function getLabel(concept: LabelConcept, tier: UiTier): UiLabel {
   }
 }
 
-/** Label for a Battle tile's role badge. */
-export function roleLabel(role: BattleRole, tier: UiTier): UiLabel {
+/** Label for a pattern word's role badge. */
+export function roleLabel(role: PatternRole, tier: UiTier): UiLabel {
   return getLabel(PATTERN_FOR_ROLE[role], tier);
 }
 
@@ -61,17 +61,17 @@ export function labelText(label: UiLabel): string {
 
 /** Fixed plain-English UI copy (never fantasy jargon). */
 export const UI_TEXT = {
-  tabs: { home: "Home", learn: "Learn", roots: "Roots", battle: "Battle" },
+  tabs: { home: "Home", learn: "Learn", roots: "Roots", vaults: "Vaults" },
   words: "Words",
   ink: "Ink",
   idleReward: "Idle Reward",
   claim: "Claim",
-  nextBoss: "Next Boss",
-  battle: "Battle",
+  nextBoss: "Next Boss Vault",
+  openVault: "Open Vault",
   startFirstWord: "Start Your First Word",
   placementSkip: "Already read Arabic? 60s Skip",
   nextLesson: "Next Lesson",
-  bossReady: "Boss Ready",
-  activeSquad: "Active Squad",
+  bossReady: "Boss Vault Ready",
+  workbench: "Workbench",
   recentRoots: "Recent Roots",
 } as const;

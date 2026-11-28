@@ -12,8 +12,8 @@ const EVERYDAY_IDS: readonly WordId[] = WORD_IDS.filter((id) => WORDS[id].rootId
 
 /**
  * Everyday Words shelf (SPEC §3): a quiet flat shelf under the Root grid. Unlocked non-root words open
- * the full inspector; unlocked Glue Words are read-only chips with tap-to-hear audio. No Upgrade,
- * Craft, or Battle actions live here.
+ * the full inspector; unlocked Glue Words are read-only chips with tap-to-hear audio. No Upgrade
+ * or Craft actions live here.
  */
 export function EverydayWordsShelf({ selected, onSelect }: { selected: WordId | null; onSelect: (id: WordId) => void }) {
   const unlocked = useBadraStore((s) => s.unlockedWords);

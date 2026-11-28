@@ -107,18 +107,18 @@ export const QUICK_REVIEW_MIN_CARDS = 6;
 export const QUICK_REVIEW_MAX_CARDS = 8;
 
 /**
- * Due cards only, capped at 8: deployed Battle squad tiles first, then lowest retrievability.
+ * Due cards only, capped at 8: slotted Workbench Charms first, then lowest retrievability.
  * Ties break by word ID so the queue is deterministic.
  */
 export function buildQuickReviewQueue(
   entries: ReadonlyArray<{ wordId: WordId; card: StoredCard }>,
-  deployed: ReadonlySet<WordId>,
+  slotted: ReadonlySet<WordId>,
   now: number,
 ): WordId[] {
   return entries
     .filter((e) => isDue(e.card, now))
-    .map((e) => ({ ...e, deployed: deployed.has(e.wordId), r: retrievability(e.card, now) }))
-    .sort((a, b) => Number(b.deployed) - Number(a.deployed) || a.r - b.r || a.wordId.localeCompare(b.wordId))
+    .map((e) => ({ ...e, slotted: slotted.has(e.wordId), r: retrievability(e.card, now) }))
+    .sort((a, b) => Number(b.slotted) - Number(a.slotted) || a.r - b.r || a.wordId.localeCompare(b.wordId))
     .slice(0, QUICK_REVIEW_MAX_CARDS)
     .map((e) => e.wordId);
 }
@@ -165,7 +165,7 @@ export function evaluateAscension(input: AscensionInput): StarTier {
   return starTier;
 }
 
-/** Battle Star Literacy multiplier: 1★ 1.0, 2★ 1.45, 3★ 2.0. */
+/** Star Literacy multiplier on Vault Power: 1★ 1.0, 2★ 1.45, 3★ 2.0. */
 export const STAR_MULTIPLIER: Readonly<Record<StarTier, number>> = { 1: 1.0, 2: 1.45, 3: 2.0 };
 
 export { DAY_MS };

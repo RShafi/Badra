@@ -11,12 +11,12 @@ export type Milestone = 0 | 1 | 2 | 3 | 4;
 
 type Tab = { href: string; label: string; glyph: GlyphName; minMilestone: Milestone };
 
-/** SPEC §4: Learn + Home from M0, Battle from M1, Roots from M2. */
+/** SPEC §4: Learn + Home from M0, Vaults from M1, Roots from M2. */
 const TABS: readonly Tab[] = [
   { href: "/", label: "Home", glyph: "home", minMilestone: 0 },
   { href: "/learn", label: "Learn", glyph: "learn", minMilestone: 0 },
   { href: "/roots", label: "Roots", glyph: "roots", minMilestone: 2 },
-  { href: "/battle", label: "Battle", glyph: "battle", minMilestone: 1 },
+  { href: "/vaults", label: "Vaults", glyph: "vault", minMilestone: 1 },
 ];
 
 /** Full-screen routes where the shell steps aside entirely (SPEC §3). */
@@ -24,7 +24,7 @@ const FULL_SCREEN_ROUTE = /^\/learn\/[^/]+/;
 
 const NavTakeoverContext = createContext<(active: boolean) => void>(() => {});
 
-/** Hide the shell while `active` (e.g. during Battle playback). Restores it on unmount. */
+/** Hide the shell while `active` (e.g. an open Vault). Restores it on unmount. */
 export function useNavTakeover(active: boolean) {
   const setTakeover = useContext(NavTakeoverContext);
   useEffect(() => {
@@ -203,7 +203,7 @@ export function NavShell({ children, milestone, words, ink, onOpenSettings }: Na
           !hidden && "pt-14 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pt-0 lg:pb-0 lg:pl-[220px]",
         )}
       >
-        {/* Full-screen routes own their layout; a takeover (e.g. battle playback) keeps the page frame. */}
+        {/* Full-screen routes own their layout; a takeover (e.g. an open Vault) keeps the page frame. */}
         <div className={cn(!fullScreenRoute && "mx-auto w-full max-w-5xl px-4 py-5 lg:px-8 lg:py-8")}>{children}</div>
       </main>
     </NavTakeoverContext.Provider>

@@ -60,7 +60,7 @@ export function DevQaDrawer() {
             <Row label="Ink" value={store.ink} />
             <Row label="Claimable" value={claimable} />
             <Row label="Due cards" value={due} />
-            <Row label="Stage cleared" value={store.highestStageCleared} />
+            <Row label="Vault cracked" value={store.highestVaultCleared} />
             <Row label="Clock offset" value={`+${Math.round(store.devClockOffsetMs / HOUR_MS)}h`} />
           </dl>
 

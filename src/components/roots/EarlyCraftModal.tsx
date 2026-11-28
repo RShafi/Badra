@@ -14,12 +14,13 @@ import { stopAudio } from "@/lib/audio";
 import { useBadraStore } from "@/store/useBadraStore";
 
 /**
- * Early Ink Craft (SPEC §6): a brisk Forge (Cursive Morph) + Phrase Fill, then the Ink is spent and the
+ * Early Ink Craft (SPEC §6, §10A): any Micro-Teach card the word still needs, a brisk root-slot Forge
+ * (Cursive Morph) + Phrase Fill, then the Ink is spent and the
  * word unlocks at 1★. Learning is never skipped; the word stays free on the Learn path.
  */
 export function EarlyCraftModal({ wordId, onClose }: { wordId: WordId; onClose: () => void }) {
   const word = WORDS[wordId];
-  const [steps] = useState(() => buildCraftSteps(wordId));
+  const [steps] = useState(() => buildCraftSteps(wordId, useBadraStore.getState().completedLessonIds));
   const run = useStepQueue(steps);
   const [result, setResult] = useState<{ ok: boolean; reason?: string } | null>(null);
   const done = useRef(false);
@@ -47,7 +48,7 @@ export function EarlyCraftModal({ wordId, onClose }: { wordId: WordId; onClose: 
                 <CustomGlyph name="ink" size={18} />−{word.craftInkCost} Ink
               </p>
               <p className="text-[15px] text-ink-muted">
-                Now on your Battle Bench. Lesson {lessonLabel(word.lessonId)} will run as a Mastery Check for it.
+                Now in your Vault hand and charm rack. Lesson {lessonLabel(word.lessonId)} will run as a Mastery Check for it.
               </p>
             </>
           ) : (

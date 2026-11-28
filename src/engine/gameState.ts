@@ -2,9 +2,9 @@
  * Pure game-state transitions (SPEC §4–§6). Zero React, zero timers; `now` is always injected.
  * Every transition returns a new state (or a reason it was refused) and re-evaluates the milestone.
  */
-import { GUIDED_FIRST_SQUAD, LESSONS, LESSONS_BY_ID, PLACEMENT_GATE } from "@/data/mvpCurriculum";
-import { WORDS, isBattleRole } from "@/data/mvpLexicon";
-import { STAGES, stageByIndex } from "@/data/mvpStages";
+import { GUIDED_FIRST_CHARMS, LESSONS, LESSONS_BY_ID, PLACEMENT_GATE } from "@/data/mvpCurriculum";
+import { WORDS, WORD_IDS, isPatternRole } from "@/data/mvpLexicon";
+import { MAX_CHARMS, VAULTS, charmOf, vaultByIndex } from "@/data/mvpVaults";
 import type { LessonId, RootId, WordId } from "@/data/types";
 import {
   createCardOnUnlock,
@@ -27,27 +27,11 @@ import {
   levelUpgradeCost,
   totalWordStars,
 } from "./idleEconomy";
-import {
-  MAX_ACTIVE_UNITS,
-  SQUAD_SLOTS,
-  type GameState,
-  type SquadState,
-  type TransitionResult,
-  type WordProgress,
-} from "./gameTypes";
-import { isEquipSlotUnlocked, isFeatureUnlocked, nextMilestone } from "./milestones";
+import type { GameState, TransitionResult, WordProgress } from "./gameTypes";
+import { isCharmKindUnlocked, isFeatureUnlocked, nextMilestone } from "./milestones";
+import type { HandTile } from "./vaultEngine";
 
 /* ---------- Construction ---------- */
-
-export function createEmptySquad(): SquadState {
-  return {
-    units: Array<WordId | null>(SQUAD_SLOTS).fill(null),
-    tools: Array<WordId | null>(SQUAD_SLOTS).fill(null),
-    frontTerrain: null,
-    backTerrain: null,
-    ward: null,
-  };
-}
 
 export function createInitialState(): GameState {
   return {
@@ -59,8 +43,8 @@ export function createInitialState(): GameState {
     ink: 0,
     lastInkClaimAt: null,
     boostExpiresAt: null,
-    squad: createEmptySquad(),
-    highestStageCleared: 0,
+    charms: [],
+    highestVaultCleared: 0,
     soundEnabled: true,
     devClockOffsetMs: 0,
   };
@@ -103,22 +87,31 @@ export function isLessonUnlocked(state: GameState, lessonId: LessonId): boolean 
   return state.completedLessonIds.includes(lessonId) || nextLessonId(state) === lessonId;
 }
 
-export function isStageUnlocked(state: GameState, stageIndex: number): boolean {
-  const stage = stageByIndex(stageIndex);
-  if (!stage || state.milestone < 1) return false;
-  if (stage.chapter === 2 && !isFeatureUnlocked("chapter2Stages", state.milestone)) return false;
-  return stageIndex <= state.highestStageCleared + 1;
+export function isVaultUnlocked(state: GameState, vaultIndex: number): boolean {
+  const vault = vaultByIndex(vaultIndex);
+  if (!vault || state.milestone < 1) return false;
+  if (vault.chapter === 2 && !isFeatureUnlocked("chapter2Vaults", state.milestone)) return false;
+  return vaultIndex <= state.highestVaultCleared + 1;
 }
 
-export function deployedWordIds(state: GameState): Set<WordId> {
-  const { units, tools, frontTerrain, backTerrain, ward } = state.squad;
-  return new Set([...units, ...tools, frontTerrain, backTerrain, ward].filter((id): id is WordId => id !== null));
+/** Words slotted as Workbench Charms. */
+export function charmWordIds(state: GameState): Set<WordId> {
+  return new Set(state.charms);
+}
+
+/** Vault Hand pool: every unlocked word that isn't slotted as a charm, in its earned star form. */
+export function vaultPool(state: GameState): HandTile[] {
+  const charms = charmWordIds(state);
+  return WORD_IDS.filter((id) => state.unlockedWords[id] && !charms.has(id)).map((id) => {
+    const p = state.unlockedWords[id]!;
+    return { wordId: id, star: p.starTier, level: p.level };
+  });
 }
 
 export function idleRatePerHour(state: GameState): number {
   const unlocked = new Set(unlockedWordIds(state));
   return baseRatePerHour({
-    highestStageCleared: state.highestStageCleared,
+    highestVaultCleared: state.highestVaultCleared,
     totalWordStars: totalWordStars(state.unlockedWords),
     completedRootFamilyCount: completedRootFamilyCount(unlocked),
   });
@@ -195,18 +188,13 @@ export function completeLesson(
       : newProgress(now, "lesson", attempt ? gradeAttempt(attempt) : Rating.Good);
   }
 
-  let squad = state.squad;
-  const boardEmpty = deployedWordIds(state).size === 0;
-  if (lessonId === "L1-1" && !isReplay && boardEmpty) {
-    squad = { ...createEmptySquad(), frontTerrain: GUIDED_FIRST_SQUAD.frontTerrainId };
-    squad.units[0] = GUIDED_FIRST_SQUAD.unitId;
-  }
+  const charms = lessonId === "L1-1" && !isReplay && state.charms.length === 0 ? [...GUIDED_FIRST_CHARMS] : state.charms;
 
   return ok(
     {
       ...state,
       unlockedWords,
-      squad,
+      charms,
       completedLessonIds: isReplay ? state.completedLessonIds : [...state.completedLessonIds, lessonId],
       ink: state.ink + lessonCompletionInk(lessonId, isReplay),
     },
@@ -216,7 +204,7 @@ export function completeLesson(
 
 /**
  * 60s Placement Gate. Scoring ≥ 4/5 completes L1-1 + L1-2, unlocks their 6 words at 1★,
- * auto-deploys katib + maktab + maktub, awards +60 Ink (no lesson Ink), and sets Milestone 2.
+ * auto-slots the maktab + maktub charms, awards +60 Ink (no lesson Ink), and sets Milestone 2.
  */
 export function passPlacement(state: GameState, score: number, now: number): TransitionResult {
   if (state.milestone > 0 || state.completedLessonIds.length > 0) return refuse("Placement is only offered at Milestone 0.");
@@ -226,16 +214,12 @@ export function passPlacement(state: GameState, score: number, now: number): Tra
   for (const lessonId of PLACEMENT_GATE.completesLessonIds) {
     for (const wordId of LESSONS_BY_ID[lessonId].wordIds) unlockedWords[wordId] = newProgress(now, "placement");
   }
-  const squad = createEmptySquad();
-  squad.units[0] = PLACEMENT_GATE.autoDeploy.unitId;
-  squad.frontTerrain = PLACEMENT_GATE.autoDeploy.frontTerrainId;
-  squad.ward = PLACEMENT_GATE.autoDeploy.wardId;
 
   return ok(
     {
       ...state,
       unlockedWords,
-      squad,
+      charms: [...PLACEMENT_GATE.autoCharms],
       completedLessonIds: [...PLACEMENT_GATE.completesLessonIds],
       placementPassed: true,
       milestone: Math.max(state.milestone, PLACEMENT_GATE.setsMilestone) as GameState["milestone"],
@@ -311,11 +295,11 @@ export function earlyCraft(state: GameState, wordId: WordId, now: number): Trans
   );
 }
 
-/** Ceramic Level Upgrade (battle tiles only): `40 * currentLevel` Ink, max Lv 5. */
+/** Ceramic Level Upgrade (derived pattern words only): `40 * currentLevel` Ink, max Lv 5. */
 export function upgradeLevel(state: GameState, wordId: WordId, now: number): TransitionResult {
   const progress = state.unlockedWords[wordId];
   if (!progress) return refuse(`${wordId} is not unlocked.`);
-  if (!isBattleRole(WORDS[wordId].role)) return refuse("Only Battle tiles have ceramic levels.");
+  if (!isPatternRole(WORDS[wordId].role)) return refuse("Only pattern words have ceramic levels.");
   const cost = levelUpgradeCost(progress.level);
   if (cost === null) return refuse("Already at max level.");
   if (state.ink < cost) return refuse("Not enough Ink.");
@@ -329,99 +313,53 @@ export function upgradeLevel(state: GameState, wordId: WordId, now: number): Tra
   );
 }
 
-/** Records a stage victory: first clear pays the stage's Ink reward and raises highestStageCleared. */
-export function recordStageClear(state: GameState, stageIndex: number, now: number): TransitionResult {
-  if (!isStageUnlocked(state, stageIndex)) return refuse(`Stage ${stageIndex} is locked.`);
-  const stage = stageByIndex(stageIndex)!;
-  const firstClear = stageIndex > state.highestStageCleared;
+/** Records a cracked Vault: the first crack pays its Ink reward and raises highestVaultCleared. */
+export function recordVaultClear(state: GameState, vaultIndex: number, now: number): TransitionResult {
+  if (!isVaultUnlocked(state, vaultIndex)) return refuse(`Vault ${vaultIndex} is locked.`);
+  const vault = vaultByIndex(vaultIndex)!;
+  const firstClear = vaultIndex > state.highestVaultCleared;
   return ok(
     {
       ...state,
-      highestStageCleared: Math.max(state.highestStageCleared, stageIndex),
-      ink: state.ink + (firstClear ? stage.inkReward : 0),
+      highestVaultCleared: Math.max(state.highestVaultCleared, vaultIndex),
+      ink: state.ink + (firstClear ? vault.inkReward : 0),
     },
     now,
   );
 }
 
-/* ---------- Squad (staggered equip slots) ---------- */
+/* ---------- Workbench Charms (staggered kinds: M1 Place, M2 Ward, M3 Tool) ---------- */
 
-function cloneSquad(squad: SquadState): SquadState {
-  return { ...squad, units: [...squad.units], tools: [...squad.tools] };
-}
-
-/** Removes a word from wherever it is deployed (a tile can only be in one place). */
-function withoutWord(squad: SquadState, wordId: WordId): SquadState {
-  const next = cloneSquad(squad);
-  next.units = next.units.map((id) => (id === wordId ? null : id));
-  next.tools = next.tools.map((id) => (id === wordId ? null : id));
-  // A unit leaving its slot takes its tool back to the bench.
-  next.tools = next.tools.map((tool, slot) => (next.units[slot] === null ? null : tool));
-  if (next.frontTerrain === wordId) next.frontTerrain = null;
-  if (next.backTerrain === wordId) next.backTerrain = null;
-  if (next.ward === wordId) next.ward = null;
-  return next;
-}
-
-function checkDeployable(state: GameState, wordId: WordId, role: "unit" | "tool" | "place" | "ward"): string | null {
+function checkCharm(state: GameState, wordId: WordId): string | null {
+  const charm = charmOf(wordId);
+  if (!charm) return `${wordId} is not a charm.`;
   if (!isWordUnlocked(state, wordId)) return `${wordId} is not unlocked.`;
-  if (WORDS[wordId].role !== role) return `${wordId} is not a ${role}.`;
-  const kind = role === "place" ? "place" : role;
-  if (!isEquipSlotUnlocked(kind, state.milestone)) return `${role} slots are still locked.`;
+  if (!isCharmKindUnlocked(charm.kind, state.milestone)) return `${charm.kind} charms are still locked.`;
   return null;
 }
 
-export function deployUnit(state: GameState, slot: number, wordId: WordId, now: number): TransitionResult {
-  if (slot < 0 || slot >= SQUAD_SLOTS) return refuse("Invalid slot.");
-  const problem = checkDeployable(state, wordId, "unit");
+export function slotCharm(state: GameState, wordId: WordId, now: number): TransitionResult {
+  const problem = checkCharm(state, wordId);
   if (problem) return refuse(problem);
-  const squad = withoutWord(state.squad, wordId);
-  const activeElsewhere = squad.units.filter((id, i) => id !== null && i !== slot).length;
-  if (activeElsewhere >= MAX_ACTIVE_UNITS) return refuse(`Max ${MAX_ACTIVE_UNITS} active Units.`);
-  squad.units[slot] = wordId;
-  return ok({ ...state, squad }, now);
+  if (state.charms.includes(wordId)) return refuse(`${wordId} is already slotted.`);
+  if (state.charms.length >= MAX_CHARMS) return refuse(`Max ${MAX_CHARMS} charms.`);
+  return ok({ ...state, charms: [...state.charms, wordId] }, now);
 }
 
-export function clearSlot(state: GameState, slot: number, now: number): TransitionResult {
-  if (slot < 0 || slot >= SQUAD_SLOTS) return refuse("Invalid slot.");
-  const squad = cloneSquad(state.squad);
-  squad.units[slot] = null;
-  squad.tools[slot] = null;
-  return ok({ ...state, squad }, now);
+export function unslotCharm(state: GameState, wordId: WordId, now: number): TransitionResult {
+  if (!state.charms.includes(wordId)) return refuse(`${wordId} is not slotted.`);
+  return ok({ ...state, charms: state.charms.filter((id) => id !== wordId) }, now);
 }
 
-export function equipTool(state: GameState, slot: number, toolId: WordId | null, now: number): TransitionResult {
-  if (slot < 0 || slot >= SQUAD_SLOTS) return refuse("Invalid slot.");
-  if (toolId === null) {
-    const squad = cloneSquad(state.squad);
-    squad.tools[slot] = null;
-    return ok({ ...state, squad }, now);
+/** Replaces every slotted charm at once (the Workbench "Auto-Slot" helper). */
+export function setCharms(state: GameState, wordIds: readonly WordId[], now: number): TransitionResult {
+  if (wordIds.length > MAX_CHARMS) return refuse(`Max ${MAX_CHARMS} charms.`);
+  if (new Set(wordIds).size !== wordIds.length) return refuse("Each charm can only be slotted once.");
+  for (const id of wordIds) {
+    const problem = checkCharm(state, id);
+    if (problem) return refuse(problem);
   }
-  const problem = checkDeployable(state, toolId, "tool");
-  if (problem) return refuse(problem);
-  if (state.squad.units[slot] === null) return refuse("Tools attach to a Unit.");
-  const squad = withoutWord(state.squad, toolId);
-  squad.tools[slot] = toolId;
-  return ok({ ...state, squad }, now);
-}
-
-export function setTerrain(state: GameState, row: "front" | "back", placeId: WordId | null, now: number): TransitionResult {
-  const key = row === "front" ? "frontTerrain" : "backTerrain";
-  if (placeId === null) return ok({ ...state, squad: { ...cloneSquad(state.squad), [key]: null } }, now);
-  const problem = checkDeployable(state, placeId, "place");
-  if (problem) return refuse(problem);
-  const squad = withoutWord(state.squad, placeId);
-  squad[key] = placeId;
-  return ok({ ...state, squad }, now);
-}
-
-export function setWard(state: GameState, wardId: WordId | null, now: number): TransitionResult {
-  if (wardId === null) return ok({ ...state, squad: { ...cloneSquad(state.squad), ward: null } }, now);
-  const problem = checkDeployable(state, wardId, "ward");
-  if (problem) return refuse(problem);
-  const squad = withoutWord(state.squad, wardId);
-  squad.ward = wardId;
-  return ok({ ...state, squad }, now);
+  return ok({ ...state, charms: [...wordIds] }, now);
 }
 
 /* ---------- Dev QA helpers (?dev=1 only) ---------- */
@@ -436,4 +374,4 @@ export function devForceDue(state: GameState, now: number, count = 6): GameState
   return finalize({ ...state, unlockedWords }, now);
 }
 
-export const ALL_STAGE_INDICES = STAGES.map((s) => s.stageIndex);
+export const ALL_VAULT_INDICES = VAULTS.map((v) => v.vaultIndex);

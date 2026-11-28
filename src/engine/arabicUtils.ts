@@ -81,3 +81,35 @@ export function hasNuqat(cluster: string): boolean {
 export function matchesUnvoweled(a: string, b: string): boolean {
   return stripHarakat(a).trim() === stripHarakat(b).trim();
 }
+
+/* ---------- Vowel signs (Micro-Teach vowel cards, SPEC §10A) ---------- */
+
+export type VowelSign = "fatha" | "kasra" | "damma" | "sukun" | "long_a" | "long_u" | "long_i" | "plain";
+
+const FATHA = "َ";
+const DAMMA = "ُ";
+const KASRA = "ِ";
+const SUKUN = "ْ";
+
+/**
+ * Classifies one letter cluster (from `segmentLetters`) by the vowel it carries: its haraka, or a long
+ * vowel for a bare `ا`, or a bare `و` / `ي` after a damma / kasra. Reads existing marks only.
+ */
+export function vowelSign(cluster: string, previous?: string): VowelSign {
+  if (cluster.includes(FATHA)) return "fatha";
+  if (cluster.includes(KASRA)) return "kasra";
+  if (cluster.includes(DAMMA)) return "damma";
+  if (cluster.includes(SUKUN)) return "sukun";
+  const base = stripHarakat(cluster);
+  if (base === "ا") return "long_a";
+  if (base === "و" && previous?.includes(DAMMA)) return "long_u";
+  if (base === "ي" && previous?.includes(KASRA)) return "long_i";
+  return "plain";
+}
+
+/** The distinct vowel signs a vetted word uses (in first-seen order), `plain` excluded. */
+export function vowelSigns(word: string): VowelSign[] {
+  const clusters = segmentLetters(word);
+  const signs = clusters.map((c, i) => vowelSign(c, clusters[i - 1])).filter((v) => v !== "plain");
+  return [...new Set(signs)];
+}

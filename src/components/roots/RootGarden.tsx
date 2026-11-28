@@ -43,7 +43,7 @@ export function RootGarden() {
     return (
       <SurfacePlate padding="lg" className="flex items-center gap-3">
         <CustomGlyph name="roots" size={26} className="text-learn" />
-        <p className="text-[15px] text-ink">Win your first battle to open the Root Garden.</p>
+        <p className="text-[15px] text-ink">Crack your first Vault to open the Root Garden.</p>
       </SurfacePlate>
     );
   }

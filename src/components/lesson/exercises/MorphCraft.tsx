@@ -11,31 +11,22 @@ import { getLabel, labelText } from "@/lib/uiLabels";
 import { useUiTier } from "@/store/useBadraStore";
 import { ExerciseFooter, ExercisePrompt, OptionButton, OptionGrid } from "./ExerciseParts";
 import { useChoiceExercise, type ExerciseProps } from "./useChoiceExercise";
+import { useTapSequence } from "./useTapSequence";
+import { BuildDone, BuildHelpers, SlotRow, TileTray } from "./BuildParts";
 
 type CraftStep = Extract<LessonStep, { kind: "morph_craft" }>;
 type DeduceStep = Extract<LessonStep, { kind: "deduce" }>;
 
 /**
- * `morph_craft` (SPEC §5, Beat 2 "Forge"): slot the 3-letter root into the right Word Shape mold,
- * which triggers the Cursive Morph. Also hosts Beat 3 "Deduce": root + shape clues → meaning.
+ * `morph_craft` (SPEC §5 Beat 2 "Forge", §10A): tap the 3 root letters, right to left, into the glowing
+ * slots of the Word Shape mold — the shape's own letters (like the `م` of `مَفْعَل`) are look-alikes
+ * that bounce. Filling the last slot triggers the Cursive Morph. Also hosts Beat 3 "Deduce".
  */
 export function MorphCraft(props: ExerciseProps<CraftStep | DeduceStep>) {
   return props.step.kind === "morph_craft" ? <Forge {...props} step={props.step} /> : <Deduce {...props} step={props.step} />;
 }
 
-function RootTiles({ letters }: { letters: readonly string[] }) {
-  return (
-    <div dir="rtl" className="flex justify-center gap-2" aria-label="Root letters">
-      {letters.map((l, i) => (
-        <SurfacePlate key={i} tone="elevated" padding="none" className="flex h-16 w-14 items-center justify-center">
-          <ArabicText variant="calligraphy" className="text-[34px] text-learn">
-            {l}
-          </ArabicText>
-        </SurfacePlate>
-      ))}
-    </div>
-  );
-}
+const ORDINALS = ["1st", "2nd", "3rd"];
 
 function MoldLabel({ pattern }: { pattern: PatternId }) {
   const tier = useUiTier();
@@ -53,45 +44,47 @@ function Forge({ step, onComplete }: ExerciseProps<CraftStep>) {
   const tier = useUiTier();
   const word = WORDS[step.wordId];
   const root = ROOTS[word.rootId!];
-  const ex = useChoiceExercise({ optionCount: step.options.length, correctIndex: step.correctIndex, onComplete, autoPlay: false });
+  const pattern = word.pattern!;
+  const audioKey = wordAudioKey(word.id);
+  const seq = useTapSequence({ tiles: step.tray, expected: root.letters, onComplete, audioKey });
+  const slots = root.letters.map((_, i) => (i < seq.placed.length ? step.tray[seq.placed[i]] : null));
 
   return (
-    <div className="flex flex-col gap-5">
-      <ExercisePrompt eyebrow="Forge" title={`Which word shape makes “${word.english}”?`}>
+    <div className="flex flex-col gap-5" data-qa="root-forge">
+      <ExercisePrompt eyebrow="Forge" title={`Forge “${word.english}”`}>
         <span className="flex flex-wrap items-center justify-center gap-x-1.5">
+          Tap the
           <UiLabelText label={getLabel("root", tier)} />
           <ArabicText variant="calligraphy" className="text-xl text-learn">
             {root.letters.join("-")}
           </ArabicText>
-          <span>means “{root.core}”.</span>
+          <span>(“{root.core}”) into the shape, right to left.</span>
         </span>
       </ExercisePrompt>
 
-      {ex.checked ? (
-        <CursiveMorphStage word={word.voweled} audioKey={wordAudioKey(word.id)} rootLetters={root.letters} />
+      {seq.done ? (
+        <CursiveMorphStage word={word.voweled} audioKey={audioKey} rootLetters={root.letters} />
       ) : (
-        <RootTiles letters={root.letters} />
+        <>
+          <SurfacePlate padding="sm" className="flex flex-col items-center gap-1 px-4" aria-label="Word shape mold">
+            <MoldLabel pattern={pattern} />
+          </SurfacePlate>
+          <SlotRow slots={slots} label="Root letter slots" captions={ORDINALS} tone="learn" />
+          <TileTray tiles={step.tray} used={seq.placed} bounce={seq.bounce} onTap={seq.tap} label="Letter tray" />
+          <BuildHelpers onHint={seq.hint} />
+        </>
       )}
 
-      <OptionGrid count={step.options.length}>
-        {step.options.map((pattern, i) => (
-          <OptionButton key={pattern} index={i} state={ex.optionState(i)} onPick={ex.pick} label={`Word shape ${PATTERNS[pattern]}`}>
-            <MoldLabel pattern={pattern} />
-          </OptionButton>
-        ))}
-      </OptionGrid>
-
-      <ExerciseFooter
-        ex={ex}
-        feedback={
-          <span className="flex flex-wrap items-center justify-center gap-x-1.5">
-            <ArabicText variant="calligraphy" className="text-xl text-ink">
+      {seq.done ? (
+        <BuildDone mistakes={seq.mistakes} hints={seq.hints} onContinue={seq.proceed}>
+          <p className="flex flex-wrap items-center justify-center gap-x-1.5 text-[15px] text-ink-muted">
+            <ArabicText variant="calligraphy" className="text-2xl text-ink">
               {word.voweled}
             </ArabicText>
             = {word.english}
-          </span>
-        }
-      />
+          </p>
+        </BuildDone>
+      ) : null}
     </div>
   );
 }

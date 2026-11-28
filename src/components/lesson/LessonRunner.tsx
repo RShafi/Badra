@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CeramicButton, CustomGlyph, ProgressBar, SurfacePlate, WordTile } from "@/components/ceramic";
-import { GUIDED_FIRST_SQUAD, LESSONS_BY_ID, lessonLabel } from "@/data/mvpCurriculum";
-import { ROOTS, WORDS, isBattleRole } from "@/data/mvpLexicon";
+import { GUIDED_FIRST_CHARMS, LESSONS_BY_ID, lessonLabel } from "@/data/mvpCurriculum";
+import { ROOTS, WORDS, isPatternRole } from "@/data/mvpLexicon";
 import type { LessonId, WordId } from "@/data/types";
 import type { AttemptSignal } from "@/engine/fsrsEngine";
 import { nextLessonId } from "@/engine/gameState";
@@ -151,9 +151,9 @@ function LessonSummary({ lessonId, summary }: { lessonId: LessonId; summary: Sum
   const router = useRouter();
   const unlockedWords = useBadraStore((s) => s.unlockedWords);
   const lesson = LESSONS_BY_ID[lessonId];
-  const battleUnlocked = summary.milestoneBefore < 1 && summary.milestoneAfter >= 1;
-  const primaryHref = battleUnlocked ? "/battle" : summary.next ? `/learn/${summary.next}` : "/learn";
-  const primaryLabel = battleUnlocked ? "Try your first battle" : summary.next ? `Next: Lesson ${lessonLabel(summary.next)}` : "Back to Learn";
+  const vaultsUnlocked = summary.milestoneBefore < 1 && summary.milestoneAfter >= 1;
+  const primaryHref = vaultsUnlocked ? "/vaults" : summary.next ? `/learn/${summary.next}` : "/learn";
+  const primaryLabel = vaultsUnlocked ? "Crack your first Vault" : summary.next ? `Next: Lesson ${lessonLabel(summary.next)}` : "Back to Learn";
 
   useLessonKeys({ onEnter: () => router.push(primaryHref) });
 
@@ -192,15 +192,13 @@ function LessonSummary({ lessonId, summary }: { lessonId: LessonId; summary: Sum
                   voweled={w.voweled}
                   english={w.english}
                   rootLetters={w.rootId ? ROOTS[w.rootId].letters : undefined}
-                  roleLabel={isBattleRole(w.role) ? labelText(roleLabel(w.role, tier)) : undefined}
+                  roleLabel={isPatternRole(w.role) ? labelText(roleLabel(w.role, tier)) : undefined}
                   tabIndex={-1}
                 />
               );
             })}
           </div>
-          {summary.newWords.some((id) => isBattleRole(WORDS[id].role)) && summary.milestoneAfter >= 1 ? (
-            <p className="text-center text-sm text-ink-muted">Derived words also joined your Battle Bench.</p>
-          ) : null}
+          {summary.milestoneAfter >= 1 ? <p className="text-center text-sm text-ink-muted">New words also joined your Vault hand.</p> : null}
         </section>
       ) : null}
 
@@ -212,15 +210,15 @@ function LessonSummary({ lessonId, summary }: { lessonId: LessonId; summary: Sum
         </SurfacePlate>
       ) : null}
 
-      {battleUnlocked ? (
-        <SurfacePlate padding="sm" className="flex items-center gap-2 px-4 text-[15px] font-semibold text-play" aria-live="polite">
-          <CustomGlyph name="battle" size={20} />
-          Battle unlocked — {WORDS[GUIDED_FIRST_SQUAD.unitId].english} and {WORDS[GUIDED_FIRST_SQUAD.frontTerrainId].english} are ready for Stage 1-1.
+      {vaultsUnlocked ? (
+        <SurfacePlate padding="sm" className="flex items-center gap-2 px-4 text-[15px] font-semibold text-play" aria-live="polite" data-qa="vaults-unlocked">
+          <CustomGlyph name="vault" size={20} />
+          Vaults unlocked — your words are your hand, and {GUIDED_FIRST_CHARMS.map((id) => WORDS[id].english).join(" and ")} is slotted as your first charm.
         </SurfacePlate>
       ) : null}
 
       <div className="flex flex-col gap-2 sm:flex-row">
-        <CeramicButton href={primaryHref} variant={battleUnlocked ? "play" : "learn"} size="lg" fullWidth>
+        <CeramicButton href={primaryHref} variant={vaultsUnlocked ? "play" : "learn"} size="lg" fullWidth>
           {primaryLabel}
           <CustomGlyph name="arrowRight" size={20} />
         </CeramicButton>
