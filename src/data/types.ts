@@ -117,14 +117,28 @@ export interface GlueWord {
   variants?: readonly string[];
 }
 
-/** True Cousin vs. Impostor: the cousin shares the root; impostors share the pattern, not the root. */
+/**
+ * shared_letters: shares letters with the anchor · shared_shape: same word shape (pattern) as the true
+ * cousin or anchor · glue_no_root: a glue word with no root · same_role: same kind of word, other root.
+ */
+export type ImpostorReason = "shared_letters" | "shared_shape" | "glue_no_root" | "same_role";
+
+/** A cousin-check option: a vetted lexicon word or a vetted glue word. */
+export type CousinOption = { kind: "word"; id: WordId } | { kind: "glue"; id: GlueId };
+
+/**
+ * True Cousin vs. Impostor: given an anchor word, the true cousin shares its root; the impostors are
+ * visual / phonetic look-alikes (shared letters or a shared word shape) from another root or none.
+ */
 export interface CousinFoilSet {
   id: string;
   lessonId: LessonId;
   rootId: RootId;
-  pattern: PatternId;
+  anchorId: WordId;
   trueCousinId: WordId;
-  impostorIds: readonly [WordId, WordId];
+  impostors: readonly [CousinOption, CousinOption];
+  /** Why each impostor looks related; the UI builds the explanation from ROOTS / PATTERNS. */
+  impostorReasons: readonly [ImpostorReason, ImpostorReason];
 }
 
 export type ExerciseType =

@@ -50,16 +50,21 @@
   - Not covered: real ElevenLabs audio (no key on this machine, see `QA-08`).
 
 ## Sprint 3: Living Root Garden & Deterministic 3×2 Auto-Battler
-- [ ] `S3-01` `/roots` Living Root Garden:
+- [x] `S3-01` `/roots` Living Root Garden:
   - Mobile 2-col + drawer / PC 40-60 Split Codex; 5 Roots only.
   - Everyday Words shelf (`bab` inspector + Glue Word chips).
   - `1★/2★/3★` inspector, Early Ink Craft micro-flow (5 off-path words, "or unlock free in Lesson X" sub-label), Level Upgrade.
-- [ ] `S3-02` `src/engine/battleSim.ts` (pure deterministic reducer: targeting order, healer, `Exposed`, Family scope, `miftah` perk) + `scripts/test-battle-sim.ts` passing
-- [ ] `S3-03` `/battle` 3×2 Arena:
+- [x] `S3-02` `src/engine/battleSim.ts` (pure deterministic reducer: targeting order, healer, `Exposed`, Family scope, `miftah` perk) + `scripts/test-battle-sim.ts` passing
+- [x] `S3-03` `/battle` 3×2 Arena:
   - Mobile vertical / PC Left-vs-Right layouts.
   - Tabbed Bench with derived words only; staggered slot gating (M1 Unit + Place, M2 Ward, M3 Tool).
   - `BossSealModal` (`RootSpotter` / counter-root shatter); Framer Motion playback (`1×/2×`).
-- [ ] `S3-04` Verify early Root crafting, Family Bonus `2/2`, and Stage `1-5` Boss Lock-Break victory via Playwright MCP
+- [x] `S3-04` Verify early Root crafting, Family Bonus `2/2`, and Stage `1-5` Boss Lock-Break victory via Playwright MCP
+  - Verified 2026-11-28 on macOS with a Playwright script (no Playwright MCP in that session) against the production build at `390x844` and `1440x900`: 112/112 Sprint 3 checks, and the Sprint 2 suite re-run at 83/83.
+  - `npx tsx scripts/test-battle-sim.ts`: 18/18 (determinism, multipliers, targeting, alim healing, Exposed, Shield, Tool perks, seal reasons, `1-5` sealed = defeat / broken = victory). Sprint 1 37/37 and Sprint 2 33/33 after the refinements. `npm run build` + `eslint`: 0 errors.
+  - Roots: exactly 5 root tiles; Everyday shelf shows `بَاب` and the glue chips once `L1-2` is done; `maktub` Early Craft at M2 runs Forge + Phrase Fill, then 60 → 15 Ink; `ك-ت-ب` shows the mastered badge with `+5% Idle Ink`; the 1★/2★/3★ previews render (3★ only inside its phrase); Upgrade Lv1 → Lv2 costs 40 Ink; shelf words have no Upgrade or Craft.
+  - Battle: M1 bench shows Units + Places only, with no Ward slot or Family bar; guided `1-1` win pays +35 Ink and takes M1 → M2 (Wards tab, Ward slot, `ك-ت-ب 2/2 · +20%`); M3 adds Tools and equips `miftah`; Stage `1-5` with no `fth` tile opens `BossSealModal`, cracking `مَفْتُوح` shows "Seal shattered", the win pays +100 Ink and takes M3 → M4.
+  - 0 console errors, 0 overflow, Arabic unclipped, shadows only on buttons and tiles. Fixed during QA: battle playback dropped the page padding on PC (NavShell takeover vs. full-screen routes).
 
 ## Sprint 4: Hardening, Audio Generation & Full-Loop QA Sweep
 - [ ] `S4-01` Full `.cursorrules` audit:
@@ -76,15 +81,15 @@
 - [ ] `QA-03` `CeramicButton`/`WordTile` author `border-[1.5px]`, but headless Chromium reports a computed `1px` (at 1x and 2x). Eyeball on a real high-DPI device.
 - [x] `QA-04` (rendered in S2-03/S2-06. Fixed one bug: the absolutely positioned badge row let a long role label such as "Place (Row Buff)" wrap over the word; badges now sit in normal flow) `WordTile` (1★ root highlight / 2★ / 3★ + required context phrase) type-checks but has not been rendered yet. The lexicon landed in S1-02, but no screen renders `WordTile` until S2-03. Verify visually then.
 - [x] `QA-05` (wired in S2-04) Home CTAs for features not built yet are rendered disabled: `Already read Arabic? 60s Skip` (Placement Gate, S2-04) and `Start Review` (Quick Review modal, S2-04). Wire them up in Sprint 2.
-- [ ] `QA-06` Product decisions made in Sprint 1 that need sign-off:
+- [x] `QA-06` (signed off 2026-11-28; two items revised by the S3 grading refinement, noted inline) Product decisions made in Sprint 1:
   - Quick Review queue takes due cards only, capped at 8, with no top-up to 6.
-  - A clean review = correct with 0 hints/replays.
-  - Hints 1–2 under 6s grade as Good.
+  - ~~A clean review = correct with 0 hints/replays.~~ Revised: clean = 0 hints and ≤ 1 audio replay.
+  - ~~Hints 1–2 under 6s grade as Good.~~ Revised: 1 hint ≤ 6000ms → Good; 2+ hints at any latency → Hard.
   - Stage Ink pays on first clear only.
   - L1-1 auto-deploys `katib` + `maktab` when the board is empty.
-  - Cousin foil sets use `maktub`/`malum`/`malam` with same-pattern impostors.
+  - ~~Cousin foil sets use `maktub`/`malum`/`malam` with same-pattern impostors.~~ Replaced: anchor-based sets with look-alike impostors (SPEC §7C table).
   - FSRS runs with short-term learning steps off.
-- [ ] `QA-07` Product decisions made in Sprint 2 that need sign-off:
+- [x] `QA-07` (signed off 2026-11-28) Product decisions made in Sprint 2:
   - A lesson's FSRS grade per word comes from its first Deploy & Bloom blind-audio attempt; the gentle retry never changes the grade.
   - Missed graded items are re-queued once, at the end of the lesson or review.
   - Passage phrase taps (`L1-P`, `L2-P`) don't log FSRS reviews (they would review cards early). Taps use `phraseTapWordIds`: `bab`, `katib` / `miftah`, `maftuh`, `mahfuz`.
@@ -92,7 +97,23 @@
   - Beat 3 adds one Deduce item in lessons without a duel or cousin check (`L1-4`, `L2-3`, `L2-4`). Root Spotter uses the next boss's seal word (`maftuh` in `L1-4`, `malum` in `L2-2`).
   - Quick Review items by tier: 1★ blind audio pick, 2★ partial-vowel phrase fill (counts toward 3★), 3★ unvoweled phrase fill.
   - Placement taps answer immediately (no Check step) so 5 items fit in 60s; time-out scores the taps made so far.
+- [x] `QA-09` (signed off 2026-11-28) Sprint 2 decisions that were made but not logged in QA-07:
+  - `/api/tts` voices only manifest keys (never free text) and answers `204` when no key is set, so the client falls through quietly.
+  - `public/audio/index.json` lists the generated clips; the runtime only requests MP3s on that list, so missing files never 404.
+  - `WordTile` (a locked primitive) gained an optional `showGloss` prop for audio-first checks, and its badge row moved into normal flow.
+  - The `L1-1` arc runs phrase fills on 2 of its 5 words (`katib`, `kitab`) to stay inside 5–8 min; blind audio still covers all 5.
+  - Phrase-fill foils are verbatim target tokens from other vetted phrases in the same star form, preferring the same `الـ` status.
+  - The *nuqat* pulse colors existing dotted letters gold (a `DOTTED_LETTERS` character class, like `NON_CONNECTORS`); no glyph paths.
 - [ ] `QA-08` Audio is only verified up to the fallback path: `/audio/index.json` is empty and `/api/tts` answers `204` without a key, so headless runs fall through to `speechSynthesis`. Add `ELEVENLABS_API_KEY` / `ELEVENLABS_VOICE_ID` to `.env.local`, then check `/api/tts` and `generate-audio.ts` against the real API in S4-03.
+- [ ] `QA-10` Combat and Root Garden decisions made in Sprint 3 that need sign-off:
+  - Family Bonus on a host: a Unit gets the better of its own root's bonus and its Tool's root bonus (no stacking); Resonance applies if either family has 3+ tiles.
+  - Star × Level scale Unit HP, ATK, heal and the Ward shield amount. Tool, Place and Exposed percentages stay flat.
+  - Tick order: wards, then player units by slot, then enemies by slot. Damage rounds to whole numbers (min 1). No win by tick 80 = defeat.
+  - The Family Bonus is off at M1 (it's an M2 feature), so the guided `1-1` fight uses raw stats.
+  - A failed Seal crack goes straight to a sealed fight (no retry inside the modal); "Fight it sealed" is also offered.
+  - Bench taps auto-place: Units go to the selected empty slot or the first empty one; Places fill Front, then Back; Tools go on the selected Unit or the first one without a Tool; tapping a deployed tile benches it.
+  - The stage picker lists only unlocked stages. Each battle's seed is the stage id + time, so the engine stays deterministic per seed.
+  - The locked-word inspector shows the vetted word faded, plus its English and free lesson.
 
 ## Deferred Backlog (`v0.2+`)
 - [ ] Supabase Auth & cloud sync (swap `src/store/storage.ts` adapter)

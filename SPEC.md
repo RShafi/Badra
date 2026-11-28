@@ -141,15 +141,17 @@ Main Learn path nodes are 100% free and unlock strictly in order: `L1-1` → `L1
 6. `acoustic_or_cousin` — Minimal-pair listening duel (`ح/ه`, `ع/ا`, short/long vowel) OR pick the true root cousin over 2 look-alike impostors.
 
 ### Implicit FSRS-6 Engine (`src/engine/fsrsEngine.ts` via `ts-fsrs`)
-- **Zero self-rating buttons.** Auto-grades from accuracy, response latency (`ms`), and audio/hint taps:
+- **Zero self-rating buttons.** Auto-grades from accuracy, response latency (`ms`), hint taps, and audio replays:
   - Incorrect → `Rating.Again` (re-queued softly at end of sprint with root highlight).
-  - Correct, `latency > 6000ms` OR `hints > 2` → `Rating.Hard`.
-  - Correct, `1500ms–6000ms`, clean → `Rating.Good`.
-  - Correct, `< 1500ms`, zero hints → `Rating.Easy`.
+  - Correct with `2+ hints` (any latency), OR `latency > 6000ms`, OR `> 2` audio replays → `Rating.Hard`.
+  - Correct with exactly `1 hint` and `latency <= 6000ms` → `Rating.Good`.
+  - Correct, `< 1500ms`, zero hints, zero replays → `Rating.Easy`.
+  - Every other correct answer → `Rating.Good`.
+- **Clean review** (counts toward `2★`): correct, `hints === 0`, and `audioReplays <= 1`.
 - **Quick Review Sprint:** Always capped at **6–8 due cards** (prioritizing deployed Battle squad tiles first, then lowest retrievability). Completion awards `+30 Ink` and activates **2× Idle Ink Boost for 12 hours** (zero punishing decay).
 - **3-Star Ceramic Ascension:**
   - `1★` (Raw Clay): Full *harakat* + color-coded root + English gloss (`1.0×` Battle stats).
-  - `2★` (Glazed): Auto-promotes at `FSRS stability >= 5 days` & `>= 2 clean reviews` (or passing a 2★ Challenge). Uses **Partial Vowelization** (zero English) + Tile Assembly / Root Spotter (`1.45×` Battle stats).
+  - `2★` (Glazed): Auto-promotes at `FSRS stability >= 5 days` & `>= 2 clean reviews` (clean = zero hints, at most 1 replay) (or passing a 2★ Challenge). Uses **Partial Vowelization** (zero English) + Tile Assembly / Root Spotter (`1.45×` Battle stats).
   - `3★` (Master Ceramic): Auto-promotes at `FSRS stability >= 14 days` & `>= 2 clean 2★ Phrase Fills`. Uses **Unvoweled MSA strictly inside a contextual phrase** (`2.0×` Battle stats).
 
 ---
@@ -271,6 +273,13 @@ interface WordEntity {
 ### C. Glue Words, Acoustic Duels & Mini-Passages
 - **5 Glue Words:** `فِي` (*in*), `مِنْ` (*from*), `عَلَى` (*on*), `هٰذَا` (*this*), `وَ` (*and*), plus prefix `الـ` (*the*).
   - **Note:** Glue word `مِنْ` appears as `مِنَ` before `الـ` (`نَظَرَ النَّاظِر مِنَ البَاب`). Phrase-token matching must accept this vetted form and must never rewrite it.
+- **True Cousin vs. Impostor sets** (vetted IDs only; given the anchor, pick the word sharing its root):
+
+  | Set | Lesson | Anchor | True Cousin | Impostors (why they look related) |
+  | :--- | :--- | :--- | :--- | :--- |
+  | `L1-2-ktb` | `L1-2` | `كَاتِب` (`ktb`) | `مَكْتُوب` (`ktb`) | `مَفْتُوح` (`fth`, shared middle `ت`) · `فَاتِح` (`fth`, shared `فَاعِل` shape) |
+  | `L2-2-alm-1` | `L2-2` | `عَالِم` (`alm`) | `مَعْلَم` (`alm`) | `مَكْتَب` (`ktb`, shared `مَفْعَل` shape) · `مَحْفُوظ` (`hfz`) |
+  | `L2-2-alm-2` | `L2-2` | `عَلِمَ` (`alm`) | `مَعْلُوم` (`alm`) | `عَلَى` (glue word sharing `ع-ل`, no root) · `نَظَرَ` (`nzr`) |
 - **Acoustic Duel 1 (Ch 1):** `حَا` vs `هَا`, `حِي` vs `هِي`.
 - **Acoustic Duel 2 (Ch 2):** `عَا` vs `آ`, `عِي` vs `إِي`.
 - **Ch 1 Passage (`L1-P`):** `هٰذَا بَاب المَكْتَب. الكَاتِب فِي المَكْتَب. الكِتَاب عَلَى المَكْتَب.`
@@ -325,7 +334,7 @@ Each stage carries an explicit integer `stageIndex` (`1..10`). `highestStageClea
 ### Cursive Morph (`src/components/morph/CursiveMorphStage.tsx`)
 1. Isolated ceramic letter tiles slide together (non-connectors `ا د ذ ر ز و` show a crisp flat left stopper edge; connectors show an open golden notch).
 2. RTL baseline reveal of the authentic `Amiri` glyph synced with a golden ligature bridge pulse across joints.
-3. Delayed *nuqat* accent pulse strictly after the baseline sweep finishes, synced to audio onset.
+3. Delayed *nuqat* accent pulse strictly after the baseline sweep finishes, synced to audio onset: the dotted letters in the joined word pulse gold, and the matching letter chips shown below the joined word light up gold so learners connect each *nuqat* to the finished word (same Amiri glyphs, zero hand-drawn paths).
 4. All Arabic renders through `ArabicText` (`dir="rtl"`, `unicode-bidi: isolate`, `leading-[1.9]`).
 
 ---

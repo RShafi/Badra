@@ -7,7 +7,7 @@
 import { DOT_FAMILIES, LESSONS_BY_ID, PLACEMENT_GATE } from "@/data/mvpCurriculum";
 import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, PATTERNS, ROOTS, WORD_IDS, WORDS, isBattleRole } from "@/data/mvpLexicon";
 import { STAGES } from "@/data/mvpStages";
-import type { AcousticDuelId, LessonId, PatternId, RootId, WordEntity, WordId } from "@/data/types";
+import type { AcousticDuelId, CousinOption, LessonId, PatternId, RootId, WordEntity, WordId } from "@/data/types";
 import { isNonConnector, matchesUnvoweled, segmentLetters, splitArabicTokens, stripHarakat } from "./arabicUtils";
 import type { StarTier } from "./fsrsEngine";
 import { seededShuffle } from "./random";
@@ -28,7 +28,7 @@ export type LessonStep =
   | { kind: "root_spotter"; id: string; wordId: WordId }
   | ({ kind: "phrase_fill"; wordId: WordId; star: StarTier; tokens: readonly string[]; targetIndex: number; options: readonly string[] } & ChoiceStep)
   | ({ kind: "acoustic_duel"; duelId: AcousticDuelId; pair: number; playSide: 0 | 1; options: readonly [string, string] } & ChoiceStep)
-  | ({ kind: "cousin"; setId: string; rootId: RootId; options: readonly WordId[] } & ChoiceStep)
+  | ({ kind: "cousin"; setId: string; rootId: RootId; anchorId: WordId; options: readonly CousinOption[] } & ChoiceStep)
   | ({ kind: "blind_audio"; wordId: WordId; options: readonly WordId[] } & ChoiceStep)
   | { kind: "passage"; id: string; lessonId: LessonId; text: string };
 
@@ -231,10 +231,21 @@ function duelSteps(duelId: AcousticDuelId, seedBase: string): LessonStep[] {
 }
 
 function cousinSteps(setIds: readonly string[], seedBase: string): LessonStep[] {
+  const sameOption = (a: CousinOption, b: CousinOption) => a.kind === b.kind && a.id === b.id;
   return setIds.flatMap((setId) => {
     const set = COUSIN_FOIL_SETS.find((s) => s.id === setId);
     if (!set) return [];
-    return [{ kind: "cousin", id: `${seedBase}:cousin:${setId}`, setId, rootId: set.rootId, ...choice(set.trueCousinId, set.impostorIds, `${seedBase}:cousin:${setId}`) }];
+    const truth: CousinOption = { kind: "word", id: set.trueCousinId };
+    return [
+      {
+        kind: "cousin",
+        id: `${seedBase}:cousin:${setId}`,
+        setId,
+        rootId: set.rootId,
+        anchorId: set.anchorId,
+        ...choice(truth, set.impostors, `${seedBase}:cousin:${setId}`, sameOption),
+      },
+    ];
   });
 }
 
@@ -379,4 +390,15 @@ export function patternName(pattern: PatternId): string {
 /** Words a lesson step teaches or tests (for progress / summaries). */
 export function stepWordId(step: LessonStep): WordId | null {
   return "wordId" in step ? step.wordId : null;
+}
+
+/* ---------- Early Craft ---------- */
+
+/**
+ * Early Root Garden Craft micro-flow (SPEC §6): spending Ink never skips learning — a brisk Forge
+ * (`morph_craft`, which plays the Cursive Morph) then a 1★ Phrase Fill for the crafted word.
+ */
+export function buildCraftSteps(wordId: WordId): LessonStep[] {
+  const seed = `craft:${wordId}`;
+  return [morphCraftStep(wordId, seed), phraseFillStep(wordId, 1, seed)];
 }

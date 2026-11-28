@@ -96,7 +96,8 @@ type NavShellProps = {
 export function NavShell({ children, milestone, words, ink, onOpenSettings }: NavShellProps) {
   const pathname = usePathname();
   const [takeover, setTakeover] = useState(false);
-  const hidden = takeover || FULL_SCREEN_ROUTE.test(pathname);
+  const fullScreenRoute = FULL_SCREEN_ROUTE.test(pathname);
+  const hidden = takeover || fullScreenRoute;
   const tabs = TABS.filter((tab) => milestone >= tab.minMilestone);
 
   return (
@@ -191,7 +192,8 @@ export function NavShell({ children, milestone, words, ink, onOpenSettings }: Na
           !hidden && "pt-14 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pt-0 lg:pb-0 lg:pl-[220px]",
         )}
       >
-        <div className={cn(!hidden && "mx-auto w-full max-w-5xl px-4 py-5 lg:px-8 lg:py-8")}>{children}</div>
+        {/* Full-screen routes own their layout; a takeover (e.g. battle playback) keeps the page frame. */}
+        <div className={cn(!fullScreenRoute && "mx-auto w-full max-w-5xl px-4 py-5 lg:px-8 lg:py-8")}>{children}</div>
       </main>
     </NavTakeoverContext.Provider>
   );

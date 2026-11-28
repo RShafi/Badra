@@ -33,10 +33,14 @@ export function fromStoredCard(card: StoredCard): Card {
 export const GRADING = {
   /** Correct but slower than this → Hard. */
   hardLatencyMs: 6000,
-  /** Correct and faster than this with zero hints → Easy. */
+  /** Correct, faster than this, zero hints and zero replays → Easy. */
   easyLatencyMs: 1500,
-  /** More hints/replays than this → Hard. */
-  maxHintsBeforeHard: 2,
+  /** This many hints (or more) → Hard, at any latency. */
+  hardHints: 2,
+  /** More audio replays than this → Hard. */
+  maxReplaysBeforeHard: 2,
+  /** A clean review (counts toward 2★) may use up to this many replays, and zero hints. */
+  cleanMaxReplays: 1,
 } as const;
 
 export interface AttemptSignal {
@@ -48,25 +52,28 @@ export interface AttemptSignal {
   audioReplays?: number;
 }
 
-function assistCount(a: AttemptSignal): number {
-  return (a.hintTaps ?? 0) + (a.audioReplays ?? 0);
-}
-
 /**
- * Incorrect → Again. Correct with latency > 6000ms or > 2 hints → Hard.
- * Correct, < 1500ms, zero hints → Easy. Every other correct attempt → Good.
+ * Implicit grading (SPEC §5):
+ * - Incorrect → Again.
+ * - Correct with ≥ 2 hints (any latency), latency > 6000ms, or > 2 replays → Hard.
+ * - Correct with exactly 1 hint (≤ 6000ms) → Good.
+ * - Correct, < 1500ms, zero hints and zero replays → Easy.
+ * - Every other correct attempt → Good.
  */
 export function gradeAttempt(attempt: AttemptSignal): Grade {
   if (!attempt.correct) return Rating.Again;
-  const assists = assistCount(attempt);
-  if (attempt.latencyMs > GRADING.hardLatencyMs || assists > GRADING.maxHintsBeforeHard) return Rating.Hard;
-  if (attempt.latencyMs < GRADING.easyLatencyMs && assists === 0) return Rating.Easy;
+  const hints = attempt.hintTaps ?? 0;
+  const replays = attempt.audioReplays ?? 0;
+  if (hints >= GRADING.hardHints || attempt.latencyMs > GRADING.hardLatencyMs || replays > GRADING.maxReplaysBeforeHard) {
+    return Rating.Hard;
+  }
+  if (hints === 0 && replays === 0 && attempt.latencyMs < GRADING.easyLatencyMs) return Rating.Easy;
   return Rating.Good;
 }
 
-/** A clean review is a correct answer with zero hints or audio replays (counts toward 2★). */
+/** A clean review: correct, zero hints, at most 1 audio replay (counts toward 2★). */
 export function isCleanAttempt(attempt: AttemptSignal): boolean {
-  return attempt.correct && assistCount(attempt) === 0;
+  return attempt.correct && (attempt.hintTaps ?? 0) === 0 && (attempt.audioReplays ?? 0) <= GRADING.cleanMaxReplays;
 }
 
 /* ---------- Scheduling ---------- */

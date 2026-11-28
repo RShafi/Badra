@@ -104,7 +104,7 @@ export const LESSONS: readonly LessonNode[] = [
     wordIds: ["maktub"],
     gluesIntroduced: ["fi", "ala", "hatha"], introducesDefinitePrefix: true,
     exercises: ["morph_craft", "acoustic_or_cousin", "phrase_fill"],
-    cousinSetIds: ["L1-2-ktb-mafool"],
+    cousinSetIds: ["L1-2-ktb"],
     inkReward: 25,
   },
   {
@@ -163,7 +163,7 @@ export const LESSONS: readonly LessonNode[] = [
     wordIds: ["malam", "malum"],
     gluesIntroduced: [],
     exercises: ["morph_craft", "acoustic_or_cousin", "root_spotter"],
-    cousinSetIds: ["L2-2-alm-mafool", "L2-2-alm-mafal"],
+    cousinSetIds: ["L2-2-alm-1", "L2-2-alm-2"],
     rootSpotterPrepForStage: "2-5",
     inkReward: 25,
   },

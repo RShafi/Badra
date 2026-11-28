@@ -1,13 +1,14 @@
 "use client";
 
-import { ArabicText } from "@/components/ceramic";
+import { ArabicText, WordTile } from "@/components/ceramic";
 import { UiLabelText } from "@/components/UiLabelText";
 import { duelAudioKey } from "@/data/audioManifest";
-import { ACOUSTIC_DUELS, ROOTS } from "@/data/mvpLexicon";
+import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, GLUE_WORDS, PATTERNS, ROOTS, WORDS } from "@/data/mvpLexicon";
+import type { CousinOption, ImpostorReason } from "@/data/types";
 import type { LessonStep } from "@/engine/lessonPlan";
 import { getLabel } from "@/lib/uiLabels";
 import { useUiTier } from "@/store/useBadraStore";
-import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton, OptionGrid, WordOption } from "./ExerciseParts";
+import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton, OptionGrid, TextTileOption } from "./ExerciseParts";
 import { useChoiceExercise, type ExerciseProps } from "./useChoiceExercise";
 
 type DuelStep = Extract<LessonStep, { kind: "acoustic_duel" }>;
@@ -16,7 +17,8 @@ type CousinStep = Extract<LessonStep, { kind: "cousin" }>;
 /**
  * `acoustic_or_cousin` (SPEC §5):
  * - Acoustic Duel: a minimal-pair listening duel (`ح/ه`, `ع/ا`).
- * - True Cousin vs. Impostor: pick the word that really grows from a root over 2 same-shape look-alikes.
+ * - True Cousin vs. Impostor: given an anchor word, pick its true root cousin over 2 look-alikes
+ *   (shared letters, a shared word shape, or a rootless glue word).
  */
 export function AcousticOrCousin(props: ExerciseProps<DuelStep | CousinStep>) {
   return props.step.kind === "acoustic_duel" ? <Duel {...props} step={props.step} /> : <Cousin {...props} step={props.step} />;
@@ -59,32 +61,66 @@ function Duel({ step, onComplete }: ExerciseProps<DuelStep>) {
   );
 }
 
+function optionText(option: CousinOption) {
+  if (option.kind === "glue") {
+    const g = GLUE_WORDS[option.id];
+    return { voweled: g.text, english: g.english, rootLetters: undefined };
+  }
+  const w = WORDS[option.id];
+  return { voweled: w.voweled, english: w.english, rootLetters: w.rootId ? ROOTS[w.rootId].letters : undefined };
+}
+
+/** Plain-English explanation for an impostor; Arabic parts come from ROOTS / PATTERNS / the data. */
+function ImpostorNote({ option, reason }: { option: CousinOption; reason: ImpostorReason }) {
+  const { voweled, english } = optionText(option);
+  const word = option.kind === "word" ? WORDS[option.id] : null;
+  const root = word?.rootId ? ROOTS[word.rootId] : null;
+  const ar = (text: string, tone = "text-ink") => (
+    <ArabicText variant="calligraphy" className={`text-lg ${tone}`}>
+      {text}
+    </ArabicText>
+  );
+  const rootPart = root ? <>, but its root is {ar(root.letters.join("-"), "text-learn")}</> : null;
+  return (
+    <li className="flex flex-wrap items-center gap-x-1.5">
+      {ar(voweled)}
+      {reason === "shared_letters" ? <>shares some letters{rootPart}.</> : null}
+      {reason === "shared_shape" && word?.pattern ? <>shares the {ar(PATTERNS[word.pattern])} shape{rootPart}.</> : null}
+      {reason === "same_role" ? <>is the same kind of word{rootPart}.</> : null}
+      {reason === "glue_no_root" ? <>looks close, but it&apos;s a glue word (“{english}”) with no root.</> : null}
+    </li>
+  );
+}
+
 function Cousin({ step, onComplete }: ExerciseProps<CousinStep>) {
   const tier = useUiTier();
+  const set = COUSIN_FOIL_SETS.find((s) => s.id === step.setId)!;
+  const anchor = WORDS[step.anchorId];
   const root = ROOTS[step.rootId];
   const ex = useChoiceExercise({ optionCount: step.options.length, correctIndex: step.correctIndex, onComplete, autoPlay: false });
   return (
     <div className="flex flex-col gap-5">
-      <ExercisePrompt
-        eyebrow="True cousin or impostor?"
-        title={
-          <span className="flex flex-wrap items-center justify-center gap-x-2">
-            Which word grows from
-            <ArabicText variant="calligraphy" className="text-3xl text-learn">
-              {root.letters.join("-")}
-            </ArabicText>
-            ?
-          </span>
-        }
-      >
-        All three share one word shape. Only one shares the <UiLabelText label={getLabel("root", tier)} />.
+      <ExercisePrompt eyebrow="True cousin or impostor?" title="Which word is a true cousin of this one?">
+        True cousins share the same 3-letter <UiLabelText label={getLabel("root", tier)} />, in the same order.
       </ExercisePrompt>
+      <div className="flex justify-center">
+        <WordTile stars={1} voweled={anchor.voweled} english={anchor.english} rootLetters={root.letters} showStars={false} size="lg" tabIndex={-1} />
+      </div>
       <OptionGrid count={step.options.length}>
-        {step.options.map((wordId, i) => (
-          <WordOption key={wordId} index={i} wordId={wordId} state={ex.optionState(i)} onPick={ex.pick} reveal={ex.checked} />
+        {step.options.map((option, i) => (
+          <TextTileOption key={`${option.kind}:${option.id}`} index={i} state={ex.optionState(i)} onPick={ex.pick} reveal={ex.checked} {...optionText(option)} />
         ))}
       </OptionGrid>
-      <ExerciseFooter ex={ex} feedback="Root letters are colored now — the impostors only look alike." />
+      <ExerciseFooter
+        ex={ex}
+        feedback={
+          <ul className="flex flex-col gap-1">
+            {set.impostors.map((option, i) => (
+              <ImpostorNote key={i} option={option} reason={set.impostorReasons[i]} />
+            ))}
+          </ul>
+        }
+      />
     </div>
   );
 }

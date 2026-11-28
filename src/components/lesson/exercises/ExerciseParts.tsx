@@ -69,30 +69,32 @@ export function OptionButton({
   );
 }
 
-/** A WordTile option: 1★ voweled form, no English (audio-first). */
-export function WordOption({
+/** A WordTile option showing any vetted 1★ text (a word or a glue word). English hidden until `reveal`. */
+export function TextTileOption({
   index,
   state,
   onPick,
-  wordId,
+  voweled,
+  english,
+  rootLetters,
   reveal = false,
 }: {
   index: number;
   state: OptionState;
   onPick: (i: number) => void;
-  wordId: WordId;
-  /** After checking: show the gloss and root colors. */
+  voweled: string;
+  english: string;
+  rootLetters?: readonly string[];
   reveal?: boolean;
 }) {
-  const word = WORDS[wordId];
   return (
     <div className="flex flex-col items-center gap-1.5">
       <WordTile
         stars={1}
-        voweled={word.voweled}
-        english={word.english}
+        voweled={voweled}
+        english={english}
         showGloss={reveal}
-        rootLetters={reveal && word.rootId ? ROOTS[word.rootId].letters : undefined}
+        rootLetters={reveal ? rootLetters : undefined}
         showStars={false}
         selected={state === "selected"}
         state={state === "correct" ? "correct" : state === "wrong" ? "wrong" : "idle"}
@@ -104,6 +106,22 @@ export function WordOption({
       <KeyHint n={index + 1} />
     </div>
   );
+}
+
+/** A WordTile option: 1★ voweled form, no English (audio-first). */
+export function WordOption({
+  wordId,
+  ...rest
+}: {
+  index: number;
+  state: OptionState;
+  onPick: (i: number) => void;
+  wordId: WordId;
+  /** After checking: show the gloss and root colors. */
+  reveal?: boolean;
+}) {
+  const word = WORDS[wordId];
+  return <TextTileOption {...rest} voweled={word.voweled} english={word.english} rootLetters={word.rootId ? ROOTS[word.rootId].letters : undefined} />;
 }
 
 export function OptionGrid({ count, children }: { count: number; children: ReactNode }) {

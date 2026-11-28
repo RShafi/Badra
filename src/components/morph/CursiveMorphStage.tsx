@@ -138,7 +138,8 @@ export function CursiveMorphStage({ word, audioKey, rootLetters, onDone, onRepla
             })}
           </div>
         ) : (
-          <div className="relative" key={`word-${run}`}>
+          <div className="flex flex-col items-center" key={`word-${run}`}>
+            <div className="relative">
             <motion.div
               initial={reduced ? false : { clipPath: "inset(0 0 0 100%)" }}
               animate={{ clipPath: "inset(0 0 0 0%)" }}
@@ -173,6 +174,32 @@ export function CursiveMorphStage({ word, audioKey, rootLetters, onDone, onRepla
               transition={{ scaleX: { duration: SWEEP_MS / 1000, ease: "easeInOut" }, opacity: { duration: 0.4 } }}
               data-qa="golden-bridge"
             />
+            </div>
+            {/* Stage 3 letter chips: after the sweep, the dotted letters' chips glow gold on audio onset,
+                tying each *nuqat* back to the finished word. Same Amiri glyphs, no drawn paths. */}
+            <div dir="rtl" className="mt-1 flex justify-center gap-1.5" aria-hidden data-qa="nuqat-chips">
+              {clusters.map((cluster, i) => {
+                const dotted = hasNuqat(cluster);
+                const lit = dotted && (phase === "nuqat" || phase === "done");
+                return (
+                  <motion.span
+                    key={i}
+                    initial={false}
+                    animate={phase === "nuqat" && dotted && !reduced ? { scale: [1, 1.12, 1] } : { scale: 1 }}
+                    transition={{ duration: NUQAT_MS / 1000, ease: "easeOut" }}
+                    className={cn(
+                      "flex h-11 w-9 items-center justify-center rounded-lg border transition-colors duration-300",
+                      lit ? "border-gold-lip bg-[color-mix(in_srgb,var(--gold)_24%,var(--surface-elevated))]" : "border-divider bg-surface",
+                    )}
+                    data-nuqat-chip={lit ? "lit" : dotted ? "dotted" : "plain"}
+                  >
+                    <ArabicText variant="calligraphy" className="text-[22px] text-ink">
+                      {cluster}
+                    </ArabicText>
+                  </motion.span>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>

@@ -267,8 +267,15 @@ test("Implicit grading from accuracy, latency and hint/audio taps", () => {
   assert.equal(gradeAttempt({ correct: true, latencyMs: 1500 }), Rating.Good);
   assert.equal(gradeAttempt({ correct: true, latencyMs: 1499 }), Rating.Easy);
   assert.equal(gradeAttempt({ correct: true, latencyMs: 900, hintTaps: 1 }), Rating.Good);
+  assert.equal(gradeAttempt({ correct: true, latencyMs: 6000, hintTaps: 1 }), Rating.Good, "1 hint ≤ 6000ms → Good");
+  assert.equal(gradeAttempt({ correct: true, latencyMs: 6001, hintTaps: 1 }), Rating.Hard);
+  assert.equal(gradeAttempt({ correct: true, latencyMs: 900, hintTaps: 2 }), Rating.Hard, "2 hints at any latency → Hard");
+  assert.equal(gradeAttempt({ correct: true, latencyMs: 900, audioReplays: 1 }), Rating.Good, "a replay rules out Easy");
+  assert.equal(gradeAttempt({ correct: true, latencyMs: 2000, audioReplays: 3 }), Rating.Hard);
   assert.ok(isCleanAttempt({ correct: true, latencyMs: 9000 }));
-  assert.ok(!isCleanAttempt({ correct: true, latencyMs: 900, audioReplays: 1 }));
+  assert.ok(isCleanAttempt({ correct: true, latencyMs: 900, audioReplays: 1 }), "1 replay is still clean");
+  assert.ok(!isCleanAttempt({ correct: true, latencyMs: 900, audioReplays: 2 }));
+  assert.ok(!isCleanAttempt({ correct: true, latencyMs: 900, hintTaps: 1 }));
 });
 
 test("A freshly unlocked card is not due for at least a day (no minute-scale steps)", () => {

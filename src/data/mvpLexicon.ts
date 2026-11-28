@@ -324,11 +324,44 @@ export const ACOUSTIC_DUELS: Readonly<Record<AcousticDuelId, AcousticDuel>> = {
 
 /* ---------- True Cousin vs. Impostor foil sets ---------- */
 /*
- * Composed only from vetted word IDs. The true cousin shares the target root; both impostors share
- * the same Word Shape (pattern) but come from different roots, so they look alike at a glance.
+ * Composed only from vetted word / glue IDs (signed off in TASKS.md QA-07). The true cousin shares the
+ * anchor's root; each impostor is a look-alike that shares letters or a word shape, but not the root.
  */
 export const COUSIN_FOIL_SETS: readonly CousinFoilSet[] = [
-  { id: "L1-2-ktb-mafool", lessonId: "L1-2", rootId: "ktb", pattern: "mafool", trueCousinId: "maktub", impostorIds: ["maftuh", "malum"] },
-  { id: "L2-2-alm-mafool", lessonId: "L2-2", rootId: "alm", pattern: "mafool", trueCousinId: "malum", impostorIds: ["maktub", "mahfuz"] },
-  { id: "L2-2-alm-mafal", lessonId: "L2-2", rootId: "alm", pattern: "mafal", trueCousinId: "malam", impostorIds: ["maktab", "manzar"] },
+  {
+    id: "L1-2-ktb",
+    lessonId: "L1-2",
+    rootId: "ktb",
+    anchorId: "katib",
+    trueCousinId: "maktub",
+    impostors: [
+      { kind: "word", id: "maftuh" },
+      { kind: "word", id: "fatih" },
+    ],
+    impostorReasons: ["shared_letters", "shared_shape"],
+  },
+  {
+    id: "L2-2-alm-1",
+    lessonId: "L2-2",
+    rootId: "alm",
+    anchorId: "alim",
+    trueCousinId: "malam",
+    impostors: [
+      { kind: "word", id: "maktab" },
+      { kind: "word", id: "mahfuz" },
+    ],
+    impostorReasons: ["shared_shape", "shared_letters"],
+  },
+  {
+    id: "L2-2-alm-2",
+    lessonId: "L2-2",
+    rootId: "alm",
+    anchorId: "alima",
+    trueCousinId: "malum",
+    impostors: [
+      { kind: "glue", id: "ala" },
+      { kind: "word", id: "nazara" },
+    ],
+    impostorReasons: ["glue_no_root", "same_role"],
+  },
 ];

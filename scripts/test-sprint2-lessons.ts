@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { AUDIO_CLIPS, AUDIO_KEY_PATTERN } from "../src/data/audioManifest";
 import { DOT_FAMILIES, LESSONS, LESSON_IDS, PLACEMENT_GATE } from "../src/data/mvpCurriculum";
-import { ACOUSTIC_DUELS, GLUE_WORDS, PATTERNS, ROOTS, WORDS, WORD_IDS } from "../src/data/mvpLexicon";
+import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, GLUE_WORDS, PATTERNS, ROOTS, WORDS, WORD_IDS } from "../src/data/mvpLexicon";
 import type { LessonId } from "../src/data/types";
 import { NON_CONNECTORS, isNonConnector, matchesUnvoweled, splitArabicTokens, stripHarakat } from "../src/engine/arabicUtils";
 import { Rating, type AttemptSignal } from "../src/engine/fsrsEngine";
@@ -75,7 +75,7 @@ function assertChoice(step: LessonStep) {
   if (!("correctIndex" in step)) return;
   const options = (step as { options: readonly unknown[] }).options;
   assert.ok(step.correctIndex >= 0 && step.correctIndex < options.length, `${step.id}: correctIndex out of range`);
-  assert.equal(new Set(options.map(String)).size, options.length, `${step.id}: duplicate options`);
+  assert.equal(new Set(options.map((o) => JSON.stringify(o))).size, options.length, `${step.id}: duplicate options`);
 }
 
 /* ---------- Audio manifest ---------- */
@@ -208,6 +208,38 @@ test("Beat 3 follows featured exercises: duels in L1-3/L2-1, cousins in L1-2/L2-
   assert.equal(spot("L2-2")?.kind === "root_spotter" && spot("L2-2")?.wordId, "malum");
   assert.ok(kinds("L2-3").includes("sound_dot_word") && kinds("L2-3").includes("deduce"));
   assert.ok(kinds("L2-4").includes("join_or_break") && kinds("L2-4").includes("root_spotter"));
+});
+
+test("cousin sets: true cousin shares the anchor's root; impostors never do", () => {
+  assert.deepEqual(
+    COUSIN_FOIL_SETS.map((c) => c.id),
+    ["L1-2-ktb", "L2-2-alm-1", "L2-2-alm-2"],
+  );
+  for (const set of COUSIN_FOIL_SETS) {
+    assert.equal(WORDS[set.anchorId].rootId, set.rootId);
+    assert.equal(WORDS[set.trueCousinId].rootId, set.rootId);
+    assert.notEqual(set.anchorId, set.trueCousinId);
+    for (const [i, imp] of set.impostors.entries()) {
+      const root = imp.kind === "word" ? WORDS[imp.id].rootId : null;
+      assert.notEqual(root, set.rootId, `${set.id}: impostor ${imp.id} shares the root`);
+      if (set.impostorReasons[i] === "glue_no_root") assert.equal(imp.kind, "glue");
+      if (set.impostorReasons[i] === "shared_shape") assert.ok(imp.kind === "word" && WORDS[imp.id].pattern !== undefined);
+    }
+  }
+  const ala = COUSIN_FOIL_SETS[2].impostors[0];
+  assert.ok(ala.kind === "glue" && GLUE_WORDS[ala.id].text === "عَلَى");
+});
+
+test("cousin steps: options = true cousin + 2 impostors, answer is the true cousin", () => {
+  for (const id of ["L1-2", "L2-2"] as LessonId[]) {
+    for (const step of buildLessonPlan(id).steps) {
+      if (step.kind !== "cousin") continue;
+      const set = COUSIN_FOIL_SETS.find((c) => c.id === step.setId)!;
+      assert.equal(step.options.length, 3);
+      assert.deepEqual(step.options[step.correctIndex], { kind: "word", id: set.trueCousinId });
+      assert.equal(step.anchorId, set.anchorId);
+    }
+  }
 });
 
 test("duels play one side of a vetted minimal pair", () => {
