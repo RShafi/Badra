@@ -144,6 +144,14 @@
   - Tests: Sprint 1 37/37 (incl. base-letter clusters, SPEC §7E per-Forge Locks), Sprint 2 47/47 (pacing cap, full curriculum option audit over every lesson / review / craft / Mastery item, `ت`, `الـ`, sun letter, ZWJ strips, Mastery Test), Vault 21/21 (zero dead hands, 2-Forge tutorials, slots, `migrateV1ToV2`). `npm run build` + `eslint`: 0 errors, 0 warnings.
   - Browser (Playwright script against the production build, 2026-11-29) at `390x844` (taps) and `1440x900` (keyboard): 209/209 checks (the count varies a little run to run, since dev Vault hands are time-seeded). `/learn/L1-1` → `L1-1a`; `L1-1a`–`L1-1c` played step by step (`ت` "two dots above", forms strips, `الـ` blanks, cousin roots, zero metaphors on every step) → M1, `schemaVersion 2`; `/vaults` → `/battle`; Vault 1-1 (2 Forges, no Redraw, 1 open slot, Arabic-only hand, role-labelled Meaning Locks, `?×` until Forge, `×2` on reveal) cracked; keys blocked while the Dev QA drawer is open (PC); M4 → Boss 1-5 Lock-Break → cracked; `/roots` Everyday shelf, Level Upgrade → Lv 2, Mastery Test → katib 2★; `L1-P` sentence by sentence. Zero console errors, zero hydration warnings, zero horizontal overflow.
 
+## Sprint 7: Vaults Visible From Day 1 & Letter Audio Fix
+- [x] `S7-01` Why the game felt missing: nothing was broken. Vaults were gated to Milestone 1, and since `S6` split `L1-1`, M1 needs all three sub-lessons (~10–14 min); until then the nav showed only Home + Learn and `/battle` was a one-line dead end. Locked Vaults were also hidden from the picker.
+  - Vaults tab visible from M0 (`TAB_MILESTONE.vaults = 0`, `NavShell`). Before `L1-1c`, `/battle` opens the **Practice Vault** (`PRACTICE_VAULT` / `PRACTICE_WORDS` in `mvpVaults.ts`): teach panel with the 5 vetted L1-1 words (Arabic + English + audio), then a 2-Forge Vault (Meaning → Whisper, target 340, no Redraw) with an Arabic-only hand. Nothing is saved. Result offers "Play again" / "Start Lesson 1-1a".
+  - Home rail at M0 shows a "Practice Vault" card (`PracticeVaultCard.tsx`); the Next Boss Vault card takes over from M1.
+  - The picker always shows all 10 Vaults (`1-1` … `2-5`); locked chips are disabled with a lock and the reason ("opens after Vault 1-2", "opens after Boss Vault 1-5").
+- [x] `S7-02` Letter clips (`QA-16`): re-voiced the 14 isolated-letter clips with vetted syllables (letter + fatha, `آ` for alif) instead of bare letters; `AUDIO_VERSION` → 3.
+- [x] `S7-03` Verify: Sprint 1 37/37, Sprint 2 48/48 (+ letter clips send their vetted syllable), Vault 22/22 (+ Practice Vault: ≥ 90% careful, ≤ 10% random, saves nothing). `npm run build` + `eslint`: 0 errors. Browser (Playwright, production build) at `390x844` and `1440x900`: 247/247 checks — M0 nav shows Vaults, Home Practice card → `/battle` → teach panel → Practice Vault cracked (Arabic-only hand, `?×` until Forge, `×2` on reveal) → nothing saved; clips load with `?v=3`; ladder shows 10 Vaults (9 locked at M1); then the full S6 golden path. Zero console errors, zero hydration warnings, zero horizontal overflow.
+
 ## QA & Bug Queue
 - [x] `QA-01` (verified in S2-06: automated clip checks pass on WordTiles, phrases, morph stage and option tiles in both fonts at both viewports) Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles. Home chips, seal words, root rows, and the Tier 3 label pass automated clip checks in S1-06. `WordTile` still has no rendering surface until S2-03.
 - [x] `QA-02` (fixed in Sprint 1: `AppShell` now feeds the store milestone) `NavShell` got `SHELL_PREVIEW_MILESTONE = 4` from `src/app/layout.tsx`, so all 4 tabs show. Replace with the store-derived milestone in S1-04/S1-05 (M0 = Home + Learn only).
@@ -214,6 +222,8 @@
   - Passage words with `الـ` got their own ElevenLabs clips (sent verbatim from the passage); letter clips send the bare vetted letter.
   - New engine letter-class constants (`ALIF`, `LAM`, `SHADDA`) for article detection, like `NON_CONNECTORS`.
 - [ ] `QA-15` Real-device checks still needed: listen to the 5 re-voiced final-`ب` clips and the 27 new clips (do the bare letters say the letter name or its sound?); iOS Safari: cursive joins with highlighted root letters, ZWJ Start / Middle / End strips in Amiri, first-tap audio unlock, safe-area padding on a notched phone.
+
+- [x] `QA-16` (signed off by the product owner 2026-11-29) Isolated-letter clips send a vetted syllable, not the bare letter: `بَ تَ كَ مَ وَ فَ حَ عَ لَ ظَ نَ رَ هَ` (letter + fatha) and `آ` for alif (already vetted in Duel 2). Reason: a bare letter made ElevenLabs guess a vowel that came out too deep / back. Still listen on a device (`QA-15`).
 
 ## Deferred Backlog (`v0.2+`)
 - [ ] Supabase Auth & cloud sync (swap `src/store/storage.ts` adapter)

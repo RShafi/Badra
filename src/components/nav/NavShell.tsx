@@ -11,12 +11,12 @@ export type Milestone = 0 | 1 | 2 | 3 | 4;
 
 type Tab = { href: string; label: string; glyph: GlyphName; minMilestone: Milestone };
 
-/** SPEC §4: Learn + Home from M0, Vaults from M1, Roots from M2. */
+/** SPEC §4: Home, Learn and Vaults (Practice Vault before M1) from M0; Roots from M2. */
 const TABS: readonly Tab[] = [
   { href: "/", label: "Home", glyph: "home", minMilestone: 0 },
   { href: "/learn", label: "Learn", glyph: "learn", minMilestone: 0 },
   { href: "/roots", label: "Roots", glyph: "roots", minMilestone: 2 },
-  { href: "/battle", label: "Vaults", glyph: "vault", minMilestone: 1 },
+  { href: "/battle", label: "Vaults", glyph: "vault", minMilestone: 0 },
 ];
 
 /** Full-screen routes where the shell steps aside entirely (SPEC §3). */

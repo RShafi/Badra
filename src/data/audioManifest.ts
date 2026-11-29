@@ -10,7 +10,7 @@
  *   passage   `passage_{lessonId}`    → mini-passage text
  *   sentence  `passage_{lessonId}_s{n}` → one passage sentence (verbatim, with its full stop)
  *   token     `passage_{lessonId}_s{n}_w{m}` → one passage word that has no clip of its own
- *   letter    `letter_{audioId}`      → an isolated letter taught in Lessons 1–2 (the vetted letter itself)
+ *   letter    `letter_{audioId}`      → an isolated letter taught in Lessons 1–2 (its vetted `tts` syllable)
  *
  * Passage words reuse an existing clip when the token (minus its full stop) is exactly a vetted word
  * or glue word; only the `الـ` forms and other unmatched tokens get their own clip.
@@ -95,7 +95,11 @@ function buildClips(): AudioClip[] {
     });
   }
   for (const [text, key] of PASSAGE_TOKEN_KEYS) clips.push({ key, kind: "token", text });
-  for (const letter of lettersWithClips()) clips.push({ key: letterAudioKey(letter)!, kind: "letter", text: letter });
+  for (const letter of lettersWithClips()) {
+    const tts = LETTER_NOTES[letter].tts;
+    if (!tts) throw new Error(`Letter ${letter} has a clip but no vetted tts text.`);
+    clips.push({ key: letterAudioKey(letter)!, kind: "letter", text: tts });
+  }
   return clips;
 }
 

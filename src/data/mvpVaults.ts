@@ -22,7 +22,8 @@ export interface BossLock {
 }
 
 export interface VaultConfig {
-  id: VaultId;
+  /** `practice` = the Milestone 0 Practice Vault (never saved, no Ink). */
+  id: VaultId | "practice";
   /** 1..10. `highestVaultCleared` stores the highest cracked index (0 = none). */
   vaultIndex: number;
   chapter: 1 | 2;
@@ -71,6 +72,26 @@ export const VAULTS: readonly VaultConfig[] = [
     inkReward: 150,
   },
 ];
+
+/**
+ * Practice Vault (Milestone 0): the game is playable before any lesson. It uses the five vetted
+ * Lesson 1-1 words, shown first with their Arabic, English and audio (teach before play), then an
+ * Arabic-only hand. Nothing is saved: no Ink, no milestone, no Vault progress.
+ */
+export const PRACTICE_WORDS = ["bab", "kataba", "kitab", "katib", "maktab"] as const satisfies readonly WordId[];
+
+export const PRACTICE_VAULT: VaultConfig = {
+  ...EARLY,
+  id: "practice",
+  vaultIndex: 0,
+  chapter: 1,
+  name: "Practice Vault",
+  isBoss: false,
+  lockKind: "meaning",
+  lockKinds: ["meaning", "whisper"],
+  targetScore: 340,
+  inkReward: 0,
+};
 
 /** The Lock kind for a Forge (0-based Forge index). */
 export function lockKindFor(vault: VaultConfig, forgeIndex: number): LockKind {

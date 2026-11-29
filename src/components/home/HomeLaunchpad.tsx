@@ -11,6 +11,7 @@ import { useNow } from "@/hooks/useNow";
 import { cn } from "@/lib/cn";
 import { selectUiTier, useBadraStore } from "@/store/useBadraStore";
 import { IdleRewardCard } from "./IdleRewardCard";
+import { PracticeVaultCard } from "./PracticeVaultCard";
 import { NextBossCard } from "./NextBossCard";
 import { RecentRoots } from "./RecentRoots";
 import { SmartHeroCard } from "./SmartHeroCard";
@@ -38,9 +39,11 @@ export function HomeLaunchpad() {
   const m = state.milestone;
   const showWorkbench = isFeatureUnlocked("workbenchStrip", m);
   const showIdle = isFeatureUnlocked("idleInk", m);
-  const showBoss = m >= TAB_MILESTONE.vaults;
+  // Vaults are visible from M0: the Practice Vault card until Lesson 1-1c, then the Next Boss Vault.
+  const showPractice = m >= TAB_MILESTONE.vaults && m < 1;
+  const showBoss = m >= 1;
   const showRoots = m >= TAB_MILESTONE.roots;
-  const hasRail = showIdle || showBoss || showRoots;
+  const hasRail = showIdle || showBoss || showRoots || showPractice;
   const hero = resolveHeroState(state, now);
 
   return (
@@ -60,6 +63,7 @@ export function HomeLaunchpad() {
           <div className={cn("grid gap-3 lg:grid-cols-1 lg:gap-4", showIdle && showBoss ? "grid-cols-2" : "grid-cols-1")}>
             {showIdle ? <IdleRewardCard state={state} now={now} /> : null}
             {showBoss ? <NextBossCard state={state} /> : null}
+            {showPractice ? <PracticeVaultCard /> : null}
           </div>
           {showRoots ? (
             <div className="hidden lg:block">

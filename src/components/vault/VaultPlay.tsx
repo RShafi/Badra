@@ -250,7 +250,12 @@ export function VaultPlay({
     setup.vault.vaultIndex <= 3 && soloRoot ? run.hand.filter((id) => id !== selected[0] && WORDS[id].rootId === soloRoot).slice(0, MAX_FORGE_TILES - 1).length : 0;
 
   return (
-    <FullScreenOverlay keys={keys} label={`Vault ${setup.vault.id}`} onClose={onExit} header={<span className="text-sm font-semibold text-play">Vault {setup.vault.id} · {setup.vault.name}</span>}>
+    <FullScreenOverlay
+      keys={keys}
+      label={setup.vault.id === "practice" ? "Practice Vault" : `Vault ${setup.vault.id}`}
+      onClose={onExit}
+      header={<span className="text-sm font-semibold text-play">{setup.vault.id === "practice" ? "Practice Vault" : `Vault ${setup.vault.id} · ${setup.vault.name}`}</span>}
+    >
       <div className="flex flex-col gap-4" data-qa="vault-play" data-status={run.status}>
         <StatusBar setup={setup} run={run} />
 

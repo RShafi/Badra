@@ -37,25 +37,31 @@ export interface LetterNote {
   shape: string;
   /** ASCII audio key for the isolated-letter clip (`letter_{audioId}`). */
   audioId: string;
+  /**
+   * Vetted text sent to TTS for the isolated-letter clip (verbatim, never computed). The letter with a
+   * fatha, so the voice says a clean short “ba”, “ta”… instead of guessing a vowel for a bare letter;
+   * alif uses the Duel 2 syllable `آ` (long ā). Signed off 2026-11-29 (TASKS `QA-16`).
+   */
+  tts?: string;
   /** The letter's shape changes a lot between Start / Middle / End, so its card shows a 3-form strip. */
   formsVary?: boolean;
 }
 
 export const LETTER_NOTES: Readonly<Record<string, LetterNote>> = {
-  "ب": { name: "bāʼ", latin: "b", audioId: "ba", formsVary: true, sound: "b, as in “bed”.", shape: "A wide, shallow base with one dot below. At the start or middle of a word the base shrinks to a short upward stroke." },
-  "ا": { name: "alif", latin: "ā", audioId: "alif", sound: "A long “ā”, as in “father”.", shape: "One tall upright stroke. It is a non-connecting letter: it never joins the letter after it." },
-  "ك": { name: "kāf", latin: "k", audioId: "kaf", formsVary: true, sound: "k, as in “kite”.", shape: "A tall slanted stroke over a flat base. Its shape changes a lot inside a word, so check all three forms." },
-  "ت": { name: "tāʼ", latin: "t", audioId: "ta", formsVary: true, sound: "t, as in “ten”.", shape: "The same base shape as ب, with two dots above." },
-  "م": { name: "mīm", latin: "m", audioId: "mim", formsVary: true, sound: "m, as in “map”.", shape: "A small round loop. At the end of a word it adds a tail that drops below the line." },
-  "و": { name: "wāw", latin: "w", audioId: "waw", sound: "w, as in “wood” — or a long “ū” after a damma.", shape: "A small loop with a tail. It is a non-connecting letter: it never joins the letter after it." },
-  "ف": { name: "fāʼ", latin: "f", audioId: "fa", sound: "f, as in “fan”.", shape: "A small loop with one dot above." },
-  "ح": { name: "ḥāʼ", latin: "ḥ", audioId: "hha", sound: "A breathy “h” from deep in the throat, like fogging a mirror.", shape: "An open curved shape with no dots." },
-  "ه": { name: "hāʼ", latin: "h", audioId: "ha", formsVary: true, sound: "A light English “h”, as in “hat”.", shape: "A small round shape on its own. Its start, middle and end forms look very different." },
-  "ع": { name: "ʿayn", latin: "ʿ", audioId: "ayn", formsVary: true, sound: "A deep throat sound with no English match: tighten your throat and say “ah”.", shape: "An open curve with no dots. In the middle of a word it closes into a small loop." },
-  "ل": { name: "lām", latin: "l", audioId: "lam", sound: "l, as in “lamp”.", shape: "A tall stroke with a curve at the bottom." },
-  "ظ": { name: "ẓāʼ", latin: "ẓ", audioId: "dha", sound: "A heavy “th”, as in “this”, said with a full mouth.", shape: "A loop with a tall stroke and one dot above." },
-  "ن": { name: "nūn", latin: "n", audioId: "nun", formsVary: true, sound: "n, as in “net”.", shape: "A round bowl with one dot above. At the start or middle of a word it shrinks to the same short base as ب, dot above." },
-  "ر": { name: "rāʼ", latin: "r", audioId: "ra", sound: "A quick tapped “r”.", shape: "A small downward curve. It is a non-connecting letter: it never joins the letter after it." },
+  "ب": { tts: "بَ", name: "bāʼ", latin: "b", audioId: "ba", formsVary: true, sound: "b, as in “bed”.", shape: "A wide, shallow base with one dot below. At the start or middle of a word the base shrinks to a short upward stroke." },
+  "ا": { tts: "آ", name: "alif", latin: "ā", audioId: "alif", sound: "A long “ā”, as in “father”.", shape: "One tall upright stroke. It is a non-connecting letter: it never joins the letter after it." },
+  "ك": { tts: "كَ", name: "kāf", latin: "k", audioId: "kaf", formsVary: true, sound: "k, as in “kite”.", shape: "A tall slanted stroke over a flat base. Its shape changes a lot inside a word, so check all three forms." },
+  "ت": { tts: "تَ", name: "tāʼ", latin: "t", audioId: "ta", formsVary: true, sound: "t, as in “ten”.", shape: "The same base shape as ب, with two dots above." },
+  "م": { tts: "مَ", name: "mīm", latin: "m", audioId: "mim", formsVary: true, sound: "m, as in “map”.", shape: "A small round loop. At the end of a word it adds a tail that drops below the line." },
+  "و": { tts: "وَ", name: "wāw", latin: "w", audioId: "waw", sound: "w, as in “wood” — or a long “ū” after a damma.", shape: "A small loop with a tail. It is a non-connecting letter: it never joins the letter after it." },
+  "ف": { tts: "فَ", name: "fāʼ", latin: "f", audioId: "fa", sound: "f, as in “fan”.", shape: "A small loop with one dot above." },
+  "ح": { tts: "حَ", name: "ḥāʼ", latin: "ḥ", audioId: "hha", sound: "A breathy “h” from deep in the throat, like fogging a mirror.", shape: "An open curved shape with no dots." },
+  "ه": { tts: "هَ", name: "hāʼ", latin: "h", audioId: "ha", formsVary: true, sound: "A light English “h”, as in “hat”.", shape: "A small round shape on its own. Its start, middle and end forms look very different." },
+  "ع": { tts: "عَ", name: "ʿayn", latin: "ʿ", audioId: "ayn", formsVary: true, sound: "A deep throat sound with no English match: tighten your throat and say “ah”.", shape: "An open curve with no dots. In the middle of a word it closes into a small loop." },
+  "ل": { tts: "لَ", name: "lām", latin: "l", audioId: "lam", sound: "l, as in “lamp”.", shape: "A tall stroke with a curve at the bottom." },
+  "ظ": { tts: "ظَ", name: "ẓāʼ", latin: "ẓ", audioId: "dha", sound: "A heavy “th”, as in “this”, said with a full mouth.", shape: "A loop with a tall stroke and one dot above." },
+  "ن": { tts: "نَ", name: "nūn", latin: "n", audioId: "nun", formsVary: true, sound: "n, as in “net”.", shape: "A round bowl with one dot above. At the start or middle of a word it shrinks to the same short base as ب, dot above." },
+  "ر": { tts: "رَ", name: "rāʼ", latin: "r", audioId: "ra", sound: "A quick tapped “r”.", shape: "A small downward curve. It is a non-connecting letter: it never joins the letter after it." },
   // Dot-family siblings shown on Dot-Placer cards (never quizzed as targets).
   "ث": { name: "thāʼ", latin: "th", audioId: "tha", sound: "th, as in “think”.", shape: "The same base shape as ب, with three dots above." },
   "ج": { name: "jīm", latin: "j", audioId: "jim", sound: "j, as in “jam”.", shape: "The same shape as ح, with one dot below." },

@@ -3,7 +3,8 @@
  * Pure Node: no browser, no timers. Exits non-zero on any failure.
  */
 import assert from "node:assert/strict";
-import { CHARMS, VAULTS, charmSlotCount, lockKindFor, vaultByIndex, type VaultConfig } from "../src/data/mvpVaults";
+import { CHARMS, PRACTICE_VAULT, PRACTICE_WORDS, VAULTS, charmSlotCount, lockKindFor, vaultByIndex, type VaultConfig } from "../src/data/mvpVaults";
+import { TAB_MILESTONE } from "../src/engine/milestones";
 import { WORDS } from "../src/data/mvpLexicon";
 import type { LessonId, WordId } from "../src/data/types";
 import * as game from "../src/engine/gameState";
@@ -431,6 +432,29 @@ test("migrateV1ToV2(): progress kept (stars, levels, FSRS cards), board Places /
   const n = normalizeState({ ...v2, completedLessonIds: ["L1-1"] });
   assert.deepEqual(n.completedLessonIds, ["L1-1a", "L1-1b", "L1-1c"]);
   assert.deepEqual(normalizeState(n), n);
+});
+
+test("Practice Vault (M0): Vaults tab visible from M0; 5 vetted L1-1 words, 2 Forges, no Redraw; careful chaining ≥ 90%, random ≤ 10%", () => {
+  assert.equal(TAB_MILESTONE.vaults, 0);
+  assert.deepEqual([...PRACTICE_WORDS].sort(), ["bab", "kataba", "katib", "kitab", "maktab"]);
+  for (const id of PRACTICE_WORDS) assert.ok(["L1-1a", "L1-1b", "L1-1c"].includes(WORDS[id].lessonId), id);
+  assert.ok(PRACTICE_VAULT.forges === 2 && PRACTICE_VAULT.redraws === 0 && PRACTICE_VAULT.inkReward === 0);
+  assert.ok(PRACTICE_VAULT.lockKinds.every((k) => k === "meaning" || k === "whisper"));
+  const pool = tiles([...PRACTICE_WORDS]);
+  const rate = (strategy: Strategy) => {
+    let ok = 0;
+    for (let k = 0; k < 300; k += 1) {
+      const setup: VaultSetup = { vault: PRACTICE_VAULT, pool, charms: [], sealCracked: false, seed: `practice:${k}` };
+      const rng = createRng(hashSeed(`clicker:${k}`));
+      let run = startVault(setup);
+      assert.ok(run.hand.every((id) => (PRACTICE_WORDS as readonly WordId[]).includes(id)));
+      while (run.status === "open") run = forge(setup, run, strategy(setup, run, rng)).run;
+      if (run.status === "cracked") ok += 1;
+    }
+    return ok / 300;
+  };
+  assert.ok(rate(reader) >= 0.9, `reader ${rate(reader)}`);
+  assert.ok(rate(randomClicker) <= 0.1, `random ${rate(randomClicker)}`);
 });
 
 for (const f of failures) console.error(`✗ ${f}`);

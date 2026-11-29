@@ -17,7 +17,7 @@
 import { AUDIO_CLIPS_BY_KEY } from "@/data/audioManifest";
 
 /** Bump when MP3s are re-voiced, so browsers fetch fresh files. */
-export const AUDIO_VERSION = 2;
+export const AUDIO_VERSION = 3;
 
 export const staticClipUrl = (key: string) => `/audio/${key}.mp3?v=${AUDIO_VERSION}`;
 

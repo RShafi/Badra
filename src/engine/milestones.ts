@@ -63,7 +63,8 @@ export function isCharmKindUnlocked(kind: CharmKind, milestone: Milestone): bool
 
 /* ---------- Tabs & features ---------- */
 
-export const TAB_MILESTONE = { home: 0, learn: 0, vaults: 1, roots: 2 } as const;
+/** Vaults is visible from M0: before Lesson 1-1c it opens the Practice Vault (nothing saved). */
+export const TAB_MILESTONE = { home: 0, learn: 0, vaults: 0, roots: 2 } as const;
 
 export const FEATURE_MILESTONE = {
   workbenchStrip: 2,

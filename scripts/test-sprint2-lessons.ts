@@ -515,6 +515,16 @@ test("seededShuffle is deterministic and a permutation", () => {
   assert.deepEqual([...seededShuffle(xs, "b")].sort(), xs);
 });
 
+test("Letter clips send their vetted tts syllable (letter + fatha; alif = آ), never the bare letter", () => {
+  const letters = AUDIO_CLIPS.filter((c) => c.kind === "letter");
+  assert.equal(letters.length, 14);
+  for (const clip of letters) {
+    const [letter, note] = Object.entries(LETTER_NOTES).find(([, n]) => `letter_${n.audioId}` === clip.key)!;
+    assert.equal(clip.text, note.tts, clip.key);
+    assert.ok(letter === "ا" ? clip.text === "آ" : clip.text === `${letter}\u064E`, `${clip.key}: ${clip.text}`);
+  }
+});
+
 /* ---------- Lesson economy & state ---------- */
 
 function onboarded() {
