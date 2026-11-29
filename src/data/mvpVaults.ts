@@ -28,7 +28,10 @@ export interface VaultConfig {
   chapter: 1 | 2;
   name: string;
   isBoss: boolean;
+  /** The Vault's headline Lock (shown on its card). */
   lockKind: LockKind;
+  /** The Lock asked on each Forge, in order (cycles if a Vault ever has more Forges). */
+  lockKinds: readonly LockKind[];
   /** The hidden `?×` multiplier, revealed only when a Forge commits and hits the Lock. */
   lockMultiplier: number;
   targetScore: number;
@@ -41,28 +44,38 @@ export interface VaultConfig {
   unlocksMilestone?: 2 | 4;
 }
 
-const BASE = { forges: 3, redraws: 1, lockMultiplier: 2 } as const;
+/**
+ * Early Vaults (`1-1`–`1-3`) are short tutorials: 2 Forges, no Redraw, Meaning and Whisper Locks only.
+ * From `1-4` on: 3 Forges + 1 Redraw, Root Chain Locks join in, and the bosses carry Boss Locks.
+ */
+const EARLY = { forges: 2, redraws: 0, lockMultiplier: 2 } as const;
+const FULL = { forges: 3, redraws: 1, lockMultiplier: 2 } as const;
 
 export const VAULTS: readonly VaultConfig[] = [
-  { ...BASE, id: "1-1", vaultIndex: 1, chapter: 1, name: "First Step", isBoss: false, lockKind: "meaning", targetScore: 300, inkReward: 35, unlocksMilestone: 2 },
-  { ...BASE, id: "1-2", vaultIndex: 2, chapter: 1, name: "Courtyard Dust", isBoss: false, lockKind: "whisper", targetScore: 380, inkReward: 40 },
-  { ...BASE, id: "1-3", vaultIndex: 3, chapter: 1, name: "Shadow Scribe", isBoss: false, lockKind: "root_chain", targetScore: 400, inkReward: 45 },
-  { ...BASE, id: "1-4", vaultIndex: 4, chapter: 1, name: "Locked Hallway", isBoss: false, lockKind: "meaning", targetScore: 450, inkReward: 50 },
+  { ...EARLY, id: "1-1", vaultIndex: 1, chapter: 1, name: "First Step", isBoss: false, lockKind: "meaning", lockKinds: ["meaning", "meaning"], targetScore: 420, inkReward: 35, unlocksMilestone: 2 },
+  { ...EARLY, id: "1-2", vaultIndex: 2, chapter: 1, name: "Courtyard Dust", isBoss: false, lockKind: "whisper", lockKinds: ["whisper", "whisper"], targetScore: 460, inkReward: 40 },
+  { ...EARLY, id: "1-3", vaultIndex: 3, chapter: 1, name: "Shadow Scribe", isBoss: false, lockKind: "meaning", lockKinds: ["meaning", "whisper"], targetScore: 460, inkReward: 45 },
+  { ...FULL, id: "1-4", vaultIndex: 4, chapter: 1, name: "Locked Hallway", isBoss: false, lockKind: "root_chain", lockKinds: ["meaning", "root_chain", "whisper"], targetScore: 560, inkReward: 50 },
   {
-    ...BASE, id: "1-5", vaultIndex: 5, chapter: 1, name: "The Sealed Gate", isBoss: true, lockKind: "whisper", targetScore: 500,
+    ...FULL, id: "1-5", vaultIndex: 5, chapter: 1, name: "The Sealed Gate", isBoss: true, lockKind: "whisper", lockKinds: ["whisper", "root_chain", "meaning"], targetScore: 600,
     bossLock: { wordId: "maftuh", counterRootId: "fth", scoreFactor: 0.4 },
     inkReward: 100, unlocksMilestone: 4,
   },
-  { ...BASE, id: "2-1", vaultIndex: 6, chapter: 2, name: "Outer Steps", isBoss: false, lockKind: "root_chain", targetScore: 520, inkReward: 60 },
-  { ...BASE, id: "2-2", vaultIndex: 7, chapter: 2, name: "Whispering Arch", isBoss: false, lockKind: "whisper", targetScore: 530, inkReward: 65 },
-  { ...BASE, id: "2-3", vaultIndex: 8, chapter: 2, name: "Stone Sentinel", isBoss: false, lockKind: "meaning", targetScore: 550, inkReward: 70 },
-  { ...BASE, id: "2-4", vaultIndex: 9, chapter: 2, name: "Archive Guard", isBoss: false, lockKind: "root_chain", targetScore: 580, inkReward: 80 },
+  { ...FULL, id: "2-1", vaultIndex: 6, chapter: 2, name: "Outer Steps", isBoss: false, lockKind: "root_chain", lockKinds: ["root_chain", "meaning", "whisper"], targetScore: 660, inkReward: 60 },
+  { ...FULL, id: "2-2", vaultIndex: 7, chapter: 2, name: "Whispering Arch", isBoss: false, lockKind: "whisper", lockKinds: ["whisper", "root_chain", "whisper"], targetScore: 680, inkReward: 65 },
+  { ...FULL, id: "2-3", vaultIndex: 8, chapter: 2, name: "Stone Sentinel", isBoss: false, lockKind: "meaning", lockKinds: ["meaning", "root_chain", "meaning"], targetScore: 700, inkReward: 70 },
+  { ...FULL, id: "2-4", vaultIndex: 9, chapter: 2, name: "Archive Guard", isBoss: false, lockKind: "root_chain", lockKinds: ["root_chain", "whisper", "root_chain"], targetScore: 720, inkReward: 80 },
   {
-    ...BASE, id: "2-5", vaultIndex: 10, chapter: 2, name: "The Silent Archive", isBoss: true, lockKind: "meaning", targetScore: 600,
+    ...FULL, id: "2-5", vaultIndex: 10, chapter: 2, name: "The Silent Archive", isBoss: true, lockKind: "meaning", lockKinds: ["meaning", "root_chain", "whisper"], targetScore: 720,
     bossLock: { wordId: "malum", counterRootId: "alm", scoreFactor: 0.4 },
     inkReward: 150,
   },
 ];
+
+/** The Lock kind for a Forge (0-based Forge index). */
+export function lockKindFor(vault: VaultConfig, forgeIndex: number): LockKind {
+  return vault.lockKinds[forgeIndex % vault.lockKinds.length];
+}
 
 export const VAULT_COUNT = VAULTS.length;
 
@@ -93,6 +106,11 @@ export interface CharmSpec {
 }
 
 export const MAX_CHARMS = 3;
+
+/** Charm slots open one per milestone (SPEC §10C.5): 1 slot at M1, 2 at M2, 3 from M3. */
+export function charmSlotCount(milestone: number): number {
+  return Math.max(0, Math.min(MAX_CHARMS, milestone));
+}
 
 export const CHARMS: readonly CharmSpec[] = [
   { wordId: "maktab", kind: "place", effect: { type: "root_power", rootId: "ktb", power: 25 } },

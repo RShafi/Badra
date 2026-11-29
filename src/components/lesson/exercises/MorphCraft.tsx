@@ -19,7 +19,7 @@ type DeduceStep = Extract<LessonStep, { kind: "deduce" }>;
 
 /**
  * `morph_craft` (SPEC §5 Beat 2 "Forge", §10A): tap the 3 root letters, right to left, into the glowing
- * slots of the Word Shape mold — the shape's own letters (like the `م` of `مَفْعَل`) are look-alikes
+ * slots of the word pattern — the pattern's own letters (like the `م` of `مَفْعَل`) are look-alikes
  * that bounce. Filling the last slot triggers the Cursive Morph. Also hosts Beat 3 "Deduce".
  */
 export function MorphCraft(props: ExerciseProps<CraftStep | DeduceStep>) {
@@ -28,7 +28,7 @@ export function MorphCraft(props: ExerciseProps<CraftStep | DeduceStep>) {
 
 const ORDINALS = ["1st", "2nd", "3rd"];
 
-function MoldLabel({ pattern }: { pattern: PatternId }) {
+function PatternLabel({ pattern }: { pattern: PatternId }) {
   const tier = useUiTier();
   return (
     <span className="flex flex-col items-center leading-tight">
@@ -58,7 +58,7 @@ function Forge({ step, onComplete }: ExerciseProps<CraftStep>) {
           <ArabicText variant="calligraphy" className="text-xl text-learn">
             {root.letters.join("-")}
           </ArabicText>
-          <span>(“{root.core}”) into the shape, right to left.</span>
+          <span>(“{root.core}”) into the word pattern, right to left.</span>
         </span>
       </ExercisePrompt>
 
@@ -66,8 +66,8 @@ function Forge({ step, onComplete }: ExerciseProps<CraftStep>) {
         <CursiveMorphStage word={word.voweled} audioKey={audioKey} rootLetters={root.letters} />
       ) : (
         <>
-          <SurfacePlate padding="sm" className="flex flex-col items-center gap-1 px-4" aria-label="Word shape mold">
-            <MoldLabel pattern={pattern} />
+          <SurfacePlate padding="sm" className="flex flex-col items-center gap-1 px-4" aria-label="Word pattern">
+            <PatternLabel pattern={pattern} />
           </SurfacePlate>
           <SlotRow slots={slots} label="Root letter slots" captions={ORDINALS} tone="learn" />
           <TileTray tiles={step.tray} used={seq.placed} bounce={seq.bounce} onTap={seq.tap} label="Letter tray" />

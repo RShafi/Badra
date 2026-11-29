@@ -15,7 +15,7 @@ import { LessonRunner } from "./LessonRunner";
  */
 export function LessonRoute({ lessonId }: { lessonId: LessonId }) {
   const router = useRouter();
-  const hydrated = useBadraStore((s) => s.hydrated);
+  const hydrated = useBadraStore((s) => s.hasHydrated);
   const [access, setAccess] = useState<"pending" | "open" | "locked">("pending");
 
   useEffect(() => {
@@ -27,7 +27,7 @@ export function LessonRoute({ lessonId }: { lessonId: LessonId }) {
 
   if (access === "open") return <LessonRunner lessonId={lessonId} />;
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-2xl items-center px-4">
+    <div className="mx-auto flex min-h-[100dvh] w-full max-w-2xl items-center px-4">
       <SurfacePlate tone="elevated" padding="lg" className="min-h-56 w-full" aria-busy="true">
         <span className="sr-only">{access === "locked" ? "This lesson is locked. Returning to Learn." : "Loading lesson"}</span>
       </SurfacePlate>

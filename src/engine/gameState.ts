@@ -2,9 +2,9 @@
  * Pure game-state transitions (SPEC §4–§6). Zero React, zero timers; `now` is always injected.
  * Every transition returns a new state (or a reason it was refused) and re-evaluates the milestone.
  */
-import { GUIDED_FIRST_CHARMS, LESSONS, LESSONS_BY_ID, PLACEMENT_GATE } from "@/data/mvpCurriculum";
+import { FIRST_ROOT_LESSON_ID, GUIDED_FIRST_CHARMS, LESSONS, LESSONS_BY_ID, PLACEMENT_GATE } from "@/data/mvpCurriculum";
 import { WORDS, WORD_IDS, isPatternRole } from "@/data/mvpLexicon";
-import { MAX_CHARMS, VAULTS, charmOf, vaultByIndex } from "@/data/mvpVaults";
+import { VAULTS, charmOf, charmSlotCount, vaultByIndex } from "@/data/mvpVaults";
 import type { LessonId, RootId, WordId } from "@/data/types";
 import {
   createCardOnUnlock,
@@ -29,7 +29,7 @@ import {
 } from "./idleEconomy";
 import type { GameState, TransitionResult, WordProgress } from "./gameTypes";
 import { isCharmKindUnlocked, isFeatureUnlocked, nextMilestone } from "./milestones";
-import type { HandTile } from "./vaultEngine";
+import type { HandTile } from "./vaultSim";
 
 /* ---------- Construction ---------- */
 
@@ -99,10 +99,12 @@ export function charmWordIds(state: GameState): Set<WordId> {
   return new Set(state.charms);
 }
 
-/** Vault Hand pool: every unlocked word that isn't slotted as a charm, in its earned star form. */
+/**
+ * Vault Hand pool: every unlocked word, in its earned star form. Slotted Workbench Charms work as
+ * passive modifiers and stay in the Forge deck too (SPEC §10C.5).
+ */
 export function vaultPool(state: GameState): HandTile[] {
-  const charms = charmWordIds(state);
-  return WORD_IDS.filter((id) => state.unlockedWords[id] && !charms.has(id)).map((id) => {
+  return WORD_IDS.filter((id) => state.unlockedWords[id]).map((id) => {
     const p = state.unlockedWords[id]!;
     return { wordId: id, star: p.starTier, level: p.level };
   });
@@ -188,7 +190,7 @@ export function completeLesson(
       : newProgress(now, "lesson", attempt ? gradeAttempt(attempt) : Rating.Good);
   }
 
-  const charms = lessonId === "L1-1" && !isReplay && state.charms.length === 0 ? [...GUIDED_FIRST_CHARMS] : state.charms;
+  const charms = lessonId === FIRST_ROOT_LESSON_ID && !isReplay && state.charms.length === 0 ? [...GUIDED_FIRST_CHARMS] : state.charms;
 
   return ok(
     {
@@ -203,7 +205,7 @@ export function completeLesson(
 }
 
 /**
- * 60s Placement Gate. Scoring ≥ 4/5 completes L1-1 + L1-2, unlocks their 6 words at 1★,
+ * 60s Placement Gate. Scoring ≥ 4/5 completes L1-1a–L1-1c + L1-2, unlocks their 6 words at 1★,
  * auto-slots the maktab + maktub charms, awards +60 Ink (no lesson Ink), and sets Milestone 2.
  */
 export function passPlacement(state: GameState, score: number, now: number): TransitionResult {
@@ -342,7 +344,8 @@ export function slotCharm(state: GameState, wordId: WordId, now: number): Transi
   const problem = checkCharm(state, wordId);
   if (problem) return refuse(problem);
   if (state.charms.includes(wordId)) return refuse(`${wordId} is already slotted.`);
-  if (state.charms.length >= MAX_CHARMS) return refuse(`Max ${MAX_CHARMS} charms.`);
+  const slots = charmSlotCount(state.milestone);
+  if (state.charms.length >= slots) return refuse(`Only ${slots} charm slot${slots === 1 ? "" : "s"} open so far.`);
   return ok({ ...state, charms: [...state.charms, wordId] }, now);
 }
 
@@ -353,13 +356,40 @@ export function unslotCharm(state: GameState, wordId: WordId, now: number): Tran
 
 /** Replaces every slotted charm at once (the Workbench "Auto-Slot" helper). */
 export function setCharms(state: GameState, wordIds: readonly WordId[], now: number): TransitionResult {
-  if (wordIds.length > MAX_CHARMS) return refuse(`Max ${MAX_CHARMS} charms.`);
+  const slots = charmSlotCount(state.milestone);
+  if (wordIds.length > slots) return refuse(`Only ${slots} charm slot${slots === 1 ? "" : "s"} open so far.`);
   if (new Set(wordIds).size !== wordIds.length) return refuse("Each charm can only be slotted once.");
   for (const id of wordIds) {
     const problem = checkCharm(state, id);
     if (problem) return refuse(problem);
   }
   return ok({ ...state, charms: [...wordIds] }, now);
+}
+
+/* ---------- Optional Mastery Test (SPEC §5: "Test for 2★ / 3★" in /roots) ---------- */
+
+/** The open Mastery Test for a word, if any: 2★ needs ≥ 1 clean review; 3★ needs the word at 2★. */
+export function masteryTestTarget(state: GameState, wordId: WordId): 2 | 3 | null {
+  const p = state.unlockedWords[wordId];
+  if (!p || !isFeatureUnlocked("masteryTest", state.milestone)) return null;
+  if (p.starTier === 1) return p.cleanReviews >= 1 ? 2 : null;
+  if (p.starTier === 2) return 3;
+  return null;
+}
+
+/**
+ * Records an optional Mastery Test. Passing (every item correct and clean: zero hints, at most one
+ * replay) promotes the word one star right away, without waiting for the FSRS stability threshold,
+ * and logs a clean review. Failing changes nothing — automatic FSRS promotion still runs as before.
+ */
+export function passMasteryTest(state: GameState, wordId: WordId, attempts: readonly AttemptSignal[], now: number): TransitionResult {
+  const target = masteryTestTarget(state, wordId);
+  if (target === null) return refuse("No Mastery Test is open for this word yet.");
+  if (attempts.length === 0 || !attempts.every((a) => a.correct && isCleanAttempt(a))) return refuse("Not passed this time — the test is free to retake.");
+  const p = state.unlockedWords[wordId]!;
+  const reviewed = applyReview(p, attempts[0], now);
+  const promoted: WordProgress = { ...reviewed, starTier: Math.max(reviewed.starTier, target) as WordProgress["starTier"] };
+  return ok({ ...state, unlockedWords: { ...state.unlockedWords, [wordId]: promoted } }, now);
 }
 
 /* ---------- Dev QA helpers (?dev=1 only) ---------- */

@@ -27,7 +27,7 @@ export function nextBossVault(state: GameState): VaultConfig | null {
 }
 
 export function resolveHeroState(state: GameState, now: number): HeroState {
-  if (unlockedWordIds(state).length === 0) return { kind: "start_first_word", lessonId: "L1-1" };
+  if (unlockedWordIds(state).length === 0) return { kind: "start_first_word", lessonId: "L1-1a" };
 
   if (isFeatureUnlocked("quickReview", state.milestone)) {
     const due = quickReviewQueue(state, now).length;

@@ -85,7 +85,7 @@ function ImpostorNote({ option, reason }: { option: CousinOption; reason: Impost
     <li className="flex flex-wrap items-center gap-x-1.5">
       {ar(voweled)}
       {reason === "shared_letters" ? <>shares some letters{rootPart}.</> : null}
-      {reason === "shared_shape" && word?.pattern ? <>shares the {ar(PATTERNS[word.pattern])} shape{rootPart}.</> : null}
+      {reason === "shared_shape" && word?.pattern ? <>shares the {ar(PATTERNS[word.pattern])} word pattern{rootPart}.</> : null}
       {reason === "same_role" ? <>is the same kind of word{rootPart}.</> : null}
       {reason === "glue_no_root" ? <>looks close, but it&apos;s a glue word (“{english}”) with no root.</> : null}
     </li>
@@ -108,13 +108,20 @@ function Cousin({ step, onComplete }: ExerciseProps<CousinStep>) {
       </div>
       <OptionGrid count={step.options.length}>
         {step.options.map((option, i) => (
-          <TextTileOption key={`${option.kind}:${option.id}`} index={i} state={ex.optionState(i)} onPick={ex.pick} reveal={ex.checked} {...optionText(option)} />
+          <TextTileOption key={`${option.kind}:${option.id}`} index={i} state={ex.optionState(i)} onPick={ex.pick} reveal={ex.checked} showRoot {...optionText(option)} />
         ))}
       </OptionGrid>
       <ExerciseFooter
         ex={ex}
         feedback={
           <ul className="flex flex-col gap-1">
+            <li className="flex flex-wrap items-center gap-x-1.5 font-semibold text-ink">
+              The family root:
+              <ArabicText variant="calligraphy" className="text-xl text-learn">
+                {root.letters.join("-")}
+              </ArabicText>
+              (“{root.core}”)
+            </li>
             {set.impostors.map((option, i) => (
               <ImpostorNote key={i} option={option} reason={set.impostorReasons[i]} />
             ))}

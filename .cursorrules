@@ -12,13 +12,14 @@ Always read `SPEC.md` and `TASKS.md` before writing or modifying code. Treat `SP
 ## 2. UX Clarity & Progressive Disclosure
 - **Plain-English First:** Never use invented fantasy jargon (*Scriptorium*, *Pattern Prism*, *Attunement*, *Unwritten Guardian*). Respect `uiTier` via `src/lib/uiLabels.ts`.
 - **Strict Milestone Gating:**
-  - Never render locked features (Squad Strip, Idle Ink, Roots tab, Battle tab, equip slots) before their exact milestone in `SPEC.md`.
-  - Milestones are cumulative.
-  - Equip slots unlock in stages: M1 = Unit + Place (Row) slots, M2 = Ward slot, M3 = Tool (Gear) slots.
-- **Sequential Free Learn Path:** Lessons unlock in order (`L1-1` → `L2-P`) and run full-screen at `/learn/[lessonId]`. Locked IDs redirect to `/learn`.
-- **Battle Bench = Derived Words Only:**
-  - Only the 14 `unit` / `tool` / `place` / `ward` words are deployable.
-  - The 7 Foundational Words (`verb` / `noun`) live in the Root Garden and never appear on the Bench. `bab` (no root) and Glue Word chips sit on the Everyday Words shelf below the 5-Root grid.
+  - Never render locked features (Workbench Strip, Idle Ink, Roots tab, Vaults tab, charm slots) before their exact milestone in `SPEC.md`.
+  - Milestones are cumulative and monotonic; gate with `milestone >= N`, never `===`.
+  - Workbench Charms unlock in stages: M1 = Place charms + 1 slot, M2 = Ward charms + 2nd slot, M3 = Tool charms + 3rd slot.
+- **Sequential Free Learn Path:** Lessons unlock in order (`L1-1a` → `L1-1b` → `L1-1c` → `L1-2` … `L2-P`) and run full-screen at `/learn/[lessonId]`. Locked IDs redirect to `/learn`. Never more than 2 graded steps of one mechanic in a row.
+- **Direct teaching terms only:** letter, dot (*nuqta*), short vowel (fatha / kasra / damma), long vowel, sukun, connecting vs. non-connecting letter, 3-letter root, word pattern. No invented metaphors.
+- **Word-Forge Vaults (`/battle`) = Real Words Only:**
+  - Every unlocked word (all 21, Foundational included) is a hand tile; hand tiles show Arabic only during play, and the Lock multiplier stays `?×` until a Forge commits.
+  - Only the 9 `place` / `tool` / `ward` words can be slotted as Workbench Charms; a slotted charm stays in the hand. `bab` (no root) and Glue Word chips sit on the Everyday Words shelf below the 5-Root grid.
   - Early Craft exists only for the 5 words with non-null `craftInkCost`.
 - **Responsive Parity:** Every page must work cleanly on Mobile (`390x844`, pinned 4-tab bottom bar) and PC (`1440x900`, `220px` left rail, asymmetric split workspaces).
 
@@ -29,12 +30,13 @@ Always read `SPEC.md` and `TASKS.md` before writing or modifying code. Treat `SP
 - **RTL Isolation via `ArabicText`:**
   - Render every Arabic string through `ArabicText`.
   - It enforces `dir="rtl"`, `[unicode-bidi:isolate]`, and generous line-height (`leading-[1.9]`) so harakat never clip.
+  - In-word highlights (root letters, a marked letter) use `ArabicSegments`, which changes `color` only, so iOS Safari never breaks cursive joins.
   - It uses `Amiri` for hero text and tiles, and `Noto Naskh Arabic` for phrases and options.
 - **Contextual Unvoweled Rule:** Never display unvoweled 3★ flashcards in isolation; always pair with a contextual 2–4 word phrase.
 - **Non-Connectors:** `ا د ذ ر ز و` never connect to the left.
 
 ## 4. Architecture & Stability
-- **Pure Engines:** `src/engine/battleSim.ts`, `idleEconomy.ts`, `fsrsEngine.ts`, and `arabicUtils.ts` MUST have ZERO React imports and ZERO `setInterval`/`setTimeout`.
+- **Pure Engines:** everything in `src/engine/` (`vaultSim.ts`, `lessonPlan.ts`, `idleEconomy.ts`, `fsrsEngine.ts`, `arabicUtils.ts`, …) MUST have ZERO React imports and ZERO `setInterval`/`setTimeout`.
 - **Audio Safety:** Route ALL audio through `src/lib/audio.ts` global mutex. Never call raw `new Audio()` or `window.speechSynthesis` in UI components. Static clips come from `npx tsx scripts/generate-audio.ts`, which imports the data files directly and never duplicates Arabic strings.
 - **Zero Free-Learning Gates:** Main **Learn** path nodes must always remain 100% free.
 

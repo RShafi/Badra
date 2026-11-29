@@ -9,7 +9,7 @@ export type WordId =
   | "hafiza" | "hafiz" | "mahfuz"
   | "nazara" | "nazir" | "minzar" | "manzar";
 
-export type LessonId = "L1-1" | "L1-2" | "L1-3" | "L1-4" | "L1-P" | "L2-1" | "L2-2" | "L2-3" | "L2-4" | "L2-P";
+export type LessonId = "L1-1a" | "L1-1b" | "L1-1c" | "L1-2" | "L1-3" | "L1-4" | "L1-P" | "L2-1" | "L2-2" | "L2-3" | "L2-4" | "L2-P";
 
 export type VaultId = "1-1" | "1-2" | "1-3" | "1-4" | "1-5" | "2-1" | "2-2" | "2-3" | "2-4" | "2-5";
 

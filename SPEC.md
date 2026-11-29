@@ -1,23 +1,24 @@
 # BADRA — MVP Technical & Product Specification (`v0.1` Clean-Room Build + `v0.1.5` Playtest Overhaul)
 
-> **`v0.1.5` (§10) supersedes the `v0.1` 3×2 auto-battler** with Word-Forge Vaults, makes every lesson teach-first, and fixes final-`ب` audio. Sections 1–9 are updated to match; §10 holds the overhaul brief and the exact rules as built.
+> **`v0.1.5` (§10) supersedes the `v0.1` 3×2 auto-battler** with Word-Forge Vaults, makes every lesson teach-first, and fixes final-`ب` audio. The `v0.1.5` stabilization pass (§10E) splits `L1-1` into three sub-lessons (`L1-1a`–`L1-1c`), keeps every lesson to 2 same-mechanic steps in a row, moves Vaults to `/battle`, and adds the optional Mastery Test. Sections 1–9 are updated to match; §10 holds the overhaul brief and the exact rules as built.
 
 ## 1. Product Vision & Core Principle
 **Badra** (stylized from Arabic **بَذْرَة**, *seed*) teaches High-Frequency Everyday Modern Standard Arabic (MSA) morphology—specifically how 3-letter roots (**الجذر**) combine with word patterns (**الأوزان**)—through **Intrinsic Gamification**:
 - **Zero cognitive interference:** Active Arabic reading, cursive morphing, and listening happen in calm, untimed ceramic stages. Vaults are untimed, turn-based reading puzzles; background Ink generation runs automatically.
-- **Intrinsic integration:** Every unlocked word becomes a playable ceramic tile in the **Vault hand** (§10C): players crack Sealed Vaults by reading real Arabic tiles against a Lock (meaning, whisper, or root chain). The 9 derived `place` / `tool` / `ward` words can instead be slotted as **Workbench Charms**. All 21 words count toward `totalWordStars` (`+3 Ink/hr` per star) and completed Root Family mastery (`+5%` Idle Ink) — see §6. Reading harder Arabic (partial vowels at 2★, unvoweled phrases at 3★) is literally the strongest Vault Power multiplier.
+- **Intrinsic integration:** Every unlocked word becomes a playable ceramic tile in the **Vault hand** (§10C): players crack Sealed Vaults by reading real Arabic tiles against a Lock (meaning, whisper, or root chain). The 9 derived `place` / `tool` / `ward` words can also be slotted as **Workbench Charms** (passive modifiers; the word stays in the hand too). All 21 words count toward `totalWordStars` (`+3 Ink/hr` per star) and completed Root Family mastery (`+5%` Idle Ink) — see §6. Reading harder Arabic (partial vowels at 2★, unvoweled phrases at 3★) is literally the strongest Vault Power multiplier.
 - **Zero energy/paywall gates:** Every node on the main **Learn** path is 100% free at all times and unlocks sequentially (`L1-1` → `L2-P`). Idle Ink purchases **early Root Garden crafts** (unlocking derived branches ahead of the main path) and ceramic stat levels.
 
 ### Anti-Regression Context (Explicitly Do NOT Build)
-- **NO real-time falling-words or hotkey combat:** Previous playtesting proved twitch/hotkey translation causes severe cognitive overload. All active Arabic reading is untimed; Vaults are turn-based (3 Forges, no clock).
+- **NO real-time falling-words or hotkey combat:** Previous playtesting proved twitch/hotkey translation causes severe cognitive overload. All active Arabic reading is untimed; Vaults are turn-based (2–3 Forges, no clock).
 - **NO auto-battler (removed in `v0.1.5`):** Replaced after playtesting by Word-Forge Vaults (§10C), where every point comes from reading a real word.
 - **NO hand-authored per-word SVG Bézier paths:** Use authentic `Amiri` / `Noto Naskh Arabic` font glyphs with RTL clip-path sweeps, golden ligature bridge pulses, and delayed *nuqat* highlights.
-- **NO throat/emphatic consonants in Lesson 1:** Lesson 1 uses 5 English-friendly letters (`ب ت ك م ا`) so beginners read 5 real words and trigger their first Root Reveal within 10 minutes.
+- **NO throat/emphatic consonants in Lesson 1:** Lesson 1 (`L1-1a`–`L1-1c`) uses 5 English-friendly letters (`ب ت ك م ا`) so beginners read 5 real words and trigger their first Root Reveal within 10 minutes.
+- **NO invented teaching metaphors:** Lessons, Micro-Teach cards, hints and feedback use direct terms only: **letter**, **dot** (*nuqta*), **short vowel** (*fatha* = short *a* above, *kasra* = short *i* below, *damma* = short *u* above), **long vowel** (alif / wāw / yāʼ), **sukun** (no vowel sound on that letter), **connecting vs. non-connecting letter** (`ا د ذ ر ز و`), **3-letter root**, and **word pattern**. (No "boat", "hinge", "stopper", "mold", "bridge" or "wall" in learner-facing copy.)
 - **NO generic dark-mode AI SaaS UI:** Zero dark slate canvases, glassmorphism, blurred glow orbs, or button emojis.
 
 ### Tech Stack (Fresh Repository)
 - **Framework:** Next.js (App Router), React, TypeScript (strict), Tailwind CSS v4 (`@theme inline` in `globals.css`), Framer Motion, Zustand, `ts-fsrs`.
-- **Persistence:** Local-first `localStorage` (`badra-storage`, `schemaVersion: 1`) behind an async-ready adapter (`src/store/storage.ts`) for clean `v0.2` Supabase sync.
+- **Persistence:** Local-first `localStorage` (`badra-storage`, `schemaVersion: 2`) behind an async-ready adapter (`src/store/storage.ts`) for clean `v0.2` Supabase sync. `migrateV1ToV2()` upgrades v1 (auto-battler) saves and `normalizeState()` cleans every load (§10E).
 - **Audio:** Pre-generated static MP3s in `/public/audio/{key}.mp3` (via `scripts/generate-audio.ts`, run with `npx tsx`, importing `mvpLexicon.ts` / `mvpCurriculum.ts` directly and calling ElevenLabs with strict phonetic pause overrides), falling back to `/api/tts` and `window.speechSynthesis` (`ar-SA`) behind a global `AbortController` audio mutex.
 - **QA:** Local Playwright MCP crawling `http://localhost:3000?dev=1` across `390x844` (Mobile) and `1440x900` (PC).
 
@@ -60,7 +61,7 @@ Define these in `:root` and expose them via Tailwind v4 `@theme inline`:
 ## 3. Responsive Layout Architecture (Mobile + PC)
 
 ### Navigation Shell (`src/components/nav/NavShell.tsx`)
-- **Mobile (`< 1024px`):** Minimal read-only top bar (`BADRA` + `Words · Ink`) and pinned **4-tab labeled bottom bar** (`Home`, `Learn`, `Roots`, `Vaults`) with `48px+` touch targets. Automatically hides during full-screen Lessons and an open Vault.
+- **Mobile (`< 1024px`):** Minimal read-only top bar (`BADRA` + `Words · Ink`) and pinned **4-tab labeled bottom bar** (`Home`, `Learn`, `Roots`, `Vaults` → `/battle`) with `48px+` touch targets. Automatically hides during full-screen Lessons and an open Vault. Full-screen routes and pinned bars use `min-h-[100dvh]` and `pb-[max(1rem,env(safe-area-inset-bottom))]` so iOS Safari toolbars never cover a primary CTA.
 - **PC (`>= 1024px`):** Fixed `220px` left sidebar (`BADRA`, 4 labeled nav tabs, Words/Ink summary, Settings button). Main content centers inside `max-w-5xl mx-auto px-8 py-8`.
 
 ### Section Layouts
@@ -69,17 +70,18 @@ Define these in `:root` and expose them via Tailwind v4 `@theme inline`:
    - *PC:* `65% / 35%` asymmetric grid. Left column: Workbench Strip + dominant Smart Hero Card. Right rail: Idle Reward card, Next Boss Vault card, and 3 Recent Roots tiles.
 2. **Learn (`/learn` — Path & Full-Screen Lesson):**
    - *Mobile:* Vertical stepping-stone Chapter Path. Tapping an unlocked node navigates to `/learn/[lessonId]` (e.g. `/learn/L1-1`), a distraction-free full-screen Lesson Stage (NavShell hides on this route). Locked nodes cannot be deep-linked; the route redirects to `/learn`.
-   - *PC:* `60% / 40%` Master-Detail split (scrollable path left, sticky Lesson Preview + `Start Lesson` CTA right). `Start Lesson` navigates to `/learn/[lessonId]`. Active Lessons center in a calm `max-w-2xl` stage with keyboard shortcuts (`Space` = audio, `1-4` = pick tile, `Enter` = confirm/continue, `Esc` = exit confirm).
+   - *PC:* `60% / 40%` Master-Detail split (scrollable path left, sticky Lesson Preview + `Start Lesson` CTA right). `Start Lesson` navigates to `/learn/[lessonId]`. Active Lessons center in a calm `max-w-2xl` stage with keyboard shortcuts (`Space` = audio, `1-4` = pick tile, `Enter` = confirm/continue, `Esc` = exit confirm). Shortcuts are scoped: while any modal or drawer is open (`SettingsDrawer`, `DevQaDrawer`, `QuickReviewModal`, a Vault, the exit dialog) the layers underneath hear no keys, and `Space` is left to the browser when focus is on a button, link or form field.
 3. **Roots (`/roots` — Living Root Garden / Split Codex):**
    - *Mobile:* 2-column grid of Ceramic Root Tiles (`ك-ت-ب · Write · 3/5`). Tapping opens a detail sheet showing derived words, 1★/2★/3★ inspector, phrase audio, `Upgrade Level`, and `Craft` buttons for locked branches.
    - *PC:* `40% / 60%` Split Codex (filterable Root grid left, live Family Tree & Word Inspector right).
    - **Root grid scope:** The grid shows **only** the 5 three-letter Roots (`ktb`, `fth`, `alm`, `hfz`, `nzr`).
    - **Everyday Words shelf (both layouts):** A quiet flat shelf directly below the Root grid:
      - Unlocked non-root words (`bab`, `rootId: null`), each with the full `1★/2★/3★` inspector + audio.
+   - **Mastery Test (inspector, from M2):** any unlocked word with `>= 1` clean review shows an optional `Test for 2★` button (2★ words: `Test for 3★`). It runs two in-context checks at that star form (a Phrase Fill + a read-for-meaning pick); passing both cleanly promotes the word one star immediately. Automatic FSRS promotion is unchanged.
      - Compact read-only reference chips for unlocked Glue Words (`فِي`, `مِنْ`, `عَلَى`, `هٰذَا`, `وَ`), with tap-to-hear audio. A Glue Word unlocks when the lesson that introduces it is completed (§7D: `L1-2` → `فِي`, `عَلَى`, `هٰذَا`; `L2-1` → `وَ`; `L2-4` → `مِنْ`).
      - Shelf items have no Upgrade or Craft actions.
-4. **Vaults (`/vaults` — Word-Forge Vaults, §10C; `/battle` redirects here):**
-   - *Mobile:* Vertical stack: Vault picker chips → Vault card (Lock kind, target, Forges / Redraw, Boss Lock word) → Workbench (3 charm slots + charm rack by kind) → pinned Terracotta `Open Vault` CTA. An open Vault runs full-screen: status (score / target, Forge n of 3, Redraw, Glaze, Boss Lock) → Lock panel → 5-tile Hand → structural preview → `Forge` / `Redraw`.
+4. **Vaults (`/battle` — Word-Forge Vaults, §10C; unlocks at `milestone >= 1`; `/vaults` redirects here):**
+   - *Mobile:* Vertical stack: Vault picker chips → Vault card (headline Lock, the Lock for each Forge, target, Forges / Redraw, Boss Lock word) → Workbench (charm slots opening 1 / 2 / 3 at M1 / M2 / M3 + charm rack by kind) → pinned Terracotta `Open Vault` CTA. An open Vault runs full-screen: status (score / target, Forge n of 2–3, Redraw when the Vault has one, Glaze, Boss Lock) → Lock panel → 5-tile Hand (Arabic only) → structural preview (base × star × Lv +10% + charms, Lock `?×`) → `Forge` / `Redraw`.
    - *PC:* Vault card + Workbench side by side; the open Vault centers in a calm `max-w-2xl` stage with keys `1`–`5` pick tiles, `Enter` forge / next, `Space` hear the whisper, `Esc` leave (free).
 
 ---
@@ -92,7 +94,7 @@ Never invent confusing fantasy jargon (*Scriptorium*, *Pattern Prism*, *Attuneme
 | Concept | Tier 1: Beginner (0–10 words) | Tier 2: Growing (11–18 words) | Tier 3: Fluent (19+ words) |
 | :--- | :--- | :--- | :--- |
 | Root | `Root` | `Root (الجذر)` | `الجذر` *(hover: Root)* |
-| Pattern | `Word Shape` | `Pattern (الوزن)` | `الوزن` *(hover: Pattern)* |
+| Pattern | `Word Pattern` | `Pattern (الوزن)` | `الوزن` *(hover: Pattern)* |
 | `فَاعِل` | `Doer` | `فَاعِل · Doer` | `فَاعِل` |
 | `مِفْعَال` | `Tool (Charm)` | `مِفْعَال · Tool` | `مِفْعَال` |
 | `مَفْعَل` | `Place (Charm)` | `مَفْعَل · Place` | `مَفْعَل` |
@@ -101,10 +103,10 @@ Never invent confusing fantasy jargon (*Scriptorium*, *Pattern Prism*, *Attuneme
 
 ### Behavior-Gated Milestones (Zero Day-1 Overwhelm)
 - **Milestone 0 (0 Words):** Only Home's Smart Hero (`Start Your First Word` + `Already read Arabic? 60s Skip`) and the `Learn` tab are visible. Workbench Strip, Idle Ink, Vaults, and Roots tabs are hidden.
-- **Milestones are cumulative:** Reaching a milestone directly (e.g. M2 via Placement) also grants every earlier milestone's unlocks.
-- **Milestone 1 (Lesson `L1-1` Complete — 5 Words, `ك-ت-ب` Root Revealed):** Unlocks the `Vaults` tab and **Place charms**, supporting the guided Vault `1-1` crack (the `مَكْتَب` charm is auto-slotted; the hand is `بَاب`, `كَتَبَ`, `كِتَاب`, `كَاتِب`).
-- **Milestone 2 (Vault `1-1` Cracked OR Placement Gate Passed):** Passing the Placement Gate sets Milestone 2 directly, intentionally skipping M1's guided Vault `1-1` tutorial (Vault `1-1` stays playable on `/vaults`). Unlocks **Ward charms** (supports `maktub` via Placement, Early Craft, or `L1-2`), the Workbench Strip, `Idle Reward` (`Claim Ink`), and the `Roots` tab.
-- **Milestone 3 (Lesson `L1-4` Complete / First Tool `مِفْتَاح` OR First FSRS Review Due):** Unlocks **Tool charms** (supports `miftah`) and the `Quick Review (2× Boost)` Hero state, and auto-shifts to Tier 2 labels at 11 words.
+- **Milestones are cumulative and monotonic:** Reaching a milestone directly (e.g. M2 via Placement) also grants every earlier milestone's unlocks. The store enforces `Math.max(state.milestone, nextMilestone)` on every write, so replaying an earlier lesson or passing Placement never lowers it, and every UI gate tests `milestone >= N` (never `===`).
+- **Milestone 1 (Lesson `L1-1c` Complete — `L1-1a`–`L1-1c` done, 5 Words, `ك-ت-ب` Root Revealed):** Unlocks the `Vaults` tab, **Place charms** and **1 charm slot**, supporting the guided Vault `1-1` crack (the `مَكْتَب` charm is auto-slotted; the hand is `بَاب`, `كَتَبَ`, `كِتَاب`, `كَاتِب`, `مَكْتَب`).
+- **Milestone 2 (Vault `1-1` Cracked OR Placement Gate Passed):** Passing the Placement Gate sets Milestone 2 directly, intentionally skipping M1's guided Vault `1-1` tutorial (Vault `1-1` stays playable on `/vaults`). Unlocks **Ward charms** and a **2nd charm slot** (supports `maktub` via Placement, Early Craft, or `L1-2`), the Workbench Strip, `Idle Reward` (`Claim Ink`), the `Roots` tab, and the optional Mastery Test.
+- **Milestone 3 (Lesson `L1-4` Complete / First Tool `مِفْتَاح` OR First FSRS Review Due):** Unlocks **Tool charms** and the **3rd charm slot** (supports `miftah`) and the `Quick Review (2× Boost)` Hero state, and auto-shifts to Tier 2 labels at 11 words.
 - **Milestone 4 (Boss Vault `1-5` Cracked OR First `2★` Promotion):** Unlocks Chapter 2 Vaults, `2★` Partial-Vowel & `3★` Unvoweled Phrase Mastery challenges, and Tier 3 auto-unlock at 19 words.
 
 ---
@@ -116,33 +118,38 @@ Main Learn path nodes are 100% free and unlock strictly in order: `L1-1` → `L1
 
 ### Placement Gate (60s Optional Skip at Milestone 0)
 5 audio-to-word taps (`بَاب`, `كِتَاب`, `مَكْتَب`, `مِفْتَاح`, `عَالِم`). Scoring `>= 4/5`:
-- Marks `L1-1` and `L1-2` complete, unlocking `bab`, `kataba`, `kitab`, `katib`, `maktab`, `maktub` at `1★` (initializing their FSRS cards) and the `ktb` Root.
+- Marks `L1-1a`, `L1-1b`, `L1-1c` and `L1-2` complete, unlocking `bab`, `kataba`, `kitab`, `katib`, `maktab`, `maktub` at `1★` (initializing their FSRS cards) and the `ktb` Root.
 - Opens `L1-3` as the next Learn node.
 - Auto-slots `maktab` + `maktub` as Workbench Charms.
 - Awards `+60 Ink` (no separate lesson-completion Ink for the two skipped nodes).
 - Sets Milestone 2 directly, intentionally skipping M1's guided tutorial while leaving Vault `1-1` playable on `/vaults`.
 
 ### Lesson Cadence
-- **`L1-1` — Paced Onboarding Arc (~5–8 min, §10A):** teach `ب` + `ا` → build `بَاب`; teach `ك` + `ت` → build `كَتَبَ` → `كِتَاب` → `ك-ت-ب` Root Reveal → Forge `كَاتِب` & `مَكْتَب` → Phrase & Blind Audio. The new player cracks the first Vault (guided Vault `1-1`) within 10 minutes of starting.
+- **`L1-1a`–`L1-1c` — Paced Onboarding Arc, three sub-lessons of ~3–5 min each (§10A, §10E):**
+  - `L1-1a` *Your First Two Words*: teach `ب` + `ا` → place `ب`'s dot → build `بَاب`; teach `ك` + `ت` → place `ت`'s two dots above → build `كَتَبَ` → blind audio.
+  - `L1-1b` *A Word Family*: kasra → build `كِتَاب` → `ك-ت-ب` Root Reveal → spot the root → Phrase Fill → blind audio.
+  - `L1-1c` *Forge Your First Root*: Forge `كَاتِب` & `مَكْتَب` → Deduce → Phrase Fill → blind audio.
+  - The new player cracks the first Vault (guided Vault `1-1`) within 10 minutes of starting.
 - **Standard lessons (`L1-2`..`L2-4`, ~2.5–3.5 min):** Run the teach-first 5-beat loop below **once per lesson**, cycling Beats 1–2 swiftly across all target words before Beats 3–5.
-- **Passages (`L1-P`, `L2-P`):** Mini-passage read + phrase taps (see §7D).
+- **Pacing (`L1-1a`..`L2-4`):** never more than **2 graded steps of the same mechanic in a row** (`paceSteps` in `lessonPlan.ts`; teach cards don't count). Beat 3 items slot between long runs of Forges, and Phrase Fills / blind checks alternate in pairs, reusing familiar words across dot placement, connect-or-break, audio-to-word, root spotting, pattern choice and contextual phrase fill.
+- **Passages (`L1-P`, `L2-P`):** shown **one sentence at a time**, with tap-to-hear on every word, a "Hear the sentence" clip, and a plain-English meaning toggle; then the phrase taps (see §7D).
 
 ### The 5-Beat "Forge & Deploy" Lesson (Standard Lessons, 2.5–3.5 Minutes)
-0. **Teach (Micro-Teach Beats, §10A):** Before anything is asked, each new letter, vowel mark, dot rule, joining rule, root and Word Shape gets a concise card (isolated shape / rule + audio + plain English). Then **Touch** (Dot-Placer, Letter Hinge) before **Build**.
+0. **Teach (Micro-Teach Beats, §10A):** Before anything is asked, each new letter, vowel, dot rule, joining rule, root and word pattern gets a concise card (isolated letter / rule + audio + plain English). Letters whose shape changes a lot in a word (`ب ت ك م ن ع ه`) also show a compact **Start / Middle / End** strip. Then **Touch** (Dot-Placer, Connect-or-Break) before **Build**.
 1. **Imprint (15s):** Building a word ends in its Cursive Morph: `CursiveMorphStage` executes RTL baseline sweep → golden ligature bridge → delayed *nuqat* highlight, with audio. Zero quiz pressure.
-2. **Forge (30s):** Foundational words: tap Letter + Vowel tiles in RTL order (**RTL Word Builder**). Derived words: tap the 3 root letters into the glowing slots of the Word Shape mold (the shape's own letters bounce). Non-connectors (`ا د ذ ر ز و`) render a crisp flat ceramic stopper edge on the left; connectors render an open golden notch.
+2. **Forge (30s):** Foundational words: tap Letter + Vowel tiles in RTL order (**RTL Word Builder**). Derived words: tap the 3 root letters into the glowing slots of the word pattern (the pattern's own letters bounce). Non-connecting letters (`ا د ذ ر ز و`) show a dark left edge on their tile; connecting letters show a gold edge where they join the next letter.
 3. **Deduce or Duel (25s):** Plain-English root + shape clues above 3 meaning choices (explicitly flagging mild semantic drift like `مَكْتَب` = desk/office), OR an **Acoustic Duel**, OR a **True Cousin vs. Impostor** root check.
 4. **Phrase & Echo (35s):** Drop the new ceramic tile into a natural 2–4 word MSA phrase with prosodic audio + lightweight `"Say it aloud once"` echo cue.
 5. **Deploy & Bloom (30s):** Blind audio-first check (no English). Passing glazes each new word to `1★`, adds it to the Root Garden and the Vault hand, and initializes its FSRS card. Lesson-completion Ink is awarded once per completed lesson node (see §6 *Lesson Ink*).
    - **Mastery Check:** If a target word was already unlocked via Early Craft, the lesson runs normally but skips the duplicate unlock and instead logs a clean FSRS review for that word (counting toward 2★).
 
 ### The 6 Exercise Types
-1. `sound_dot_match` — **Dot-Placer** (§10A): hear the word, then place the dots (above / below, 1–3, or none) on the bare base shape (`ٮ` for `ب ت ث`; `ح` for `ح ج خ`; `ع` for `ع غ`). Check reveals the real letter.
-2. `join_or_break` — **Live Letter Hinge** (§10A): toggle the seam between two tiles (Golden Bridge vs. Stopper Wall) to test whether the first letter joins forward (`ا د ذ ر ز و` never do).
-3. `morph_craft` — **Root-slot Forge** (§10A): tap the 3 root letters into the Word Shape mold's slots, right to left → triggers `CursiveMorphStage`. Foundational words use the **RTL Word Builder** instead.
+1. `sound_dot_match` — **Dot-Placer** (§10A): hear the word, look at the bare base shape (`ٮ` for `ب ت ث`; `ح` for `ح ج خ`; `ع` for `ع غ`), then pick one of 5 explicit dot choices: no dots · 1 / 2 / 3 dots above · 1 dot below (keys `1`–`5`). `ت` = "2 dots above" is one direct tap. Check reveals the real letter.
+2. `join_or_break` — **Connect or Break** (§10A): two tiles with a seam; choose "Connects" or "Does not connect" to say whether the first letter joins the next (`ا د ذ ر ز و` never do).
+3. `morph_craft` — **Root-slot Forge** (§10A): tap the 3 root letters into the word pattern's slots, right to left → triggers `CursiveMorphStage`. Foundational words use the **RTL Word Builder** instead.
 4. `root_spotter` — Tap the 3 root letters inside a joined word (reused in Boss Lock-Break).
-5. `phrase_fill` — Hear 2–4 word MSA phrase → tap missing tile (`1★` voweled, `2★` partial, `3★` unvoweled).
-6. `acoustic_or_cousin` — Minimal-pair listening duel (`ح/ه`, `ع/ا`, short/long vowel) OR pick the true root cousin over 2 look-alike impostors.
+5. `phrase_fill` — Hear 2–4 word MSA phrase → tap missing tile (`1★` voweled, `2★` partial, `3★` unvoweled). When the answer starts with `ال`, the blank shows `الـ[___]` and every option carries `ال` too, so the phrase is grammatical with any tile. A phrase whose audio has a sun-letter article (`النَّاظِر` = *an-nāẓir*) is preceded by a one-card sound note (`L2-4`).
+6. `acoustic_or_cousin` — Minimal-pair listening duel (`ح/ه`, `ع/ا`, short/long vowel) OR pick the true root cousin over 2 look-alike impostors; the reveal prints each option's 3 root letters (or "no root").
 
 ### Implicit FSRS-6 Engine (`src/engine/fsrsEngine.ts` via `ts-fsrs`)
 - **Zero self-rating buttons.** Auto-grades from accuracy, response latency (`ms`), hint taps, and audio replays:
@@ -157,6 +164,7 @@ Main Learn path nodes are 100% free and unlock strictly in order: `L1-1` → `L1
   - `1★` (Raw Clay): Full *harakat* + color-coded root + English gloss (`1.0×` Vault Power).
   - `2★` (Glazed): Auto-promotes at `FSRS stability >= 5 days` & `>= 2 clean reviews` (clean = zero hints, at most 1 replay) (or passing a 2★ Challenge). Uses **Partial Vowelization** (zero English) + Tile Assembly / Root Spotter (`1.45×` Vault Power).
   - `3★` (Master Ceramic): Auto-promotes at `FSRS stability >= 14 days` & `>= 2 clean 2★ Phrase Fills`. Uses **Unvoweled MSA strictly inside a contextual phrase** (`2.0×` Vault Power).
+  - **Optional Mastery Test (`/roots`, M2+):** `Test for 2★` opens once a word has `>= 1` clean review; `Test for 3★` once it is 2★. Two in-context checks at the target form (Phrase Fill + read-for-meaning); both must be correct and clean on the first try. Passing promotes one star now and logs a clean review; failing changes nothing and can be retried.
 
 ---
 
@@ -185,11 +193,11 @@ Main Learn path nodes are 100% free and unlock strictly in order: `L1-1` → `L1
     - Early Craft applies **only** to the 5 genuinely off-path words: `maktub` (`45`), `miftah` (`55`), `maftuh` (`55`), `malam` (`60`), `malum` (`60`). Every other word has `craftInkCost: null` and shows no Craft button.
     - Every Early Craft button shows a quiet sub-label naming the free Learn node that unlocks the same word (e.g., `or unlock free in Lesson 1-2`). All words remain 100% free via the main Learn path.
     - Reaching or replaying a Learn lesson whose word was already crafted runs normally as a **Mastery Check** (skips the duplicate unlock, logs a clean FSRS review toward 2★, grants lesson Ink, and advances the path).
-  - **Ceramic Level Upgrade (derived pattern words, `Lv 1 → Lv 5`, `+8%` Vault Power per level):** `40 * currentLevel Ink`.
+  - **Ceramic Level Upgrade (derived pattern words, `Lv 1 → Lv 5`, `+10%` base Forge Power per level, shown in the pre-Forge preview):** `40 * currentLevel Ink`.
 
-### Word-Forge Vaults (`src/engine/vaultEngine.ts`)
+### Word-Forge Vaults (`src/engine/vaultSim.ts`)
 - Pure, deterministic functions (zero React imports, zero timers; every shuffle and Lock pick comes from the run's string seed): `startVault(setup)`, `previewForge`, `commitForge`, `redraw`, `bestPlay`.
-- The full rules and numbers are in §10D. In short: 3 Forges + 1 Redraw per Vault; each Forge commits 1–3 real word tiles from a 5-tile Hand against the Vault's Lock; a hit scores `round(power × lockMultiplier × glaze × sealFactor)`; a miss burns the Forge and resets the Glaze Streak.
+- The full rules and numbers are in §10D. In short: 2 Forges (Vaults `1-1`–`1-3`) or 3 Forges + 1 Redraw (`1-4`–`2-5`); each Forge commits 1–3 real word tiles from a 5-tile Hand against the Vault's Lock; a hit scores `round(power × lockMultiplier × glaze × sealFactor)`; a miss burns the Forge and resets the Glaze Streak.
 - **Boss Lock-Break:** Boss Vaults (`1-5`, `2-5`) open an untimed `BossLockModal` before the first Forge. Spotting the seal word's 3 root letters (`RootSpotter`) breaks the Boss Lock; so does a slotted `مِفْتَاح` for the `fth` lock, or a Forge that hits the Lock with a counter-root tile. While it holds, every Forge scores `×0.4`.
 - **First crack only** pays the Vault's Ink reward and raises `highestVaultCleared`. Failing is free: replay instantly, no stamina.
 
@@ -208,7 +216,7 @@ Cursor & Claude Code MUST import 100% of Arabic strings exclusively from the vet
 ### B. 21 Vetted Core Words
 **Foundational Words vs. Pattern Words (`v0.1.5`):**
 - The **7 Foundational Words** (role `verb` / `noun`: `bab`, `kataba`, `kitab`, `fataha`, `alima`, `hafiza`, `nazara`) and the **14 derived pattern words** (role `unit` / `tool` / `place` / `ward`) are all playable Vault hand tiles (base Power `30` Foundational, `40` derived). All count toward `totalWordStars` (`+3 Ink/hr` per star) and completed Root Family mastery (`+5%` Idle Ink).
-- The **9** `place` / `tool` / `ward` words can be slotted as **Workbench Charms** instead (§10C.5); a slotted charm leaves the hand. Only derived pattern words have ceramic levels.
+- The **9** `place` / `tool` / `ward` words can also be slotted as **Workbench Charms** (§10C.5); a slotted charm is a passive modifier and stays in the Forge deck. Only derived pattern words have ceramic levels.
 
 **`WordEntity` shape (`src/data/mvpLexicon.ts`):**
 ```ts
@@ -277,35 +285,37 @@ interface WordEntity {
 - **Ch 2 Passage (`L2-P`):** `هٰذَا مِفْتَاح البَاب. فَتَحَ الفَاتِح البَاب وَ الكِتَاب مَفْتُوح. العَالِم فِي المَعْلَم وَ الكِتَاب مَحْفُوظ.`
 
 ### D. Explicit Lesson-by-Lesson Map (`src/data/mvpCurriculum.ts`)
-Every lesson is 100% free on the Learn path and nodes unlock sequentially in table order. `L1-1` is the ~5–8 min Guided Onboarding Arc. `L1-2`..`L2-4` are standard ~2.5–3.5 min lessons running the 5-beat loop once per lesson (§5 *Lesson Cadence*). Lesson Ink per node is defined in §6.
+Every lesson is 100% free on the Learn path and nodes unlock sequentially in table order. `L1-1a`–`L1-1c` are the Guided Onboarding Arc, split into three ~3–5 min sub-lessons (saves that recorded the old single `L1-1` node map to all three). `L1-2`..`L2-4` are standard ~2.5–3.5 min lessons running the 5-beat loop once per lesson (§5 *Lesson Cadence*). Lesson Ink per node is defined in §6.
 | Node ID | Chapter | Title | Letters / Focus | Words Unlocked | Featured Exercises |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `L1-1` | Ch 1 | First Words & First Root *(Paced Onboarding, ~5–8 min)* | `ب ت ك م ا` + Fatha/Kasra/Sukun (zero throat sounds); arc (§10A): teach `ب` + `ا` → build `بَاب`; teach `ك` + `ت` → build `كَتَبَ` → `كِتَاب` → Root Reveal `ك-ت-ب` → Forge `كَاتِب` & `مَكْتَب` → Phrase & Blind Audio | `bab`, `kataba`, `kitab`, `katib`, `maktab` | `sound_dot_match`, `join_or_break`, `morph_craft`, `phrase_fill` |
-| `L1-2` | Ch 1 | Wards & Everyday Glue | Damma (`ُ`), long `و` (never joins forward), `مَفْعُول`, glue words `فِي / عَلَى / هٰذَا / الـ` | `maktub` | `join_or_break`, `morph_craft`, `acoustic_or_cousin` (impostor), `phrase_fill` |
+| `L1-1a` | Ch 1 | Your First Two Words *(~3–5 min)* | `ب ا ك ت` + Fatha + long ā; Dot-Placer `ب` (1 below) and `ت` (2 above); connect-or-break | `bab`, `kataba` | `sound_dot_match`, `join_or_break`, `morph_craft` |
+| `L1-1b` | Ch 1 | A Word Family *(~3–4 min)* | Kasra → build `كِتَاب` → Root Reveal `ك-ت-ب` → root spotting | `kitab` | `morph_craft`, `root_spotter`, `phrase_fill` |
+| `L1-1c` | Ch 1 | Forge Your First Root *(~3–5 min)* | `م` + Sukun; patterns `فَاعِل` and `مَفْعَل`; Deduce; Phrase & Blind Audio | `katib`, `maktab` | `morph_craft`, `phrase_fill` |
+| `L1-2` | Ch 1 | Written Things & Everyday Words | Damma (`ُ`), long `و` (never joins forward), `مَفْعُول`, glue words `فِي / عَلَى / هٰذَا / الـ` | `maktub` | `join_or_break`, `morph_craft`, `acoustic_or_cousin` (impostor), `phrase_fill` |
 | `L1-3` | Ch 1 | Opening Doors (`ف-ت-ح`) | `ف ح` (Dot-Placer: `ح` family) + **Acoustic Duel 1** (`ح` vs `ه`) | `fataha`, `fatih` | `sound_dot_match`, `acoustic_or_cousin` (duel), `morph_craft`, `phrase_fill` |
 | `L1-4` | Ch 1 | Tools & Boss Locks | Pattern `مِفْعَال` (Tool) + `RootSpotter` prep for Boss Vault `1-5` | `miftah`, `maftuh` | `morph_craft`, `root_spotter`, `phrase_fill` |
 | `L1-P` | Ch 1 | Courtyard Reading I | Mini-Passage 1 comprehension & audio echo | — *(Bonus +40 Ink)* | Passage read + 2 phrase taps |
 | `L2-1` | Ch 2 | Sound of `ع` & Scholars (`ع-ل-م`) | `ع ل` (Dot-Placer: `ع` family) + **Acoustic Duel 2** (`ع` vs `ا`) + glue `وَ` | `alima`, `alim` | `sound_dot_match`, `acoustic_or_cousin` (duel), `morph_craft`, `phrase_fill` |
 | `L2-2` | Ch 2 | Landmarks & Knowledge | `مَفْعَل` + `مَفْعُول` + True Cousin vs. Impostor | `malam`, `malum` | `morph_craft`, `acoustic_or_cousin` (impostor), `root_spotter` |
 | `L2-3` | Ch 2 | Guardians (`ح-ف-ظ`) | `ظ` + a Ward that guards the Glaze Streak (Dot-Placer reviews the `ح` family) | `hafiza`, `hafiz`, `mahfuz` | `sound_dot_match`, `morph_craft`, `phrase_fill` |
-| `L2-4` | Ch 2 | The Lookout (`ن-ظ-ر`) | `ن ر` (non-connector `ر`) + glue `مِنْ` + 2nd Tool charm | `nazara`, `nazir`, `minzar`, `manzar` | `join_or_break`, `morph_craft`, `root_spotter`, `phrase_fill` |
+| `L2-4` | Ch 2 | The Lookout (`ن-ظ-ر`) | `ن ر` (non-connecting `ر`) + glue `مِنْ` + 2nd Tool charm + sun-letter note (`النَّاظِر` = *an-nāẓir*) | `nazara`, `nazir`, `minzar`, `manzar` | `join_or_break`, `morph_craft`, `root_spotter`, `phrase_fill` |
 | `L2-P` | Ch 2 | Courtyard Reading II | Mini-Passage 2 comprehension & audio echo | — *(Bonus +60 Ink)* | Passage read + 3 phrase taps |
 
 ### E. Word-Forge Vaults (`src/data/mvpVaults.ts`, §10C)
-Each Vault carries an explicit integer `vaultIndex` (`1..10`). `highestVaultCleared` (§6) stores the highest cracked `vaultIndex` (`0` = none). Every Vault has a hidden `×2` Lock multiplier. Targets were calibrated so a careful reader cracks each Vault (≥ 90%, the final boss ≥ 80%) at 1★ Lv 1 with suggested charms, while random clicking rarely does (≤ 25% in the two 4-tile tutorial Vaults, ≤ 5% after) — `scripts/test-vault-engine.ts` enforces both.
+Each Vault carries an explicit integer `vaultIndex` (`1..10`). `highestVaultCleared` (§6) stores the highest cracked `vaultIndex` (`0` = none). Every Vault has a hidden `×2` Lock multiplier. Early Vaults (`1-1`–`1-3`) are 2-Forge tutorials with Meaning and Whisper Locks only and no Redraw; `1-4`–`2-5` give 3 Forges + 1 Redraw and add Root Chain Locks (and the Boss Locks). Targets were calibrated (`v0.1.5` stabilization) so a careful reader cracks each Vault (≥ 90%, the final boss ≥ 80%) at 1★ Lv 1 with suggested charms, while random clicking rarely does (≤ 25% in the two tutorial Vaults `1-1`/`1-2`, ≤ 5% after) — `scripts/test-vault-engine.ts` enforces both.
 
-| `vaultIndex` | Vault | Name | Lock | Target | Forges / Redraw | Boss Lock (seal word · counter-root) | Reward |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `1` | `1-1` | First Step | Meaning | `300` | 3 / 1 | — | `+35 Ink` (Unlocks M2) |
-| `2` | `1-2` | Courtyard Dust | Whisper | `380` | 3 / 1 | — | `+40 Ink` |
-| `3` | `1-3` | Shadow Scribe | Root Chain | `400` | 3 / 1 | — | `+45 Ink` |
-| `4` | `1-4` | Locked Hallway | Meaning | `450` | 3 / 1 | — | `+50 Ink` |
-| `5` | `1-5` | **Boss: The Sealed Gate** | Whisper | `500` | 3 / 1 | `مَفْتُوح` · `fth` · `×0.4` while it holds | `+100 Ink` (Unlocks M4) |
-| `6` | `2-1` | Outer Steps | Root Chain | `520` | 3 / 1 | — | `+60 Ink` |
-| `7` | `2-2` | Whispering Arch | Whisper | `530` | 3 / 1 | — | `+65 Ink` |
-| `8` | `2-3` | Stone Sentinel | Meaning | `550` | 3 / 1 | — | `+70 Ink` |
-| `9` | `2-4` | Archive Guard | Root Chain | `580` | 3 / 1 | — | `+80 Ink` |
-| `10` | `2-5` | **Boss: The Silent Archive** | Meaning | `600` | 3 / 1 | `مَعْلُوم` · `alm` · `×0.4` while it holds | `+150 Ink` |
+| `vaultIndex` | Vault | Name | Lock | Target | Forges / Redraw | Boss Lock (seal word · counter-root) | Reward | Lock per Forge |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `1` | `1-1` | First Step | Meaning | `420` | 2 / 0 | — | `+35 Ink` (Unlocks M2) | Meaning · Meaning |
+| `2` | `1-2` | Courtyard Dust | Whisper | `460` | 2 / 0 | — | `+40 Ink` | Whisper · Whisper |
+| `3` | `1-3` | Shadow Scribe | Meaning | `460` | 2 / 0 | — | `+45 Ink` | Meaning · Whisper |
+| `4` | `1-4` | Locked Hallway | Root Chain | `560` | 3 / 1 | — | `+50 Ink` | Meaning · Root Chain · Whisper |
+| `5` | `1-5` | **Boss: The Sealed Gate** | Whisper | `600` | 3 / 1 | `مَفْتُوح` · `fth` · `×0.4` while it holds | `+100 Ink` (Unlocks M4) | Whisper · Root Chain · Meaning |
+| `6` | `2-1` | Outer Steps | Root Chain | `660` | 3 / 1 | — | `+60 Ink` | Root Chain · Meaning · Whisper |
+| `7` | `2-2` | Whispering Arch | Whisper | `680` | 3 / 1 | — | `+65 Ink` | Whisper · Root Chain · Whisper |
+| `8` | `2-3` | Stone Sentinel | Meaning | `700` | 3 / 1 | — | `+70 Ink` | Meaning · Root Chain · Meaning |
+| `9` | `2-4` | Archive Guard | Root Chain | `720` | 3 / 1 | — | `+80 Ink` | Root Chain · Whisper · Root Chain |
+| `10` | `2-5` | **Boss: The Silent Archive** | Meaning | `720` | 3 / 1 | `مَعْلُوم` · `alm` · `×0.4` while it holds | `+150 Ink` | Meaning · Root Chain · Whisper |
 
 ---
 
@@ -315,8 +325,8 @@ Each Vault carries an explicit integer `vaultIndex` (`1..10`). `highestVaultClea
 - `.env.local.example` defines `ELEVENLABS_API_KEY=` and `ELEVENLABS_VOICE_ID=`.
 - `scripts/generate-audio.ts` runs via `npx tsx scripts/generate-audio.ts`. It imports `src/data/mvpLexicon.ts` and `src/data/mvpCurriculum.ts` directly and never keeps its own copy of any Arabic string.
 - It sends each word's vetted `ttsOverride` from §7B **verbatim** to ElevenLabs (`eleven_multilingual_v2`, `stability: 0.70`, `similarity_boost: 0.75`, `style: 0.0`). Isolated nouns carry an explicit final sukun `ْ` (e.g. `مِفْتَاحْ`) to block `-u`/`-i` hallucinations — except the five words ending in `ب`, which end with a clean period instead (`بَاب.`, `كِتَاب.`, `كَاتِب.`, `مَكْتَب.`, `مَكْتُوب.`, §10B) so the voiced stop doesn't drag. The script never computes or appends harakat itself.
-- It also sends each 1★ phrase, glue word, acoustic-duel syllable, and mini-passage, writing `/public/audio/{id}.mp3` and `/public/audio/{id}_phrase.mp3` (and keyed clips for the rest), skipping files that already exist. `--keys=a,b` limits a run to those clips and `--force` regenerates them (e.g. `--force --keys=bab,kitab,katib,maktab,maktub`); `--dry-run` lists without calling the API.
-- Runtime fallback chain: `/audio/{key}.mp3` → `/api/tts` → `window.speechSynthesis` (`ar-SA`) behind a singleton `AbortController` mutex. In Vaults, audio plays only for Whisper Locks (player-triggered, plus once when a new Whisper Lock appears) and the Boss Lock-Break cue (max 1 cue per `2500ms`).
+- It also sends each 1★ phrase, glue word, acoustic-duel syllable, mini-passage, **each passage sentence** (`passage_{lesson}_s{n}`), **each passage word that has no clip of its own** (the `الـ` forms, `passage_{lesson}_s{n}_w{m}`, deduped by text) and **each isolated letter taught in Lessons 1–2** (`letter_{name}`: `ب ا ك ت م و ف ح ع ل ظ ن ر` + duel `ه`; the vetted letter itself is sent), writing `/public/audio/{id}.mp3` and `/public/audio/{id}_phrase.mp3` (and keyed clips for the rest), skipping files that already exist. `--keys=a,b` limits a run to those clips and `--force` regenerates them (e.g. `--force --keys=bab,kitab,katib,maktab,maktub`); `--dry-run` lists without calling the API.
+- Runtime fallback chain: `/audio/{key}.mp3?v=2` (the version param busts stale caches after re-voicing) → `/api/tts` → `window.speechSynthesis` (`ar-SA`) behind a singleton `AbortController` mutex. Static clips play through one shared `<audio>` element that the first tap anywhere unlocks (iOS Safari); if a play is still refused, Speaker buttons switch to Terracotta "Tap to hear". If a clip falls back to `speechSynthesis` and the device has no Arabic voice, a quiet inline notice says so. In Vaults, audio plays only for Whisper Locks (player-triggered, plus once when a new Whisper Lock appears) and the Boss Lock-Break cue (max 1 cue per `2500ms`).
 
 ### Harakat Normalization (`src/engine/arabicUtils.ts`)
 - `stripHarakat()` removes all Arabic tashkeel/harakat: `U+064B–U+065F` (tanwin, fatha, damma, kasra, shadda, sukun and extended marks), `U+0610–U+061A`, `U+06D6–U+06ED`, **and** the dagger alif `U+0670`, so `هٰذَا` normalizes cleanly to `هذا`.
@@ -335,7 +345,9 @@ Each Vault carries an explicit integer `vaultIndex` (`1..10`). `highestVaultClea
 ```text
 scripts/
 ├── generate-audio.ts           # ElevenLabs static MP3 generator (npx tsx; --keys / --force / --dry-run)
-└── test-vault-engine.ts        # Deterministic Vault engine + anti-random calibration test
+├── test-sprint1-engines.ts     # engines + vetted content vs SPEC (incl. base-letter clusters)
+├── test-sprint2-lessons.ts     # plans, pacing, curriculum option audit, الـ alignment, Mastery Test
+└── test-vault-engine.ts        # vaultSim rules, zero dead hands, calibration, v1 → v2 migration
 src/
 ├── app/
 │   ├── globals.css             # Tailwind v4 @theme inline + Tactile Ceramic tokens
@@ -345,7 +357,7 @@ src/
 │   │   ├── page.tsx            # Chapter Path (+ PC Lesson Preview pane)
 │   │   └── [lessonId]/page.tsx # Full-screen LessonRunner (deep-linkable, e.g. /learn/L1-1?dev=1)
 │   ├── roots/page.tsx          # Root Garden (5 Roots) + Everyday Words shelf / PC Split Codex
-│   ├── vaults/page.tsx         # Word-Forge Vaults (/battle redirects here)
+│   ├── battle/page.tsx         # Word-Forge Vaults (/vaults redirects here)
 │   └── api/tts/route.ts        # ElevenLabs fallback route
 ├── components/
 │   ├── ceramic/                # 6 locked primitives: SurfacePlate, CeramicButton, WordTile,
@@ -365,14 +377,14 @@ src/
 │   ├── fsrsEngine.ts
 │   ├── idleEconomy.ts
 │   ├── lessonPlan.ts           # teach-first planners (Teacher)
-│   ├── vaultEngine.ts
-│   └── workbench.ts            # charm suggestions + v1 → v2 save migration
+│   ├── vaultSim.ts             # pure Word-Forge Vault simulation
+│   └── workbench.ts            # Auto-Slot charm suggestions
 ├── lib/
 │   ├── audio.ts
 │   └── uiLabels.ts
 └── store/
-    ├── storage.ts
-    └── useBadraStore.ts
+    ├── storage.ts              # schemaVersion 2, migrateV1ToV2(), normalizeState()
+    └── useBadraStore.ts        # monotonic milestones, hasHydrated
 ```
 
 ### QA Harness (`?dev=1`)
@@ -411,14 +423,23 @@ Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milesto
 - RTL Word Builder: the tray holds the word's own letter + vowel clusters, scrambled (never pre-solved); taps that aren't the next letter bounce. Root-slot Forge: the tray holds the 3 root letters plus up to 2 of the word's own shape letters (or one letter from another vetted root). A build is graded correct only with zero bounces; a missed build re-queues once at the end, like every graded step. FSRS grades still come only from the Deploy & Bloom blind-audio check.
 - Blind-audio and phrase foils prefer words the learner already knows.
 
-**Vault math (`src/engine/vaultEngine.ts`):**
-- **Hand:** 5 tiles drawn (seeded) from every unlocked word that isn't a slotted charm; played tiles go to a discard that reshuffles in when the draw pile runs out.
-- **Lock per Forge** (always answerable from the current hand): Meaning (an English meaning of a hand tile), Whisper (a hand tile's audio), or Root Chain (a root with 2+ hand tiles; 1 if none has 2). A Lock rarely repeats a past target.
+**Vault math (`src/engine/vaultSim.ts`):**
+- **Hand:** 5 tiles drawn (seeded) from every unlocked word, slotted charms included; played tiles go to a discard that reshuffles in when the draw pile runs out.
+- **Lock per Forge** follows the Vault's `lockKinds` (§7E) and is always answerable from the current hand (zero dead hands: on the opening deal, every refill and every Redraw): Meaning (role + English meaning of a hand tile, e.g. "Action: He opened", "Object: Key", "Place: Desk / Office", "State: Open / Unlocked", "Person: Writer"), Whisper (a hand tile's audio), or Root Chain (a root with 2+ hand tiles; 1 if none has 2). A Lock rarely repeats a past target.
 - **A Forge hits** when it contains the Lock's target and every other tile shares the target's root (Meaning / Whisper), or every tile is from the Lock's root and there are at least `minTiles` (Root Chain). Anything else is a miss.
-- **Tile Power** = `round((base × star × level + flat charm power) × charm multiplier)`; base `30` Foundational / `40` derived; star `1.0 / 1.45 / 2.0`; level `1 + 0.08 × (level − 1)` (derived words only).
+- **Tile Power** = `round((base × star × level + flat charm power) × charm multiplier)`; base `30` Foundational / `40` derived; star `1.0 / 1.45 / 2.0`; level `1 + 0.10 × (level − 1)` (derived words only).
 - **Score:** hit = `round(Σ tile power × lockMultiplier (×2, hidden) × glaze × sealFactor)`; miss = `0`. Glaze applies its value from before the Forge, then climbs one step on a hit, plus one more for a 2+ same-root chain (max `×2.5`). A miss resets it to `×1.0` unless a glaze-guard Ward absorbs it (once per Vault; two guards don't stack).
-- **Redraw** (once): swap the selected tiles, or the whole hand if none are selected; a fresh Lock is always drawn so a redraw never hints at the old answer.
+- **Redraw** (once, Vaults `1-4`+ only): swap the selected tiles, or the whole hand if none are selected; a fresh Lock is always drawn so a redraw never hints at the old answer.
 - **Boss Lock:** `sealFactor = 0.4` while it holds. It breaks before the first Forge if the seal word's root is spotted or a `مِفْتَاح` charm is slotted (`fth` only), or as a Forge lands that hits with a counter-root tile (that Forge scores in full). A lock-breaker Ward adds `+30` to the score when it breaks.
 - **Cracked** as soon as the score reaches the target; **held** when the 3rd Forge misses it. Replay is free and instant.
-- **Charm gating:** M1 Places, M2 Wards, M3 Tools; max 3. `L1-1` auto-slots `مَكْتَب`; Placement auto-slots `مَكْتَب` + `مَكْتُوب`. "Auto-Slot Best Charms" picks the Key for the `fth` boss, the Place matching your biggest root family, and one guard Ward.
-- **Saves:** `schemaVersion: 2`. A v1 save keeps all learning progress; its board's Places / Ward / Tools become charms (respecting gating) and `highestStageCleared` becomes `highestVaultCleared`.
+- **Charm gating:** M1 Places, M2 Wards, M3 Tools; slots open 1 / 2 / 3 at M1 / M2 / M3 (max 3). Charms are passive and stay in the deck. `L1-1c` auto-slots `مَكْتَب`; Placement auto-slots `مَكْتَب` + `مَكْتُوب`. "Auto-Slot Best Charms" picks the Key for the `fth` boss, the Place matching your biggest root family, and one guard Ward.
+- **Saves:** `schemaVersion: 2`. `migrateV1ToV2()` (`src/store/storage.ts`) keeps all learning progress (`unlockedWords` with `starTier` / `level` / `fsrsCard`, `completedLessonIds`, `ink`, `lastInkClaimAt`, `boostExpiresAt`, `milestone`, the tier override, `soundEnabled`); its board's Places / Ward / Tools become charms (respecting gating and slots) and `highestStageCleared` becomes `highestVaultCleared`. It never throws: unreadable data falls back to a fresh state.
+
+### E. `v0.1.5` Stabilization Pass (rules as built)
+- **Sub-lessons:** `L1-1` → `L1-1a`, `L1-1b`, `L1-1c` (§7D), +25 Ink each on first completion. Milestone 1 = `L1-1c` complete. `normalizeState()` maps a saved `L1-1` to all three, and `/learn/L1-1a` is the deep link for the first lesson.
+- **Lesson checks only use words already built:** blind-audio foils in lessons come from known words only (2 options in `L1-1a`, where only 2 words exist).
+- **Unicode:** `letterClusters()` groups text by code point into `[base, ...marks]`; every index (`getRootLetterMask`, `RootSpotter`, Dot-Placer position) is a cluster index, so shadda + vowel order never shifts it. `splitDefiniteArticle()` and `isSunLetterArticle()` split / read existing text only. `letterForms()` builds Start / Middle / End strips with the invisible zero-width joiner (U+200D) only — no tatweel, no added letters.
+- **iOS-safe highlights:** `ArabicSegments` (in `ArabicText.tsx`) recolors marked clusters with `color` only — never font-weight, padding, background, opacity or display — so WebKit keeps one cursive run.
+- **Hydration:** the store exposes `hasHydrated`; storage- and time-dependent UI (claimable Ink, an active boost, counters, Vaults, Roots, Learn) renders a fixed-height placeholder until it is true.
+- **Keyboard scoping:** key layers are ordered by render; a modal layer blocks everything beneath it; `Space` is native when focus is on a button / link / field.
+- **Passage meanings** (`sentenceEnglish` in `mvpCurriculum.ts`) are composed from the vetted glosses; `L1-P` reuses the vetted `phraseEnglish` lines verbatim.

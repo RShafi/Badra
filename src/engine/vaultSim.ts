@@ -1,8 +1,11 @@
 /**
- * Word-Forge Vaults (SPEC §10C). Pure and deterministic: zero React, zero timers; every shuffle and
- * lock pick comes from the run's string seed.
+ * Word-Forge Vault simulation (SPEC §10C, `src/engine/vaultSim.ts`). Pure and deterministic: zero
+ * React, zero timers; every shuffle and lock pick comes from the run's string seed.
  *
- * A Vault gives 3 Forges and 1 Redraw. Each Forge, the player commits 1–3 real word tiles from a
+ * Early Vaults (`1-1`–`1-3`) give 2 Forges and no Redraw; from `1-4` on a Vault gives 3 Forges and
+ * 1 Redraw, and each Forge's Lock kind follows the Vault's `lockKinds` sequence.
+ * Zero dead hands: every Lock is chosen from the tiles currently in hand (on the opening deal, after
+ * each Forge's refill, and after a Redraw), so at least one tile in hand always matches it. Each Forge, the player commits 1–3 real word tiles from a
  * 5-tile Hand against the Vault's Lock. A hit scores
  *   round(power × lockMultiplier × glaze × sealFactor)
  * and raises the Glaze Streak (×1.0 → ×1.5 → ×2.5) one step, plus one more for a 2+ same-root chain.
@@ -10,7 +13,7 @@
  * The lock multiplier stays hidden (`?×`) until the Forge commits.
  */
 import { WORDS, isPatternRole } from "@/data/mvpLexicon";
-import { CHARMS_BY_WORD, MAX_CHARMS, type CharmEffect, type VaultConfig } from "@/data/mvpVaults";
+import { CHARMS_BY_WORD, MAX_CHARMS, lockKindFor, type CharmEffect, type VaultConfig } from "@/data/mvpVaults";
 import type { RootId, WordId } from "@/data/types";
 import { STAR_MULTIPLIER, type StarTier } from "./fsrsEngine";
 import { levelMultiplier } from "./idleEconomy";
@@ -38,7 +41,7 @@ export interface HandTile {
 
 export interface VaultSetup {
   vault: VaultConfig;
-  /** Playable tiles: unlocked words minus slotted charms. */
+  /** Playable tiles: every unlocked word (slotted charms stay in the deck too). */
   pool: readonly HandTile[];
   charms: readonly WordId[];
   /** The seal word's root letters were spotted before opening (boss Vaults). */
@@ -180,7 +183,7 @@ function chooseLock(setup: VaultSetup, run: VaultRun): { lock: LockPrompt; draws
   const draws = run.draws + 1;
   const rng = createRng(hashSeed(`${run.seed}:lock:${draws}`));
   const pick = <T,>(items: readonly T[]): T => items[Math.floor(rng() * items.length)];
-  const kind = setup.vault.lockKind;
+  const kind = lockKindFor(setup.vault, setup.vault.forges - run.forgesLeft);
 
   if (kind === "root_chain") {
     const counts = new Map<RootId, number>();

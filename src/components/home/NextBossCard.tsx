@@ -31,7 +31,7 @@ export function NextBossCard({ state }: { state: GameState }) {
               </p>
             ) : null}
           </div>
-          <CeramicButton href="/vaults" variant="play" size="md" fullWidth>
+          <CeramicButton href="/battle" variant="play" size="md" fullWidth>
             {UI_TEXT.openVault}
           </CeramicButton>
         </>

@@ -26,7 +26,7 @@ export function HomeLaunchpad() {
   const now = useNow();
   const [overlay, setOverlay] = useState<"placement" | "review" | null>(null);
 
-  if (!store.hydrated || now === null) {
+  if (!store.hasHydrated || now === null) {
     return (
       <SurfacePlate tone="elevated" padding="lg" className="min-h-72">
         <span className="sr-only">Loading</span>

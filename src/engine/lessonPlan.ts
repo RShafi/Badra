@@ -12,7 +12,17 @@ import { DOT_FAMILIES, LESSONS, LESSONS_BY_ID, PLACEMENT_GATE, dotFamilyOf, type
 import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, PATTERNS, ROOTS, WORD_IDS, WORDS, isPatternRole } from "@/data/mvpLexicon";
 import { VAULTS } from "@/data/mvpVaults";
 import type { AcousticDuelId, CousinOption, GlueId, LessonId, PatternId, RootId, WordEntity, WordId } from "@/data/types";
-import { isNonConnector, matchesUnvoweled, segmentLetters, splitArabicTokens, stripHarakat, vowelSigns, type VowelSign } from "./arabicUtils";
+import {
+  hasDefiniteArticle,
+  isNonConnector,
+  isSunLetterArticle,
+  letterClusters,
+  matchesUnvoweled,
+  segmentLetters,
+  splitArabicTokens,
+  vowelSigns,
+  type VowelSign,
+} from "./arabicUtils";
 import type { StarTier } from "./fsrsEngine";
 import { seededShuffle } from "./random";
 
@@ -29,7 +39,9 @@ export type TeachCard =
   | { topic: "pattern"; pattern: PatternId; wordId: WordId }
   | { topic: "sounds"; duelId: AcousticDuelId }
   | { topic: "cousins"; rootId: RootId; wordIds: readonly WordId[]; lookAlikeId?: WordId }
-  | { topic: "glue"; glueIds: readonly GlueId[]; article: boolean };
+  | { topic: "glue"; glueIds: readonly GlueId[]; article: boolean }
+  /** Sun-letter note: the `ل` of `الـ` blends into the next letter (`النَّاظِر` = *an-nāẓir*). */
+  | { topic: "sun_letter"; wordId: WordId; tokenIndex: number };
 
 export type LessonStep =
   | { kind: "teach"; id: string; card: TeachCard }
@@ -44,12 +56,14 @@ export type LessonStep =
   | ({ kind: "acoustic_duel"; duelId: AcousticDuelId; pair: number; playSide: 0 | 1; options: readonly [string, string] } & ChoiceStep)
   | ({ kind: "cousin"; setId: string; rootId: RootId; anchorId: WordId; options: readonly CousinOption[] } & ChoiceStep)
   | ({ kind: "blind_audio"; wordId: WordId; options: readonly WordId[] } & ChoiceStep)
+  /** Read the word at its test star form (2★ partial / 3★ unvoweled, inside its phrase) and pick its meaning. */
+  | ({ kind: "read_meaning"; wordId: WordId; star: StarTier; tokens: readonly string[]; targetIndex: number; options: readonly WordId[] } & ChoiceStep)
   | { kind: "passage"; id: string; lessonId: LessonId; text: string };
 
 export type LessonStepKind = LessonStep["kind"];
 
 const GRADED_KINDS: ReadonlySet<LessonStepKind> = new Set<LessonStepKind>([
-  "dot_placer", "join_or_break", "word_build", "morph_craft", "deduce", "root_spotter", "phrase_fill", "acoustic_duel", "cousin", "blind_audio",
+  "dot_placer", "join_or_break", "word_build", "morph_craft", "deduce", "root_spotter", "phrase_fill", "acoustic_duel", "cousin", "blind_audio", "read_meaning",
 ]);
 
 /** Steps the learner answers (and that can be re-queued when missed). */
@@ -73,7 +87,12 @@ export interface PlanContext {
 
 /** Base letters of a vetted word, in order (`كِتَاب` → ك ت ا ب). */
 export function baseLetters(wordId: WordId): string[] {
-  return segmentLetters(WORDS[wordId].voweled).map(stripHarakat);
+  return letterClusters(WORDS[wordId].voweled).map((c) => c.base);
+}
+
+/** The first sun-letter `الـ` token (e.g. `النَّاظِر`) in a word's 1★ phrase, if any. */
+export function sunLetterToken(wordId: WordId): number {
+  return splitArabicTokens(WORDS[wordId].phraseVoweled).findIndex(isSunLetterArticle);
 }
 
 const unique = <T,>(items: readonly T[]) => [...new Set(items)];
@@ -102,6 +121,8 @@ export function stepConcepts(step: LessonStep): { teaches: string[]; requires: s
           return { teaches: ["cousins"], requires: [] };
         case "glue":
           return { teaches: c.glueIds.map((g) => `glue:${g}`), requires: [] };
+        case "sun_letter":
+          return { teaches: ["article:sun"], requires: [] };
       }
       break;
     }
@@ -136,7 +157,10 @@ export function stepConcepts(step: LessonStep): { teaches: string[]; requires: s
       return { teaches: [], requires: [`root:${step.rootId}`, "cousins", `word:${set.anchorId}`, `word:${set.trueCousinId}`] };
     }
     case "phrase_fill":
+      // A phrase whose audio has a sun-letter `الـ` (an-nāẓir) needs the sound note first.
+      return { teaches: [], requires: [`word:${step.wordId}`, ...(sunLetterToken(step.wordId) >= 0 ? ["article:sun"] : [])] };
     case "blind_audio":
+    case "read_meaning":
       return { teaches: [], requires: [`word:${step.wordId}`] };
     case "passage":
       return { teaches: [], requires: [] };
@@ -161,6 +185,8 @@ function cardKey(card: TeachCard): string {
       return card.rootId;
     case "glue":
       return card.glueIds.join("-") || "article";
+    case "sun_letter":
+      return card.wordId;
   }
 }
 
@@ -213,6 +239,9 @@ class Teacher {
     }
     for (const pattern of of("pattern") as PatternId[]) this.teach({ topic: "pattern", pattern, wordId: example });
     for (const duelId of of("sounds") as AcousticDuelId[]) this.teach({ topic: "sounds", duelId });
+    if (missing.includes("article:sun") && step.kind === "phrase_fill") {
+      this.teach({ topic: "sun_letter", wordId: step.wordId, tokenIndex: sunLetterToken(step.wordId) });
+    }
     if (missing.includes("cousins") && step.kind === "cousin") {
       const known = WORD_IDS.filter((id) => this.knows(`word:${id}`));
       const cousins = known.filter((id) => WORDS[id].rootId === step.rootId).slice(0, 2);
@@ -250,9 +279,19 @@ function scramble<T>(items: readonly T[], seed: string): T[] {
  * Picks `count` distractor word IDs: preferred pool first, then words the learner already knows
  * (same role first), then same role, then anything else.
  */
-function pickWordFoils(target: WordId, count: number, seed: string, preferred: readonly WordId[] = [], known: readonly WordId[] = []): WordId[] {
+function pickWordFoils(
+  target: WordId,
+  count: number,
+  seed: string,
+  preferred: readonly WordId[] = [],
+  known: readonly WordId[] = [],
+  /** Lesson checks: only words the learner has met (so a foil never shows an untaught letter). */
+  knownOnly = false,
+): WordId[] {
   const role = WORDS[target].role;
-  const pools = [preferred, known.filter((id) => WORDS[id].role === role), known, WORD_IDS.filter((id) => WORDS[id].role === role), WORD_IDS];
+  const pools = knownOnly
+    ? [preferred.filter((id) => known.includes(id)), known.filter((id) => WORDS[id].role === role), known]
+    : [preferred, known.filter((id) => WORDS[id].role === role), known, WORD_IDS.filter((id) => WORDS[id].role === role), WORD_IDS];
   const picked: WordId[] = [];
   for (const pool of pools) {
     for (const id of seededShuffle(pool, `${seed}:${picked.length}`)) {
@@ -277,9 +316,9 @@ function targetToken(word: WordEntity, star: StarTier): string {
   return splitArabicTokens(phraseForStar(word, star))[word.phraseTargetIndex];
 }
 
-/** The vetted `الـ` prefix without its display tatweel (U+0640). */
-const ARTICLE = stripHarakat(DEFINITE_PREFIX.text).replace(/ـ/g, "");
-const hasArticle = (token: string) => stripHarakat(token).startsWith(ARTICLE);
+/** The vetted `الـ` prefix, shown before a definite blank so the finished phrase stays grammatical. */
+export const DEFINITE_BLANK_PREFIX = DEFINITE_PREFIX.text;
+const hasArticle = hasDefiniteArticle;
 
 /* ---------- Step builders ---------- */
 
@@ -295,8 +334,9 @@ function phraseFillStep(wordId: WordId, star: StarTier, seedBase: string, known:
       (c, i, all) =>
         all.findIndex((x) => x.token === c.token) === i && !matchesUnvoweled(c.token, answer) && !tokens.some((x) => matchesUnvoweled(x, c.token)),
     );
-  const sameArticle = candidates.filter((c) => hasArticle(c.token) === hasArticle(answer));
-  const pool = sameArticle.length >= 2 ? sameArticle : candidates;
+  // Every option carries the answer's `الـ` status, so the blank (shown as `الـ[___]` when definite)
+  // reads as a grammatical phrase whichever tile is tried — and `الـ` alone never gives it away.
+  const pool = candidates.filter((c) => hasArticle(c.token) === hasArticle(answer));
   const knownPool = pool.filter((c) => known.includes(c.id));
   const source = knownPool.length >= 2 ? knownPool : pool;
   const distractors = seededShuffle(
@@ -314,24 +354,26 @@ function phraseFillStep(wordId: WordId, star: StarTier, seedBase: string, known:
   };
 }
 
-function blindAudioStep(wordId: WordId, seedBase: string, preferred: readonly WordId[], known: readonly WordId[] = []): LessonStep {
+function blindAudioStep(wordId: WordId, seedBase: string, preferred: readonly WordId[], known: readonly WordId[] = [], knownOnly = false): LessonStep {
   return {
     kind: "blind_audio",
     id: `${seedBase}:blind:${wordId}`,
     wordId,
-    ...choice(wordId, pickWordFoils(wordId, 2, `${seedBase}:blind:${wordId}`, preferred, known), `${seedBase}:blind-order:${wordId}`),
+    ...choice(wordId, pickWordFoils(wordId, 2, `${seedBase}:blind:${wordId}`, preferred, known, knownOnly), `${seedBase}:blind-order:${wordId}`),
   };
 }
 
-/** Every dot placement the Dot-Placer can express: no dots, or 1–3 dots above or below. */
+/**
+ * The Dot-Placer's explicit choices, each one tile (keys `1`–`5`): no dots, 1 / 2 / 3 dots above, or
+ * 1 dot below. Together they cover every vetted dot family (`ب` 1 below · `ت` 2 above · `ث` 3 above ·
+ * `ج` 1 below · `خ` `غ` 1 above · `ح` `ع` none), so the right answer is always one tap away.
+ */
 export const DOT_OPTIONS: readonly DotConfig[] = [
   { zone: "none", count: 0 },
   { zone: "above", count: 1 },
   { zone: "above", count: 2 },
   { zone: "above", count: 3 },
   { zone: "below", count: 1 },
-  { zone: "below", count: 2 },
-  { zone: "below", count: 3 },
 ];
 
 export const sameDots = (a: DotConfig, b: DotConfig) => a.zone === b.zone && a.count === b.count;
@@ -483,32 +525,78 @@ function wordsBefore(lessonId: LessonId): WordId[] {
   return LESSONS.slice(0, Math.max(index, 0)).flatMap((l) => l.wordIds);
 }
 
+/* ---------- Pacing: never 3 graded steps of the same mechanic in a row ---------- */
+
+/** At most this many graded steps of one mechanic may run back to back (teach cards don't count). */
+export const MAX_SAME_MECHANIC_RUN = 2;
+
+const wordNeeds = (step: LessonStep) => stepConcepts(step).requires.filter((c) => c.startsWith("word:"));
+
+/**
+ * Orders graded steps so no mechanic runs more than MAX_SAME_MECHANIC_RUN times in a row, keeping
+ * the authored order wherever it already complies. A step is only placed once the words it needs
+ * have been built (or were known before). Pure and deterministic.
+ */
+export function paceSteps(steps: readonly LessonStep[], known: Iterable<string>): LessonStep[] {
+  const seen = new Set(known);
+  const pending = [...steps];
+  const out: LessonStep[] = [];
+  const runKind = () => {
+    const graded = out.filter(isGradedStep);
+    const tail = graded.slice(-MAX_SAME_MECHANIC_RUN);
+    return tail.length === MAX_SAME_MECHANIC_RUN && tail.every((st) => st.kind === tail[0].kind) ? tail[0].kind : null;
+  };
+  while (pending.length > 0) {
+    const ready = pending.filter((st) => wordNeeds(st).every((c) => seen.has(c)));
+    const pool = ready.length > 0 ? ready : pending;
+    const blocked = runKind();
+    const pick = pool.find((st) => !isGradedStep(st) || st.kind !== blocked) ?? pool[0];
+    pending.splice(pending.indexOf(pick), 1);
+    out.push(pick);
+    for (const c of stepConcepts(pick).teaches) seen.add(c);
+  }
+  return out;
+}
+
+/** Interleaves phrase fills and blind checks in pairs: P P B B P P B B (max run 2). */
+function phraseAndBlindRounds(phrases: readonly LessonStep[], blinds: readonly LessonStep[]): LessonStep[] {
+  const out: LessonStep[] = [];
+  for (let i = 0; i < Math.max(phrases.length, blinds.length); i += MAX_SAME_MECHANIC_RUN) {
+    out.push(...phrases.slice(i, i + MAX_SAME_MECHANIC_RUN), ...blinds.slice(i, i + MAX_SAME_MECHANIC_RUN));
+  }
+  return out;
+}
+
 /* ---------- Lesson plans ---------- */
 
-/** `L1-1` paced arc: ب + ا → build بَاب; ك + ت → build كَتَبَ, كِتَاب; reveal ك-ت-ب; forge كَاتِب, مَكْتَب; phrase + blind audio. */
+/**
+ * `L1-1a`–`L1-1c` paced arc (SPEC §10A), three short sub-lessons:
+ * 1a ب + ا → build بَاب; ك + ت → build كَتَبَ · 1b كِتَاب → reveal ك-ت-ب → spot it · 1c forge كَاتِب, مَكْتَب.
+ * Lesson checks only offer words the learner has already built.
+ */
 function onboardingPlan(lessonId: LessonId): LessonStep[] {
   const lesson = LESSONS_BY_ID[lessonId];
   const seed = lessonId;
-  const t = new Teacher(conceptsBefore(lessonId), seed, lesson.wordIds);
-  let hingedJoin = false;
-  let hingedBreak = false;
+  const before = wordsBefore(lessonId);
+  const t = new Teacher(conceptsBefore(lessonId), seed, [...before, ...lesson.wordIds]);
+  const hinged = new Set<"join" | "break">();
   for (const beat of lesson.onboardingArc ?? []) {
     switch (beat.kind) {
       case "build_words": {
-        t.teach({ topic: "letters", letters: beat.letters, wordId: beat.wordIds[0] });
+        const newLetters = beat.letters.filter((l) => !t.knows(`letter:${l}`));
+        if (newLetters.length > 0) t.teach({ topic: "letters", letters: newLetters, wordId: beat.wordIds[0] ?? lesson.wordIds[0] });
         // Touch: place the dots of each new dotted letter.
-        for (const letter of beat.letters) {
+        for (const letter of newLetters) {
           const host = beat.wordIds.find((id) => baseLetters(id).includes(letter));
           const step = host && dotFamilyOf(letter) ? dotPlacerStep(host, letter, seed) : null;
           if (step) t.add(step);
         }
         for (const wordId of beat.wordIds) {
           // Touch: one break (the first word) and one join (later), on the word about to be built.
-          const next = joinOrBreakSteps([wordId], 2, seed, true).find((p) => (p.joins ? !hingedJoin : !hingedBreak));
+          const next = joinOrBreakSteps([wordId], 2, seed, true).find((p) => !hinged.has(p.joins ? "join" : "break"));
           if (next) {
             t.add(next);
-            if (next.joins) hingedJoin = true;
-            else hingedBreak = true;
+            hinged.add(next.joins ? "join" : "break");
           }
           // Build: tap the letter tiles in right-to-left order.
           t.add(wordBuildStep(wordId, seed));
@@ -518,13 +606,20 @@ function onboardingPlan(lessonId: LessonId): LessonStep[] {
       case "root_reveal":
         t.revealRoot(beat.rootId, beat.wordIds);
         break;
+      case "root_spot":
+        t.add({ kind: "root_spotter", id: `${seed}:spot:${beat.wordId}`, wordId: beat.wordId });
+        break;
       case "forge":
         for (const wordId of beat.wordIds) t.add(morphCraftStep(wordId, seed));
         break;
+      case "deduce":
+        t.add(deduceStep(beat.wordId, seed));
+        break;
       case "phrase_and_blind_audio": {
-        const known = [...wordsBefore(lessonId), ...beat.wordIds];
-        for (const wordId of beat.phraseWordIds) t.add(phraseFillStep(wordId, 1, seed, known));
-        for (const wordId of beat.wordIds) t.add(blindAudioStep(wordId, seed, beat.wordIds, known));
+        const known = [...before, ...lesson.wordIds];
+        const phrases = beat.phraseWordIds.map((wordId) => phraseFillStep(wordId, 1, seed, known));
+        const blinds = beat.wordIds.map((wordId) => blindAudioStep(wordId, seed, beat.wordIds, known, true));
+        for (const step of phraseAndBlindRounds(phrases, blinds)) t.add(step);
         break;
       }
     }
@@ -547,14 +642,17 @@ function dotPlacerLetter(lessonId: LessonId): { wordId: WordId; letter: string }
 /**
  * Standard 5-beat loop, once per lesson (SPEC §5), taught first (SPEC §10A):
  * new letters → Touch (dots / joins) → Build the Foundational words → Root Reveal → Forge the derived
- * words in their Word Shape → Beat 3 (duel / cousin / spotter / deduce) → glue words → Phrase → Blind audio.
+ * words in their word pattern → Beat 3 (duel / cousin / spotter / deduce) → glue words → Phrase → Blind
+ * audio. `paceSteps` keeps any one mechanic to 2 graded steps in a row, so Beat 3 items slot between
+ * long runs of Forges and the phrase / blind checks alternate in pairs.
  */
 function standardPlan(lessonId: LessonId): LessonStep[] {
   const lesson = LESSONS_BY_ID[lessonId];
   const seed = lessonId;
   const words = lesson.wordIds;
   const known = [...wordsBefore(lessonId), ...words];
-  const t = new Teacher(conceptsBefore(lessonId), seed, words);
+  const before = conceptsBefore(lessonId);
+  const t = new Teacher(before, seed, words);
   const foundational = words.filter((id) => !isDerived(WORDS[id]));
   const derived = words.filter((id) => isDerived(WORDS[id]));
 
@@ -563,41 +661,44 @@ function standardPlan(lessonId: LessonId): LessonStep[] {
   if (newLetters.length > 0) {
     const host = words.find((id) => baseLetters(id).some((l) => newLetters.includes(l))) ?? words[0];
     t.teach({ topic: "letters", letters: newLetters, wordId: host });
-    // A new never-join letter gets its joining rule taught even if no vetted pair tests it (e.g. `ر`).
-    const stoppers = newLetters.filter((l) => isNonConnector(l) && !t.knows(`join:${l}`));
-    if (stoppers.length > 0) t.teach({ topic: "joins", letters: stoppers, wordId: host });
+    // A new non-connecting letter gets its joining rule taught even if no vetted pair tests it (e.g. `ر`).
+    const nonJoiners = newLetters.filter((l) => isNonConnector(l) && !t.knows(`join:${l}`));
+    if (nonJoiners.length > 0) t.teach({ topic: "joins", letters: nonJoiners, wordId: host });
   }
 
-  // Touch: dots and joins.
+  // Graded steps in authored order; paceSteps only reorders to break 3-in-a-row runs.
+  const graded: LessonStep[] = [];
   if (lesson.exercises.includes("sound_dot_match")) {
     const pick = dotPlacerLetter(lessonId);
     const step = pick ? dotPlacerStep(pick.wordId, pick.letter, seed) : null;
-    if (step) t.add(step);
+    if (step) graded.push(step);
   }
-  if (lesson.exercises.includes("join_or_break")) for (const step of joinOrBreakSteps(words, 2, seed, true)) t.add(step);
-
-  // Build, then Forge (a Root Reveal and a Word Shape card appear the first time they're needed).
-  for (const wordId of foundational) t.add(wordBuildStep(wordId, seed));
-  for (const wordId of derived) t.add(morphCraftStep(wordId, seed));
-
-  // Beat 3: Deduce or Duel — driven by the lesson's featured exercises.
-  if (lesson.acousticDuel) for (const step of duelSteps(lesson.acousticDuel, seed)) t.add(step);
-  if (lesson.cousinSetIds?.length) for (const step of cousinSteps(lesson.cousinSetIds, seed)) t.add(step);
+  if (lesson.exercises.includes("join_or_break")) graded.push(...joinOrBreakSteps(words, 2, seed, true));
+  for (const wordId of foundational) graded.push(wordBuildStep(wordId, seed));
+  for (const wordId of derived) graded.push(morphCraftStep(wordId, seed));
+  if (lesson.acousticDuel) graded.push(...duelSteps(lesson.acousticDuel, seed));
+  if (lesson.cousinSetIds?.length) graded.push(...cousinSteps(lesson.cousinSetIds, seed));
   if (lesson.exercises.includes("root_spotter")) {
     const vault = VAULTS.find((v) => v.id === lesson.rootSpotterPrepForVault);
     const spotWord = vault?.bossLock?.wordId ?? derived[0];
-    if (spotWord) t.add({ kind: "root_spotter", id: `${seed}:spot:${spotWord}`, wordId: spotWord });
+    if (spotWord) graded.push({ kind: "root_spotter", id: `${seed}:spot:${spotWord}`, wordId: spotWord });
   }
-  if (!lesson.acousticDuel && !lesson.cousinSetIds?.length && derived[0]) t.add(deduceStep(derived[0], seed));
+  if (!lesson.acousticDuel && !lesson.cousinSetIds?.length && derived[0]) graded.push(deduceStep(derived[0], seed));
 
-  // Glue words this lesson introduces, right before the phrases that use them.
-  if (lesson.gluesIntroduced.length > 0 || lesson.introducesDefinitePrefix) {
-    t.teach({ topic: "glue", glueIds: lesson.gluesIntroduced, article: lesson.introducesDefinitePrefix === true });
+  // Beat 4: Phrase & Echo, Beat 5: Deploy & Bloom — alternating in pairs.
+  const phrases = words.map((wordId) => phraseFillStep(wordId, 1, seed, known));
+  const blinds = words.map((wordId) => blindAudioStep(wordId, seed, words, known, true));
+  graded.push(...phraseAndBlindRounds(phrases, blinds));
+
+  let glueTaught = lesson.gluesIntroduced.length === 0 && !lesson.introducesDefinitePrefix;
+  for (const step of paceSteps(graded, before)) {
+    // Glue words this lesson introduces, right before the first phrase that uses them.
+    if (!glueTaught && step.kind === "phrase_fill") {
+      t.teach({ topic: "glue", glueIds: lesson.gluesIntroduced, article: lesson.introducesDefinitePrefix === true });
+      glueTaught = true;
+    }
+    t.add(step);
   }
-
-  // Beat 4: Phrase & Echo. Beat 5: Deploy & Bloom (blind audio-first check).
-  for (const wordId of words) t.add(phraseFillStep(wordId, 1, seed, known));
-  for (const wordId of words) t.add(blindAudioStep(wordId, seed, words, known));
   return t.steps;
 }
 
@@ -632,6 +733,30 @@ export function buildReviewSteps(queue: readonly WordId[], starOf: (wordId: Word
     const star = starOf(wordId);
     return star === 1 ? blindAudioStep(wordId, `${seed}:review`, queue) : phraseFillStep(wordId, star, `${seed}:review`, queue);
   });
+}
+
+/* ---------- Optional Mastery Test (/roots "Test for 2★ / 3★") ---------- */
+
+/**
+ * Two quick checks at the target star form, both in context: a Phrase Fill (2★ partial / 3★
+ * unvoweled) and a read-for-meaning pick. Foils prefer words the learner knows.
+ */
+export function buildMasteryTestSteps(wordId: WordId, star: 2 | 3, known: readonly WordId[], seed = `test:${wordId}:${star}`): LessonStep[] {
+  const word = WORDS[wordId];
+  const tokens = splitArabicTokens(phraseForStar(word, star));
+  const foils = pickWordFoils(wordId, 2, `${seed}:meaning`, [], known);
+  return [
+    phraseFillStep(wordId, star, seed, known),
+    {
+      kind: "read_meaning",
+      id: `${seed}:read:${wordId}`,
+      wordId,
+      star,
+      tokens,
+      targetIndex: word.phraseTargetIndex,
+      ...choice(wordId, foils, `${seed}:read-order:${wordId}`),
+    },
+  ];
 }
 
 /* ---------- Placement Gate ---------- */

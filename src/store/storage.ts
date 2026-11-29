@@ -1,10 +1,16 @@
 /**
  * Local-first persistence (SPEC §1): `localStorage` key `badra-storage`, `schemaVersion: 2`
- * (v2 = Word-Forge Vaults; v1 saves migrate in the store),
- * behind an async repository interface so v0.2 can swap in Supabase sync without touching the store.
+ * (v2 = Word-Forge Vaults; `migrateV1ToV2()` upgrades v1 auto-battler saves), behind an async
+ * repository interface so v0.2 can swap in Supabase sync without touching the store.
  */
 import type { PersistStorage, StorageValue } from "zustand/middleware";
-import type { GameState } from "@/engine/gameTypes";
+import { normalizeLessonIds } from "@/data/mvpCurriculum";
+import { WORD_IDS } from "@/data/mvpLexicon";
+import { CHARMS, charmSlotCount } from "@/data/mvpVaults";
+import type { WordId } from "@/data/types";
+import { createInitialState } from "@/engine/gameState";
+import type { GameState, Milestone, UiTier, WordProgress } from "@/engine/gameTypes";
+import { isCharmKindUnlocked } from "@/engine/milestones";
 
 export const STORAGE_KEY = "badra-storage";
 export const SCHEMA_VERSION = 2;
@@ -73,4 +79,109 @@ export function createPersistStorage(getRepository: () => BadraRepository): Pers
       await getRepository().clear();
     },
   };
+}
+
+/* ---------- Migration (pure; safe on any shape) ---------- */
+
+/** The v1 3×2 auto-battler board, as it was saved. */
+interface V1Squad {
+  units?: Array<WordId | null>;
+  tools?: Array<WordId | null>;
+  frontTerrain?: WordId | null;
+  backTerrain?: WordId | null;
+  ward?: WordId | null;
+}
+
+type AnySave = Partial<GameState> & {
+  squad?: V1Squad;
+  highestStageCleared?: number;
+  /** Some v1 builds stored the tier override as `uiTier`. */
+  uiTier?: UiTier | null;
+};
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
+const num = (value: unknown, fallback: number) => (typeof value === "number" && Number.isFinite(value) ? value : fallback);
+const numOrNull = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : null);
+const clampMilestone = (value: unknown): Milestone => Math.max(0, Math.min(4, Math.floor(num(value, 0)))) as Milestone;
+const tierOrNull = (value: unknown): UiTier | null => (value === 1 || value === 2 || value === 3 ? value : null);
+
+/** Keeps every readable word's progress (star tier, level, FSRS card, counters) and drops anything malformed. */
+function cleanWords(raw: unknown): Partial<Record<WordId, WordProgress>> {
+  if (!isObject(raw)) return {};
+  const out: Partial<Record<WordId, WordProgress>> = {};
+  for (const id of WORD_IDS) {
+    const p = raw[id];
+    if (!isObject(p) || !isObject(p.fsrsCard)) continue;
+    const star = p.starTier === 2 || p.starTier === 3 ? p.starTier : 1;
+    out[id] = {
+      starTier: star,
+      level: Math.max(1, Math.min(5, Math.floor(num(p.level, 1)))),
+      fsrsCard: p.fsrsCard as unknown as WordProgress["fsrsCard"],
+      cleanReviews: num(p.cleanReviews, 0),
+      clean2StarPhraseFills: num(p.clean2StarPhraseFills, 0),
+      unlockedAt: num(p.unlockedAt, 0),
+      source: p.source === "placement" || p.source === "craft" ? p.source : "lesson",
+    };
+  }
+  return out;
+}
+
+/** Charms kept only if they are real, unlocked, of an open kind, and fit the open slots. */
+function cleanCharms(ids: readonly unknown[], words: GameState["unlockedWords"], milestone: Milestone): WordId[] {
+  const valid = [...new Set(ids)].filter((id): id is WordId => {
+    const charm = CHARMS.find((c) => c.wordId === id);
+    return charm !== undefined && words[charm.wordId] !== undefined && isCharmKindUnlocked(charm.kind, milestone);
+  });
+  return valid.slice(0, charmSlotCount(milestone));
+}
+
+/**
+ * Schema v1 (3×2 auto-battler) → v2 (Word-Forge Vaults). Preserves `unlockedWords` (star tier, level,
+ * FSRS card), `completedLessonIds`, `ink`, `lastInkClaimAt`, `boostExpiresAt`, `milestone`, the UI
+ * tier override and `soundEnabled`; `highestStageCleared` becomes `highestVaultCleared`, and the old
+ * board's Places / Ward / Tools become Workbench Charms (respecting charm gating). Never throws:
+ * anything unreadable falls back to a fresh state, so an old browser save can't crash boot.
+ */
+export function migrateV1ToV2(persisted: unknown): GameState {
+  if (!isObject(persisted)) return createInitialState();
+  const old = persisted as AnySave;
+  const squad: V1Squad = isObject(old.squad) ? old.squad : {};
+  const board = [squad.frontTerrain, squad.backTerrain, squad.ward, ...(Array.isArray(squad.tools) ? squad.tools : [])].filter(Boolean);
+  return normalizeState({
+    ...old,
+    uiTierOverride: tierOrNull(old.uiTierOverride ?? old.uiTier),
+    highestVaultCleared: num(old.highestStageCleared, 0),
+    charms: board as WordId[],
+  });
+}
+
+/**
+ * Normalizes any v2-shaped save on load: fills missing fields, maps legacy lesson IDs (`L1-1` →
+ * `L1-1a`–`L1-1c`), drops unknown words, and trims charms to the open slots. Idempotent.
+ */
+export function normalizeState(raw: unknown): GameState {
+  const base = createInitialState();
+  if (!isObject(raw)) return base;
+  const s = raw as AnySave;
+  const milestone = clampMilestone(s.milestone);
+  const unlockedWords = cleanWords(s.unlockedWords);
+  return {
+    milestone,
+    uiTierOverride: tierOrNull(s.uiTierOverride),
+    unlockedWords,
+    completedLessonIds: normalizeLessonIds(Array.isArray(s.completedLessonIds) ? (s.completedLessonIds as unknown[]).filter((x): x is string => typeof x === "string") : []),
+    placementPassed: s.placementPassed === true,
+    ink: Math.max(0, num(s.ink, 0)),
+    lastInkClaimAt: numOrNull(s.lastInkClaimAt),
+    boostExpiresAt: numOrNull(s.boostExpiresAt),
+    charms: cleanCharms(Array.isArray(s.charms) ? s.charms : [], unlockedWords, milestone),
+    highestVaultCleared: Math.max(0, Math.min(10, Math.floor(num(s.highestVaultCleared, 0)))),
+    soundEnabled: s.soundEnabled !== false,
+    devClockOffsetMs: num(s.devClockOffsetMs, 0),
+  };
+}
+
+/** zustand `migrate`: v1 → v2, and any v2 save normalized. */
+export function migratePersisted(persisted: unknown, version: number): GameState {
+  return version < SCHEMA_VERSION ? migrateV1ToV2(persisted) : normalizeState(persisted);
 }

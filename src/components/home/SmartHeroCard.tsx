@@ -107,7 +107,7 @@ export function SmartHeroCard({
             ) : null
           }
         >
-          <CeramicButton href="/vaults" variant="play" size="lg">
+          <CeramicButton href="/battle" variant="play" size="lg">
             {UI_TEXT.openVault}
             <CustomGlyph name="arrowRight" size={20} />
           </CeramicButton>

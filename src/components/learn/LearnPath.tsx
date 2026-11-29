@@ -21,14 +21,14 @@ function minutes(l: LessonNode) {
 }
 
 /**
- * `/learn` Chapter Path (SPEC §3). Every node is free and unlocks in order (`L1-1` → `L2-P`).
+ * `/learn` Chapter Path (SPEC §3). Every node is free and unlocks in order (`L1-1a` → `L2-P`).
  * Mobile: vertical stepping stones; tapping an open node starts it. PC: 60/40 Master-Detail with a
  * sticky Lesson Preview and a `Start Lesson` CTA.
  */
 export function LearnPath() {
   const router = useRouter();
   const isPc = useMediaQuery(PC_QUERY);
-  const hydrated = useBadraStore((s) => s.hydrated);
+  const hydrated = useBadraStore((s) => s.hasHydrated);
   const completed = useBadraStore((s) => s.completedLessonIds);
   const state = useBadraStore();
   const upNext = nextLessonId(state);

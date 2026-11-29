@@ -2,6 +2,7 @@
  * Behavior-gated milestones, UI tiers, and staggered charm-kind gating (SPEC §4). Pure.
  * Milestones are cumulative and only ever ratchet upward.
  */
+import { FIRST_ROOT_LESSON_ID } from "@/data/mvpCurriculum";
 import type { CharmKind } from "@/data/mvpVaults";
 import { isDue } from "./fsrsEngine";
 import type { GameState, Milestone, UiTier } from "./gameTypes";
@@ -21,7 +22,7 @@ export function triggeredMilestone(state: GameState, now: number): Milestone {
   if (m3) return 3;
 
   if (state.highestVaultCleared >= 1 || state.placementPassed) return 2;
-  if (completed.has("L1-1")) return 1;
+  if (completed.has(FIRST_ROOT_LESSON_ID)) return 1;
   return 0;
 }
 
@@ -70,6 +71,8 @@ export const FEATURE_MILESTONE = {
   quickReview: 3,
   chapter2Vaults: 4,
   starChallenges: 4,
+  /** Optional "Test for 2★ / 3★" in /roots (available as soon as the Roots tab is). */
+  masteryTest: 2,
 } as const;
 
 export function isFeatureUnlocked(feature: keyof typeof FEATURE_MILESTONE, milestone: Milestone): boolean {

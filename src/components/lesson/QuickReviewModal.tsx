@@ -9,7 +9,6 @@ import type { ReviewAttempt } from "@/engine/gameState";
 import { quickReviewQueue } from "@/engine/heroState";
 import { BOOST_DURATION_MS, HOUR_MS, QUICK_REVIEW_INK } from "@/engine/idleEconomy";
 import { buildReviewSteps } from "@/engine/lessonPlan";
-import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { stopAudio } from "@/lib/audio";
 import { getLabel } from "@/lib/uiLabels";
 import { useBadraStore, useUiTier } from "@/store/useBadraStore";
@@ -63,10 +62,9 @@ export function QuickReviewModal({ onClose }: { onClose: () => void }) {
     queueMicrotask(() => setResult({ promotions, error: outcome.ok ? undefined : outcome.reason }));
   }, [run.done, run.firstOutcomes, session]);
 
-  useLessonKeys({ onEnter: result || session.steps.length === 0 ? onClose : undefined });
 
   return (
-    <FullScreenOverlay
+    <FullScreenOverlay keys={{ onEnter: result || session.steps.length === 0 ? onClose : undefined }}
       label="Quick Review"
       onClose={onClose}
       header={

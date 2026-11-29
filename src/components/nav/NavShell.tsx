@@ -16,7 +16,7 @@ const TABS: readonly Tab[] = [
   { href: "/", label: "Home", glyph: "home", minMilestone: 0 },
   { href: "/learn", label: "Learn", glyph: "learn", minMilestone: 0 },
   { href: "/roots", label: "Roots", glyph: "roots", minMilestone: 2 },
-  { href: "/vaults", label: "Vaults", glyph: "vault", minMilestone: 1 },
+  { href: "/battle", label: "Vaults", glyph: "vault", minMilestone: 1 },
 ];
 
 /** Full-screen routes where the shell steps aside entirely (SPEC §3). */
@@ -124,7 +124,7 @@ export function NavShell({ children, milestone, words, ink, onOpenSettings }: Na
           {/* Mobile: pinned labeled bottom tab bar */}
           <nav
             aria-label="Main"
-            className="fixed inset-x-0 bottom-0 z-30 border-t border-divider bg-surface-elevated pb-[env(safe-area-inset-bottom)] lg:hidden"
+            className="fixed inset-x-0 bottom-0 z-30 border-t border-divider bg-surface-elevated pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden"
           >
             <ul className="mx-auto grid max-w-xl" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
               {tabs.map((tab) => {
@@ -199,7 +199,7 @@ export function NavShell({ children, milestone, words, ink, onOpenSettings }: Na
 
       <main
         className={cn(
-          "min-h-dvh",
+          "min-h-[100dvh]",
           !hidden && "pt-14 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pt-0 lg:pb-0 lg:pl-[220px]",
         )}
       >

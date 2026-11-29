@@ -9,7 +9,6 @@ import { lessonLabel } from "@/data/mvpCurriculum";
 import { ROOTS, WORDS } from "@/data/mvpLexicon";
 import type { WordId } from "@/data/types";
 import { buildCraftSteps } from "@/engine/lessonPlan";
-import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { stopAudio } from "@/lib/audio";
 import { useBadraStore } from "@/store/useBadraStore";
 
@@ -34,10 +33,9 @@ export function EarlyCraftModal({ wordId, onClose }: { wordId: WordId; onClose: 
     queueMicrotask(() => setResult(r.ok ? { ok: true } : { ok: false, reason: r.reason }));
   }, [run.done, wordId]);
 
-  useLessonKeys({ onEnter: result ? onClose : undefined });
 
   return (
-    <FullScreenOverlay label={`Craft ${word.english}`} onClose={onClose} header={<span className="text-sm font-semibold text-ink-muted">Early Craft · {word.craftInkCost} Ink</span>}>
+    <FullScreenOverlay keys={{ onEnter: result ? onClose : undefined }} label={`Craft ${word.english}`} onClose={onClose} header={<span className="text-sm font-semibold text-ink-muted">Early Craft · {word.craftInkCost} Ink</span>}>
       {result ? (
         <SurfacePlate tone="elevated" padding="lg" className="flex flex-col items-center gap-4 text-center" data-qa="craft-result">
           {result.ok ? (

@@ -3,7 +3,7 @@
  * Pure Node: no browser, no timers. Exits non-zero on any failure.
  */
 import assert from "node:assert/strict";
-import { CHARMS, VAULTS, vaultByIndex, type VaultConfig } from "../src/data/mvpVaults";
+import { CHARMS, VAULTS, charmSlotCount, lockKindFor, vaultByIndex, type VaultConfig } from "../src/data/mvpVaults";
 import { WORDS } from "../src/data/mvpLexicon";
 import type { LessonId, WordId } from "../src/data/types";
 import * as game from "../src/engine/gameState";
@@ -23,8 +23,9 @@ import {
   type HandTile,
   type VaultRun,
   type VaultSetup,
-} from "../src/engine/vaultEngine";
-import { migrateToV2, suggestCharms } from "../src/engine/workbench";
+} from "../src/engine/vaultSim";
+import { suggestCharms } from "../src/engine/workbench";
+import { SCHEMA_VERSION, migratePersisted, migrateV1ToV2, normalizeState } from "../src/store/storage";
 
 let passed = 0;
 const failures: string[] = [];
@@ -43,6 +44,11 @@ const must = (r: TransitionResult): GameState => {
   if (!r.ok) throw new Error(r.reason);
   return r.state;
 };
+function onboard(state: GameState): GameState {
+  let s = state;
+  for (const id of ["L1-1a", "L1-1b", "L1-1c"] as LessonId[]) s = must(game.completeLesson(s, id, T0));
+  return s;
+}
 const tiles = (ids: WordId[], star: 1 | 2 | 3 = 1, level = 1): HandTile[] => ids.map((wordId) => ({ wordId, star, level }));
 const V = (i: number) => vaultByIndex(i)!;
 function forge(setup: VaultSetup, run: VaultRun, ids: readonly WordId[]) {
@@ -53,7 +59,7 @@ function forge(setup: VaultSetup, run: VaultRun, ids: readonly WordId[]) {
 
 /** A realistic save just before Vault `vaultIndex`: the lessons a path player would have done, all 1★ Lv1. */
 function stateBefore(vaultIndex: number): GameState {
-  let s = must(game.completeLesson(game.createInitialState(), "L1-1", T0));
+  let s = onboard(game.createInitialState());
   const ch1: LessonId[] = ["L1-2", "L1-3", "L1-4"];
   const ch2: LessonId[] = ["L2-1", "L2-2", "L2-3", "L2-4"];
   for (let i = 2; i <= vaultIndex; i += 1) {
@@ -95,10 +101,16 @@ function crackRate(vault: VaultConfig, strategy: Strategy, runs = 300, sealCrack
 
 /* ======================= Data ======================= */
 
-test("10 Vaults 1-1..2-5, 3 Forges + 1 Redraw each, bosses 1-5 / 2-5 keep the v0.1 seal words", () => {
+test("10 Vaults 1-1..2-5: early 2 Forges (Meaning / Whisper only), 1-4+ 3 Forges + 1 Redraw + Root Chains; bosses keep their seal words", () => {
   assert.deepEqual(VAULTS.map((v) => v.id), ["1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "2-5"]);
   assert.deepEqual(VAULTS.map((v) => v.vaultIndex), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  for (const v of VAULTS) assert.ok(v.forges === 3 && v.redraws === 1, v.id);
+  for (const v of VAULTS) {
+    const early = v.vaultIndex <= 3;
+    assert.ok(early ? v.forges === 2 && v.redraws === 0 : v.forges === 3 && v.redraws === 1, v.id);
+    assert.ok(v.lockKinds.length >= v.forges, `${v.id} has a Lock per Forge`);
+    if (early) assert.ok(v.lockKinds.every((k) => k === "meaning" || k === "whisper"), `${v.id} meaning / whisper only`);
+    else assert.ok(v.lockKinds.includes("root_chain"), `${v.id} has a Root Chain`);
+  }
   assert.deepEqual(VAULTS.filter((v) => v.bossLock).map((v) => [v.id, v.bossLock!.wordId, v.bossLock!.counterRootId]), [
     ["1-5", "maftuh", "fth"],
     ["2-5", "malum", "alm"],
@@ -125,7 +137,8 @@ test("Tile power = base × star × level + charm power (Foundational 30, derived
   assert.equal(tilePower({ wordId: "kitab", star: 1, level: 1 }, []).power, 30);
   assert.equal(tilePower({ wordId: "katib", star: 1, level: 1 }, []).power, 40);
   assert.equal(tilePower({ wordId: "katib", star: 2, level: 1 }, []).power, 58);
-  assert.equal(tilePower({ wordId: "katib", star: 3, level: 3 }, []).power, Math.round(40 * 2 * 1.16));
+  assert.equal(tilePower({ wordId: "katib", star: 3, level: 3 }, []).power, Math.round(40 * 2 * 1.2), "+10% per level");
+  assert.equal(tilePower({ wordId: "katib", star: 1, level: 5 }, []).power, 56, "Lv 5 = +40%");
   assert.equal(tilePower({ wordId: "kitab", star: 1, level: 5 }, []).power, 30, "Foundational words have no levels");
   assert.equal(tilePower({ wordId: "katib", star: 1, level: 1 }, ["maktab"]).power, 65, "Place: +25 per root word");
   assert.equal(tilePower({ wordId: "fatih", star: 1, level: 1 }, ["maktab"]).power, 40, "Place: other roots unchanged");
@@ -192,7 +205,7 @@ test("Hit scores power × hidden lock ×2 × glaze; streak climbs ×1.0 → ×1.
 
 test("Miss burns the Forge (0 points) and resets the streak; a glaze-guard Ward absorbs one miss per Vault", () => {
   const pool = tiles(["bab", "kataba", "kitab", "katib", "fataha"]);
-  const base: VaultSetup = { vault: { ...V(1), targetScore: 1e9 }, pool, charms: [], sealCracked: false, seed: "miss" };
+  const base: VaultSetup = { vault: { ...V(1), forges: 3, lockKinds: ["meaning", "meaning", "meaning"], targetScore: 1e9 }, pool, charms: [], sealCracked: false, seed: "miss" };
   const wrongFor = (run: VaultRun): WordId[] => {
     const want = lockAnswer({ lock: run.lock, hand: run.hand });
     return [run.hand.find((id) => !want.includes(id))!];
@@ -299,20 +312,50 @@ test("A careful reader cracks every Vault (≥ 90%; the final boss ≥ 80%) at 1
   }
 });
 
-test("Random clicking rarely cracks a Vault (≤ 25% in the 4-tile tutorial Vaults, ≤ 5% after)", () => {
+test("Random clicking rarely cracks a Vault (≤ 25% in the 2 tutorial Vaults, ≤ 5% after)", () => {
   for (const vault of VAULTS) {
     const rate = crackRate(vault, randomClicker);
     assert.ok(rate <= (vault.vaultIndex <= 2 ? 0.25 : 0.05), `${vault.id}: random ${Math.round(rate * 100)}%`);
   }
 });
 
+test("Zero dead hands: every opening hand, refill and Redraw holds a tile that answers the open Lock", () => {
+  const answerable = (run: VaultRun) => lockAnswer({ lock: run.lock, hand: run.hand }).length >= (run.lock.kind === "root_chain" ? run.lock.minTiles : 1);
+  for (const vault of VAULTS) {
+    for (let k = 0; k < 120; k += 1) {
+      const setup = setupFor(vault, `dead:${k}`);
+      let run = startVault(setup);
+      assert.ok(answerable(run), `${vault.id}:${k} opening hand`);
+      if (run.redrawsLeft > 0) {
+        const r = redraw(setup, run, k % 2 ? run.hand.slice(0, 2) : []);
+        assert.ok(r.ok && answerable(r.run), `${vault.id}:${k} after Redraw`);
+        if (r.ok) run = r.run;
+      }
+      while (run.status === "open") {
+        assert.ok(answerable(run), `${vault.id}:${k} forge ${run.log.length + 1}`);
+        const want = lockKindFor(vault, run.log.length);
+        // A Root Chain Lock only falls back to Meaning if the hand has no rooted tile at all.
+        const fellBack = want === "root_chain" && run.lock.kind === "meaning" && run.hand.every((id) => WORDS[id].rootId === null);
+        assert.ok(run.lock.kind === want || fellBack, `${vault.id}: forge ${run.log.length + 1} wanted ${want}, got ${run.lock.kind}`);
+        run = forge(setup, run, bestPlay(setup, run)).run;
+      }
+    }
+  }
+});
+
+test("Early Vaults have no Redraw", () => {
+  const setup = setupFor(V(1), "noredraw");
+  assert.equal(redraw(setup, startVault(setup)).ok, false);
+});
+
 /* ======================= Workbench & state ======================= */
 
-test("Charm gating: M1 Places, M2 Wards, M3 Tools; max 3; slotted charms leave the hand pool", () => {
-  let s = must(game.completeLesson(game.createInitialState(), "L1-1", T0));
-  assert.deepEqual(s.charms, ["maktab"], "L1-1 auto-slots the guided Place");
-  assert.ok(!game.vaultPool(s).some((t) => t.wordId === "maktab"));
-  assert.equal(game.vaultPool(s).length, 4);
+test("Charm gating: M1 Places, M2 Wards, M3 Tools; slots open 1 / 2 / 3; slotted charms stay in the Forge deck", () => {
+  let s = onboard(game.createInitialState());
+  assert.deepEqual(s.charms, ["maktab"], "L1-1c auto-slots the guided Place");
+  assert.ok(game.vaultPool(s).some((t) => t.wordId === "maktab"), "a slotted charm is still a hand tile");
+  assert.equal(game.vaultPool(s).length, 5);
+  assert.deepEqual([0, 1, 2, 3, 4].map(charmSlotCount), [0, 1, 2, 3, 3]);
   s = must(game.completeLesson(s, "L1-2", T0));
   assert.equal(game.slotCharm(s, "maktub", T0).ok, false, "Wards wait for M2");
   s = must(game.recordVaultClear(s, 1, T0));
@@ -331,10 +374,10 @@ test("Charm gating: M1 Places, M2 Wards, M3 Tools; max 3; slotted charms leave t
 test("Placement auto-slots maktab + maktub; Vault 1-1 → M2; Vault 1-5 → M4; first crack pays Ink once", () => {
   const p = must(game.passPlacement(game.createInitialState(), 5, T0));
   assert.deepEqual(p.charms, ["maktab", "maktub"]);
-  let s = must(game.completeLesson(game.createInitialState(), "L1-1", T0));
+  let s = onboard(game.createInitialState());
   assert.equal(game.isVaultUnlocked(s, 2), false);
   s = must(game.recordVaultClear(s, 1, T0));
-  assert.equal(s.ink, 25 + 35);
+  assert.equal(s.ink, 75 + 35);
   assert.equal(must(game.recordVaultClear(s, 1, T0)).ink, s.ink, "replays pay nothing");
   for (const id of ["L1-2", "L1-3", "L1-4"] as LessonId[]) s = must(game.completeLesson(s, id, T0));
   for (const i of [2, 3, 4, 5]) s = must(game.recordVaultClear(s, i, T0));
@@ -352,21 +395,42 @@ test("Auto-Slot suggests the Key for the fth boss and never two glaze guards", (
   assert.ok(guards.length <= 1);
 });
 
-test("v1 save migrates: progress kept, board Places / Ward / Tools become charms, stages become Vaults", () => {
+test("migrateV1ToV2(): progress kept (stars, levels, FSRS cards), board Places / Ward / Tools → charms, stages → Vaults", () => {
   const v2 = stateBefore(5);
+  const katib = { ...v2.unlockedWords.katib!, starTier: 2 as const, level: 3 };
   const v1 = {
     ...v2,
+    unlockedWords: { ...v2.unlockedWords, katib },
+    completedLessonIds: ["L1-1", "L1-2", "L1-3", "L1-4"],
     charms: undefined,
     highestVaultCleared: undefined,
     highestStageCleared: 4,
+    uiTierOverride: undefined,
+    uiTier: 2,
     squad: { units: ["katib", null, null, null, null, null], tools: ["miftah", null, null, null, null, null], frontTerrain: "maktab", backTerrain: null, ward: "maktub" },
   };
-  const m = migrateToV2(v1, 1);
+  const m = migrateV1ToV2(v1);
   assert.equal(m.highestVaultCleared, 4);
   assert.deepEqual(m.charms, ["maktab", "maktub", "miftah"]);
-  assert.deepEqual(m.completedLessonIds, v2.completedLessonIds);
+  assert.deepEqual(m.completedLessonIds, ["L1-1a", "L1-1b", "L1-1c", "L1-2", "L1-3", "L1-4"], "legacy L1-1 expands to its sub-lessons");
+  assert.deepEqual(m.unlockedWords.katib, katib, "star tier, level and FSRS card survive");
   assert.equal(m.ink, v2.ink);
-  assert.deepEqual(migrateToV2(null, 1), game.createInitialState());
+  assert.equal(m.lastInkClaimAt, v2.lastInkClaimAt);
+  assert.equal(m.boostExpiresAt, v2.boostExpiresAt);
+  assert.equal(m.milestone, v2.milestone);
+  assert.equal(m.uiTierOverride, 2);
+  assert.equal(m.soundEnabled, v2.soundEnabled);
+  assert.equal(SCHEMA_VERSION, 2);
+  assert.deepEqual(migratePersisted(v1, 1), m);
+  // Never crashes boot on junk.
+  for (const junk of [null, undefined, 42, "x", [], { unlockedWords: "nope", charms: [1, 2], milestone: 99 }]) {
+    const out = migrateV1ToV2(junk);
+    assert.ok(out.milestone >= 0 && out.milestone <= 4 && Array.isArray(out.charms));
+  }
+  // A v2 save with the old L1-1 id is normalized on load, and normalizing twice changes nothing.
+  const n = normalizeState({ ...v2, completedLessonIds: ["L1-1"] });
+  assert.deepEqual(n.completedLessonIds, ["L1-1a", "L1-1b", "L1-1c"]);
+  assert.deepEqual(normalizeState(n), n);
 });
 
 for (const f of failures) console.error(`✗ ${f}`);

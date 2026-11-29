@@ -32,3 +32,44 @@ export function ArabicText({ children, variant = "calligraphy", as: Tag = "span"
     </Tag>
   );
 }
+
+/** Highlight colors for marked letters. Color is the ONLY property a highlight may change. */
+const MARK_COLOR = {
+  learn: "var(--learn)",
+  gold: "var(--gold-lip)",
+  error: "var(--error)",
+} as const;
+
+export type ArabicSegment = { text: string; marked?: boolean };
+
+/**
+ * One Arabic word (or phrase) rendered as letter clusters inside a single ArabicText node, with marked
+ * clusters (root letters, a highlighted letter) recolored. iOS Safari-safe: a highlight span sets
+ * `color` only — never font-weight, padding, background, opacity or display — so WebKit keeps
+ * shaping the word as one cursive run and no ligature or join breaks.
+ */
+export function ArabicSegments({
+  segments,
+  tone = "learn",
+  variant = "calligraphy",
+  className,
+}: {
+  segments: readonly ArabicSegment[];
+  tone?: keyof typeof MARK_COLOR;
+  variant?: "calligraphy" | "body";
+  className?: string;
+}) {
+  return (
+    <ArabicText variant={variant} className={className}>
+      {segments.map((seg, i) =>
+        seg.marked ? (
+          <span key={i} style={{ color: MARK_COLOR[tone] }} data-mark="1">
+            {seg.text}
+          </span>
+        ) : (
+          <span key={i}>{seg.text}</span>
+        ),
+      )}
+    </ArabicText>
+  );
+}

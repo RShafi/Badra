@@ -1,11 +1,11 @@
 /**
- * Workbench helpers (SPEC §10C.5): the "Auto-Slot Best Charms" suggestion and the v1 → v2 save
- * migration. Pure: zero React, zero timers.
+ * Workbench helpers (SPEC §10C.5): the "Auto-Slot Best Charms" suggestion. Pure: zero React, zero
+ * timers. (The v1 → v2 save migration lives in `src/store/storage.ts`.)
  */
-import { CHARMS, MAX_CHARMS, type CharmSpec, type VaultConfig } from "@/data/mvpVaults";
+import { CHARMS, charmSlotCount, type CharmSpec, type VaultConfig } from "@/data/mvpVaults";
 import { WORD_IDS, WORDS } from "@/data/mvpLexicon";
 import type { WordId } from "@/data/types";
-import { createInitialState, setCharms } from "./gameState";
+import { setCharms } from "./gameState";
 import type { GameState, TransitionResult } from "./gameTypes";
 import { isCharmKindUnlocked } from "./milestones";
 
@@ -30,7 +30,7 @@ function charmValue(state: GameState, vault: VaultConfig, charm: CharmSpec): num
   }
 }
 
-/** Up to 3 charms the player has unlocked (and whose kind is open), best first. One glaze guard at most. */
+/** Up to the open slot count (1 at M1, 2 at M2, 3 from M3) of unlocked charms, best first. One glaze guard at most. */
 export function suggestCharms(state: GameState, vault: VaultConfig): WordId[] {
   const ranked = CHARMS.filter((c) => state.unlockedWords[c.wordId] && isCharmKindUnlocked(c.kind, state.milestone))
     .map((c, order) => ({ c, order, value: charmValue(state, vault, c) }))
@@ -38,7 +38,7 @@ export function suggestCharms(state: GameState, vault: VaultConfig): WordId[] {
     .sort((a, b) => b.value - a.value || a.order - b.order);
   const picked: CharmSpec[] = [];
   for (const { c } of ranked) {
-    if (picked.length >= MAX_CHARMS) break;
+    if (picked.length >= charmSlotCount(state.milestone)) break;
     if (c.effect.type === "glaze_guard" && picked.some((p) => p.effect.type === "glaze_guard")) continue;
     picked.push(c);
   }
@@ -49,46 +49,4 @@ export function applySuggestedCharms(state: GameState, vault: VaultConfig, now: 
   const suggestion = suggestCharms(state, vault);
   if (suggestion.length === 0) return { ok: false, reason: "No charms unlocked yet — Places, Wards and Tools grow from lessons." };
   return setCharms(state, suggestion, now);
-}
-
-/* ---------- Save migration ---------- */
-
-interface V1Squad {
-  units?: Array<WordId | null>;
-  tools?: Array<WordId | null>;
-  frontTerrain?: WordId | null;
-  backTerrain?: WordId | null;
-  ward?: WordId | null;
-}
-
-/**
- * Schema v1 (3×2 auto-battler) → v2 (Word-Forge Vaults). Keeps all learning progress; the board's
- * Places / Ward / Tools become Workbench Charms (respecting charm gating), and stage progress becomes
- * Vault progress. Anything unreadable falls back to a fresh state.
- */
-export function migrateToV2(persisted: unknown, version: number): GameState {
-  const base = createInitialState();
-  if (version !== 1 || typeof persisted !== "object" || persisted === null) return base;
-  const old = persisted as Partial<GameState> & { squad?: V1Squad; highestStageCleared?: number };
-  const migrated: GameState = {
-    ...base,
-    milestone: old.milestone ?? base.milestone,
-    uiTierOverride: old.uiTierOverride ?? null,
-    unlockedWords: old.unlockedWords ?? {},
-    completedLessonIds: old.completedLessonIds ?? [],
-    placementPassed: old.placementPassed ?? false,
-    ink: old.ink ?? 0,
-    lastInkClaimAt: old.lastInkClaimAt ?? null,
-    boostExpiresAt: old.boostExpiresAt ?? null,
-    highestVaultCleared: old.highestStageCleared ?? 0,
-    soundEnabled: old.soundEnabled ?? true,
-    devClockOffsetMs: old.devClockOffsetMs ?? 0,
-  };
-  const squad = old.squad ?? {};
-  const fromBoard = [squad.frontTerrain, squad.backTerrain, squad.ward, ...(squad.tools ?? [])].filter((id): id is WordId => !!id);
-  const charms = [...new Set(fromBoard)].filter((id) => {
-    const charm = CHARMS.find((c) => c.wordId === id);
-    return charm !== undefined && migrated.unlockedWords[id] !== undefined && isCharmKindUnlocked(charm.kind, migrated.milestone);
-  });
-  return { ...migrated, charms: charms.slice(0, MAX_CHARMS) };
 }

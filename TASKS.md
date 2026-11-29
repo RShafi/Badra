@@ -112,6 +112,38 @@
   - Tests: Sprint 1 36/36, Sprint 2 37/37, Vault 19/19. `npm run build` + `tsc` + `eslint`: 0 errors.
   - The Sprint 2–4 browser scripts drove the old battler and are retired; this sweep replaces them.
 
+## Sprint 6 (`v0.1.5` stabilization): Persistence, Arabic Rendering, Paced Lessons, Audio & Vault Balance
+- [x] `S6-01` Persistence & stability:
+  - `schemaVersion: 2` with `migrateV1ToV2()` + `normalizeState()` in `src/store/storage.ts` (keeps stars / levels / FSRS cards, lessons, Ink, claim / boost times, milestone, tier, sound; v1 board → charms; legacy `L1-1` → `L1-1a`–`L1-1c`; junk saves fall back to fresh instead of crashing).
+  - Monotonic milestones on every store write (`commit()` = `Math.max`); no `milestone ===` gates anywhere.
+  - `hasHydrated` store flag; Home / Learn / Roots / Vaults render fixed-height placeholders until it is true.
+  - `min-h-[100dvh]` + `pb-[max(1rem,env(safe-area-inset-bottom))]` on lessons, full-screen overlays and the bottom bar.
+  - Key layers ordered by render; Settings, Dev QA, Quick Review, Vaults and dialogs are modal for shortcuts; `Space` stays native on buttons / links / fields.
+- [x] `S6-02` Arabic rendering:
+  - `letterClusters()` (`[base, ...marks]` by code point) behind every index; shadda + vowel order never shifts `getRootLetterMask()` / `RootSpotter`.
+  - `ArabicSegments` (color-only spans) now draws every in-word highlight (`WordTile`, Micro-Teach cards, Root Spotter, Dot-Placer and connect-or-break reveals).
+  - `PhraseFill`: definite answers show `الـ[___]`, and every option shares the answer's `الـ` status. `L2-4` adds a one-card sun-letter note before its first `النَّاظِر` phrase.
+- [x] `S6-03` Lessons:
+  - `L1-1` split into `L1-1a` (بَاب, كَتَبَ) / `L1-1b` (كِتَاب + Root Reveal + spotting) / `L1-1c` (forge كَاتِب, مَكْتَب); 13 / 7 / 10 steps.
+  - Dot-Placer has 5 explicit choices (no dots · 1 / 2 / 3 above · 1 below). **Bug fixed:** `ت` = "two dots above" was only reachable by tapping "Above" twice; it is now one direct tile and the asserted answer.
+  - Metaphors removed from all learner copy (boat / hinge / stopper / mold / bridge / wall). `Word Shape` → `Word Pattern`; "Letter hinge" → "Connect or break".
+  - 3-form Start / Middle / End strips (ZWJ only) on letter cards for `ب ت ك م ن ع ه`; tap-to-hear isolated letters.
+  - `paceSteps` caps any graded mechanic at 2 in a row (`L1-1a`–`L2-4`); phrase / blind checks alternate in pairs.
+  - Passages run one sentence at a time with tap-to-hear words, a sentence clip and a meaning toggle.
+  - Cousin reveals print each option's root (or "no root").
+- [x] `S6-04` Audio:
+  - `?v=2` cache-busting; one shared `<audio>` element unlocked by the first tap (iOS); Speakers turn Terracotta "Tap to hear" when autoplay is blocked; inline notice when the device has no Arabic voice.
+  - 27 new clips generated with ElevenLabs (14 isolated letters, 6 passage sentences, 7 `الـ` passage words), and the 5 final-`ب` words re-voiced with `--force` (period endings): 84 / 84 valid MP3s, 0 failures.
+- [x] `S6-05` Vaults at `/battle` (`/vaults` redirects) on pure `src/engine/vaultSim.ts`:
+  - `1-1`–`1-3`: 2 Forges, no Redraw, Meaning / Whisper only. `1-4`–`2-5`: 3 Forges + 1 Redraw, Root Chains, Boss Locks; per-Forge `lockKinds`.
+  - Zero dead hands (tested on every opening hand, refill and Redraw). Meaning Locks are labelled by role ("Action:", "Object:", "Place:", "State:", "Person:").
+  - Charms stay in the deck; slots open 1 / 2 / 3 at M1 / M2 / M3. Level = +10% base Forge Power, shown per tile in the pre-Forge preview. Tutorial Vaults show a chaining tip from the visible root markers.
+  - Targets recalibrated: 420 / 460 / 460 / 560 / 600 / 660 / 680 / 700 / 720 / 720.
+  - `/roots` optional "Test for 2★ / 3★" (partial / unvoweled Phrase Fill + read-for-meaning; clean pass promotes now; FSRS promotion unchanged).
+- [x] `S6-06` Verify:
+  - Tests: Sprint 1 37/37 (incl. base-letter clusters, SPEC §7E per-Forge Locks), Sprint 2 47/47 (pacing cap, full curriculum option audit over every lesson / review / craft / Mastery item, `ت`, `الـ`, sun letter, ZWJ strips, Mastery Test), Vault 21/21 (zero dead hands, 2-Forge tutorials, slots, `migrateV1ToV2`). `npm run build` + `eslint`: 0 errors, 0 warnings.
+  - Browser (Playwright script against the production build, 2026-11-29) at `390x844` (taps) and `1440x900` (keyboard): 209/209 checks (the count varies a little run to run, since dev Vault hands are time-seeded). `/learn/L1-1` → `L1-1a`; `L1-1a`–`L1-1c` played step by step (`ت` "two dots above", forms strips, `الـ` blanks, cousin roots, zero metaphors on every step) → M1, `schemaVersion 2`; `/vaults` → `/battle`; Vault 1-1 (2 Forges, no Redraw, 1 open slot, Arabic-only hand, role-labelled Meaning Locks, `?×` until Forge, `×2` on reveal) cracked; keys blocked while the Dev QA drawer is open (PC); M4 → Boss 1-5 Lock-Break → cracked; `/roots` Everyday shelf, Level Upgrade → Lv 2, Mastery Test → katib 2★; `L1-P` sentence by sentence. Zero console errors, zero hydration warnings, zero horizontal overflow.
+
 ## QA & Bug Queue
 - [x] `QA-01` (verified in S2-06: automated clip checks pass on WordTiles, phrases, morph stage and option tiles in both fonts at both viewports) Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles. Home chips, seal words, root rows, and the Tier 3 label pass automated clip checks in S1-06. `WordTile` still has no rendering surface until S2-03.
 - [x] `QA-02` (fixed in Sprint 1: `AppShell` now feeds the store milestone) `NavShell` got `SHELL_PREVIEW_MILESTONE = 4` from `src/app/layout.tsx`, so all 4 tabs show. Replace with the store-derived milestone in S1-04/S1-05 (M0 = Home + Learn only).
@@ -171,6 +203,17 @@
   - **Teach cards:** the letter, vowel and dot notes are plain-English copy written for this (in `LETTER_NOTES` and `TeachBeat.tsx`). The Word Builder shows a muted target word as a guide. A build counts as correct only with zero bounces; FSRS grades still come only from blind audio.
   - **Lesson foils:** blind-audio and phrase foils now prefer words already learned.
   - **Saves:** `schemaVersion` bumped to 2 with a v1 migration. A v1 board's Places, Ward and Tools become charms; Units are dropped.
+
+- [ ] `QA-14` (awaiting sign-off) Decisions made in the `v0.1.5` stabilization pass:
+  - `L1-1` split into 3 nodes; each pays +25 Ink (the path now pays 350 lesson Ink, was 300). M1 = `L1-1c` done.
+  - Early Vaults have **no** Redraw (the brief said "2 Forges" for `1-1`–`1-3` and "3 Forges + 1 Redraw" from `1-4`).
+  - With 2 Forges, forging only the target tile can't crack Vault 1-1 (420): chaining same-root tiles is required (a careful chaining reader cracks ≥ 90%). Kept to hold random clicking ≤ 25%; a chaining tip appears in `1-1`–`1-3`.
+  - Meaning Lock roles: verb → Action, noun / tool → Object, place → Place, ward → State, `فَاعِل` → Person. The vetted English gloss follows unchanged ("State: Open / Unlocked").
+  - Mastery Test is available from M2 (where the Roots tab opens), not M4; passing a 2★ test triggers M4 like any first 2★ promotion.
+  - Passage meanings for `L2-P` sentences 2–3 were composed from vetted glosses ("The opener opened the door, and the book is open." / "The scholar is at the landmark, and the book is protected."). Please check the wording.
+  - Passage words with `الـ` got their own ElevenLabs clips (sent verbatim from the passage); letter clips send the bare vetted letter.
+  - New engine letter-class constants (`ALIF`, `LAM`, `SHADDA`) for article detection, like `NON_CONNECTORS`.
+- [ ] `QA-15` Real-device checks still needed: listen to the 5 re-voiced final-`ب` clips and the 27 new clips (do the bare letters say the letter name or its sound?); iOS Safari: cursive joins with highlighted root letters, ZWJ Start / Middle / End strips in Amiri, first-tap audio unlock, safe-area padding on a notched phone.
 
 ## Deferred Backlog (`v0.2+`)
 - [ ] Supabase Auth & cloud sync (swap `src/store/storage.ts` adapter)

@@ -13,7 +13,7 @@ export const BOOST_DURATION_MS = 12 * HOUR_MS;
 export const QUICK_REVIEW_INK = 30;
 export const ROOT_FAMILY_BONUS = 0.05;
 export const MAX_CERAMIC_LEVEL = 5;
-export const LEVEL_STAT_BONUS = 0.08;
+export const LEVEL_STAT_BONUS = 0.1;
 
 export interface RateInputs {
   /** Highest cracked vaultIndex, 0..10 (0 = none). */
@@ -72,7 +72,7 @@ export function levelUpgradeCost(currentLevel: number): number | null {
   return currentLevel >= MAX_CERAMIC_LEVEL ? null : 40 * currentLevel;
 }
 
-/** Vault Power multiplier from ceramic level: `1 + 0.08 * (level - 1)`. */
+/** Vault Power multiplier from ceramic level: `1 + 0.10 * (level - 1)` (+10% base Forge Power per level). */
 export function levelMultiplier(level: number): number {
   return 1 + LEVEL_STAT_BONUS * (level - 1);
 }

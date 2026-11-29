@@ -7,15 +7,101 @@
  *   2. `POST /api/tts`      (ElevenLabs; a 204 means "not configured" and falls through quietly)
  *   3. `speechSynthesis`    (`ar-SA`)
  * Every new play aborts whatever is playing (singleton AbortController).
+ *
+ * iOS Safari: static clips play through ONE shared <audio> element. The first tap anywhere (a global
+ * capture listener, so `Start Lesson`, `Continue` and `Replay` all count) plays a silent clip on it,
+ * which unlocks it for later effect-driven plays. If a play is still refused, the status flips to
+ * `blocked` so the Speaker buttons can light up and ask for a tap.
+ * Static URLs carry `?v=${AUDIO_VERSION}` so re-voiced MP3s are never served from a stale cache.
  */
 import { AUDIO_CLIPS_BY_KEY } from "@/data/audioManifest";
+
+/** Bump when MP3s are re-voiced, so browsers fetch fresh files. */
+export const AUDIO_VERSION = 2;
+
+export const staticClipUrl = (key: string) => `/audio/${key}.mp3?v=${AUDIO_VERSION}`;
+
+/* ---------- Status (autoplay blocked / no Arabic voice) ---------- */
+
+export interface AudioStatus {
+  /** The browser refused to start a clip without a tap (iOS autoplay policy). */
+  blocked: boolean;
+  /** A clip fell back to speechSynthesis and the device has no Arabic voice. */
+  noArabicVoice: boolean;
+}
+
+let status: AudioStatus = { blocked: false, noArabicVoice: false };
+const listeners = new Set<() => void>();
+
+function setStatus(patch: Partial<AudioStatus>) {
+  const next = { ...status, ...patch };
+  if (next.blocked === status.blocked && next.noArabicVoice === status.noArabicVoice) return;
+  status = next;
+  for (const l of listeners) l();
+}
+
+export function getAudioStatus(): AudioStatus {
+  return status;
+}
+
+export function subscribeAudioStatus(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+const SERVER_STATUS: AudioStatus = { blocked: false, noArabicVoice: false };
+export const getServerAudioStatus = () => SERVER_STATUS;
+
+/* ---------- The shared element + gesture unlock ---------- */
+
+/** A zero-length WAV: playing it inside a tap unlocks the element on iOS. */
+const SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
+let sharedEl: HTMLAudioElement | null = null;
+let unlocked = false;
+
+function element(): HTMLAudioElement {
+  sharedEl ??= new Audio();
+  sharedEl.preload = "auto";
+  return sharedEl;
+}
+
+/**
+ * Unlocks audio from inside a user gesture. Safe to call from any tap handler; the global listener
+ * below already calls it on every tap until it succeeds.
+ */
+export function primeAudio() {
+  if (typeof window === "undefined") return;
+  if (status.blocked) setStatus({ blocked: false });
+  if (unlocked || active) return;
+  const el = element();
+  el.src = SILENT_WAV;
+  el.play()
+    .then(() => {
+      unlocked = true;
+    })
+    .catch(() => {});
+  // Wake speechSynthesis inside the gesture as well (iOS keeps it silent otherwise).
+  window.speechSynthesis?.resume?.();
+}
+
+if (typeof window !== "undefined") {
+  const onGesture = () => {
+    primeAudio();
+    if (unlocked) {
+      window.removeEventListener("pointerdown", onGesture, true);
+      window.removeEventListener("keydown", onGesture, true);
+    }
+  };
+  window.addEventListener("pointerdown", onGesture, true);
+  window.addEventListener("keydown", onGesture, true);
+}
 
 export interface PlayOptions {
   /** Fires when sound actually starts (used to sync the *nuqat* pulse to audio onset). */
   onStart?: () => void;
 }
 
-export type PlayOutcome = "ended" | "aborted" | "muted" | "unavailable";
+export type PlayOutcome = "ended" | "aborted" | "muted" | "unavailable" | "blocked";
 
 let enabled = true;
 let active: AbortController | null = null;
@@ -47,11 +133,12 @@ function loadStaticIndex(): Promise<ReadonlySet<string>> {
   return staticIndex;
 }
 
-/** Plays a URL through one audio element; resolves when it ends or the signal aborts. */
+/** Plays a URL through the shared audio element; resolves when it ends or the signal aborts. */
 function playUrl(url: string, signal: AbortSignal, onStart?: () => void): Promise<PlayOutcome> {
   return new Promise((resolve, reject) => {
-    const el = new Audio(url);
-    el.preload = "auto";
+    const el = element();
+    el.pause();
+    el.src = url;
     const cleanup = () => {
       el.onended = el.onerror = el.onplaying = null;
       signal.removeEventListener("abort", onAbort);
@@ -64,7 +151,10 @@ function playUrl(url: string, signal: AbortSignal, onStart?: () => void): Promis
       resolve("aborted");
     };
     signal.addEventListener("abort", onAbort, { once: true });
-    el.onplaying = () => onStart?.();
+    el.onplaying = () => {
+      setStatus({ blocked: false });
+      onStart?.();
+    };
     el.onended = () => {
       cleanup();
       resolve("ended");
@@ -75,6 +165,12 @@ function playUrl(url: string, signal: AbortSignal, onStart?: () => void): Promis
     };
     el.play().catch((error: unknown) => {
       cleanup();
+      if (error instanceof DOMException && error.name === "NotAllowedError") {
+        // Autoplay refused: say so (the Speaker lights up) instead of falling through to the API.
+        setStatus({ blocked: true });
+        resolve("blocked");
+        return;
+      }
       reject(error instanceof Error ? error : new Error(String(error)));
     });
   });
@@ -106,8 +202,11 @@ function speak(text: string, signal: AbortSignal, onStart?: () => void): Promise
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "ar-SA";
     utterance.rate = 0.85;
-    const voice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith("ar"));
+    const voices = synth.getVoices();
+    const voice = voices.find((v) => v.lang.toLowerCase() === "ar-sa") ?? voices.find((v) => v.lang.toLowerCase().startsWith("ar"));
     if (voice) utterance.voice = voice;
+    // Voices load asynchronously; only report "no Arabic voice" once the list has actually loaded.
+    else if (voices.length > 0) setStatus({ noArabicVoice: true });
     const onAbort = () => {
       synth.cancel();
       resolve("aborted");
@@ -150,7 +249,9 @@ export async function playAudio(key: string, options: PlayOptions = {}): Promise
     if (signal.aborted) return finish("aborted");
     if (index.has(key)) {
       try {
-        return finish(await playUrl(`/audio/${key}.mp3`, signal, options.onStart));
+        const outcome = await playUrl(staticClipUrl(key), signal, options.onStart);
+        if (outcome === "blocked") return finish("blocked");
+        return finish(outcome);
       } catch {
         if (signal.aborted) return finish("aborted");
       }
@@ -160,6 +261,7 @@ export async function playAudio(key: string, options: PlayOptions = {}): Promise
       const url = await fetchApiClip(key, signal);
       if (signal.aborted) return finish("aborted");
       if (url) return finish(await playUrl(url, signal, options.onStart));
+
     } catch {
       if (signal.aborted) return finish("aborted");
       apiAvailable = false;

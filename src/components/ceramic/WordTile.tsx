@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { getRootLetterMask } from "@/engine/arabicUtils";
 import { cn } from "@/lib/cn";
-import { ArabicText } from "./ArabicText";
+import { ArabicSegments, ArabicText } from "./ArabicText";
 import { ceramicPressClasses } from "./CeramicButton";
 import { CustomGlyph } from "./CustomGlyph";
 
@@ -67,16 +67,15 @@ function StarBadge({ stars }: { stars: 1 | 2 | 3 }) {
 function TileWord(props: WordTileProps) {
   const size = WORD_SIZE[props.size ?? "md"];
   if (props.stars === 1) {
-    const letters = props.rootLetters ? getRootLetterMask(props.voweled, props.rootLetters) : null;
+    if (props.rootLetters) {
+      // Root letters recolor only (ArabicSegments): no weight / padding / background change, so the
+      // word stays one cursive run in WebKit.
+      const segments = getRootLetterMask(props.voweled, props.rootLetters).map((l) => ({ text: l.text, marked: l.isRoot }));
+      return <ArabicSegments segments={segments} className={cn(size, "text-ink")} />;
+    }
     return (
       <ArabicText variant="calligraphy" className={cn(size, "text-ink")}>
-        {letters
-          ? letters.map((letter, i) => (
-              <span key={i} className={letter.isRoot ? "text-learn" : undefined}>
-                {letter.text}
-              </span>
-            ))
-          : props.voweled}
+        {props.voweled}
       </ArabicText>
     );
   }

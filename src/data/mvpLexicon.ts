@@ -68,7 +68,7 @@ const WORD_LIST: readonly WordEntity[] = [
     ttsOverride: "بَاب.",
     phraseVoweled: "هٰذَا بَاب المَكْتَب", phrasePartial: "هذا باب المكتب", phraseTargetIndex: 1,
     phraseEnglish: "This is the office door",
-    craftInkCost: null, lessonId: "L1-1",
+    craftInkCost: null, lessonId: "L1-1a",
   }),
   defineWord({
     id: "kataba", rootId: "ktb", role: "verb",
@@ -76,7 +76,7 @@ const WORD_LIST: readonly WordEntity[] = [
     ttsOverride: "كَتَبَ",
     phraseVoweled: "كَتَبَ الكَاتِب الكِتَاب", phrasePartial: "كَتَب الكاتب الكتاب", phraseTargetIndex: 0,
     phraseEnglish: "The writer wrote the book",
-    craftInkCost: null, lessonId: "L1-1",
+    craftInkCost: null, lessonId: "L1-1a",
   }),
   defineWord({
     id: "kitab", rootId: "ktb", role: "noun",
@@ -84,7 +84,7 @@ const WORD_LIST: readonly WordEntity[] = [
     ttsOverride: "كِتَاب.",
     phraseVoweled: "الكِتَاب عَلَى المَكْتَب", phrasePartial: "الكِتاب على المكتب", phraseTargetIndex: 0,
     phraseEnglish: "The book is on the desk",
-    craftInkCost: null, lessonId: "L1-1",
+    craftInkCost: null, lessonId: "L1-1b",
   }),
   defineWord({
     id: "katib", rootId: "ktb", role: "unit", pattern: "faail",
@@ -92,7 +92,7 @@ const WORD_LIST: readonly WordEntity[] = [
     ttsOverride: "كَاتِب.",
     phraseVoweled: "الكَاتِب فِي المَكْتَب", phrasePartial: "الكاتِب في المكتب", phraseTargetIndex: 0,
     phraseEnglish: "The writer is in the office",
-    craftInkCost: null, lessonId: "L1-1",
+    craftInkCost: null, lessonId: "L1-1c",
   }),
   defineWord({
     id: "maktab", rootId: "ktb", role: "place", pattern: "mafal",
@@ -100,7 +100,7 @@ const WORD_LIST: readonly WordEntity[] = [
     ttsOverride: "مَكْتَب.",
     phraseVoweled: "هٰذَا مَكْتَب الكَاتِب", phrasePartial: "هذا مَكتَب الكاتب", phraseTargetIndex: 1,
     phraseEnglish: "This is the writer's desk",
-    craftInkCost: null, lessonId: "L1-1",
+    craftInkCost: null, lessonId: "L1-1c",
   }),
   defineWord({
     id: "maktub", rootId: "ktb", role: "ward", pattern: "mafool",

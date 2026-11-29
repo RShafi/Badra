@@ -26,7 +26,7 @@ type Selection = { rootId: RootId | null; wordId: WordId };
  */
 export function RootGarden() {
   const isPc = useMediaQuery(PC_QUERY);
-  const hydrated = useBadraStore((s) => s.hydrated);
+  const hydrated = useBadraStore((s) => s.hasHydrated);
   const state = useBadraStore();
   const [picked, setPicked] = useState<Selection | null>(null);
   const [crafting, setCrafting] = useState<WordId | null>(null);

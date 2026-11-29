@@ -19,18 +19,19 @@ import {
   type LockPrompt,
   type VaultRun,
   type VaultSetup,
-} from "@/engine/vaultEngine";
-import { useLessonKeys } from "@/hooks/useLessonKeys";
+} from "@/engine/vaultSim";
 import { playAudio, playVaultCue, stopAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
 import { useDevMode } from "@/lib/devMode";
-import { LOCK_TEXT } from "@/lib/vaultInfo";
+import { useAudioStatus } from "@/hooks/useAudioStatus";
+import { LOCK_TEXT, meaningLockLabel, tileMathLine } from "@/lib/vaultInfo";
 import { HandTile } from "./HandTile";
 
 const glazeText = (g: number) => `×${g.toFixed(1)}`;
 
 function LockPanel({ lock, onHear }: { lock: LockPrompt; onHear: () => void }) {
   const dev = useDevMode();
+  const { blocked } = useAudioStatus();
   const target = lock.kind === "root_chain" ? `root:${lock.rootId}` : lock.wordId;
   return (
     <SurfacePlate tone="elevated" padding="md" className="flex flex-col items-center gap-2 text-center" aria-live="polite" data-qa="lock" data-lock-kind={lock.kind} data-lock-target={dev ? target : undefined}>
@@ -39,15 +40,15 @@ function LockPanel({ lock, onHear }: { lock: LockPrompt; onHear: () => void }) {
         <>
           <p className="text-[15px] text-ink-muted">Forge the word that means</p>
           <p className="text-[28px] leading-tight font-extrabold text-ink" data-qa="lock-meaning">
-            “{WORDS[lock.wordId].english}”
+            <span className="text-play">{meaningLockLabel(lock.wordId).role}:</span> {meaningLockLabel(lock.wordId).meaning}
           </p>
         </>
       ) : lock.kind === "whisper" ? (
         <>
           <p className="text-[15px] text-ink-muted">Forge the word you hear</p>
-          <CeramicButton variant="neutral" size="lg" onClick={onHear} aria-label="Hear the whisper">
+          <CeramicButton variant={blocked ? "play" : "neutral"} size="lg" onClick={onHear} aria-label="Hear the whisper" data-blocked={blocked ? "1" : undefined}>
             <CustomGlyph name="speaker" size={22} />
-            Hear it
+            {blocked ? "Tap to hear" : "Hear it"}
             <span aria-hidden className="hidden text-xs text-ink-muted lg:inline">
               Space
             </span>
@@ -77,7 +78,8 @@ function StatusBar({ setup, run }: { setup: VaultSetup; run: VaultRun }) {
           {run.score} / {vault.targetScore}
         </span>
         <span className="font-semibold text-ink-muted">
-          Forge {Math.min(vault.forges - run.forgesLeft + 1, vault.forges)} of {vault.forges} · Redraw {run.redrawsLeft}
+          Forge {Math.min(vault.forges - run.forgesLeft + 1, vault.forges)} of {vault.forges}
+          {vault.redraws > 0 ? ` · Redraw ${run.redrawsLeft}` : ""}
         </span>
       </div>
       <ProgressBar value={Math.min(run.score, vault.targetScore)} max={vault.targetScore} label="Vault score" size="sm" />
@@ -235,16 +237,20 @@ export function VaultPlay({
     if (run.status !== "open") onFinished(run);
   };
 
-  useLessonKeys({
-    onNumber: (n) => run.hand[n - 1] && toggle(run.hand[n - 1]),
+  const keys = {
+    onNumber: (n: number) => run.hand[n - 1] && toggle(run.hand[n - 1]),
     onEnter: () => (reveal ? next() : forge()),
     onSpace: hear,
-  });
+  };
 
   const preview = previewForge(setup, run, selected);
+  // Tutorial Vaults (1-1 – 1-3): point out chaining, from the public root markers only (never the Lock).
+  const soloRoot = selected.length === 1 ? WORDS[selected[0]].rootId : null;
+  const chainHint =
+    setup.vault.vaultIndex <= 3 && soloRoot ? run.hand.filter((id) => id !== selected[0] && WORDS[id].rootId === soloRoot).slice(0, MAX_FORGE_TILES - 1).length : 0;
 
   return (
-    <FullScreenOverlay label={`Vault ${setup.vault.id}`} onClose={onExit} header={<span className="text-sm font-semibold text-play">Vault {setup.vault.id} · {setup.vault.name}</span>}>
+    <FullScreenOverlay keys={keys} label={`Vault ${setup.vault.id}`} onClose={onExit} header={<span className="text-sm font-semibold text-play">Vault {setup.vault.id} · {setup.vault.name}</span>}>
       <div className="flex flex-col gap-4" data-qa="vault-play" data-status={run.status}>
         <StatusBar setup={setup} run={run} />
 
@@ -276,6 +282,16 @@ export function VaultPlay({
                     Power <span className="font-extrabold">{preview.power}</span>
                     <span className="text-ink-muted"> ({preview.tiles.map((t) => t.power).join(" + ")})</span>
                   </span>
+                  <ul className="flex flex-col gap-0.5 text-xs text-ink-muted" data-qa="tile-math">
+                    {preview.tiles.map((t) => (
+                      <li key={t.wordId} className="flex flex-wrap items-center gap-x-1.5">
+                        <ArabicText variant="calligraphy" className="text-base text-ink">
+                          {WORDS[t.wordId].voweled}
+                        </ArabicText>
+                        {tileMathLine(t, unlocked[t.wordId]?.starTier ?? 1, unlocked[t.wordId]?.level ?? 1)}
+                      </li>
+                    ))}
+                  </ul>
                   <span className="text-ink-muted">
                     × Glaze {glazeText(preview.glaze)} × Lock <span className="font-bold text-ink">?×</span>
                     {preview.sealFactor < 1 ? ` × Boss Lock ${preview.sealFactor}` : ""}
@@ -284,6 +300,11 @@ export function VaultPlay({
               )}
             </SurfacePlate>
 
+            {chainHint ? (
+              <p className="text-center text-sm font-semibold text-gold-lip" data-qa="chain-hint">
+                Tip: {chainHint} more tile{chainHint === 1 ? "" : "s"} in your hand share{chainHint === 1 ? "s" : ""} this root — add {chainHint === 1 ? "it" : "them"} to chain the Forge.
+              </p>
+            ) : null}
             {message ? <p className="text-center text-sm font-semibold text-ink-muted">{message}</p> : null}
 
             <div className="flex flex-col gap-2 sm:flex-row-reverse">
@@ -293,9 +314,11 @@ export function VaultPlay({
                   Enter
                 </span>
               </CeramicButton>
-              <CeramicButton variant="neutral" size="lg" fullWidth disabled={run.redrawsLeft === 0} onClick={doRedraw} data-qa="redraw">
-                {selected.length > 0 ? `Redraw ${selected.length}` : "Redraw hand"} ({run.redrawsLeft} left)
-              </CeramicButton>
+              {setup.vault.redraws > 0 ? (
+                <CeramicButton variant="neutral" size="lg" fullWidth disabled={run.redrawsLeft === 0} onClick={doRedraw} data-qa="redraw">
+                  {selected.length > 0 ? `Redraw ${selected.length}` : "Redraw hand"} ({run.redrawsLeft} left)
+                </CeramicButton>
+              ) : null}
             </div>
           </>
         ) : null}

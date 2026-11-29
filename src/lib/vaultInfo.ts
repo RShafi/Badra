@@ -4,9 +4,9 @@
  */
 import { ROOTS, WORDS } from "@/data/mvpLexicon";
 import { charmOf, type CharmEffect, type LockKind } from "@/data/mvpVaults";
-import type { WordId } from "@/data/types";
+import type { WordId, WordRole } from "@/data/types";
 import { STAR_MULTIPLIER, type StarTier } from "@/engine/fsrsEngine";
-import { basePower, tilePower } from "@/engine/vaultEngine";
+import { basePower, tilePower, type TilePower } from "@/engine/vaultSim";
 import type { UiLabel } from "./uiLabels";
 
 const en = (text: string) => ({ text, lang: "en" as const });
@@ -51,8 +51,36 @@ export function tilePowerLine(wordId: WordId, star: StarTier = 1, level = 1): st
   return `Vault Power ${power} · base ${basePower(wordId)} × ${STAR_MULTIPLIER[star]} (${star}★)${lv}`;
 }
 
+/**
+ * Meaning Locks name the word's role first, so look-alike meanings stay unambiguous:
+ * "Action: He opened" (verb) · "Object: Key" (thing / tool) · "Place: Desk / Office" ·
+ * "State: Open / Unlocked" · "Person: Writer" (a doer).
+ */
+export const LOCK_ROLE: Readonly<Record<WordRole, string>> = {
+  verb: "Action",
+  noun: "Object",
+  tool: "Object",
+  place: "Place",
+  ward: "State",
+  unit: "Person",
+};
+
+export function meaningLockLabel(wordId: WordId): { role: string; meaning: string } {
+  const w = WORDS[wordId];
+  return { role: LOCK_ROLE[w.role], meaning: w.english };
+}
+
+/** "+10% per level" breakdown for the pre-Forge preview (structural only; never the Lock). */
+export function tileMathLine(t: TilePower, star: StarTier, level: number): string {
+  const parts = [`base ${t.base}`, `×${t.starMultiplier} (${star}★)`];
+  if (t.levelMultiplier !== 1) parts.push(`Lv ${level} +${Math.round((t.levelMultiplier - 1) * 100)}%`);
+  if (t.flat) parts.push(`+${t.flat} charm`);
+  if (t.multiplier !== 1) parts.push(`×${t.multiplier} charm`);
+  return `${parts.join(" · ")} = ${t.power}`;
+}
+
 export const LOCK_TEXT: Readonly<Record<LockKind, { name: string; how: string }>> = {
-  meaning: { name: "Meaning Lock", how: "Each Forge shows a meaning. Forge the tile that means it." },
-  whisper: { name: "Whisper Lock", how: "Each Forge whispers a word. Forge the tile you heard." },
-  root_chain: { name: "Root Chain Lock", how: "Each Forge names a root. Forge 2 or more tiles from it." },
+  meaning: { name: "Meaning Lock", how: "Shows a role and a meaning (e.g. “Object: Key”). Forge the tile that means it." },
+  whisper: { name: "Whisper Lock", how: "Plays a word. Forge the tile you heard." },
+  root_chain: { name: "Root Chain Lock", how: "Names a 3-letter root. Forge 2 or more tiles from it." },
 };

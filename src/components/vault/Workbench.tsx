@@ -3,7 +3,7 @@
 import { ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
 import { UiLabelText } from "@/components/UiLabelText";
 import { WORDS } from "@/data/mvpLexicon";
-import { CHARMS, MAX_CHARMS, charmOf, type CharmKind } from "@/data/mvpVaults";
+import { CHARMS, MAX_CHARMS, charmOf, charmSlotCount, type CharmKind } from "@/data/mvpVaults";
 import type { WordId } from "@/data/types";
 import type { Milestone, WordProgress } from "@/engine/gameTypes";
 import { isCharmKindUnlocked } from "@/engine/milestones";
@@ -29,7 +29,8 @@ function CharmWord({ wordId, progress }: { wordId: WordId; progress?: WordProgre
 
 /**
  * Workbench Charms (SPEC §10C.5): up to 3 slotted Place / Ward / Tool words. Kinds appear as their
- * milestone unlocks them (M1 Places, M2 Wards, M3 Tools). A slotted charm leaves the Vault hand.
+ * milestone unlocks them (M1 Places, M2 Wards, M3 Tools), and slots open one per milestone (1 at M1,
+ * 2 at M2, 3 from M3). A slotted charm is a passive modifier and stays in the Forge deck as well.
  */
 export function Workbench({
   milestone,
@@ -46,7 +47,8 @@ export function Workbench({
 }) {
   const kinds = KINDS.filter((k) => isCharmKindUnlocked(k.kind, milestone));
   const available = CHARMS.filter((c) => unlocked[c.wordId] && isCharmKindUnlocked(c.kind, milestone));
-  const slots = Array.from({ length: MAX_CHARMS }, (_, i) => charms[i] ?? null);
+  const open = charmSlotCount(milestone);
+  const slots = Array.from({ length: MAX_CHARMS }, (_, i) => (i < open ? (charms[i] ?? null) : undefined));
 
   return (
     <section className="flex flex-col gap-3" aria-label="Workbench" data-qa="workbench">
@@ -54,7 +56,7 @@ export function Workbench({
         <h2 className="text-lg font-extrabold whitespace-nowrap text-ink">
           Workbench Charms{" "}
           <span className="text-sm font-semibold text-ink-muted">
-            {charms.length}/{MAX_CHARMS}
+            {charms.length}/{open}
           </span>
         </h2>
         {available.length > 0 ? (
@@ -64,9 +66,15 @@ export function Workbench({
         ) : null}
       </div>
 
+      <p className="text-xs text-ink-muted">Charms are passive: each one changes your Forge math, and the word stays in your hand too.</p>
       <div className="grid grid-cols-3 gap-2" aria-label="Charm slots">
         {slots.map((id, i) =>
-          id ? (
+          id === undefined ? (
+            <div key={i} className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-divider text-center text-xs font-semibold text-ink-muted" data-charm-slot="locked">
+              <CustomGlyph name="lock" size={16} />
+              Opens at Milestone {i + 1}
+            </div>
+          ) : id ? (
             <SurfacePlate key={i} tone="elevated" padding="sm" className="flex min-h-24 flex-col items-center justify-center gap-1 text-center" data-charm-slot={id}>
               <CharmWord wordId={id} progress={unlocked[id]} />
               <span className="text-xs leading-snug text-ink-muted">
@@ -96,7 +104,7 @@ export function Workbench({
               <ul className="grid gap-2 sm:grid-cols-2">
                 {items.map((c) => {
                   const on = charms.includes(c.wordId);
-                  const full = !on && charms.length >= MAX_CHARMS;
+                  const full = !on && charms.length >= open;
                   return (
                     <li key={c.wordId}>
                       <CeramicButton

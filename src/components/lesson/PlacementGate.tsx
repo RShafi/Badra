@@ -5,7 +5,6 @@ import { CeramicButton, CustomGlyph, ProgressBar, SurfacePlate } from "@/compone
 import { LESSONS_BY_ID, PLACEMENT_GATE, lessonLabel } from "@/data/mvpCurriculum";
 import { WORDS } from "@/data/mvpLexicon";
 import { buildPlacementSteps } from "@/engine/lessonPlan";
-import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { stopAudio } from "@/lib/audio";
 import { useBadraStore } from "@/store/useBadraStore";
 import { SoundDotMatch } from "./exercises/SoundDotMatch";
@@ -19,7 +18,7 @@ const TOTAL_MS = PLACEMENT_GATE.durationSeconds * 1000;
 const TICK_MS = 250;
 
 /**
- * 60s Placement Gate (SPEC §5): 5 audio-to-word taps. ≥ 4/5 completes L1-1 + L1-2 (+60 Ink in place of
+ * 60s Placement Gate (SPEC §5): 5 audio-to-word taps. ≥ 4/5 completes L1-1a–L1-1c + L1-2 (+60 Ink in place of
  * their lesson Ink), auto-slots the maktab + maktub charms, and sets Milestone 2.
  */
 export function PlacementGate({ onClose }: { onClose: () => void }) {
@@ -72,13 +71,12 @@ export function PlacementGate({ onClose }: { onClose: () => void }) {
     else setIndex(index + 1);
   };
 
-  useLessonKeys({ onEnter: phase === "intro" ? begin : phase === "running" ? undefined : onClose });
 
   const seconds = Math.ceil(remaining / 1000);
   const opens = LESSONS_BY_ID[PLACEMENT_GATE.opensLessonId];
 
   return (
-    <FullScreenOverlay
+    <FullScreenOverlay keys={{ onEnter: phase === "intro" ? begin : phase === "running" ? undefined : onClose }}
       label="Placement check"
       onClose={onClose}
       header={
@@ -152,8 +150,8 @@ export function PlacementGate({ onClose }: { onClose: () => void }) {
           </p>
           <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-ink">Let&apos;s start from the first lesson</h1>
           <p className="text-[15px] text-ink-muted">It only takes a few minutes, and it&apos;s where your first root appears.</p>
-          <CeramicButton href="/learn/L1-1" variant="learn" size="lg">
-            Start Lesson 1-1
+          <CeramicButton href="/learn/L1-1a" variant="learn" size="lg">
+            Start Lesson 1-1a
           </CeramicButton>
           <CeramicButton variant="neutral" onClick={onClose}>
             Not now

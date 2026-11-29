@@ -10,7 +10,7 @@ import { selectWordCount, useBadraStore } from "@/store/useBadraStore";
 
 /** Client root: loads persisted state, keeps time-based milestones fresh, and wires the nav. */
 export function AppShell({ children }: { children: ReactNode }) {
-  const hydrated = useBadraStore((s) => s.hydrated);
+  const hydrated = useBadraStore((s) => s.hasHydrated);
   const milestone = useBadraStore((s) => s.milestone);
   const ink = useBadraStore((s) => s.ink);
   const words = useBadraStore(selectWordCount);

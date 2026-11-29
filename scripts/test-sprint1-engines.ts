@@ -12,6 +12,7 @@ import type { WordId } from "../src/data/types";
 import {
   NON_CONNECTORS,
   getRootLetterMask,
+  letterClusters,
   isNonConnector,
   splitArabicTokens,
   stripHarakat,
@@ -97,6 +98,22 @@ test("splitArabicTokens splits vetted phrases on whitespace", () => {
   assert.deepEqual(splitArabicTokens(" هذا  باب المكتب "), ["هذا", "باب", "المكتب"]);
 });
 
+test("Base-letter clusters: shadda + vowel in either order is one cluster, so root masks never shift (النَّاظِر)", () => {
+  const vetted = splitArabicTokensForTest(WORDS.nazir.phraseVoweled)[0]; // النَّاظِر
+  const shaddaFirst = vetted;
+  const vowelFirst = vetted.replace("\u0651\u064E", "\u064E\u0651").replace("\u064E\u0651\u064E", "\u064E\u0651");
+  for (const form of [shaddaFirst, vowelFirst]) {
+    const clusters = letterClusters(form);
+    assert.deepEqual(clusters.map((c) => c.base), ["ا", "ل", "ن", "ا", "ظ", "ر"], form);
+    assert.equal(clusters.map((c) => c.text).join(""), form, "clusters rebuild the exact text");
+    const mask = getRootLetterMask(form, ROOTS.nzr.letters);
+    assert.deepEqual(mask.map((m) => m.isRoot), [false, false, true, false, true, true], form);
+    assert.equal(mask[2].text.length, 3, "ن + shadda + fatha stay together");
+  }
+  // UTF-16 safety: a word is never indexed by code unit.
+  assert.equal(letterClusters(WORDS.manzar.voweled).length, 4);
+});
+
 test("getRootLetterMask marks root letters across harakat without altering text", () => {
   const mask = getRootLetterMask("كَاتِب", ROOTS.ktb.letters);
   assert.deepEqual(mask.map((m) => m.isRoot), [true, false, true, true]);
@@ -165,7 +182,7 @@ test("Every word is taught by exactly the lesson it names; lessons cover all 21 
   const taught = LESSONS.flatMap((l) => l.wordIds.map((w) => [w, l.id] as const));
   assert.equal(taught.length, 21);
   for (const [w, l] of taught) assert.equal(WORDS[w].lessonId, l, w);
-  assert.deepEqual(LESSON_IDS, ["L1-1", "L1-2", "L1-3", "L1-4", "L1-P", "L2-1", "L2-2", "L2-3", "L2-4", "L2-P"]);
+  assert.deepEqual(LESSON_IDS, ["L1-1a", "L1-1b", "L1-1c", "L1-2", "L1-3", "L1-4", "L1-P", "L2-1", "L2-2", "L2-3", "L2-4", "L2-P"]);
 });
 
 test("Plain-English copy (titles, summaries, glosses) contains no Arabic script", () => {
@@ -196,7 +213,8 @@ test("Vaults match SPEC §7E (index, lock, target, Forges / Redraw, Boss Lock, r
   const rows = spec.split(/\r?\n/).filter((l) => /^\| `\d+` \| `[12]-\d` \|/.test(l)).map(cells);
   assert.equal(rows.length, 10);
   const LOCK = { Meaning: "meaning", Whisper: "whisper", "Root Chain": "root_chain" } as const;
-  for (const [index, id, name, lock, target, budget, boss, reward] of rows) {
+  const NAMES = { Meaning: "meaning", Whisper: "whisper", "Root Chain": "root_chain" } as const;
+  for (const [index, id, name, lock, target, budget, boss, reward, perForge] of rows) {
     const vault = VAULTS.find((v) => v.id === id)!;
     assert.equal(String(vault.vaultIndex), index, id);
     assert.equal(vault.name, name.replace(/\*\*/g, "").replace(/^Boss: /, ""), `${id} name`);
@@ -205,6 +223,7 @@ test("Vaults match SPEC §7E (index, lock, target, Forges / Redraw, Boss Lock, r
     assert.equal(budget, `${vault.forges} / ${vault.redraws}`, `${id} budget`);
     assert.ok(reward.startsWith(`+${vault.inkReward} Ink`), `${id} reward`);
     assert.equal(boss === "—", vault.bossLock === undefined, `${id} boss`);
+    assert.deepEqual(perForge.split(" · ").map((k) => NAMES[k as keyof typeof NAMES]), vault.lockKinds, `${id} lock per Forge`);
   }
   assert.deepEqual(VAULTS.filter((v) => v.bossLock).map((v) => [v.id, v.bossLock!.wordId, v.bossLock!.counterRootId]), [
     ["1-5", "maftuh", "fth"],
@@ -284,7 +303,7 @@ test("Star ascension thresholds (pure)", () => {
 });
 
 test("Real FSRS schedule promotes 1★ → 2★ after clean reviews push stability ≥ 5 days", () => {
-  let s = expectOk(completeLesson(createInitialState(), "L1-1", T0));
+  let s = onboard(createInitialState(), T0);
   let now = T0;
   for (let i = 0; i < 6 && s.unlockedWords.katib!.starTier === 1; i++) {
     now = s.unlockedWords.katib!.fsrsCard.due;
@@ -296,13 +315,24 @@ test("Real FSRS schedule promotes 1★ → 2★ after clean reviews push stabili
   assert.equal(s.milestone, 4, "first 2★ promotion unlocks Milestone 4");
 });
 
+function splitArabicTokensForTest(phrase: string) {
+  return phrase.trim().split(/\s+/u);
+}
+
 /* ======================= Game state & milestones ======================= */
 
-test("L1-1 → 5 words at 1★, Milestone 1, +25 Ink, guided maktab charm, hero → Next Lesson", () => {
-  const s = expectOk(completeLesson(createInitialState(), "L1-1", T0));
+/** Completes the three L1-1 sub-lessons (the old single L1-1 node). */
+function onboard(state: ReturnType<typeof createInitialState>, now: number) {
+  let s = state;
+  for (const id of ["L1-1a", "L1-1b", "L1-1c"] as const) s = expectOk(completeLesson(s, id, now));
+  return s;
+}
+
+test("L1-1a–L1-1c → 5 words at 1★, Milestone 1, +75 Ink (3 × 25), guided maktab charm, hero → Next Lesson", () => {
+  const s = onboard(createInitialState(), T0);
   assert.deepEqual(Object.keys(s.unlockedWords).sort(), ["bab", "kataba", "katib", "kitab", "maktab"]);
   assert.equal(s.milestone, 1);
-  assert.equal(s.ink, 25);
+  assert.equal(s.ink, 75);
   assert.deepEqual(s.charms, ["maktab"]);
   assert.equal(s.lastInkClaimAt, null, "Idle Ink starts at Milestone 2");
   const hero = resolveHeroState(s, T0);
@@ -312,13 +342,14 @@ test("L1-1 → 5 words at 1★, Milestone 1, +25 Ink, guided maktab charm, hero 
 test("Learn path is sequential; replays pay +10", () => {
   const s0 = createInitialState();
   assert.equal(completeLesson(s0, "L1-2", T0).ok, false);
-  const s1 = expectOk(completeLesson(s0, "L1-1", T0));
-  const s2 = expectOk(completeLesson(s1, "L1-1", T0 + HOUR_MS));
-  assert.equal(s2.ink, 35);
-  assert.equal(s2.completedLessonIds.length, 1);
+  assert.equal(completeLesson(s0, "L1-1b", T0).ok, false, "sub-lessons unlock in order too");
+  const s1 = onboard(s0, T0);
+  const s2 = expectOk(completeLesson(s1, "L1-1a", T0 + HOUR_MS));
+  assert.equal(s2.ink, 85);
+  assert.equal(s2.completedLessonIds.length, 3);
 });
 
-test("Placement ≥ 4/5 → L1-1 + L1-2 complete, 6 words, +60 Ink only, auto-slotted charms, Milestone 2", () => {
+test("Placement ≥ 4/5 → L1-1a–L1-1c + L1-2 complete, 6 words, +60 Ink only, auto-slotted charms, Milestone 2", () => {
   assert.equal(passPlacement(createInitialState(), 3, T0).ok, false);
   const s = expectOk(passPlacement(createInitialState(), 4, T0));
   assert.deepEqual(s.completedLessonIds, PLACEMENT_GATE.completesLessonIds);
@@ -331,7 +362,7 @@ test("Placement ≥ 4/5 → L1-1 + L1-2 complete, 6 words, +60 Ink only, auto-sl
 });
 
 test("Staggered charm kinds: Ward refused at M1, Tool refused before M3", () => {
-  let s = expectOk(completeLesson(createInitialState(), "L1-1", T0));
+  let s = onboard(createInitialState(), T0);
   s = { ...s, ink: 500, milestone: 2 };
   s = expectOk(earlyCraft(s, "maktub", T0));
   assert.equal(slotCharm({ ...s, milestone: 1 }, "maktub", T0).ok, false);
@@ -366,19 +397,19 @@ test("Max 3 Workbench Charms", () => {
 });
 
 test("Idle claim after +6h at Milestone 2 (Vault 1-1 cracked)", () => {
-  let s = expectOk(completeLesson(createInitialState(), "L1-1", T0));
+  let s = onboard(createInitialState(), T0);
   s = expectOk(recordVaultClear(s, 1, T0));
   assert.equal(s.milestone, 2);
-  assert.equal(s.ink, 25 + 35);
+  assert.equal(s.ink, 75 + 35);
   const rate = (12 + 4 * 1 + 3 * 5) * 1;
   assert.equal(currentClaimableInk(s, T0 + 6 * HOUR_MS), Math.floor(6 * rate));
   s = expectOk(claimIdleInk(s, T0 + 6 * HOUR_MS));
-  assert.equal(s.ink, 60 + 186);
+  assert.equal(s.ink, 110 + 186);
   assert.equal(currentClaimableInk(s, T0 + 6 * HOUR_MS), 0);
 });
 
 test("First FSRS review due → Milestone 3 and Quick Review hero; sprint grants +30 & 12h boost", () => {
-  let s = expectOk(completeLesson(createInitialState(), "L1-1", T0));
+  let s = onboard(createInitialState(), T0);
   s = expectOk(recordVaultClear(s, 1, T0));
   s = devForceDue(s, T0 + HOUR_MS, 6);
   assert.equal(s.milestone, 3);
@@ -412,7 +443,7 @@ test("Labels per tier follow SPEC §4", () => {
   assert.equal(labelText(getLabel("root", 1)), "Root");
   assert.equal(labelText(getLabel("root", 2)), "Root (الجذر)");
   assert.deepEqual(getLabel("root", 3), { parts: [{ text: "الجذر", lang: "ar" }], hover: "Root" });
-  assert.equal(labelText(getLabel("pattern", 1)), "Word Shape");
+  assert.equal(labelText(getLabel("pattern", 1)), "Word Pattern");
   assert.equal(labelText(getLabel("faail", 1)), "Doer");
   assert.equal(labelText(getLabel("mafal", 1)), "Place (Charm)");
   assert.equal(labelText(getLabel("mifaal", 2)), "مِفْعَال · Tool");

@@ -31,7 +31,7 @@ interface Summary {
 }
 
 /**
- * Full-screen lesson takeover (SPEC §5): `L1-1` guided arc, the standard 5-beat loop once per lesson,
+ * Full-screen lesson takeover (SPEC §5): `L1-1a`–`L1-1c` guided arc, the standard 5-beat loop once per lesson,
  * and mini-passages. Grading is implicit — the first Deploy & Bloom blind-audio attempt per word is the
  * FSRS signal; already-unlocked words run as a Mastery Check.
  */
@@ -87,7 +87,7 @@ export function LessonRunner({ lessonId }: { lessonId: LessonId }) {
   const progress = summary ? queue.total : queue.index;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas">
+    <div className="flex min-h-[100dvh] flex-col bg-canvas">
       <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-divider bg-canvas px-4 lg:px-8">
         <button
           type="button"
@@ -104,7 +104,7 @@ export function LessonRunner({ lessonId }: { lessonId: LessonId }) {
         <span className="hidden text-sm font-semibold text-ink-muted sm:inline">Lesson {lessonLabel(lessonId)}</span>
       </header>
 
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-6 lg:py-10" data-lesson={lessonId}>
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] lg:py-10" data-lesson={lessonId}>
         {summary ? (
           <LessonSummary lessonId={lessonId} summary={summary} />
         ) : queue.current ? (
@@ -152,7 +152,7 @@ function LessonSummary({ lessonId, summary }: { lessonId: LessonId; summary: Sum
   const unlockedWords = useBadraStore((s) => s.unlockedWords);
   const lesson = LESSONS_BY_ID[lessonId];
   const vaultsUnlocked = summary.milestoneBefore < 1 && summary.milestoneAfter >= 1;
-  const primaryHref = vaultsUnlocked ? "/vaults" : summary.next ? `/learn/${summary.next}` : "/learn";
+  const primaryHref = vaultsUnlocked ? "/battle" : summary.next ? `/learn/${summary.next}` : "/learn";
   const primaryLabel = vaultsUnlocked ? "Crack your first Vault" : summary.next ? `Next: Lesson ${lessonLabel(summary.next)}` : "Back to Learn";
 
   useLessonKeys({ onEnter: () => router.push(primaryHref) });

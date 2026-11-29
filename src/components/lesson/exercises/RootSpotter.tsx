@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
+import { ArabicSegments, ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
 import { getRootLetterMask } from "@/engine/arabicUtils";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { cn } from "@/lib/cn";
@@ -75,13 +75,7 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
       </div>
 
       <div className="flex justify-center">
-        <ArabicText variant="calligraphy" className="text-[60px] text-ink">
-          {segments.map((s, i) => (
-            <span key={i} className={cn((checked ? s.isRoot : selected.includes(i)) && "text-learn")}>
-              {s.text}
-            </span>
-          ))}
-        </ArabicText>
+        <ArabicSegments className="text-[60px] text-ink" segments={segments.map((s, i) => ({ text: s.text, marked: checked ? s.isRoot : selected.includes(i) }))} />
       </div>
 
       <div dir="rtl" className="flex flex-wrap justify-center gap-2" role="group" aria-label="Letters">

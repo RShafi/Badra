@@ -1,9 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CeramicButton, CustomGlyph, SurfacePlate, WordTile } from "@/components/ceramic";
+import { ArabicText, CeramicButton, CustomGlyph, SurfacePlate, WordTile } from "@/components/ceramic";
 import { ROOTS, WORDS } from "@/data/mvpLexicon";
 import type { WordId } from "@/data/types";
+import { useAudioStatus } from "@/hooks/useAudioStatus";
 import { cn } from "@/lib/cn";
 import type { ChoiceExercise, OptionState } from "./useChoiceExercise";
 
@@ -78,6 +79,7 @@ export function TextTileOption({
   english,
   rootLetters,
   reveal = false,
+  showRoot = false,
 }: {
   index: number;
   state: OptionState;
@@ -86,6 +88,8 @@ export function TextTileOption({
   english: string;
   rootLetters?: readonly string[];
   reveal?: boolean;
+  /** After checking, print the option's 3 root letters (or "no root") under it (cousin checks). */
+  showRoot?: boolean;
 }) {
   return (
     <div className="flex flex-col items-center gap-1.5">
@@ -103,6 +107,20 @@ export function TextTileOption({
         data-state={state}
         onClick={() => onPick(index)}
       />
+      {reveal && showRoot ? (
+        <span className="flex items-center gap-1 text-xs font-semibold text-ink-muted" data-qa="option-root">
+          {rootLetters ? (
+            <>
+              root
+              <ArabicText variant="calligraphy" className="text-lg text-learn">
+                {rootLetters.join("-")}
+              </ArabicText>
+            </>
+          ) : (
+            "no root"
+          )}
+        </span>
+      ) : null}
       <KeyHint n={index + 1} />
     </div>
   );
@@ -136,15 +154,41 @@ export function OptionGrid({ count, children }: { count: number; children: React
   );
 }
 
+/**
+ * Speaker button. When the browser blocked autoplay (iOS Safari before the first tap), it switches to
+ * the Terracotta style and says "Tap to hear" so the learner knows the sound is waiting on them.
+ */
 export function ListenButton({ onClick, label = "Play again" }: { onClick: () => void; label?: string }) {
+  const { blocked } = useAudioStatus();
   return (
-    <CeramicButton variant="neutral" size="md" onClick={onClick} className="self-center" aria-label={label}>
-      <CustomGlyph name="speaker" size={20} />
-      {label}
-      <span aria-hidden className="hidden text-xs text-ink-muted lg:inline">
-        Space
-      </span>
-    </CeramicButton>
+    <div className="flex flex-col items-center gap-1.5">
+      <CeramicButton
+        variant={blocked ? "play" : "neutral"}
+        size="md"
+        onClick={onClick}
+        className="self-center"
+        aria-label={blocked ? `Tap to hear: ${label}` : label}
+        data-blocked={blocked ? "1" : undefined}
+      >
+        <CustomGlyph name="speaker" size={20} />
+        {blocked ? "Tap to hear" : label}
+        <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
+          Space
+        </span>
+      </CeramicButton>
+      <VoiceNotice />
+    </div>
+  );
+}
+
+/** Quiet inline notice when a clip had to use the device voice and the device has no Arabic voice. */
+export function VoiceNotice() {
+  const { noArabicVoice } = useAudioStatus();
+  if (!noArabicVoice) return null;
+  return (
+    <p className="max-w-xs text-center text-xs text-ink-muted" role="status" data-qa="voice-notice">
+      This device has no Arabic voice installed, so some sounds may be missing. Read along with the text.
+    </p>
   );
 }
 

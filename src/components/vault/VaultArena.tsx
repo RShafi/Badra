@@ -7,7 +7,7 @@ import { CHARMS_BY_WORD, VAULTS, vaultByIndex, type VaultConfig } from "@/data/m
 import type { WordId } from "@/data/types";
 import { isVaultUnlocked, vaultPool } from "@/engine/gameState";
 import type { Milestone } from "@/engine/gameTypes";
-import { HAND_SIZE, type VaultRun, type VaultSetup } from "@/engine/vaultEngine";
+import { HAND_SIZE, type VaultRun, type VaultSetup } from "@/engine/vaultSim";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { cn } from "@/lib/cn";
 import { LOCK_TEXT } from "@/lib/vaultInfo";
@@ -53,10 +53,17 @@ function VaultCard({ vault, cleared }: { vault: VaultConfig; cleared: boolean })
       <p className="text-[15px] text-ink">
         <span className="font-bold">{lock.name}.</span> {lock.how}
       </p>
+      <ol className="flex flex-wrap gap-1.5 text-xs font-semibold text-ink-muted" aria-label="Lock for each Forge" data-qa="lock-sequence">
+        {vault.lockKinds.slice(0, vault.forges).map((kind, i) => (
+          <li key={i} className="rounded-lg border border-divider bg-surface px-2 py-1">
+            Forge {i + 1}: {LOCK_TEXT[kind].name}
+          </li>
+        ))}
+      </ol>
       <ul className="flex flex-wrap gap-2 text-xs font-bold text-ink" aria-label="Vault rules">
         <li className="rounded-lg border border-divider bg-surface px-2 py-1">Target {vault.targetScore}</li>
         <li className="rounded-lg border border-divider bg-surface px-2 py-1">{vault.forges} Forges</li>
-        <li className="rounded-lg border border-divider bg-surface px-2 py-1">{vault.redraws} Redraw</li>
+        <li className="rounded-lg border border-divider bg-surface px-2 py-1">{vault.redraws === 0 ? "No Redraw" : `${vault.redraws} Redraw`}</li>
         <li className="rounded-lg border border-divider bg-surface px-2 py-1 text-gold-lip">+{vault.inkReward} Ink first crack</li>
       </ul>
       {seal && vault.bossLock ? (
@@ -146,7 +153,7 @@ export function VaultArena() {
   const vault = vaultByIndex(vaultIndex ?? defaultIndex) ?? VAULTS[0];
   const pool = useMemo(() => vaultPool(store), [store]);
 
-  if (!store.hydrated) {
+  if (!store.hasHydrated) {
     return (
       <SurfacePlate padding="lg" className="min-h-72">
         <span className="sr-only">Loading the Vaults</span>
@@ -157,7 +164,7 @@ export function VaultArena() {
     return (
       <SurfacePlate padding="lg" className="flex items-center gap-3">
         <CustomGlyph name="vault" size={26} className="text-play" />
-        <p className="text-[15px] text-ink">Finish Lesson 1-1 to open your first Vault.</p>
+        <p className="text-[15px] text-ink">Finish Lesson 1-1c to open your first Vault.</p>
       </SurfacePlate>
     );
   }
@@ -173,7 +180,7 @@ export function VaultArena() {
   };
 
   const open = () => {
-    if (pool.length === 0) return setMessage("Unslot a charm — your hand needs at least one word.");
+    if (pool.length === 0) return setMessage("Learn a word first — your hand is made of the words you've unlocked.");
     setMessage(null);
     const keyBreaks = vault.bossLock && store.charms.some((id) => {
       const effect = CHARMS_BY_WORD[id]?.effect;
@@ -239,7 +246,7 @@ export function VaultArena() {
             </SurfacePlate>
           ) : null}
           <p className="text-sm text-ink-muted" data-qa="pool-size">
-            Your hand draws {Math.min(HAND_SIZE, pool.length)} at a time from {pool.length} word{pool.length === 1 ? "" : "s"} — every unlocked word that isn&apos;t a slotted charm.
+            Your hand draws {Math.min(HAND_SIZE, pool.length)} at a time from {pool.length} word{pool.length === 1 ? "" : "s"} — every unlocked word. Slotted charms stay in your deck too.
           </p>
         </div>
         <Workbench

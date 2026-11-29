@@ -1,10 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { ArabicText, CeramicButton, SurfacePlate, WordTile } from "@/components/ceramic";
 import { UiLabelText } from "@/components/UiLabelText";
-import { passageAudioKey, wordAudioKey } from "@/data/audioManifest";
+import { passageAudioKey, passageTokenAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
+import { LESSONS_BY_ID } from "@/data/mvpCurriculum";
 import { ROOTS, WORDS } from "@/data/mvpLexicon";
-import type { WordId } from "@/data/types";
+import type { LessonId, WordId } from "@/data/types";
+import { splitArabicTokens, splitSentences } from "@/engine/arabicUtils";
 import type { LessonStep } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
@@ -19,6 +22,7 @@ import { RootSpotter } from "./exercises/RootSpotter";
 import { SoundDotMatch } from "./exercises/SoundDotMatch";
 import type { ExerciseOutcome } from "./exercises/useChoiceExercise";
 import { WordBuilder } from "./exercises/WordBuilder";
+import { ReadMeaning } from "./exercises/ReadMeaning";
 import { TeachBeat, TeachFrame } from "./TeachBeat";
 
 type StepViewProps = {
@@ -37,7 +41,7 @@ export function StepView({ step, onComplete, retry }: StepViewProps) {
     case "root_reveal":
       return <RootReveal rootId={step.rootId} wordIds={step.wordIds} onContinue={() => onComplete(null)} />;
     case "passage":
-      return <Passage text={step.text} audioKey={passageAudioKey(step.lessonId)} onContinue={() => onComplete(null)} />;
+      return <Passage lessonId={step.lessonId} text={step.text} onContinue={() => onComplete(null)} />;
     case "dot_placer":
       return <DotPlacer step={step} onComplete={onComplete} />;
     case "word_build":
@@ -58,6 +62,8 @@ export function StepView({ step, onComplete, retry }: StepViewProps) {
     case "acoustic_duel":
     case "cousin":
       return <AcousticOrCousin step={step} onComplete={onComplete} />;
+    case "read_meaning":
+      return <ReadMeaning step={step} onComplete={onComplete} />;
   }
 }
 
@@ -104,20 +110,72 @@ function RootReveal({ rootId, wordIds, onContinue }: { rootId: keyof typeof ROOT
   );
 }
 
-function Passage({ text, audioKey, onContinue }: { text: string; audioKey: string; onContinue: () => void }) {
-  useLessonKeys({ onSpace: () => void playAudio(audioKey) });
+/**
+ * Mini-passage (L1-P, L2-P), one sentence at a time: tap any word to hear it, hear the whole sentence,
+ * and toggle its plain-English meaning. The last sentence offers the full passage audio + echo cue.
+ * Keys: `Space` hear the sentence, `Enter` next sentence / continue.
+ */
+function Passage({ lessonId, text, onContinue }: { lessonId: LessonId; text: string; onContinue: () => void }) {
+  const sentences = splitSentences(text);
+  const english = LESSONS_BY_ID[lessonId].passage?.sentenceEnglish ?? [];
+  const [index, setIndex] = useState(0);
+  const [showMeaning, setShowMeaning] = useState(false);
+  const last = index === sentences.length - 1;
+  const sentenceKey = sentenceAudioKey(lessonId, index);
+  const next = () => {
+    if (last) return onContinue();
+    setIndex((i) => i + 1);
+    setShowMeaning(false);
+  };
+  useLessonKeys({ onSpace: () => void playAudio(sentenceKey) });
+
   return (
-    <TeachFrame eyebrow="Mini-passage" title="Read along, then tap the phrases" body="Listen once, read it yourself, then say it aloud." onContinue={onContinue}>
-      <SurfacePlate tone="elevated" padding="lg">
-        <ArabicText variant="body" as="p" className="text-center text-[28px] text-ink lg:text-[32px]">
-          {text}
-        </ArabicText>
+    <TeachFrame
+      eyebrow={`Mini-passage · sentence ${index + 1} of ${sentences.length}`}
+      title="Read it, tap a word to hear it"
+      body="Read the sentence yourself first, then check with the audio. Say it aloud once."
+      onContinue={next}
+      continueLabel={last ? "Continue" : "Next sentence"}
+    >
+      <SurfacePlate tone="elevated" padding="lg" className="flex flex-col items-center gap-3" data-qa="passage-sentence" data-sentence={index}>
+        <div dir="rtl" className="flex flex-wrap justify-center gap-2" role="group" aria-label="Words in this sentence">
+          {splitArabicTokens(sentences[index]).map((token, i) => {
+            const key = passageTokenAudioKey(token);
+            return (
+              <CeramicButton
+                key={`${index}-${i}`}
+                variant="neutral"
+                size="md"
+                onClick={() => key && void playAudio(key)}
+                disabled={!key}
+                aria-label={`Hear word ${i + 1}`}
+                data-qa="passage-word"
+                className="px-3"
+              >
+                <ArabicText variant="body" className="text-[26px] lg:text-[30px]">
+                  {token}
+                </ArabicText>
+              </CeramicButton>
+            );
+          })}
+        </div>
+        {showMeaning ? (
+          <p className="text-center text-[15px] text-ink-muted" data-qa="passage-meaning">
+            {english[index]}
+          </p>
+        ) : (
+          <button type="button" onClick={() => setShowMeaning(true)} className="min-h-10 text-sm font-semibold text-ink-muted underline underline-offset-4 hover:text-ink">
+            Show the meaning
+          </button>
+        )}
       </SurfacePlate>
-      <CeramicButton variant="neutral" onClick={() => void playAudio(audioKey)} className="self-center">
-        Hear the passage
+      <CeramicButton variant="neutral" onClick={() => void playAudio(sentenceKey)} className="self-center">
+        Hear the sentence
+        <span aria-hidden className="hidden text-xs text-ink-muted lg:inline">
+          Space
+        </span>
       </CeramicButton>
-      <EchoCue audioKey={audioKey} />
+      {last ? <EchoCue audioKey={passageAudioKey(lessonId)} label="Now say the whole passage aloud once" /> : null}
     </TeachFrame>
   );
 }
-

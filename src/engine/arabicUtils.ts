@@ -25,6 +25,16 @@ export function isHaraka(char: string): boolean {
 /** Letters that never connect to the following (left-hand) letter. */
 export const NON_CONNECTORS: ReadonlySet<string> = new Set(["ا", "د", "ذ", "ر", "ز", "و"]);
 
+/** Strips trailing sentence punctuation (`.`) from a vetted passage token. Letters are untouched. */
+export function stripPunctuation(token: string): string {
+  return token.replace(/[.،؟!]+$/u, "");
+}
+
+/** Splits a vetted passage into its sentences (each keeps its own full stop). */
+export function splitSentences(passage: string): string[] {
+  return passage.split(/(?<=\.)\s+/u).map((s) => s.trim()).filter(Boolean);
+}
+
 /** Whether a letter (with or without harakat) is a non-connector: `ا د ذ ر ز و`. */
 export function isNonConnector(char: string): boolean {
   return NON_CONNECTORS.has(stripHarakat(char));
@@ -35,17 +45,37 @@ export function splitArabicTokens(phrase: string): string[] {
   return phrase.trim().split(/\s+/u).filter(Boolean);
 }
 
-/** Splits a word into clusters of one base letter plus its trailing harakat (`كَاتِب` → `كَ`,`ا`,`تِ`,`ب`). */
-export function segmentLetters(word: string): string[] {
-  const clusters: string[] = [];
+/** One base letter plus the combining marks written on it, in their original order. */
+export interface LetterCluster {
+  base: string;
+  marks: string[];
+  /** `base + marks`, exactly as it appears in the vetted string. */
+  text: string;
+}
+
+/**
+ * Groups a word into base-letter clusters (`[baseChar, ...combiningMarks]`) by Unicode code point,
+ * never by UTF-16 code unit. Every mark (shadda, vowels, sukun, dagger alif) attaches to the letter
+ * before it, so `نَّ` and `نَّ` (shadda + fatha in either order) are both one cluster and indices
+ * never shift. A mark with no letter before it starts its own cluster. Nothing is added or reordered.
+ */
+export function letterClusters(word: string): LetterCluster[] {
+  const clusters: LetterCluster[] = [];
   for (const char of word) {
-    if (isHaraka(char) && clusters.length > 0) {
-      clusters[clusters.length - 1] += char;
+    const last = clusters[clusters.length - 1];
+    if (isHaraka(char) && last) {
+      last.marks.push(char);
+      last.text += char;
     } else {
-      clusters.push(char);
+      clusters.push({ base: char, marks: [], text: char });
     }
   }
   return clusters;
+}
+
+/** Splits a word into clusters of one base letter plus its trailing harakat (`كَاتِب` → `كَ`,`ا`,`تِ`,`ب`). */
+export function segmentLetters(word: string): string[] {
+  return letterClusters(word).map((c) => c.text);
 }
 
 export type RootLetterSegment = { text: string; isRoot: boolean };
@@ -58,11 +88,73 @@ export type RootLetterSegment = { text: string; isRoot: boolean };
  */
 export function getRootLetterMask(word: string, rootLetters: readonly string[]): RootLetterSegment[] {
   let next = 0;
-  return segmentLetters(word).map((cluster) => {
-    const isRoot = next < rootLetters.length && stripHarakat(cluster) === rootLetters[next];
+  return letterClusters(word).map((cluster) => {
+    const isRoot = next < rootLetters.length && cluster.base === rootLetters[next];
     if (isRoot) next += 1;
-    return { text: cluster, isRoot };
+    return { text: cluster.text, isRoot };
   });
+}
+
+/* ---------- Definite article (الـ) ---------- */
+
+const ALIF = "ا";
+const LAM = "ل";
+const SHADDA = "ّ";
+
+/**
+ * Splits a vetted token into its `ال` prefix and the rest, by cluster (so the marks stay with their
+ * letters): `الكِتَاب` → `{ article: "ال", stem: "كِتَاب" }`. Tokens without `ال` return `article: ""`.
+ * A pure split of existing text: nothing is added, removed or re-voweled.
+ */
+export function splitDefiniteArticle(token: string): { article: string; stem: string } {
+  const clusters = letterClusters(token);
+  if (clusters.length > 2 && clusters[0].base === ALIF && clusters[1].base === LAM) {
+    const article = clusters[0].text + clusters[1].text;
+    return { article, stem: token.slice(article.length) };
+  }
+  return { article: "", stem: token };
+}
+
+/** True when a token starts with `ال`. */
+export function hasDefiniteArticle(token: string): boolean {
+  return splitDefiniteArticle(token).article !== "";
+}
+
+/**
+ * Sun-letter article: the `ل` of `ال` is silent and the next letter is doubled (it carries a shadda),
+ * e.g. `النَّاظِر` is said *an-nāẓir*. Reads the vetted shadda; never guesses from the letter alone.
+ */
+export function isSunLetterArticle(token: string): boolean {
+  const { article, stem } = splitDefiniteArticle(token);
+  return article !== "" && (letterClusters(stem)[0]?.marks.includes(SHADDA) ?? false);
+}
+
+/* ---------- Positional letter forms (Micro-Teach 3-form strips) ---------- */
+
+/** U+200D ZERO WIDTH JOINER: an invisible joining control, not a letter. */
+const ZWJ = "‍";
+
+export interface LetterForms {
+  /** Start of a word (joins to the next letter). Non-connectors have no distinct start form. */
+  start: string;
+  middle: string;
+  end: string;
+}
+
+/**
+ * Start / Middle / End shapes of one vetted letter, for the Micro-Teach 3-form strip. Built only with
+ * the invisible zero-width joiner, so the font draws the letter's own contextual glyph and no letter,
+ * tatweel or haraka is added. Non-connectors (`ا د ذ ر ز و`) never join forward, so their start form
+ * is the plain letter and their middle form equals their end form.
+ */
+export function letterForms(letter: string): LetterForms {
+  if (NON_CONNECTORS.has(letter)) return { start: letter, middle: `${ZWJ}${letter}`, end: `${ZWJ}${letter}` };
+  return { start: `${letter}${ZWJ}`, middle: `${ZWJ}${letter}${ZWJ}`, end: `${ZWJ}${letter}` };
+}
+
+/** The base letters a ZWJ-built form contains (for tests: the joiner is the only extra code point). */
+export function formBaseLetters(form: string): string {
+  return form.split(ZWJ).join("");
 }
 
 /**

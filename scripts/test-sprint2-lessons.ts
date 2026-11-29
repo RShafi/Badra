@@ -6,16 +6,33 @@ import assert from "node:assert/strict";
 import { AUDIO_CLIPS, AUDIO_KEY_PATTERN } from "../src/data/audioManifest";
 import { DOT_FAMILIES, LESSONS, LESSON_IDS, LETTER_NOTES, PLACEMENT_GATE } from "../src/data/mvpCurriculum";
 import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, GLUE_WORDS, PATTERNS, ROOTS, WORDS, WORD_IDS } from "../src/data/mvpLexicon";
-import type { LessonId } from "../src/data/types";
-import { NON_CONNECTORS, isNonConnector, matchesUnvoweled, segmentLetters, splitArabicTokens, stripHarakat } from "../src/engine/arabicUtils";
+import type { CousinOption, LessonId, WordId } from "../src/data/types";
+import {
+  NON_CONNECTORS,
+  formBaseLetters,
+  hasDefiniteArticle,
+  isNonConnector,
+  isSunLetterArticle,
+  letterForms,
+  matchesUnvoweled,
+  segmentLetters,
+  splitArabicTokens,
+  splitDefiniteArticle,
+  stripHarakat,
+} from "../src/engine/arabicUtils";
 import { Rating, type AttemptSignal } from "../src/engine/fsrsEngine";
-import { completeLesson, completeQuickReview, createInitialState, passPlacement } from "../src/engine/gameState";
+import { completeLesson, completeQuickReview, createInitialState, masteryTestTarget, passMasteryTest, passPlacement, recordReview } from "../src/engine/gameState";
 import type { GameState, TransitionResult } from "../src/engine/gameTypes";
 import {
+  DEFINITE_BLANK_PREFIX,
   DOT_OPTIONS,
+  MAX_SAME_MECHANIC_RUN,
   baseLetters,
   buildCraftSteps,
   buildLessonPlan,
+  buildMasteryTestSteps,
+  isGradedStep,
+  sunLetterToken,
   buildPlacementSteps,
   buildReviewSteps,
   letterPairs,
@@ -25,6 +42,8 @@ import {
   type LessonStep,
 } from "../src/engine/lessonPlan";
 import { seededShuffle } from "../src/engine/random";
+
+const ONB = ["L1-1a", "L1-1b", "L1-1c"] as const;
 
 let passed = 0;
 const failures: string[] = [];
@@ -165,17 +184,17 @@ test("3★ phrase strips dagger alif: هٰذَا → هذا inside the phrase", 
   }
 });
 
-test("L1-1 paced arc: ب + ا → build بَاب; ك + ت → build كَتَبَ, كِتَاب; reveal ك-ت-ب; forge كَاتِب, مَكْتَب; phrase + blind audio", () => {
-  const steps = buildLessonPlan("L1-1").steps;
+test("L1-1 is three short sub-lessons: 1a ب + ا → بَاب, ك + ت → كَتَبَ · 1b كِتَاب → reveal ك-ت-ب · 1c forge كَاتِب, مَكْتَب", () => {
+  const all = (["L1-1a", "L1-1b", "L1-1c"] as const).flatMap((id) => buildLessonPlan(id).steps);
   const at = (pred: (s: LessonStep) => boolean, what: string) => {
-    const i = steps.findIndex(pred);
+    const i = all.findIndex(pred);
     assert.ok(i >= 0, `missing ${what}`);
     return i;
   };
   const teachLetters = (letters: string) => (s: LessonStep) => s.kind === "teach" && s.card.topic === "letters" && s.card.letters.join("") === letters;
   const build = (id: string) => (s: LessonStep) => s.kind === "word_build" && s.wordId === id;
   const forge = (id: string) => (s: LessonStep) => s.kind === "morph_craft" && s.wordId === id;
-  assert.ok(teachLetters("با")(steps[0]), "the lesson opens by teaching ب + ا");
+  assert.ok(teachLetters("با")(buildLessonPlan("L1-1a").steps[0]), "L1-1a opens by teaching ب + ا");
   const order = [
     at(teachLetters("با"), "teach ب ا"),
     at((s) => s.kind === "dot_placer" && s.letter === "ب", "dot-placer ب"),
@@ -187,13 +206,114 @@ test("L1-1 paced arc: ب + ا → build بَاب; ك + ت → build كَتَبَ
     at((s) => s.kind === "root_reveal" && s.rootId === "ktb", "reveal ktb"),
     at(forge("katib"), "forge katib"),
     at(forge("maktab"), "forge maktab"),
-    at((s) => s.kind === "phrase_fill", "phrase"),
-    at((s) => s.kind === "blind_audio", "blind audio"),
   ];
   assert.deepEqual(order, [...order].sort((a, b) => a - b), `out of order: ${order.join(",")}`);
-  assert.deepEqual(steps.filter((s) => s.kind === "blind_audio").map((s) => ("wordId" in s ? s.wordId : null)), ["bab", "kataba", "kitab", "katib", "maktab"]);
-  const hinges = steps.filter((s) => s.kind === "join_or_break");
+  const blinds = all.filter((s) => s.kind === "blind_audio").map((s) => ("wordId" in s ? s.wordId : null));
+  assert.deepEqual([...blinds].sort(), ["bab", "kataba", "katib", "kitab", "maktab"]);
+  const hinges = all.filter((s) => s.kind === "join_or_break");
   assert.ok(hinges.some((h) => h.kind === "join_or_break" && h.joins) && hinges.some((h) => h.kind === "join_or_break" && !h.joins), "one join and one break");
+  for (const id of ["L1-1a", "L1-1b", "L1-1c"] as const) {
+    const n = buildLessonPlan(id).steps.length;
+    assert.ok(n >= 6 && n <= 14, `${id} has ${n} steps (keep each sub-lesson ~3–5 min)`);
+  }
+});
+
+test("Pacing: L1-1a through L2-4 never run the same graded mechanic more than 2 steps in a row", () => {
+  for (const lesson of LESSONS) {
+    if (lesson.kind === "passage") continue;
+    const graded = buildLessonPlan(lesson.id).steps.filter(isGradedStep);
+    let run = 1;
+    for (let i = 1; i < graded.length; i += 1) {
+      run = graded[i].kind === graded[i - 1].kind ? run + 1 : 1;
+      assert.ok(run <= MAX_SAME_MECHANIC_RUN, `${lesson.id}: ${run}× ${graded[i].kind} in a row`);
+    }
+  }
+});
+
+test("Dot-Placer ت: “two dots above” is an explicit option and the correct answer", () => {
+  const step = buildLessonPlan("L1-1a").steps.find((s) => s.kind === "dot_placer" && s.letter === "ت");
+  assert.ok(step && step.kind === "dot_placer");
+  if (step?.kind !== "dot_placer") return;
+  assert.deepEqual(step.options[step.correctIndex], { zone: "above", count: 2 });
+  assert.equal(step.options.filter((o) => o.zone === "above" && o.count === 2).length, 1, "exactly one “2 above” tile");
+  // Every family member is reachable as its own option.
+  for (const f of DOT_FAMILIES) for (const m of f.members) assert.ok(DOT_OPTIONS.some((o) => o.zone === m.zone && o.count === m.count), m.letter);
+});
+
+test("Curriculum audit: every exercise item has valid options, one unambiguous answer and distinct distractors", () => {
+  let items = 0;
+  const plans = [
+    ...LESSON_IDS.map((id) => buildLessonPlan(id).steps),
+    ...WORD_IDS.flatMap((id) => [2, 3].map((star) => buildReviewSteps([id], () => star as 2 | 3, "audit"))),
+    ...(["maktub", "miftah", "maftuh", "malam", "malum"] as const).map((id) => buildCraftSteps(id, LESSON_IDS.slice(0, 3) as LessonId[])),
+    ...WORD_IDS.flatMap((id) => ([2, 3] as const).map((star) => buildMasteryTestSteps(id, star, WORD_IDS))),
+  ];
+  for (const steps of plans) {
+    for (const step of steps) {
+      if (!("options" in step) || !("correctIndex" in step)) continue;
+      items += 1;
+      const opts = step.options as readonly unknown[];
+      const keyOf = (o: unknown) => JSON.stringify(o);
+      assert.ok(opts.length >= 2, `${step.id}: ${opts.length} options`);
+      assert.ok(step.correctIndex >= 0 && step.correctIndex < opts.length, `${step.id}: answer index`);
+      assert.equal(new Set(opts.map(keyOf)).size, opts.length, `${step.id}: duplicate option`);
+      if (step.kind === "phrase_fill") {
+        const unvoweled = opts.map((o) => stripHarakat(o as string));
+        assert.equal(new Set(unvoweled).size, opts.length, `${step.id}: two options read the same unvoweled`);
+      }
+      if (step.kind === "blind_audio" || step.kind === "deduce" || step.kind === "read_meaning") {
+        const glosses = (opts as WordId[]).map((id) => WORDS[id].english);
+        assert.equal(new Set(glosses).size, opts.length, `${step.id}: duplicate meaning`);
+      }
+      if (step.kind === "cousin") {
+        const set = COUSIN_FOIL_SETS.find((c) => c.id === step.setId)!;
+        const answers = (opts as CousinOption[]).filter((o) => o.kind === "word" && WORDS[o.id].rootId === set.rootId);
+        assert.equal(answers.length, 1, `${step.id}: exactly one option shares the root`);
+      }
+    }
+  }
+  assert.ok(items > 150, `audited ${items} items`);
+});
+
+test("PhraseFill الـ alignment: options always share the answer's الـ status (so الـ[___] stays grammatical)", () => {
+  for (const id of WORD_IDS) {
+    for (const star of [1, 2, 3] as const) {
+      const step = buildReviewSteps([id], () => star, "article")[0];
+      const fill = star === 1 ? buildLessonPlan(WORDS[id].lessonId).steps.find((s) => s.kind === "phrase_fill" && s.wordId === id) ?? step : step;
+      if (fill.kind !== "phrase_fill") continue;
+      const answer = fill.options[fill.correctIndex];
+      assert.ok(fill.options.length >= 3, `${id} ${star}★: ${fill.options.length} options`);
+      for (const o of fill.options) assert.equal(hasDefiniteArticle(o), hasDefiniteArticle(answer), `${id} ${star}★: ${o} vs ${answer}`);
+    }
+  }
+  assert.deepEqual(splitDefiniteArticle("الكَاتِب"), { article: "ال", stem: "كَاتِب" });
+  assert.equal(DEFINITE_BLANK_PREFIX, "الـ");
+});
+
+test("Sun letter: L2-4 teaches that ل blends into ن (النَّاظِر) before its first such phrase", () => {
+  const steps = buildLessonPlan("L2-4").steps;
+  const note = steps.findIndex((s) => s.kind === "teach" && s.card.topic === "sun_letter");
+  const firstSunPhrase = steps.findIndex((s) => s.kind === "phrase_fill" && sunLetterToken(s.wordId) >= 0);
+  assert.ok(note >= 0 && firstSunPhrase > note, `note ${note}, phrase ${firstSunPhrase}`);
+  assert.ok(isSunLetterArticle(splitArabicTokens(WORDS.nazir.phraseVoweled)[0]));
+  assert.ok(!isSunLetterArticle("الكَاتِب"));
+});
+
+test("3-form strips: Start / Middle / End built only with the zero-width joiner (no added letters)", () => {
+  for (const letter of ["ك", "ع", "ه", "ب"]) {
+    const f = letterForms(letter);
+    for (const form of [f.start, f.middle, f.end]) assert.equal(formBaseLetters(form), letter, `${letter}: ${[...form].map((c) => c.codePointAt(0)!.toString(16))}`);
+  }
+  assert.equal(letterForms("ا").start, "ا", "non-connectors have no distinct start form");
+  for (const [letter, note] of Object.entries(LETTER_NOTES)) assert.ok(/^[a-z]+$/.test(note.audioId), `${letter} audio id`);
+});
+
+test("Mastery Test steps: 2★ partial / 3★ unvoweled phrase fill + read-for-meaning, both in context", () => {
+  const [fill, read] = buildMasteryTestSteps("katib", 2, WORD_IDS);
+  assert.ok(fill.kind === "phrase_fill" && fill.star === 2 && fill.tokens.join(" ") === WORDS.katib.phrasePartial);
+  assert.ok(read.kind === "read_meaning" && read.options[read.correctIndex] === "katib");
+  const [fill3] = buildMasteryTestSteps("katib", 3, WORD_IDS);
+  assert.ok(fill3.kind === "phrase_fill" && fill3.tokens.join(" ") === WORDS.katib.phraseUnvoweled);
 });
 
 test("Teach → Touch → Build: across the whole path, no step needs a concept that wasn't taught first", () => {
@@ -210,11 +330,11 @@ test("Teach → Touch → Build: across the whole path, no step needs a concept 
 
 test("Early Craft is teach-first too: missing letters / vowels / shape are taught before the Forge", () => {
   const cases: Array<[Parameters<typeof buildCraftSteps>[0], LessonId[]]> = [
-    ["maktub", ["L1-1"]],
-    ["miftah", ["L1-1", "L1-2", "L1-3"]],
-    ["maftuh", ["L1-1", "L1-2", "L1-3"]],
-    ["malam", ["L1-1", "L1-2", "L1-3", "L1-4", "L1-P", "L2-1"]],
-    ["malum", ["L1-1", "L1-2", "L1-3", "L1-4", "L1-P", "L2-1"]],
+    ["maktub", [...ONB]],
+    ["miftah", [...ONB, "L1-2", "L1-3"]],
+    ["maftuh", [...ONB, "L1-2", "L1-3"]],
+    ["malam", [...ONB, "L1-2", "L1-3", "L1-4", "L1-P", "L2-1"]],
+    ["malum", [...ONB, "L1-2", "L1-3", "L1-4", "L1-P", "L2-1"]],
   ];
   for (const [wordId, done] of cases) {
     const known = new Set<string>();
@@ -226,7 +346,7 @@ test("Early Craft is teach-first too: missing letters / vowels / shape are taugh
       for (const c of stepConcepts(step).teaches) known.add(c);
     }
   }
-  assert.ok(buildCraftSteps("maktub", ["L1-1"]).some((s) => s.kind === "teach" && s.card.topic === "pattern"), "maktub before L1-2 teaches مَفْعُول");
+  assert.ok(buildCraftSteps("maktub", [...ONB]).some((s) => s.kind === "teach" && s.card.topic === "pattern"), "maktub before L1-2 teaches مَفْعُول");
 });
 
 test("Dot-Placer: the target letter sits at its position, belongs to a dot family, and the answer is its dot placement", () => {
@@ -397,32 +517,41 @@ test("seededShuffle is deterministic and a permutation", () => {
 
 /* ---------- Lesson economy & state ---------- */
 
-test("full Learn path: sequential, all 21 words at 1★, lesson Ink 25×8 + 40 + 60 = 300", () => {
+function onboarded() {
+  let s = createInitialState();
+  for (const id of ONB) s = must(completeLesson(s, id, T0));
+  return s;
+}
+
+test("full Learn path: sequential, all 21 words at 1★, lesson Ink 25×10 + 40 + 60 = 350", () => {
   let s = createInitialState();
   for (const id of LESSON_IDS) {
     const attempts = Object.fromEntries(buildLessonPlan(id).steps.flatMap((st) => (st.kind === "blind_audio" ? [[st.wordId, CLEAN]] : [])));
     s = must(completeLesson(s, id, T0, attempts));
   }
   assert.equal(Object.keys(s.unlockedWords).length, 21);
-  assert.equal(s.ink, 300);
+  assert.equal(s.ink, 350);
   assert.ok(Object.values(s.unlockedWords).every((w) => w?.starTier === 1));
-  assert.equal(must(completeLesson(s, "L1-1", T0)).ink, 310, "replay pays +10");
+  assert.equal(must(completeLesson(s, "L1-1a", T0)).ink, 360, "replay pays +10");
 });
 
 test("locked lessons are refused (no deep-link bypass)", () => {
   assert.equal(completeLesson(createInitialState(), "L1-3", T0).ok, false);
 });
 
-test("blind-audio miss → first FSRS grade is Again; L1-1 → Milestone 1 with the maktab charm slotted", () => {
-  const s = must(completeLesson(createInitialState(), "L1-1", T0, { bab: { correct: false, latencyMs: 4000, hintTaps: 0, audioReplays: 0 } }));
+test("blind-audio miss → first FSRS grade is Again; L1-1a–L1-1c → Milestone 1 with the maktab charm slotted", () => {
+  let s = must(completeLesson(createInitialState(), "L1-1a", T0, { bab: { correct: false, latencyMs: 4000, hintTaps: 0, audioReplays: 0 } }));
+  assert.equal(s.milestone, 0, "M1 waits for the whole first root (L1-1c)");
+  s = must(completeLesson(s, "L1-1b", T0));
+  s = must(completeLesson(s, "L1-1c", T0));
   assert.equal(s.milestone, 1);
   assert.deepEqual(s.charms, ["maktab"]);
   assert.ok(s.unlockedWords.bab!.fsrsCard.due < s.unlockedWords.kataba!.fsrsCard.due, "missed word is due sooner");
 });
 
-test("placement pass: L1-1 + L1-2 done, 6 words, +60 Ink, 2 charms slotted, Milestone 2, next node L1-3", () => {
+test("placement pass: L1-1a–L1-1c + L1-2 done, 6 words, +60 Ink, 2 charms slotted, Milestone 2, next node L1-3", () => {
   const s = must(passPlacement(createInitialState(), 4, T0));
-  assert.deepEqual(s.completedLessonIds, ["L1-1", "L1-2"]);
+  assert.deepEqual(s.completedLessonIds, ["L1-1a", "L1-1b", "L1-1c", "L1-2"]);
   assert.equal(Object.keys(s.unlockedWords).length, 6);
   assert.equal(s.ink, 60);
   assert.deepEqual(s.charms, ["maktab", "maktub"]);
@@ -431,7 +560,7 @@ test("placement pass: L1-1 + L1-2 done, 6 words, +60 Ink, 2 charms slotted, Mile
 });
 
 test("Quick Review: +30 Ink, 12h 2× boost, clean 2★ phrase fill counts toward 3★", () => {
-  let s = must(completeLesson(createInitialState(), "L1-1", T0));
+  let s = onboarded();
   s = { ...s, unlockedWords: { ...s.unlockedWords, katib: { ...s.unlockedWords.katib!, starTier: 2 } } };
   const r = must(completeQuickReview(s, [{ wordId: "katib", attempt: CLEAN, twoStarPhraseFill: true }, { wordId: "bab", attempt: CLEAN }], T0));
   assert.equal(r.ink, s.ink + 30);
@@ -442,13 +571,28 @@ test("Quick Review: +30 Ink, 12h 2× boost, clean 2★ phrase fill counts toward
 });
 
 test("Mastery Check: a crafted word reached by its lesson logs a review instead of re-unlocking", () => {
-  let s = must(completeLesson(createInitialState(), "L1-1", T0));
+  let s = onboarded();
   s = { ...s, unlockedWords: { ...s.unlockedWords, maktub: { ...s.unlockedWords.katib!, source: "craft", cleanReviews: 0 } } };
   const before = s.unlockedWords.maktub!;
   const after = must(completeLesson(s, "L1-2", T0 + 1000, { maktub: CLEAN })).unlockedWords.maktub!;
   assert.equal(after.source, "craft");
   assert.equal(after.cleanReviews, before.cleanReviews + 1);
   assert.equal(Rating.Good, 3);
+});
+
+test("Mastery Test (/roots): clean pass promotes one star now; a miss changes nothing; 2★ needs ≥ 1 clean review", () => {
+  let s = must(passPlacement(createInitialState(), 5, T0));
+  assert.equal(masteryTestTarget(s, "katib"), null, "no clean review yet");
+  s = must(recordReview(s, "katib", CLEAN, T0 + 1000));
+  assert.equal(masteryTestTarget(s, "katib"), 2);
+  assert.equal(passMasteryTest(s, "katib", [CLEAN, { ...CLEAN, hintTaps: 1 }], T0).ok, false, "a hint fails the test");
+  const two = must(passMasteryTest(s, "katib", [CLEAN, CLEAN], T0 + 2000));
+  assert.equal(two.unlockedWords.katib!.starTier, 2);
+  assert.equal(two.milestone, 4, "first 2★ → Milestone 4 (SPEC §4)");
+  assert.equal(masteryTestTarget(two, "katib"), 3);
+  const three = must(passMasteryTest(two, "katib", [CLEAN, CLEAN], T0 + 3000));
+  assert.equal(three.unlockedWords.katib!.starTier, 3);
+  assert.equal(masteryTestTarget(three, "katib"), null);
 });
 
 /* ---------- Report ---------- */

@@ -13,9 +13,9 @@ import * as game from "@/engine/gameState";
 import type { GameState, Milestone, TransitionResult, UiTier } from "@/engine/gameTypes";
 import { HOUR_MS } from "@/engine/idleEconomy";
 import { resolveUiTier } from "@/engine/milestones";
-import { applySuggestedCharms, migrateToV2 } from "@/engine/workbench";
+import { applySuggestedCharms } from "@/engine/workbench";
 import { buildDevFixture } from "./devFixtures";
-import { SCHEMA_VERSION, STORAGE_KEY, createLocalStorageRepository, createPersistStorage } from "./storage";
+import { SCHEMA_VERSION, STORAGE_KEY, createLocalStorageRepository, createPersistStorage, migratePersisted, normalizeState } from "./storage";
 
 export type ActionResult = { ok: true } | { ok: false; reason: string };
 
@@ -34,6 +34,8 @@ interface BadraActions {
   earlyCraft(wordId: WordId): ActionResult;
   upgradeLevel(wordId: WordId): ActionResult;
   recordVaultClear(vaultIndex: number): ActionResult;
+  /** Optional "Test for 2★ / 3★" (SPEC §5): passing promotes the word one star now. */
+  passMasteryTest(wordId: WordId, attempts: readonly AttemptSignal[]): ActionResult;
 
   slotCharm(wordId: WordId): ActionResult;
   unslotCharm(wordId: WordId): ActionResult;
@@ -53,8 +55,12 @@ interface BadraActions {
 }
 
 interface RuntimeState {
-  /** True once persisted state has been loaded on the client. */
-  hydrated: boolean;
+  /**
+   * True once persisted state has been loaded on the client. Time- and storage-dependent UI
+   * (claimable Ink, an active boost, counters) renders a fixed-height placeholder until then, so the
+   * server HTML and the first client render always match.
+   */
+  hasHydrated: boolean;
 }
 
 export type BadraStore = GameState & RuntimeState & BadraActions;
@@ -80,21 +86,26 @@ export const useBadraStore = create<BadraStore>()(
   persist(
     (set, get) => {
       const now = () => Date.now() + get().devClockOffsetMs;
+      /**
+       * Every game-state write goes through here. Milestones are monotonic: replaying an earlier
+       * lesson, passing Placement, or any other transition can never lower the stored milestone.
+       */
+      const commit = (next: GameState) => set({ ...next, milestone: Math.max(get().milestone, next.milestone) as Milestone });
       const run = (transition: (state: GameState, t: number) => TransitionResult): ActionResult => {
         const result = transition(pickGameState(get()), now());
         if (!result.ok) return result;
-        set(result.state);
+        commit(result.state);
         return { ok: true };
       };
 
       return {
         ...game.createInitialState(),
-        hydrated: false,
+        hasHydrated: false,
 
         now,
         refresh: () => {
           const next = game.finalize(pickGameState(get()), now());
-          if (next.milestone !== get().milestone || next.lastInkClaimAt !== get().lastInkClaimAt) set(next);
+          if (next.milestone !== get().milestone || next.lastInkClaimAt !== get().lastInkClaimAt) commit(next);
         },
 
         completeLesson: (lessonId, attempts) => run((s, t) => game.completeLesson(s, lessonId, t, attempts)),
@@ -106,6 +117,7 @@ export const useBadraStore = create<BadraStore>()(
         earlyCraft: (wordId) => run((s, t) => game.earlyCraft(s, wordId, t)),
         upgradeLevel: (wordId) => run((s, t) => game.upgradeLevel(s, wordId, t)),
         recordVaultClear: (vaultIndex) => run((s, t) => game.recordVaultClear(s, vaultIndex, t)),
+        passMasteryTest: (wordId, attempts) => run((s, t) => game.passMasteryTest(s, wordId, attempts, t)),
 
         slotCharm: (wordId) => run((s, t) => game.slotCharm(s, wordId, t)),
         unslotCharm: (wordId) => run((s, t) => game.unslotCharm(s, wordId, t)),
@@ -128,7 +140,7 @@ export const useBadraStore = create<BadraStore>()(
             set({ devClockOffsetMs: get().devClockOffsetMs + ms });
             get().refresh();
           },
-          forceDue: (count) => set(game.devForceDue(pickGameState(get()), now(), count)),
+          forceDue: (count) => commit(game.devForceDue(pickGameState(get()), now(), count)),
           reset: () => set(game.createInitialState()),
         },
       };
@@ -139,10 +151,11 @@ export const useBadraStore = create<BadraStore>()(
       storage: createPersistStorage(() => createLocalStorageRepository()),
       skipHydration: true,
       partialize: (store) => pickGameState(store),
-      migrate: (persisted, version) => (version === SCHEMA_VERSION ? (persisted as GameState) : migrateToV2(persisted, version)),
-      merge: (persisted, current) => ({ ...current, ...(persisted as Partial<GameState>) }),
+      migrate: (persisted, version) => migratePersisted(persisted, version),
+      // Normalized on every load (legacy lesson IDs, missing fields), so a stale save can't crash boot.
+      merge: (persisted, current) => ({ ...current, ...(persisted ? normalizeState(persisted) : {}) }),
       onRehydrateStorage: () => () => {
-        useBadraStore.setState({ hydrated: true });
+        useBadraStore.setState({ hasHydrated: true });
         useBadraStore.getState().refresh();
       },
     },

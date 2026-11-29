@@ -34,7 +34,7 @@ export function getLabel(concept: LabelConcept, tier: UiTier): UiLabel {
       if (tier === 2) return { parts: [en("Root ("), ar(TERMS.root), en(")")] };
       return { parts: [ar(TERMS.root)], hover: "Root" };
     case "pattern":
-      if (tier === 1) return { parts: [en("Word Shape")] };
+      if (tier === 1) return { parts: [en("Word Pattern")] };
       if (tier === 2) return { parts: [en("Pattern ("), ar(TERMS.pattern), en(")")] };
       return { parts: [ar(TERMS.pattern)], hover: "Pattern" };
     case "review":

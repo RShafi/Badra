@@ -8,7 +8,7 @@ import { lessonLabel } from "@/data/mvpCurriculum";
 import { ROOTS, WORDS, isPatternRole } from "@/data/mvpLexicon";
 import type { WordId } from "@/data/types";
 import { ASCENSION, type StarTier } from "@/engine/fsrsEngine";
-import { isRootUnlocked } from "@/engine/gameState";
+import { isRootUnlocked, masteryTestTarget } from "@/engine/gameState";
 import { isFeatureUnlocked } from "@/engine/milestones";
 import { levelUpgradeCost, MAX_CERAMIC_LEVEL } from "@/engine/idleEconomy";
 import { playAudio } from "@/lib/audio";
@@ -16,6 +16,7 @@ import { cn } from "@/lib/cn";
 import { charmLabel, tilePowerLine } from "@/lib/vaultInfo";
 import { roleLabel } from "@/lib/uiLabels";
 import { useBadraStore, useUiTier } from "@/store/useBadraStore";
+import { MasteryTestModal } from "./MasteryTestModal";
 
 const STARS: StarTier[] = [1, 2, 3];
 const STAR_NAMES = { 1: "Raw Clay", 2: "Glazed", 3: "Master" } as const;
@@ -33,6 +34,7 @@ export function WordInspector({ wordId, onCraft }: { wordId: WordId; onCraft: (w
   const upgradeLevel = useBadraStore((s) => s.upgradeLevel);
   const state = useBadraStore();
   const [preview, setPreview] = useState<StarTier>(progress?.starTier ?? 1);
+  const [testing, setTesting] = useState(false);
   const root = word.rootId ? ROOTS[word.rootId] : null;
   const role = isPatternRole(word.role) ? word.role : null;
   const leveled = role !== null;
@@ -40,6 +42,7 @@ export function WordInspector({ wordId, onCraft }: { wordId: WordId; onCraft: (w
   if (!progress) return <LockedWord wordId={wordId} ink={ink} canCraft={Boolean(word.rootId && isRootUnlocked(state, word.rootId) && isFeatureUnlocked("idleInk", state.milestone))} onCraft={onCraft} />;
 
   const cost = leveled ? levelUpgradeCost(progress.level) : null;
+  const testStar = masteryTestTarget(state, wordId);
   const phrase = preview === 1 ? word.phraseVoweled : preview === 2 ? word.phrasePartial : word.phraseUnvoweled;
 
   return (
@@ -106,13 +109,31 @@ export function WordInspector({ wordId, onCraft }: { wordId: WordId; onCraft: (w
         </p>
       ) : null}
 
+      {testStar ? (
+        <div className="flex flex-col gap-1">
+          <CeramicButton variant="learn" fullWidth onClick={() => setTesting(true)} data-qa="mastery-test">
+            <CustomGlyph name="star" size={18} />
+            Test for {testStar}★
+          </CeramicButton>
+          <p className="text-center text-xs text-ink-muted">
+            Optional: {testStar === 2 ? "read it with some vowels removed" : "read it with no vowels, in its phrase"}. Pass to earn {testStar}★ now instead of waiting.
+          </p>
+        </div>
+      ) : progress.starTier === 1 ? (
+        <p className="text-xs text-ink-muted">The optional Test for 2★ opens after 1 clean review (a Quick Review or a lesson check).</p>
+      ) : null}
+      {testing && testStar ? <MasteryTestModal wordId={wordId} star={testStar} onClose={() => setTesting(false)} /> : null}
+
       {leveled ? (
         cost === null ? (
           <p className="text-sm font-semibold text-gold-lip">Max level ({MAX_CERAMIC_LEVEL})</p>
         ) : (
-          <CeramicButton variant="gold" fullWidth disabled={ink < cost} onClick={() => upgradeLevel(wordId)} data-qa="upgrade-level">
-            Upgrade to Lv {progress.level + 1} · {cost} Ink
-          </CeramicButton>
+          <div className="flex flex-col gap-1">
+            <CeramicButton variant="gold" fullWidth disabled={ink < cost} onClick={() => upgradeLevel(wordId)} data-qa="upgrade-level">
+              Upgrade to Lv {progress.level + 1} · {cost} Ink
+            </CeramicButton>
+            <p className="text-center text-xs text-ink-muted">Each level adds +10% base Forge Power in Vaults.</p>
+          </div>
         )
       ) : null}
     </SurfacePlate>

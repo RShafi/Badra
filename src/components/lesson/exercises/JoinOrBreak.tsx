@@ -1,9 +1,9 @@
 "use client";
 
-import { ArabicText, CeramicButton, SurfacePlate } from "@/components/ceramic";
+import { ArabicSegments, ArabicText, CeramicButton, SurfacePlate } from "@/components/ceramic";
 import { wordAudioKey } from "@/data/audioManifest";
 import { WORDS } from "@/data/mvpLexicon";
-import { NON_CONNECTORS, segmentLetters, stripHarakat } from "@/engine/arabicUtils";
+import { NON_CONNECTORS, segmentLetters } from "@/engine/arabicUtils";
 import type { LessonStep } from "@/engine/lessonPlan";
 import { cn } from "@/lib/cn";
 import { ExerciseFooter, ExercisePrompt } from "./ExerciseParts";
@@ -14,9 +14,10 @@ type Step = Extract<LessonStep, { kind: "join_or_break" }>;
 const NON_CONNECTOR_LIST = [...NON_CONNECTORS].join(" ");
 
 /**
- * Live Letter Hinge (SPEC §10A, the `join_or_break` upgrade): two ceramic tiles with a toggleable seam.
- * Tap the seam to switch between a Golden Bridge (the first letter joins forward) and a Stopper Wall
- * (it breaks), then Check against the real word. Keys: `1` bridge, `2` wall, `Enter` check / continue.
+ * Connect-or-break (SPEC §10A, the `join_or_break` upgrade): two ceramic tiles with a toggleable seam.
+ * Tap the seam (or a button) to choose "connects" (the first letter joins the next one) or "does not
+ * connect" (a non-connecting letter), then Check against the real word.
+ * Keys: `1` connects, `2` does not connect, `Enter` check / continue.
  */
 export function JoinOrBreak({ step, onComplete }: ExerciseProps<Step>) {
   const ex = useChoiceExercise({
@@ -49,9 +50,9 @@ export function JoinOrBreak({ step, onComplete }: ExerciseProps<Step>) {
   );
 
   return (
-    <div className="flex flex-col gap-5" data-qa="letter-hinge">
-      <ExercisePrompt eyebrow="Letter hinge" title="Does the first letter join the next one?">
-        Arabic reads right to left, so the first letter is on the right. Tap the seam to test a bridge or a wall.
+    <div className="flex flex-col gap-5" data-qa="connect-or-break">
+      <ExercisePrompt eyebrow="Connect or break" title="Does the first letter connect to the next one?">
+        Arabic reads right to left, so the first letter is on the right. Is it a connecting or a non-connecting letter?
       </ExercisePrompt>
 
       <div dir="rtl" className="flex items-center justify-center" aria-label="Letter pair">
@@ -60,7 +61,7 @@ export function JoinOrBreak({ step, onComplete }: ExerciseProps<Step>) {
           type="button"
           onClick={toggle}
           disabled={ex.checked}
-          aria-label={seam === null ? "Seam: not set" : seam === "bridge" ? "Seam: golden bridge" : "Seam: stopper wall"}
+          aria-label={seam === null ? "Join: not set" : seam === "bridge" ? "Join: connects" : "Join: does not connect"}
           data-seam={shown ?? "unset"}
           className="flex h-24 w-14 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-default"
         >
@@ -77,13 +78,13 @@ export function JoinOrBreak({ step, onComplete }: ExerciseProps<Step>) {
 
       <div className="grid grid-cols-2 gap-3">
         <CeramicButton variant="neutral" size="md" aria-pressed={seam === "bridge"} disabled={ex.checked} onClick={() => ex.pick(0)} data-state={ex.optionState(0)}>
-          Golden bridge
+          Connects
           <span aria-hidden className="hidden text-xs text-ink-muted lg:inline">
             1
           </span>
         </CeramicButton>
         <CeramicButton variant="neutral" size="md" aria-pressed={seam === "wall"} disabled={ex.checked} onClick={() => ex.pick(1)} data-state={ex.optionState(1)}>
-          Stopper wall
+          Does not connect
           <span aria-hidden className="hidden text-xs text-ink-muted lg:inline">
             2
           </span>
@@ -94,7 +95,7 @@ export function JoinOrBreak({ step, onComplete }: ExerciseProps<Step>) {
         ex={ex}
         feedback={
           <span className="flex flex-wrap items-center justify-center gap-x-2">
-            {step.joins ? "These two link with a golden bridge." : "This letter never joins the letter after it."} Never-join letters:
+            {step.joins ? "A connecting letter: it joins the next letter." : "A non-connecting letter: it never joins the letter after it."} Non-connecting letters:
             <ArabicText variant="calligraphy" className="text-xl text-ink">
               {NON_CONNECTOR_LIST}
             </ArabicText>
@@ -104,13 +105,7 @@ export function JoinOrBreak({ step, onComplete }: ExerciseProps<Step>) {
         {ex.checked ? (
           <p className="flex items-center justify-center gap-2 text-sm text-ink-muted">
             In the word
-            <ArabicText variant="calligraphy" className="text-3xl text-ink">
-              {clusters.map((c, i) => (
-                <span key={i} className={cn((i === step.position || i === step.position + 1) && stripHarakat(c) && "text-learn")}>
-                  {c}
-                </span>
-              ))}
-            </ArabicText>
+            <ArabicSegments className="text-3xl text-ink" segments={clusters.map((text, i) => ({ text, marked: i === step.position || i === step.position + 1 }))} />
           </p>
         ) : null}
       </ExerciseFooter>

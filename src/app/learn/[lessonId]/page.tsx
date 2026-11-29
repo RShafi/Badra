@@ -23,7 +23,7 @@ async function LessonStage({ params }: { params: PageProps<"/learn/[lessonId]">[
 
 function LessonStageFallback() {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-2xl items-center px-4">
+    <div className="mx-auto flex min-h-[100dvh] w-full max-w-2xl items-center px-4">
       <SurfacePlate tone="elevated" padding="lg" className="min-h-56 w-full">
         <span className="sr-only">Loading lesson</span>
       </SurfacePlate>

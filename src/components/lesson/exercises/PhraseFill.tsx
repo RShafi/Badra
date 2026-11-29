@@ -4,7 +4,8 @@ import { useState } from "react";
 import { ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
 import { phraseAudioKey } from "@/data/audioManifest";
 import { WORDS } from "@/data/mvpLexicon";
-import type { LessonStep } from "@/engine/lessonPlan";
+import { hasDefiniteArticle } from "@/engine/arabicUtils";
+import { DEFINITE_BLANK_PREFIX, type LessonStep } from "@/engine/lessonPlan";
 import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
 import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton, OptionGrid } from "./ExerciseParts";
@@ -29,6 +30,9 @@ export function PhraseFill({ step, onComplete }: ExerciseProps<Step>) {
   const ex = useChoiceExercise({ optionCount: step.options.length, correctIndex: step.correctIndex, onComplete, audioKey });
   const [showEnglish, setShowEnglish] = useState(step.star === 1);
   const answer = step.options[step.correctIndex];
+  // A definite answer keeps its `الـ` outside the blank (`الـ[___]`), and every option is definite too
+  // (the planner guarantees it), so the phrase reads grammatically before and after the answer.
+  const definite = hasDefiniteArticle(answer);
 
   const revealEnglish = () => {
     if (showEnglish) return;
@@ -51,11 +55,14 @@ export function PhraseFill({ step, onComplete }: ExerciseProps<Step>) {
                     {answer}
                   </span>
                 ) : (
-                  <span
-                    className="inline-block h-[1.1em] w-[3.2em] translate-y-[0.2em] rounded-lg border-[1.5px] border-dashed border-ink-muted align-baseline"
-                    aria-label="missing word"
-                    data-qa="phrase-blank"
-                  />
+                  <span data-qa="phrase-blank-group" data-definite={definite ? "1" : undefined}>
+                    {definite ? <span data-qa="blank-article">{DEFINITE_BLANK_PREFIX}</span> : null}
+                    <span
+                      className="inline-block h-[1.1em] w-[3.2em] translate-y-[0.2em] rounded-lg border-[1.5px] border-dashed border-ink-muted align-baseline"
+                      aria-label={definite ? "missing word, starting with al-" : "missing word"}
+                      data-qa="phrase-blank"
+                    />
+                  </span>
                 )
               ) : (
                 token
@@ -90,13 +97,13 @@ export function PhraseFill({ step, onComplete }: ExerciseProps<Step>) {
 }
 
 /** Lightweight "Say it aloud once" cue (SPEC §5 Beat 4). Never graded. */
-export function EchoCue({ audioKey }: { audioKey: string }) {
+export function EchoCue({ audioKey, label = "Say it aloud once" }: { audioKey: string; label?: string }) {
   const [said, setSaid] = useState(false);
   return (
     <SurfacePlate padding="sm" className="flex items-center justify-between gap-3 px-4" data-qa="echo-cue">
       <span className="flex items-center gap-2 text-[15px] font-semibold text-ink">
         <CustomGlyph name="speaker" size={18} className="text-learn" />
-        Say it aloud once
+        {label}
       </span>
       <CeramicButton
         size="sm"

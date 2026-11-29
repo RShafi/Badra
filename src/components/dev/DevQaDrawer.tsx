@@ -6,6 +6,7 @@ import { currentClaimableInk } from "@/engine/gameState";
 import type { Milestone, UiTier } from "@/engine/gameTypes";
 import { quickReviewQueue } from "@/engine/heroState";
 import { HOUR_MS } from "@/engine/idleEconomy";
+import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { useNow } from "@/hooks/useNow";
 import { cn } from "@/lib/cn";
 import { useDevMode } from "@/lib/devMode";
@@ -33,6 +34,8 @@ export function DevQaDrawer() {
   const tier = useBadraStore(selectUiTier);
   const words = useBadraStore(selectWordCount);
   const now = useNow();
+  // While open, the drawer is modal for shortcuts: Esc closes it, lesson keys underneath stay quiet.
+  useLessonKeys({ onEscape: () => setOpen(false) }, { enabled: enabled && open, modal: true });
 
   if (!enabled) return null;
 
