@@ -8,8 +8,9 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/vaults", destination: "/battle", permanent: false },
-      // `L1-1` was split into `L1-1a`–`L1-1c`; old deep links start at the first sub-lesson.
-      { source: "/learn/L1-1", destination: "/learn/L1-1a", permanent: false },
+      // v0.1.7 rebuilt Chapter 1 as L1-1, L1-2, L1-3, L1-P; old sub-lesson / L1-4 deep links land on the new nodes.
+      { source: "/learn/:id(L1-1a|L1-1b|L1-1c)", destination: "/learn/L1-1", permanent: false },
+      { source: "/learn/L1-4", destination: "/learn/L1-3", permanent: false },
     ];
   },
   partialPrefetching: true,

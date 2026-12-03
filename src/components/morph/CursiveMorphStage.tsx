@@ -8,7 +8,7 @@ import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
 
 /**
- * Cursive Morph choreography (SPEC §8), using real Amiri glyphs (no hand-drawn paths):
+ * Cursive Morph choreography (SPEC §8), using real Scheherazade New glyphs (no hand-drawn paths):
  *   1. Isolated ceramic letter tiles slide together. Non-connectors (ا د ذ ر ز و) carry a crisp flat
  *      stopper on their left edge; connectors carry an open golden notch.
  *   2. The joined word is revealed by a right-to-left baseline sweep with a golden ligature bridge.
@@ -176,7 +176,7 @@ export function CursiveMorphStage({ word, audioKey, rootLetters, onDone, onRepla
             />
             </div>
             {/* Stage 3 letter chips: after the sweep, the dotted letters' chips glow gold on audio onset,
-                tying each *nuqat* back to the finished word. Same Amiri glyphs, no drawn paths. */}
+                tying each *nuqat* back to the finished word. Same Scheherazade New glyphs, no drawn paths. */}
             <div dir="rtl" className="mt-1 flex justify-center gap-1.5" aria-hidden data-qa="nuqat-chips">
               {clusters.map((cluster, i) => {
                 const dotted = hasNuqat(cluster);

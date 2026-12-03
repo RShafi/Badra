@@ -3,6 +3,7 @@
 import { wordAudioKey } from "@/data/audioManifest";
 import type { LessonStep } from "@/engine/lessonPlan";
 import { ExerciseFooter, ExercisePrompt, ListenButton, OptionGrid, WordOption } from "./ExerciseParts";
+import { guidedFeedback, promptTitle } from "../CopyText";
 import { useChoiceExercise, type ExerciseProps } from "./useChoiceExercise";
 
 type WordStep = Extract<LessonStep, { kind: "blind_audio" }>;
@@ -22,14 +23,14 @@ export function SoundDotMatch({ step, onComplete, instant, eyebrow }: ExercisePr
   });
   return (
     <div className="flex flex-col gap-5">
-      <ExercisePrompt eyebrow={eyebrow ?? "Listen first"} title="Which word did you hear?" />
+      <ExercisePrompt eyebrow={eyebrow ?? "Listen first"} title={promptTitle(step.copy, "Which word did you hear?")} />
       <ListenButton onClick={ex.replay} />
       <OptionGrid count={step.options.length}>
         {step.options.map((wordId, i) => (
           <WordOption key={wordId} index={i} wordId={wordId} state={ex.optionState(i)} onPick={ex.pick} reveal={ex.checked && !instant} />
         ))}
       </OptionGrid>
-      <ExerciseFooter ex={ex} />
+      <ExerciseFooter ex={ex} feedback={ex.checked ? guidedFeedback(step.copy, ex.correct) : undefined} />
     </div>
   );
 }

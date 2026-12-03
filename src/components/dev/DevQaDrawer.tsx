@@ -116,6 +116,15 @@ export function DevQaDrawer() {
             </div>
           </section>
 
+          <section className="mb-3 grid grid-cols-2 gap-1.5">
+            <CeramicButton size="sm" href="/battle?dev=1" data-qa="dev-battle">
+              Vaults (parked)
+            </CeramicButton>
+            <CeramicButton size="sm" href="/learn/intro?dev=1">
+              Intro
+            </CeramicButton>
+          </section>
+
           <CeramicButton size="sm" fullWidth className="text-error" onClick={() => store.dev.reset()}>
             Reset State
           </CeramicButton>

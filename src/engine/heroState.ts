@@ -26,8 +26,9 @@ export function nextBossVault(state: GameState): VaultConfig | null {
   return VAULTS.find((v) => v.isBoss && v.vaultIndex > state.highestVaultCleared) ?? null;
 }
 
-export function resolveHeroState(state: GameState, now: number): HeroState {
-  if (unlockedWordIds(state).length === 0) return { kind: "start_first_word", lessonId: "L1-1a" };
+/** `vaults: false` (the Vault game is parked) skips the Boss Ready hero. */
+export function resolveHeroState(state: GameState, now: number, { vaults = true }: { vaults?: boolean } = {}): HeroState {
+  if (unlockedWordIds(state).length === 0) return { kind: "start_first_word", lessonId: "L1-1" };
 
   if (isFeatureUnlocked("quickReview", state.milestone)) {
     const due = quickReviewQueue(state, now).length;
@@ -35,7 +36,7 @@ export function resolveHeroState(state: GameState, now: number): HeroState {
   }
 
   const boss = nextBossVault(state);
-  if (boss && boss.vaultIndex === state.highestVaultCleared + 1 && isVaultUnlocked(state, boss.vaultIndex)) {
+  if (vaults && boss && boss.vaultIndex === state.highestVaultCleared + 1 && isVaultUnlocked(state, boss.vaultIndex)) {
     return { kind: "boss_ready", vault: boss };
   }
 

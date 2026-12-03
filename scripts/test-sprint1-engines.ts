@@ -182,7 +182,8 @@ test("Every word is taught by exactly the lesson it names; lessons cover all 21 
   const taught = LESSONS.flatMap((l) => l.wordIds.map((w) => [w, l.id] as const));
   assert.equal(taught.length, 21);
   for (const [w, l] of taught) assert.equal(WORDS[w].lessonId, l, w);
-  assert.deepEqual(LESSON_IDS, ["L1-1a", "L1-1b", "L1-1c", "L1-2", "L1-3", "L1-4", "L1-P", "L2-1", "L2-2", "L2-3", "L2-4", "L2-P"]);
+  assert.deepEqual(LESSON_IDS, ["L1-1", "L1-2", "L1-3", "L1-P", "L2-1", "L2-2", "L2-3", "L2-4", "L2-P"]);
+  assert.deepEqual(LESSONS.map((l) => l.order), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
 });
 
 test("Plain-English copy (titles, summaries, glosses) contains no Arabic script", () => {
@@ -321,35 +322,52 @@ function splitArabicTokensForTest(phrase: string) {
 
 /* ======================= Game state & milestones ======================= */
 
-/** Completes the three L1-1 sub-lessons (the old single L1-1 node). */
+/** Completes L1-1 + L1-2 (the whole first root family). */
 function onboard(state: ReturnType<typeof createInitialState>, now: number) {
   let s = state;
-  for (const id of ["L1-1a", "L1-1b", "L1-1c"] as const) s = expectOk(completeLesson(s, id, now));
+  for (const id of ["L1-1", "L1-2"] as const) s = expectOk(completeLesson(s, id, now));
   return s;
 }
 
-test("L1-1a–L1-1c → 5 words at 1★, Milestone 1, +75 Ink (3 × 25), guided maktab charm, hero → Next Lesson", () => {
+test("Fresh state: intro not seen, current curriculum version, hero starts L1-1", () => {
+  const s = createInitialState();
+  assert.equal(s.hasSeenIntro, false);
+  assert.equal(s.curriculumVersion, 2);
+  const hero = resolveHeroState(s, T0);
+  assert.ok(hero.kind === "start_first_word" && hero.lessonId === "L1-1", JSON.stringify(hero));
+});
+
+test("L1-1 + L1-2 → 6 words at 1★, Milestone 1, +50 Ink (2 × 25), guided maktab charm, hero → L1-3", () => {
+  const s1 = expectOk(completeLesson(createInitialState(), "L1-1", T0));
+  assert.deepEqual(Object.keys(s1.unlockedWords).sort(), ["bab", "kataba", "kitab"]);
+  assert.equal(s1.milestone, 0, "M1 waits for the whole first root family (L1-2)");
   const s = onboard(createInitialState(), T0);
-  assert.deepEqual(Object.keys(s.unlockedWords).sort(), ["bab", "kataba", "katib", "kitab", "maktab"]);
+  assert.deepEqual(Object.keys(s.unlockedWords).sort(), ["bab", "kataba", "katib", "kitab", "maktab", "maktub"]);
   assert.equal(s.milestone, 1);
-  assert.equal(s.ink, 75);
+  assert.equal(s.ink, 50);
   assert.deepEqual(s.charms, ["maktab"]);
   assert.equal(s.lastInkClaimAt, null, "Idle Ink starts at Milestone 2");
   const hero = resolveHeroState(s, T0);
-  assert.ok(hero.kind === "next_lesson" && hero.lessonId === "L1-2", JSON.stringify(hero));
+  assert.ok(hero.kind === "next_lesson" && hero.lessonId === "L1-3", JSON.stringify(hero));
 });
 
 test("Learn path is sequential; replays pay +10", () => {
   const s0 = createInitialState();
   assert.equal(completeLesson(s0, "L1-2", T0).ok, false);
-  assert.equal(completeLesson(s0, "L1-1b", T0).ok, false, "sub-lessons unlock in order too");
+  assert.equal(completeLesson(s0, "L1-P", T0).ok, false);
   const s1 = onboard(s0, T0);
-  const s2 = expectOk(completeLesson(s1, "L1-1a", T0 + HOUR_MS));
-  assert.equal(s2.ink, 85);
-  assert.equal(s2.completedLessonIds.length, 3);
+  const s2 = expectOk(completeLesson(s1, "L1-1", T0 + HOUR_MS));
+  assert.equal(s2.ink, 60);
+  assert.equal(s2.completedLessonIds.length, 2);
 });
 
-test("Placement ≥ 4/5 → L1-1a–L1-1c + L1-2 complete, 6 words, +60 Ink only, auto-slotted charms, Milestone 2", () => {
+test("Completing L1-3 (the first Tool, miftah) reaches Milestone 3", () => {
+  const s = expectOk(completeLesson(onboard(createInitialState(), T0), "L1-3", T0));
+  assert.equal(s.milestone, 3);
+  assert.ok(s.unlockedWords.miftah);
+});
+
+test("Placement ≥ 4/5 → L1-1 + L1-2 complete, 6 words, +60 Ink only, auto-slotted charms, Milestone 2", () => {
   assert.equal(passPlacement(createInitialState(), 3, T0).ok, false);
   const s = expectOk(passPlacement(createInitialState(), 4, T0));
   assert.deepEqual(s.completedLessonIds, PLACEMENT_GATE.completesLessonIds);
@@ -364,11 +382,9 @@ test("Placement ≥ 4/5 → L1-1a–L1-1c + L1-2 complete, 6 words, +60 Ink only
 test("Staggered charm kinds: Ward refused at M1, Tool refused before M3", () => {
   let s = onboard(createInitialState(), T0);
   s = { ...s, ink: 500, milestone: 2 };
-  s = expectOk(earlyCraft(s, "maktub", T0));
   assert.equal(slotCharm({ ...s, milestone: 1 }, "maktub", T0).ok, false);
   s = expectOk(slotCharm(s, "maktub", T0));
-  for (const id of ["L1-2", "L1-3"] as const) s = expectOk(completeLesson(s, id, T0));
-  s = expectOk(earlyCraft(s, "miftah", T0));
+  s = expectOk(completeLesson(s, "L1-3", T0));
   assert.equal(s.milestone, 3, "first Tool (miftah) unlocks Milestone 3");
   assert.equal(slotCharm({ ...s, milestone: 2 }, "miftah", T0).ok, false);
   s = expectOk(slotCharm(s, "miftah", T0));
@@ -376,16 +392,16 @@ test("Staggered charm kinds: Ward refused at M1, Tool refused before M3", () => 
 });
 
 test("Early Craft: only priced words, root must be unlocked, Mastery Check on reaching its lesson", () => {
-  let s = expectOk(passPlacement(createInitialState(), 5, T0));
-  assert.equal(earlyCraft({ ...s, ink: 999 }, "fatih", T0).ok, false, "fatih has no craft price");
-  assert.equal(earlyCraft({ ...s, ink: 999 }, "miftah", T0).ok, false, "fth root not unlocked yet");
-  s = expectOk(completeLesson({ ...s, ink: 999 }, "L1-3", T0));
-  s = expectOk(earlyCraft(s, "miftah", T0));
-  assert.equal(s.unlockedWords.miftah!.source, "craft");
+  let s = expectOk(completeLesson(createInitialState(), "L1-1", T0));
+  s = { ...s, ink: 999, milestone: 2 };
+  assert.equal(earlyCraft(s, "fatih", T0).ok, false, "fatih has no craft price");
+  assert.equal(earlyCraft(s, "miftah", T0).ok, false, "fth root not unlocked yet");
+  s = expectOk(earlyCraft(s, "maktub", T0));
+  assert.equal(s.unlockedWords.maktub!.source, "craft");
   const beforeInk = s.ink;
-  s = expectOk(completeLesson(s, "L1-4", T0 + DAY));
-  assert.equal(s.unlockedWords.miftah!.cleanReviews, 1, "Mastery Check logged a clean review");
-  assert.equal(s.unlockedWords.miftah!.source, "craft", "no duplicate unlock");
+  s = expectOk(completeLesson(s, "L1-2", T0 + DAY));
+  assert.equal(s.unlockedWords.maktub!.cleanReviews, 1, "Mastery Check logged a clean review");
+  assert.equal(s.unlockedWords.maktub!.source, "craft", "no duplicate unlock");
   assert.equal(s.ink, beforeInk + 25, "lesson Ink still granted");
 });
 
@@ -400,11 +416,12 @@ test("Idle claim after +6h at Milestone 2 (Vault 1-1 cracked)", () => {
   let s = onboard(createInitialState(), T0);
   s = expectOk(recordVaultClear(s, 1, T0));
   assert.equal(s.milestone, 2);
-  assert.equal(s.ink, 75 + 35);
-  const rate = (12 + 4 * 1 + 3 * 5) * 1;
+  assert.equal(s.ink, 50 + 35);
+  // 6 words at 1★, Vault 1-1 cracked, and the whole K-T-B family (+5%).
+  const rate = (12 + 4 * 1 + 3 * 6) * 1.05;
   assert.equal(currentClaimableInk(s, T0 + 6 * HOUR_MS), Math.floor(6 * rate));
   s = expectOk(claimIdleInk(s, T0 + 6 * HOUR_MS));
-  assert.equal(s.ink, 110 + 186);
+  assert.equal(s.ink, 85 + Math.floor(6 * rate));
   assert.equal(currentClaimableInk(s, T0 + 6 * HOUR_MS), 0);
 });
 
@@ -414,8 +431,8 @@ test("First FSRS review due → Milestone 3 and Quick Review hero; sprint grants
   s = devForceDue(s, T0 + HOUR_MS, 6);
   assert.equal(s.milestone, 3);
   const hero = resolveHeroState(s, T0 + HOUR_MS);
-  assert.ok(hero.kind === "quick_review" && hero.dueCount === 5, JSON.stringify(hero));
-  const attempts = (["bab", "kataba", "kitab", "katib", "maktab"] as WordId[]).map((wordId) => ({
+  assert.ok(hero.kind === "quick_review" && hero.dueCount === 6, JSON.stringify(hero));
+  const attempts = (["bab", "kataba", "kitab", "katib", "maktab", "maktub"] as WordId[]).map((wordId) => ({
     wordId,
     attempt: { correct: true, latencyMs: 2000 },
   }));

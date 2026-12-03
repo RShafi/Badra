@@ -1,6 +1,8 @@
-# BADRA — MVP Technical & Product Specification (`v0.1` Clean-Room Build + `v0.1.5` Playtest Overhaul)
+# BADRA — MVP Technical & Product Specification (`v0.1` Clean-Room Build + `v0.1.5` Playtest Overhaul + `v0.1.7` Chapter 1 Rewrite)
 
 > **`v0.1.5` (§10) supersedes the `v0.1` 3×2 auto-battler** with Word-Forge Vaults, makes every lesson teach-first, and fixes final-`ب` audio. The `v0.1.5` stabilization pass (§10E) splits `L1-1` into three sub-lessons (`L1-1a`–`L1-1c`), keeps every lesson to 2 same-mechanic steps in a row, moves Vaults to `/battle`, and adds the optional Mastery Test. Sections 1–9 are updated to match; §10 holds the overhaul brief and the exact rules as built.
+>
+> **`v0.1.7` (§11) supersedes the `L1-1a`–`L1-1c` split:** Chapter 1 is four hand-scripted nodes (`L1-1`, `L1-2`, `L1-3`, `L1-P`) with verbatim copy in `src/data/lessonCopy.ts`, a 3-step intro before Lesson 1, Scheherazade New for all Arabic, ElevenLabs `eleven_v4` audio with carrier context, and the Vaults tab **parked** (`/battle` still works by URL). Where §1–§10 still mention `L1-1a`–`L1-1c` or the Vaults tab, §11 wins.
 
 ## 1. Product Vision & Core Principle
 **Badra** (stylized from Arabic **بَذْرَة**, *seed*) teaches High-Frequency Everyday Modern Standard Arabic (MSA) morphology—specifically how 3-letter roots (**الجذر**) combine with word patterns (**الأوزان**)—through **Intrinsic Gamification**:
@@ -11,8 +13,8 @@
 ### Anti-Regression Context (Explicitly Do NOT Build)
 - **NO real-time falling-words or hotkey combat:** Previous playtesting proved twitch/hotkey translation causes severe cognitive overload. All active Arabic reading is untimed; Vaults are turn-based (2–3 Forges, no clock).
 - **NO auto-battler (removed in `v0.1.5`):** Replaced after playtesting by Word-Forge Vaults (§10C), where every point comes from reading a real word.
-- **NO hand-authored per-word SVG Bézier paths:** Use authentic `Amiri` / `Noto Naskh Arabic` font glyphs with RTL clip-path sweeps, golden ligature bridge pulses, and delayed *nuqat* highlights.
-- **NO throat/emphatic consonants in Lesson 1:** Lesson 1 (`L1-1a`–`L1-1c`) uses 5 English-friendly letters (`ب ت ك م ا`) so beginners read 5 real words and trigger their first Root Reveal within 10 minutes.
+- **NO hand-authored per-word SVG Bézier paths:** Use authentic `Scheherazade New` font glyphs (§11) with RTL clip-path sweeps, golden ligature bridge pulses, and delayed *nuqat* highlights.
+- **NO throat/emphatic consonants in Lesson 1:** Lesson 1 (`L1-1`) uses English-friendly letters (`ب ت ا ك`) so beginners read 3 real words, and Lesson 2 (`L1-2`) reveals the first root (`ك-ت-ب`) within the first 15 minutes.
 - **NO invented teaching metaphors:** Lessons, Micro-Teach cards, hints and feedback use direct terms only: **letter**, **dot** (*nuqta*), **short vowel** (*fatha* = short *a* above, *kasra* = short *i* below, *damma* = short *u* above), **long vowel** (alif / wāw / yāʼ), **sukun** (no vowel sound on that letter), **connecting vs. non-connecting letter** (`ا د ذ ر ز و`), **3-letter root**, and **word pattern**. (No "boat", "hinge", "stopper", "mold", "bridge" or "wall" in learner-facing copy.)
 - **NO generic dark-mode AI SaaS UI:** Zero dark slate canvases, glassmorphism, blurred glow orbs, or button emojis.
 
@@ -45,9 +47,8 @@ Define these in `:root` and expose them via Tailwind v4 `@theme inline`:
 
 ### Typography (`next/font/google`)
 - **UI & English:** `Plus Jakarta Sans` (weights 500, 600, 700, 800) → `--font-ui`
-- **Hero Calligraphy & Word Tiles:** `Amiri` (weights 400, 700) → `--font-calligraphy`
-- **Phrases & Arabic Options:** `Noto Naskh Arabic` (weights 400, 600, 700) → `--font-arabic-body`
-- **`ArabicText` primitive (`src/components/ceramic/ArabicText.tsx`):** Every Arabic string renders through `ArabicText`, which enforces `dir="rtl"`, `[unicode-bidi:isolate]`, `leading-[1.9]`, and the correct font (`variant="calligraphy"` → Amiri; `variant="body"` → Noto Naskh Arabic). Feature code never hand-styles Arabic spans.
+- **All Arabic (`v0.1.7`):** `Scheherazade New` (weights 400, 700; subsets `arabic` + `latin`, `display: swap`) → `--font-arabic`, exposed as the Tailwind family `font-scheherazade` and applied to `[lang="ar"]`. Its tall line metrics and open harakat keep marks from clipping. (Replaces `Amiri` + `Noto Naskh Arabic`.)
+- **`ArabicText` primitive (`src/components/ceramic/ArabicText.tsx`):** Every Arabic string renders through `ArabicText`, which enforces `dir="rtl"`, `[unicode-bidi:isolate]`, `leading-[1.9]`, and Scheherazade New for both variants (`calligraphy` and `body` differ only in size defaults). Feature code never hand-styles Arabic spans.
 
 ### Surface & Interaction Rules
 1. **The One Tactile Rule:** Passive containers and info panels are completely flat (`background: var(--surface)` or `var(--surface-elevated)`, `1px solid var(--divider)`, **zero shadow**). **Only clickable buttons (`CeramicButton`) and interactive Arabic Word Tiles (`WordTile`)** have ceramic press-depth:
@@ -61,8 +62,8 @@ Define these in `:root` and expose them via Tailwind v4 `@theme inline`:
 ## 3. Responsive Layout Architecture (Mobile + PC)
 
 ### Navigation Shell (`src/components/nav/NavShell.tsx`)
-- **Mobile (`< 1024px`):** Minimal read-only top bar (`BADRA` + `Words · Ink`) and pinned **4-tab labeled bottom bar** (`Home`, `Learn`, `Roots`, `Vaults` → `/battle`) with `48px+` touch targets. Automatically hides during full-screen Lessons and an open Vault. Full-screen routes and pinned bars use `min-h-[100dvh]` and `pb-[max(1rem,env(safe-area-inset-bottom))]` so iOS Safari toolbars never cover a primary CTA.
-- **PC (`>= 1024px`):** Fixed `220px` left sidebar (`BADRA`, 4 labeled nav tabs, Words/Ink summary, Settings button). Main content centers inside `max-w-5xl mx-auto px-8 py-8`.
+- **Mobile (`< 1024px`):** Minimal read-only top bar (`BADRA` + `Words · Ink`) and pinned labeled bottom bar (`Home`, `Learn`, `Roots`; the `Vaults` tab is parked since `v0.1.7`, §11) with `48px+` touch targets. Automatically hides during full-screen Lessons and an open Vault. Full-screen routes and pinned bars use `min-h-[100dvh]` and `pb-[max(1rem,env(safe-area-inset-bottom))]` so iOS Safari toolbars never cover a primary CTA.
+- **PC (`>= 1024px`):** Fixed `220px` left sidebar (`BADRA`, labeled nav tabs — Vaults parked, Words/Ink summary, Settings button). Main content centers inside `max-w-5xl mx-auto px-8 py-8`.
 
 ### Section Layouts
 1. **Home (`/` — Smart Launchpad):**
@@ -80,7 +81,7 @@ Define these in `:root` and expose them via Tailwind v4 `@theme inline`:
    - **Mastery Test (inspector, from M2):** any unlocked word with `>= 1` clean review shows an optional `Test for 2★` button (2★ words: `Test for 3★`). It runs two in-context checks at that star form (a Phrase Fill + a read-for-meaning pick); passing both cleanly promotes the word one star immediately. Automatic FSRS promotion is unchanged.
      - Compact read-only reference chips for unlocked Glue Words (`فِي`, `مِنْ`, `عَلَى`, `هٰذَا`, `وَ`), with tap-to-hear audio. A Glue Word unlocks when the lesson that introduces it is completed (§7D: `L1-2` → `فِي`, `عَلَى`, `هٰذَا`; `L2-1` → `وَ`; `L2-4` → `مِنْ`).
      - Shelf items have no Upgrade or Craft actions.
-4. **Vaults (`/battle` — Word-Forge Vaults, §10C; tab visible from M0 — the Practice Vault until `L1-1c`, then the real ladder; `/vaults` redirects here):**
+4. **Vaults (`/battle` — Word-Forge Vaults, §10C; **parked in `v0.1.7`**: no tab and no Home CTAs while `VAULTS_PARKED` is true, but `/battle` and `/battle?dev=1` still render. Unparked, it is the Practice Vault until `L1-2`, then the real ladder; `/vaults` redirects here):**
    - *Mobile:* Vertical stack: Vault picker chips (all 10, `1-1` … `2-5`; locked chips show a lock and what opens them) → Vault card (headline Lock, the Lock for each Forge, target, Forges / Redraw, Boss Lock word) → Workbench (charm slots opening 1 / 2 / 3 at M1 / M2 / M3 + charm rack by kind) → pinned Terracotta `Open Vault` CTA. An open Vault runs full-screen: status (score / target, Forge n of 2–3, Redraw when the Vault has one, Glaze, Boss Lock) → Lock panel → 5-tile Hand (Arabic only) → structural preview (base × star × Lv +10% + charms, Lock `?×`) → `Forge` / `Redraw`.
    - *PC:* Vault card + Workbench side by side; the open Vault centers in a calm `max-w-2xl` stage with keys `1`–`5` pick tiles, `Enter` forge / next, `Space` hear the whisper, `Esc` leave (free).
 
@@ -102,11 +103,11 @@ Never invent confusing fantasy jargon (*Scriptorium*, *Pattern Prism*, *Attuneme
 | Review | `Quick Review (2× Boost)` | `Quick Review (2× Boost)` | `مُرَاجَعَة (2× Boost)` |
 
 ### Behavior-Gated Milestones (Zero Day-1 Overwhelm)
-- **Milestone 0 (0 Words):** Home's Smart Hero (`Start Your First Word` + `Already read Arabic? 60s Skip`), a **Practice Vault** card, and the `Learn` and `Vaults` tabs are visible. Before Lesson `L1-1c`, `/battle` opens the **Practice Vault**: it first shows the five vetted Lesson 1-1 words (`بَاب`, `كَتَبَ`, `كِتَاب`, `كَاتِب`, `مَكْتَب`) with Arabic, English and audio, then plays a 2-Forge Vault (Meaning → Whisper, target `340`, no Redraw, no charms) with an Arabic-only hand. Nothing is saved (no Ink, no milestone, no Vault progress). Workbench Strip, Idle Ink and Roots stay hidden.
+- **Milestone 0 (0 Words):** Home's Smart Hero (`Start Your First Word` + `Already read Arabic? 60s Skip`) and the `Learn` tab are visible (the Practice Vault card and `Vaults` tab only when Vaults are unparked, §11). Before Lesson `L1-2`, `/battle` opens the **Practice Vault**: it first shows the five vetted Lesson 1-1 words (`بَاب`, `كَتَبَ`, `كِتَاب`, `كَاتِب`, `مَكْتَب`) with Arabic, English and audio, then plays a 2-Forge Vault (Meaning → Whisper, target `340`, no Redraw, no charms) with an Arabic-only hand. Nothing is saved (no Ink, no milestone, no Vault progress). Workbench Strip, Idle Ink and Roots stay hidden.
 - **Milestones are cumulative and monotonic:** Reaching a milestone directly (e.g. M2 via Placement) also grants every earlier milestone's unlocks. The store enforces `Math.max(state.milestone, nextMilestone)` on every write, so replaying an earlier lesson or passing Placement never lowers it, and every UI gate tests `milestone >= N` (never `===`).
-- **Milestone 1 (Lesson `L1-1c` Complete — `L1-1a`–`L1-1c` done, 5 Words, `ك-ت-ب` Root Revealed):** Unlocks the real Vault ladder (`1-1` first), **Place charms** and **1 charm slot**, supporting the guided Vault `1-1` crack (the `مَكْتَب` charm is auto-slotted; the hand is `بَاب`, `كَتَبَ`, `كِتَاب`, `كَاتِب`, `مَكْتَب`).
-- **Milestone 2 (Vault `1-1` Cracked OR Placement Gate Passed):** Passing the Placement Gate sets Milestone 2 directly, intentionally skipping M1's guided Vault `1-1` tutorial (Vault `1-1` stays playable on `/vaults`). Unlocks **Ward charms** and a **2nd charm slot** (supports `maktub` via Placement, Early Craft, or `L1-2`), the Workbench Strip, `Idle Reward` (`Claim Ink`), the `Roots` tab, and the optional Mastery Test.
-- **Milestone 3 (Lesson `L1-4` Complete / First Tool `مِفْتَاح` OR First FSRS Review Due):** Unlocks **Tool charms** and the **3rd charm slot** (supports `miftah`) and the `Quick Review (2× Boost)` Hero state, and auto-shifts to Tier 2 labels at 11 words.
+- **Milestone 1 (Lesson `L1-2` Complete — 6 Words, `ك-ت-ب` Root Revealed; `FIRST_ROOT_LESSON_ID`):** Unlocks the real Vault ladder (`1-1` first), **Place charms** and **1 charm slot**, supporting the guided Vault `1-1` crack (the `مَكْتَب` charm is auto-slotted; the hand is `بَاب`, `كَتَبَ`, `كِتَاب`, `كَاتِب`, `مَكْتَب`).
+- **Milestone 2 (Vault `1-1` Cracked OR Placement Gate Passed):** Passing the Placement Gate sets Milestone 2 directly, intentionally skipping M1's guided Vault `1-1` tutorial (Vault `1-1` stays playable on `/vaults`). Unlocks **Ward charms** and a **2nd charm slot** (supports `maktub` via Placement or `L1-2`), the Workbench Strip, `Idle Reward` (`Claim Ink`), the `Roots` tab, and the optional Mastery Test.
+- **Milestone 3 (Lesson `L1-3` Complete / First Tool `مِفْتَاح` OR First FSRS Review Due; `FIRST_TOOL_LESSON_ID`):** Unlocks **Tool charms** and the **3rd charm slot** (supports `miftah`) and the `Quick Review (2× Boost)` Hero state, and auto-shifts to Tier 2 labels at 11 words.
 - **Milestone 4 (Boss Vault `1-5` Cracked OR First `2★` Promotion):** Unlocks Chapter 2 Vaults, `2★` Partial-Vowel & `3★` Unvoweled Phrase Mastery challenges, and Tier 3 auto-unlock at 19 words.
 
 ---
@@ -114,24 +115,20 @@ Never invent confusing fantasy jargon (*Scriptorium*, *Pattern Prism*, *Attuneme
 ## 5. Arabic Pedagogy, Lesson Engine & FSRS-6
 
 ### Sequential Learn Path
-Main Learn path nodes are 100% free and unlock strictly in order: `L1-1` → `L1-2` → `L1-3` → `L1-4` → `L1-P` → `L2-1` → `L2-2` → `L2-3` → `L2-4` → `L2-P`. Completed nodes can be replayed at any time.
+Main Learn path nodes are 100% free and unlock strictly in order: `L1-1` → `L1-2` → `L1-3` → `L1-P` → `L2-1` → `L2-2` → `L2-3` → `L2-4` → `L2-P`. Completed nodes can be replayed at any time.
 
 ### Placement Gate (60s Optional Skip at Milestone 0)
 5 audio-to-word taps (`بَاب`, `كِتَاب`, `مَكْتَب`, `مِفْتَاح`, `عَالِم`). Scoring `>= 4/5`:
-- Marks `L1-1a`, `L1-1b`, `L1-1c` and `L1-2` complete, unlocking `bab`, `kataba`, `kitab`, `katib`, `maktab`, `maktub` at `1★` (initializing their FSRS cards) and the `ktb` Root.
+- Marks `L1-1` and `L1-2` complete, unlocking `bab`, `kataba`, `kitab`, `katib`, `maktab`, `maktub` at `1★` (initializing their FSRS cards) and the `ktb` Root.
 - Opens `L1-3` as the next Learn node.
 - Auto-slots `maktab` + `maktub` as Workbench Charms.
 - Awards `+60 Ink` (no separate lesson-completion Ink for the two skipped nodes).
 - Sets Milestone 2 directly, intentionally skipping M1's guided tutorial while leaving Vault `1-1` playable on `/vaults`.
 
 ### Lesson Cadence
-- **`L1-1a`–`L1-1c` — Paced Onboarding Arc, three sub-lessons of ~3–5 min each (§10A, §10E):**
-  - `L1-1a` *Your First Two Words*: teach `ب` + `ا` → place `ب`'s dot → build `بَاب`; teach `ك` + `ت` → place `ت`'s two dots above → build `كَتَبَ` → blind audio.
-  - `L1-1b` *A Word Family*: kasra → build `كِتَاب` → `ك-ت-ب` Root Reveal → spot the root → Phrase Fill → blind audio.
-  - `L1-1c` *Forge Your First Root*: Forge `كَاتِب` & `مَكْتَب` → Deduce → Phrase Fill → blind audio.
-  - The new player cracks the first Vault (guided Vault `1-1`) within 10 minutes of starting.
-- **Standard lessons (`L1-2`..`L2-4`, ~2.5–3.5 min):** Run the teach-first 5-beat loop below **once per lesson**, cycling Beats 1–2 swiftly across all target words before Beats 3–5.
-- **Pacing (`L1-1a`..`L2-4`):** never more than **2 graded steps of the same mechanic in a row** (`paceSteps` in `lessonPlan.ts`; teach cards don't count). Beat 3 items slot between long runs of Forges, and Phrase Fills / blind checks alternate in pairs, reusing familiar words across dot placement, connect-or-break, audio-to-word, root spotting, pattern choice and contextual phrase fill.
+- **Chapter 1 (`v0.1.7`, §11) — a 3-step intro, then four guided nodes of ~4–6 min each** (`L1-1`, `L1-2`, `L1-3`, `L1-P`) following Preview → Teach & Spot → Contrast Practice → Payoff, with verbatim copy from `src/data/lessonCopy.ts` (§7D, §11).
+- **Standard lessons (`L2-1`..`L2-4`, ~2.5–3.5 min):** Run the teach-first 5-beat loop below **once per lesson**, cycling Beats 1–2 swiftly across all target words before Beats 3–5.
+- **Pacing (`L1-1`..`L2-4`):** never more than **2 graded steps of the same mechanic in a row** (`paceSteps` in `lessonPlan.ts`; teach cards don't count). Beat 3 items slot between long runs of Forges, and Phrase Fills / blind checks alternate in pairs, reusing familiar words across dot placement, connect-or-break, audio-to-word, root spotting, pattern choice and contextual phrase fill.
 - **Passages (`L1-P`, `L2-P`):** shown **one sentence at a time**, with tap-to-hear on every word, a "Hear the sentence" clip, and a plain-English meaning toggle; then the phrase taps (see §7D).
 
 ### The 5-Beat "Forge & Deploy" Lesson (Standard Lessons, 2.5–3.5 Minutes)
@@ -233,7 +230,7 @@ interface WordEntity {
   phrasePartial: string;      // 2★ context phrase (vetted verbatim; never computed)
   phraseUnvoweled: string;    // 3★ context phrase = stripHarakat(phraseVoweled), derived at load (never hand-authored)
   phraseTargetIndex: number;  // 0-based whitespace-token index of this word inside phraseVoweled / phrasePartial / phraseUnvoweled
-  ttsOverride: string;        // vetted string sent to TTS (verbatim; never computed)
+  ttsOverride: string;        // vetted string sent to TTS (verbatim; never computed) = the clean 1★ voweled word since v0.1.7
   pattern?: PatternId;        // derived words only: faail | mifaal | mafal | mafool
   craftInkCost: number | null; // null = not early-craftable (only maktub, miftah, maftuh, malam, malum are non-null)
   lessonId: LessonId;         // free Learn node that unlocks this word
@@ -247,27 +244,27 @@ interface WordEntity {
 
 | ID | Root | Role (`Pattern`) | 1★ Voweled | 2★ Partial | 3★ Unvoweled | English | Context Phrase (1★) | Phrase English | Vault use (§10C) | `craftInkCost` | `ttsOverride` | `phrasePartial` (2★) | `phraseTargetIndex` |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `bab` | `null` | `noun` | `بَاب` | `باب` | `باب` | Door | `هٰذَا بَاب المَكْتَب` | This is the office door | Hand tile (30) | `null` | `بَاب.` | `هذا باب المكتب` | `1` |
+| `bab` | `null` | `noun` | `بَاب` | `باب` | `باب` | Door | `هٰذَا بَاب المَكْتَب` | This is the office door | Hand tile (30) | `null` | `بَاب` | `هذا باب المكتب` | `1` |
 | `kataba` | `ktb` | `verb` | `كَتَبَ` | `كَتَب` | `كتب` | He wrote | `كَتَبَ الكَاتِب الكِتَاب` | The writer wrote the book | Hand tile (30) | `null` | `كَتَبَ` | `كَتَب الكاتب الكتاب` | `0` |
-| `kitab` | `ktb` | `noun` | `كِتَاب` | `كِتاب` | `كتاب` | Book | `الكِتَاب عَلَى المَكْتَب` | The book is on the desk | Hand tile (30) | `null` | `كِتَاب.` | `الكِتاب على المكتب` | `0` |
-| `katib` | `ktb` | `unit` (`فَاعِل`) | `كَاتِب` | `كاتِب` | `كاتب` | Writer | `الكَاتِب فِي المَكْتَب` | The writer is in the office | Hand tile (40) | `null` | `كَاتِب.` | `الكاتِب في المكتب` | `0` |
-| `maktab` | `ktb` | `place` (`مَفْعَل`) | `مَكْتَب` | `مَكتَب` | `مكتب` | Desk / Office | `هٰذَا مَكْتَب الكَاتِب` | This is the writer's desk | Hand tile (40) · Place charm: `+25` per `ktb` tile | `null` | `مَكْتَب.` | `هذا مَكتَب الكاتب` | `1` |
-| `maktub` | `ktb` | `ward` (`مَفْعُول`) | `مَكْتُوب` | `مَكتُوب` | `مكتوب` | Written / Letter | `هٰذَا كِتَاب مَكْتُوب` | This is a written book | Hand tile (40) · Ward charm: guards the Glaze Streak once | `45` | `مَكْتُوب.` | `هذا كتاب مَكتُوب` | `2` |
+| `kitab` | `ktb` | `noun` | `كِتَاب` | `كِتاب` | `كتاب` | Book | `الكِتَاب عَلَى المَكْتَب` | The book is on the desk | Hand tile (30) | `null` | `كِتَاب` | `الكِتاب على المكتب` | `0` |
+| `katib` | `ktb` | `unit` (`فَاعِل`) | `كَاتِب` | `كاتِب` | `كاتب` | Writer | `الكَاتِب فِي المَكْتَب` | The writer is in the office | Hand tile (40) | `null` | `كَاتِب` | `الكاتِب في المكتب` | `0` |
+| `maktab` | `ktb` | `place` (`مَفْعَل`) | `مَكْتَب` | `مَكتَب` | `مكتب` | Desk / Office | `هٰذَا مَكْتَب الكَاتِب` | This is the writer's desk | Hand tile (40) · Place charm: `+25` per `ktb` tile | `null` | `مَكْتَب` | `هذا مَكتَب الكاتب` | `1` |
+| `maktub` | `ktb` | `ward` (`مَفْعُول`) | `مَكْتُوب` | `مَكتُوب` | `مكتوب` | Written / Letter | `هٰذَا كِتَاب مَكْتُوب` | This is a written book | Hand tile (40) · Ward charm: guards the Glaze Streak once | `45` | `مَكْتُوب` | `هذا كتاب مَكتُوب` | `2` |
 | `fataha` | `fth` | `verb` | `فَتَحَ` | `فَتَح` | `فتح` | He opened | `فَتَحَ الكَاتِب البَاب` | The writer opened the door | Hand tile (30) | `null` | `فَتَحَ` | `فَتَح الكاتب الباب` | `0` |
-| `fatih` | `fth` | `unit` (`فَاعِل`) | `فَاتِح` | `فاتِح` | `فاتح` | Opener | `هٰذَا فَاتِح البَاب` | This is the door opener | Hand tile (40) | `null` | `فَاتِحْ` | `هذا فاتِح الباب` | `1` |
-| `miftah` | `fth` | `tool` (`مِفْعَال`) | `مِفْتَاح` | `مِفتاح` | `مفتاح` | Key | `هٰذَا مِفْتَاح البَاب` | This is the door key | Hand tile (40) · Tool charm: breaks the `fth` Boss Lock, `×1.5` on `fth` / `bab` tiles | `55` | `مِفْتَاحْ` | `هذا مِفتاح الباب` | `1` |
-| `maftuh` | `fth` | `ward` (`مَفْعُول`) | `مَفْتُوح` | `مَفتُوح` | `مفتوح` | Open / Unlocked | `البَاب مَفْتُوح` | The door is open | Hand tile (40) · Ward charm: `+30` on a Boss Lock break | `55` | `مَفْتُوحْ` | `الباب مَفتُوح` | `1` |
+| `fatih` | `fth` | `unit` (`فَاعِل`) | `فَاتِح` | `فاتِح` | `فاتح` | Opener | `هٰذَا فَاتِح البَاب` | This is the door opener | Hand tile (40) | `null` | `فَاتِح` | `هذا فاتِح الباب` | `1` |
+| `miftah` | `fth` | `tool` (`مِفْعَال`) | `مِفْتَاح` | `مِفتاح` | `مفتاح` | Key | `هٰذَا مِفْتَاح البَاب` | This is the door key | Hand tile (40) · Tool charm: breaks the `fth` Boss Lock, `×1.5` on `fth` / `bab` tiles | `55` | `مِفْتَاح` | `هذا مِفتاح الباب` | `1` |
+| `maftuh` | `fth` | `ward` (`مَفْعُول`) | `مَفْتُوح` | `مَفتُوح` | `مفتوح` | Open / Unlocked | `البَاب مَفْتُوح` | The door is open | Hand tile (40) · Ward charm: `+30` on a Boss Lock break | `55` | `مَفْتُوح` | `الباب مَفتُوح` | `1` |
 | `alima` | `alm` | `verb` | `عَلِمَ` | `عَلِم` | `علم` | He knew | `عَلِمَ العَالِم وَ الكَاتِب` | The scholar and writer knew | Hand tile (30) | `null` | `عَلِمَ` | `عَلِم العالم و الكاتب` | `0` |
-| `alim` | `alm` | `unit` (`فَاعِل`) | `عَالِم` | `عالِم` | `عالم` | Scholar | `العَالِم فِي المَكْتَب` | The scholar is in the office | Hand tile (40) | `null` | `عَالِمْ` | `العالِم في المكتب` | `0` |
-| `malam` | `alm` | `place` (`مَفْعَل`) | `مَعْلَم` | `مَعلَم` | `معلم` | Landmark | `هٰذَا مَعْلَم مَعْلُوم` | This is a known landmark | Hand tile (40) · Place charm: `+25` per `alm` tile | `60` | `مَعْلَمْ` | `هذا مَعلَم معلوم` | `1` |
-| `malum` | `alm` | `ward` (`مَفْعُول`) | `مَعْلُوم` | `مَعلُوم` | `معلوم` | Known | `هٰذَا الكِتَاب مَعْلُوم` | This book is known | Hand tile (40) · Ward charm: `+30` on a Boss Lock break | `60` | `مَعْلُومْ` | `هذا الكتاب مَعلُوم` | `2` |
+| `alim` | `alm` | `unit` (`فَاعِل`) | `عَالِم` | `عالِم` | `عالم` | Scholar | `العَالِم فِي المَكْتَب` | The scholar is in the office | Hand tile (40) | `null` | `عَالِم` | `العالِم في المكتب` | `0` |
+| `malam` | `alm` | `place` (`مَفْعَل`) | `مَعْلَم` | `مَعلَم` | `معلم` | Landmark | `هٰذَا مَعْلَم مَعْلُوم` | This is a known landmark | Hand tile (40) · Place charm: `+25` per `alm` tile | `60` | `مَعْلَم` | `هذا مَعلَم معلوم` | `1` |
+| `malum` | `alm` | `ward` (`مَفْعُول`) | `مَعْلُوم` | `مَعلُوم` | `معلوم` | Known | `هٰذَا الكِتَاب مَعْلُوم` | This book is known | Hand tile (40) · Ward charm: `+30` on a Boss Lock break | `60` | `مَعْلُوم` | `هذا الكتاب مَعلُوم` | `2` |
 | `hafiza` | `hfz` | `verb` | `حَفِظَ` | `حَفِظ` | `حفظ` | He guarded | `حَفِظَ الحَافِظ البَاب` | The guardian guarded the door | Hand tile (30) | `null` | `حَفِظَ` | `حَفِظ الحافظ الباب` | `0` |
-| `hafiz` | `hfz` | `unit` (`فَاعِل`) | `حَافِظ` | `حافِظ` | `حافظ` | Guardian | `الحَافِظ فِي المَعْلَم` | The guardian is at the landmark | Hand tile (40) | `null` | `حَافِظْ` | `الحافِظ في المعلم` | `0` |
-| `mahfuz` | `hfz` | `ward` (`مَفْعُول`) | `مَحْفُوظ` | `مَحفُوظ` | `محفوظ` | Protected | `الكِتَاب مَحْفُوظ فِي المَكْتَب` | The book is protected in the office | Hand tile (40) · Ward charm: guards the Glaze Streak once | `null` | `مَحْفُوظْ` | `الكتاب مَحفُوظ في المكتب` | `1` |
+| `hafiz` | `hfz` | `unit` (`فَاعِل`) | `حَافِظ` | `حافِظ` | `حافظ` | Guardian | `الحَافِظ فِي المَعْلَم` | The guardian is at the landmark | Hand tile (40) | `null` | `حَافِظ` | `الحافِظ في المعلم` | `0` |
+| `mahfuz` | `hfz` | `ward` (`مَفْعُول`) | `مَحْفُوظ` | `مَحفُوظ` | `محفوظ` | Protected | `الكِتَاب مَحْفُوظ فِي المَكْتَب` | The book is protected in the office | Hand tile (40) · Ward charm: guards the Glaze Streak once | `null` | `مَحْفُوظ` | `الكتاب مَحفُوظ في المكتب` | `1` |
 | `nazara` | `nzr` | `verb` | `نَظَرَ` | `نَظَر` | `نظر` | He looked | `نَظَرَ النَّاظِر مِنَ البَاب` | The watcher looked from the door | Hand tile (30) | `null` | `نَظَرَ` | `نَظَر الناظر من الباب` | `0` |
-| `nazir` | `nzr` | `unit` (`فَاعِل`) | `نَاظِر` | `ناظِر` | `ناظر` | Watcher | `النَّاظِر فِي المَنْظَر` | The watcher is at the lookout | Hand tile (40) | `null` | `نَاظِرْ` | `الناظِر في المنظر` | `0` |
-| `minzar` | `nzr` | `tool` (`مِفْعَال`) | `مِنْظَار` | `مِنظار` | `منظار` | Lens / Spyglass | `هٰذَا مِنْظَار النَّاظِر` | This is the watcher's spyglass | Hand tile (40) · Tool charm: `+35` on 2★ / 3★ tiles | `null` | `مِنْظَارْ` | `هذا مِنظار الناظر` | `1` |
-| `manzar` | `nzr` | `place` (`مَفْعَل`) | `مَنْظَر` | `مَنظَر` | `منظر` | View / Lookout | `هٰذَا مَنْظَر مَعْلُوم` | This is a known view | Hand tile (40) · Place charm: `+25` per `nzr` tile | `null` | `مَنْظَرْ` | `هذا مَنظَر معلوم` | `1` |
+| `nazir` | `nzr` | `unit` (`فَاعِل`) | `نَاظِر` | `ناظِر` | `ناظر` | Watcher | `النَّاظِر فِي المَنْظَر` | The watcher is at the lookout | Hand tile (40) | `null` | `نَاظِر` | `الناظِر في المنظر` | `0` |
+| `minzar` | `nzr` | `tool` (`مِفْعَال`) | `مِنْظَار` | `مِنظار` | `منظار` | Lens / Spyglass | `هٰذَا مِنْظَار النَّاظِر` | This is the watcher's spyglass | Hand tile (40) · Tool charm: `+35` on 2★ / 3★ tiles | `null` | `مِنْظَار` | `هذا مِنظار الناظر` | `1` |
+| `manzar` | `nzr` | `place` (`مَفْعَل`) | `مَنْظَر` | `مَنظَر` | `منظر` | View / Lookout | `هٰذَا مَنْظَر مَعْلُوم` | This is a known view | Hand tile (40) · Place charm: `+25` per `nzr` tile | `null` | `مَنْظَر` | `هذا مَنظَر معلوم` | `1` |
 
 ### C. Glue Words, Acoustic Duels & Mini-Passages
 - **5 Glue Words:** `فِي` (*in*), `مِنْ` (*from*), `عَلَى` (*on*), `هٰذَا` (*this*), `وَ` (*and*), plus prefix `الـ` (*the*).
@@ -276,7 +273,7 @@ interface WordEntity {
 
   | Set | Lesson | Anchor | True Cousin | Impostors (why they look related) |
   | :--- | :--- | :--- | :--- | :--- |
-  | `L1-2-ktb` | `L1-2` | `كَاتِب` (`ktb`) | `مَكْتُوب` (`ktb`) | `مَفْتُوح` (`fth`, shared middle `ت`) · `فَاتِح` (`fth`, shared `فَاعِل` shape) |
+  | `L1-3-ktb` | `L1-3` | `كَاتِب` (`ktb`) | `مَكْتُوب` (`ktb`) | `مَفْتُوح` (`fth`, shared middle `ت`) · `فَاتِح` (`fth`, shared `فَاعِل` shape) |
   | `L2-2-alm-1` | `L2-2` | `عَالِم` (`alm`) | `مَعْلَم` (`alm`) | `مَكْتَب` (`ktb`, shared `مَفْعَل` shape) · `مَحْفُوظ` (`hfz`) |
   | `L2-2-alm-2` | `L2-2` | `عَلِمَ` (`alm`) | `مَعْلُوم` (`alm`) | `عَلَى` (glue word sharing `ع-ل`, no root) · `نَظَرَ` (`nzr`) |
 - **Acoustic Duel 1 (Ch 1):** `حَا` vs `هَا`, `حِي` vs `هِي`.
@@ -285,16 +282,13 @@ interface WordEntity {
 - **Ch 2 Passage (`L2-P`):** `هٰذَا مِفْتَاح البَاب. فَتَحَ الفَاتِح البَاب وَ الكِتَاب مَفْتُوح. العَالِم فِي المَعْلَم وَ الكِتَاب مَحْفُوظ.`
 
 ### D. Explicit Lesson-by-Lesson Map (`src/data/mvpCurriculum.ts`)
-Every lesson is 100% free on the Learn path and nodes unlock sequentially in table order. `L1-1a`–`L1-1c` are the Guided Onboarding Arc, split into three ~3–5 min sub-lessons (saves that recorded the old single `L1-1` node map to all three). `L1-2`..`L2-4` are standard ~2.5–3.5 min lessons running the 5-beat loop once per lesson (§5 *Lesson Cadence*). Lesson Ink per node is defined in §6.
+Every lesson is 100% free on the Learn path and nodes unlock sequentially in table order. Chapter 1 (`v0.1.7`, §11) is four hand-scripted nodes: `L1-1`–`L1-3` are **guided** lessons (Preview → Teach & Spot → Contrast Practice → Payoff) whose verbatim copy lives in `src/data/lessonCopy.ts`, and `L1-P` is the guided Chapter 1 reading. `L2-1`..`L2-4` are standard ~2.5–3.5 min lessons running the 5-beat loop once per lesson (§5 *Lesson Cadence*). Saves from the old Chapter 1 map (`L1-1a`–`L1-1c`, `L1-2`–`L1-4`) are migrated by `normalizeLessonIds` (§11). Lesson Ink per node is defined in §6.
 | Node ID | Chapter | Title | Letters / Focus | Words Unlocked | Featured Exercises |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `L1-1a` | Ch 1 | Your First Two Words *(~3–5 min)* | `ب ا ك ت` + Fatha + long ā; Dot-Placer `ب` (1 below) and `ت` (2 above); connect-or-break | `bab`, `kataba` | `sound_dot_match`, `join_or_break`, `morph_craft` |
-| `L1-1b` | Ch 1 | A Word Family *(~3–4 min)* | Kasra → build `كِتَاب` → Root Reveal `ك-ت-ب` → root spotting | `kitab` | `morph_craft`, `root_spotter`, `phrase_fill` |
-| `L1-1c` | Ch 1 | Forge Your First Root *(~3–5 min)* | `م` + Sukun; patterns `فَاعِل` and `مَفْعَل`; Deduce; Phrase & Blind Audio | `katib`, `maktab` | `morph_craft`, `phrase_fill` |
-| `L1-2` | Ch 1 | Written Things & Everyday Words | Damma (`ُ`), long `و` (never joins forward), `مَفْعُول`, glue words `فِي / عَلَى / هٰذَا / الـ` | `maktub` | `join_or_break`, `morph_craft`, `acoustic_or_cousin` (impostor), `phrase_fill` |
-| `L1-3` | Ch 1 | Opening Doors (`ف-ت-ح`) | `ف ح` (Dot-Placer: `ح` family) + **Acoustic Duel 1** (`ح` vs `ه`) | `fataha`, `fatih` | `sound_dot_match`, `acoustic_or_cousin` (duel), `morph_craft`, `phrase_fill` |
-| `L1-4` | Ch 1 | Tools & Boss Locks | Pattern `مِفْعَال` (Tool) + `RootSpotter` prep for Boss Vault `1-5` | `miftah`, `maftuh` | `morph_craft`, `root_spotter`, `phrase_fill` |
-| `L1-P` | Ch 1 | Courtyard Reading I | Mini-Passage 1 comprehension & audio echo | — *(Bonus +40 Ink)* | Passage read + 2 phrase taps |
+| `L1-1` | Ch 1 | Your First Three Words *(~4–6 min)* | `ب ت` (same shape, dots), `ا` (long ā, non-connecting), `ك` shape-shifter spotlight, fatha + kasra | `bab`, `kataba`, `kitab` | Dot-Placer, connect-or-break, letter spot, word build, vowel contrast, payoff run |
+| `L1-2` | Ch 1 | One New Letter, Three New Words *(~4–6 min)* | `م` spotlight; patterns `فَاعِل` / `مَفْعَل` / `مَفْعُول` (`و`, damma, long ū) on `ك-ت-ب`; glue `فِي` + `الـ` | `katib`, `maktab`, `maktub` | letter spot, sound contrast, Analogy Mirror, `root_spotter`, meaning match, phrase payoff |
+| `L1-3` | Ch 1 | Opening Doors *(~4–6 min)* | `ف ح`; root `ف-ت-ح`; decode `فَاتِح` / `مَفْتُوح` from known patterns; Tool pattern `مِفْعَال` | `fataha`, `fatih`, `maftuh`, `miftah` | letter spot, decode-before-told, audio pick, True Cousin (`L1-3-ktb`), `phrase_fill`, sentence payoff |
+| `L1-P` | Ch 1 | Chapter 1 Reading | glue `هٰذَا` + `عَلَى`; `الـ` reminder; Ch 1 passage with Show / Hide English | — *(Bonus +40 Ink)* | Passage read + 1 comprehension check |
 | `L2-1` | Ch 2 | Sound of `ع` & Scholars (`ع-ل-م`) | `ع ل` (Dot-Placer: `ع` family) + **Acoustic Duel 2** (`ع` vs `ا`) + glue `وَ` | `alima`, `alim` | `sound_dot_match`, `acoustic_or_cousin` (duel), `morph_craft`, `phrase_fill` |
 | `L2-2` | Ch 2 | Landmarks & Knowledge | `مَفْعَل` + `مَفْعُول` + True Cousin vs. Impostor | `malam`, `malum` | `morph_craft`, `acoustic_or_cousin` (impostor), `root_spotter` |
 | `L2-3` | Ch 2 | Guardians (`ح-ف-ظ`) | `ظ` + a Ward that guards the Glaze Streak (Dot-Placer reviews the `ح` family) | `hafiza`, `hafiz`, `mahfuz` | `sound_dot_match`, `morph_craft`, `phrase_fill` |
@@ -324,9 +318,10 @@ Each Vault carries an explicit integer `vaultIndex` (`1..10`). `highestVaultClea
 ### Audio (`src/lib/audio.ts` + `scripts/generate-audio.ts`)
 - `.env.local.example` defines `ELEVENLABS_API_KEY=` and `ELEVENLABS_VOICE_ID=`.
 - `scripts/generate-audio.ts` runs via `npx tsx scripts/generate-audio.ts`. It imports `src/data/mvpLexicon.ts` and `src/data/mvpCurriculum.ts` directly and never keeps its own copy of any Arabic string.
-- It sends each word's vetted `ttsOverride` from §7B **verbatim** to ElevenLabs (`eleven_multilingual_v2`, `stability: 0.70`, `similarity_boost: 0.75`, `style: 0.0`). Isolated nouns carry an explicit final sukun `ْ` (e.g. `مِفْتَاحْ`) to block `-u`/`-i` hallucinations — except the five words ending in `ب`, which end with a clean period instead (`بَاب.`, `كِتَاب.`, `كَاتِب.`, `مَكْتَب.`, `مَكْتُوب.`, §10B) so the voiced stop doesn't drag. The script never computes or appends harakat itself.
-- It also sends each 1★ phrase, glue word, acoustic-duel syllable, mini-passage, **each passage sentence** (`passage_{lesson}_s{n}`), **each passage word that has no clip of its own** (the `الـ` forms, `passage_{lesson}_s{n}_w{m}`, deduped by text) and **each isolated letter taught in Lessons 1–2** (`letter_{name}`: `ب ا ك ت م و ف ح ع ل ظ ن ر` + duel `ه`; each sends its vetted `tts` syllable from `LETTER_NOTES` — the letter + fatha, e.g. `بَ`, and `آ` for alif — because a bare letter made the voice guess a vowel that came out too deep), writing `/public/audio/{id}.mp3` and `/public/audio/{id}_phrase.mp3` (and keyed clips for the rest), skipping files that already exist. `--keys=a,b` limits a run to those clips and `--force` regenerates them (e.g. `--force --keys=bab,kitab,katib,maktab,maktub`); `--dry-run` lists without calling the API.
-- Runtime fallback chain: `/audio/{key}.mp3?v=2` (the version param busts stale caches after re-voicing) → `/api/tts` → `window.speechSynthesis` (`ar-SA`) behind a singleton `AbortController` mutex. Static clips play through one shared `<audio>` element that the first tap anywhere unlocks (iOS Safari); if a play is still refused, Speaker buttons switch to Terracotta "Tap to hear". If a clip falls back to `speechSynthesis` and the device has no Arabic voice, a quiet inline notice says so. In Vaults, audio plays only for Whisper Locks (player-triggered, plus once when a new Whisper Lock appears) and the Boss Lock-Break cue (max 1 cue per `2500ms`).
+- It sends each word's vetted `ttsOverride` from §7B **verbatim** to ElevenLabs (`v0.1.7`: `eleven_v4` by default, `--model=` to override; `language_code: "ar"`; `stability: 0.70`, `similarity_boost: 0.75`, `style: 0.0`). `ttsOverride` now equals the clean voweled form (no added sukun or period). Isolated words, glue words, duel syllables, letters and passage tokens are sent with carrier **context** — `previous_text: "الكلمة هي "`, `next_text: " وهي كلمة عربية."` (`TTS_CONTEXT` in `mvpLexicon.ts`) — so they get finished, falling prosody without the context being voiced. Phrases, sentences and passages are sent plain. The script never computes or appends harakat itself.
+- **Slice mode (`--slice`, on by default for `bab`, `kitab`, `katib`, `maktab`, `maktub`):** the word is voiced inside `الكلمة هي {word}، والآن نكمل.` via `/with-timestamps`, its span is found in the character alignment (`wordSpan`), and ffmpeg cuts it out (30 ms head pad, 60 ms tail pad, 20 ms fade-out). If ffmpeg is missing (not on PATH and no `FFMPEG_PATH`), those clips fall back to context mode with a one-line warning.
+- It also sends each 1★ phrase, glue word, acoustic-duel syllable, mini-passage, **each passage sentence** (`passage_{lesson}_s{n}`), **each passage word that has no clip of its own** (the `الـ` forms, `passage_{lesson}_s{n}_w{m}`, deduped by text) and **each isolated letter taught in Lessons 1–2** (`letter_{name}`: `ب ا ك ت م و ف ح ع ل ظ ن ر` + duel `ه`; each sends its vetted `tts` syllable from `LETTER_NOTES` — the letter + fatha, e.g. `بَ`, and `آ` for alif — because a bare letter made the voice guess a vowel that came out too deep), writing `/public/audio/{id}.mp3` and `/public/audio/{id}_phrase.mp3` (and keyed clips for the rest), skipping files that already exist. `--keys=a,b` limits a run to those clips, `--force` regenerates them (e.g. `--force --keys=bab,kitab,katib,maktab,maktub`), `--model=` picks the model, `--slice` slices every `--keys` clip, and `--dry-run` lists each clip's mode without calling the API.
+- Runtime fallback chain: `/audio/{key}.mp3?v=4` (`AUDIO_VERSION` in `audio.ts`; the version param busts stale caches after re-voicing) → `/api/tts` → `window.speechSynthesis` (`ar-SA`) behind a singleton `AbortController` mutex. Static clips play through one shared `<audio>` element that the first tap anywhere unlocks (iOS Safari); if a play is still refused, Speaker buttons switch to Terracotta "Tap to hear". If a clip falls back to `speechSynthesis` and the device has no Arabic voice, a quiet inline notice says so. In Vaults, audio plays only for Whisper Locks (player-triggered, plus once when a new Whisper Lock appears) and the Boss Lock-Break cue (max 1 cue per `2500ms`).
 
 ### Harakat Normalization (`src/engine/arabicUtils.ts`)
 - `stripHarakat()` removes all Arabic tashkeel/harakat: `U+064B–U+065F` (tanwin, fatha, damma, kasra, shadda, sukun and extended marks), `U+0610–U+061A`, `U+06D6–U+06ED`, **and** the dagger alif `U+0670`, so `هٰذَا` normalizes cleanly to `هذا`.
@@ -334,8 +329,8 @@ Each Vault carries an explicit integer `vaultIndex` (`1..10`). `highestVaultClea
 
 ### Cursive Morph (`src/components/morph/CursiveMorphStage.tsx`)
 1. Isolated ceramic letter tiles slide together (non-connectors `ا د ذ ر ز و` show a crisp flat left stopper edge; connectors show an open golden notch).
-2. RTL baseline reveal of the authentic `Amiri` glyph synced with a golden ligature bridge pulse across joints.
-3. Delayed *nuqat* accent pulse strictly after the baseline sweep finishes, synced to audio onset: the dotted letters in the joined word pulse gold, and the matching letter chips shown below the joined word light up gold so learners connect each *nuqat* to the finished word (same Amiri glyphs, zero hand-drawn paths).
+2. RTL baseline reveal of the authentic `Scheherazade New` glyph synced with a golden ligature bridge pulse across joints.
+3. Delayed *nuqat* accent pulse strictly after the baseline sweep finishes, synced to audio onset: the dotted letters in the joined word pulse gold, and the matching letter chips shown below the joined word light up gold so learners connect each *nuqat* to the finished word (same font glyphs, zero hand-drawn paths).
 4. All Arabic renders through `ArabicText` (`dir="rtl"`, `unicode-bidi: isolate`, `leading-[1.9]`).
 
 ---
@@ -402,7 +397,7 @@ Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milesto
   - **RTL Word Builder Tray (`MorphCraft` & `L1-1` upgrade):** Tap ceramic tiles in Right-to-Left order (`ب` -> `ا` -> `ب`) to snap them into live cursive script, or tap the 3 root letters into the glowing slots of a Word Shape mold.
   - **Paced `L1-1` Onboarding:** Teach `ب` + `ا` -> build `بَاب` first; then `ك` + `ت` -> build `كَتَبَ` -> `كِتَاب` -> reveal `ك-ت-ب` root -> forge `كَاتِب` & `مَكْتَب` -> phrase & blind audio check.
 
-### B. Final-`ب` ElevenLabs Audio Fix
+### B. Final-`ب` ElevenLabs Audio Fix *(superseded in `v0.1.7`, §11D: clean `ttsOverride` + `eleven_v4` context / slice mode)*
 - For isolated words ending in `ب` (`bab`, `kitab`, `katib`, `maktab`, `maktub`), set `ttsOverride` to end with a clean period instead of a trailing voiced-stop sukun that drags out (`بَاب.`, `كِتَاب.`, `كَاتِب.`, `مَكْتَب.`, `مَكْتُوب.`).
 - Configure `scripts/generate-audio.ts` to support `--force` (or `--keys=...`) to regenerate specific clips cleanly using `eleven_multilingual_v2` with `stability: 0.70`, `similarity_boost: 0.75`, and `style: 0.0` (no trailing vocal-fry exaggeration).
 
@@ -432,14 +427,43 @@ Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milesto
 - **Redraw** (once, Vaults `1-4`+ only): swap the selected tiles, or the whole hand if none are selected; a fresh Lock is always drawn so a redraw never hints at the old answer.
 - **Boss Lock:** `sealFactor = 0.4` while it holds. It breaks before the first Forge if the seal word's root is spotted or a `مِفْتَاح` charm is slotted (`fth` only), or as a Forge lands that hits with a counter-root tile (that Forge scores in full). A lock-breaker Ward adds `+30` to the score when it breaks.
 - **Cracked** as soon as the score reaches the target; **held** when the 3rd Forge misses it. Replay is free and instant.
-- **Charm gating:** M1 Places, M2 Wards, M3 Tools; slots open 1 / 2 / 3 at M1 / M2 / M3 (max 3). Charms are passive and stay in the deck. `L1-1c` auto-slots `مَكْتَب`; Placement auto-slots `مَكْتَب` + `مَكْتُوب`. "Auto-Slot Best Charms" picks the Key for the `fth` boss, the Place matching your biggest root family, and one guard Ward.
+- **Charm gating:** M1 Places, M2 Wards, M3 Tools; slots open 1 / 2 / 3 at M1 / M2 / M3 (max 3). Charms are passive and stay in the deck. `L1-2` (`FIRST_ROOT_LESSON_ID`; `L1-1c` before `v0.1.7`) auto-slots `مَكْتَب`; Placement auto-slots `مَكْتَب` + `مَكْتُوب`. "Auto-Slot Best Charms" picks the Key for the `fth` boss, the Place matching your biggest root family, and one guard Ward.
 - **Saves:** `schemaVersion: 2`. `migrateV1ToV2()` (`src/store/storage.ts`) keeps all learning progress (`unlockedWords` with `starTier` / `level` / `fsrsCard`, `completedLessonIds`, `ink`, `lastInkClaimAt`, `boostExpiresAt`, `milestone`, the tier override, `soundEnabled`); its board's Places / Ward / Tools become charms (respecting gating and slots) and `highestStageCleared` becomes `highestVaultCleared`. It never throws: unreadable data falls back to a fresh state.
 
 ### E. `v0.1.5` Stabilization Pass (rules as built)
-- **Sub-lessons:** `L1-1` → `L1-1a`, `L1-1b`, `L1-1c` (§7D), +25 Ink each on first completion. Milestone 1 = `L1-1c` complete. `normalizeState()` maps a saved `L1-1` to all three, and `/learn/L1-1a` is the deep link for the first lesson.
+- **Sub-lessons (superseded by §11B):** `L1-1` → `L1-1a`, `L1-1b`, `L1-1c`, +25 Ink each on first completion. Milestone 1 = `L1-1c` complete. `normalizeState()` maps a saved `L1-1` to all three, and `/learn/L1-1a` is the deep link for the first lesson.
 - **Lesson checks only use words already built:** blind-audio foils in lessons come from known words only (2 options in `L1-1a`, where only 2 words exist).
 - **Unicode:** `letterClusters()` groups text by code point into `[base, ...marks]`; every index (`getRootLetterMask`, `RootSpotter`, Dot-Placer position) is a cluster index, so shadda + vowel order never shifts it. `splitDefiniteArticle()` and `isSunLetterArticle()` split / read existing text only. `letterForms()` builds Start / Middle / End strips with the invisible zero-width joiner (U+200D) only — no tatweel, no added letters.
 - **iOS-safe highlights:** `ArabicSegments` (in `ArabicText.tsx`) recolors marked clusters with `color` only — never font-weight, padding, background, opacity or display — so WebKit keeps one cursive run.
 - **Hydration:** the store exposes `hasHydrated`; storage- and time-dependent UI (claimable Ink, an active boost, counters, Vaults, Roots, Learn) renders a fixed-height placeholder until it is true.
 - **Keyboard scoping:** key layers are ordered by render; a modal layer blocks everything beneath it; `Space` is native when focus is on a button / link / field.
 - **Passage meanings** (`sentenceEnglish` in `mvpCurriculum.ts`) are composed from the vetted glosses; `L1-P` reuses the vetted `phraseEnglish` lines verbatim.
+
+## 11. v0.1.7: Scheherazade Font, Human Chapter 1 Rewrite, Intro & ElevenLabs v4 Audio
+
+### A. Font
+- `src/app/layout.tsx` loads `Scheherazade_New` (`next/font/google`, weights 400 / 700, subsets `arabic` + `latin`, `display: swap`) as `--font-arabic`. `globals.css` maps it to `--font-scheherazade` (Tailwind `font-scheherazade`) and to `[lang="ar"]`. `ArabicText` uses it for both variants, so every Arabic string in the app shares one font. Amiri and Noto Naskh Arabic are removed.
+
+### B. Chapter 1 (four guided nodes)
+- **Path:** `L1-1` → `L1-2` → `L1-3` → `L1-P` → `L2-1` … (`order` 1–4, Chapter 2 is 5–9). `FIRST_ROOT_LESSON_ID = "L1-2"` (Milestone 1) and `FIRST_TOOL_LESSON_ID = "L1-3"` (Milestone 3).
+- **Copy:** every learner-facing line of Chapter 1 and the intro lives verbatim in `src/data/lessonCopy.ts`. Steps carry a `copy` object (`intro`, `prompt`, `wrongHint`, `onCorrect`, `reveal`); `CopyText` renders Arabic tokens inside copy through `ArabicText`. `scripts/test-lesson-copy.ts` checks the file against the brief line by line.
+- **Planner:** `chapterOnePlan(lessonId)` in `lessonPlan.ts` builds each guided lesson from new step kinds — `story` (teach card), `letter_spot` (one letter's shape on its own vs. joined, highlighted in a known word), `listen_contrast`, `analogy` (Analogy Mirror: place the long vowel into a gap), `decode` (read a new word from a known pattern before being told), `meaning_pick`, `payoff_run` (read every lesson word in a row; feeds per-word FSRS attempts) and `comprehension`. Teach → Touch → Build still applies: story cards declare what they teach and `stepConcepts` checks every graded step.
+  - `L1-1`: `ب`/`ت` share a shape and differ by dots → `ا` (long ā, non-connecting) → connect-or-break → `ك` spotlight → fatha / kasra → build and hear `بَاب`, `كَتَبَ`, `كِتَاب` → payoff run.
+  - `L1-2`: `م` spotlight → patterns `كَاتِب` / `مَكْتَب` / `مَكْتُوب` (`و`, damma, long ū) on `ك-ت-ب` → sound contrast → Analogy Mirror → spot the root → meaning match → phrase payoff (`فِي` + `الـ`).
+  - `L1-3`: `ف`, `ح` → root `ف-ت-ح` → decode `فَاتِح` and `مَفْتُوح` from known patterns → `مِفْتَاح` (Tool pattern) → True Cousin (`L1-3-ktb`) → phrase fill → payoff.
+  - `L1-P`: glue `هٰذَا` / `عَلَى` and a `الـ` reminder → the Chapter 1 passage one sentence at a time with Show / Hide English → one comprehension check.
+- **Migration:** saves store `curriculumVersion` (`CURRICULUM_VERSION = 2`; missing = the old map). `normalizeLessonIds` maps old IDs through `LEGACY_CHAPTER_1` (`L1-1b`/`L1-1c` → `L1-1`; old `L1-2`/`L1-3` → `L1-1` + `L1-2`; old `L1-4` → `L1-1`–`L1-3`; `L1-1a` alone gives no credit). `schemaVersion` stays `2`. `next.config.ts` redirects `/learn/L1-1a|b|c` → `/learn/L1-1` and `/learn/L1-4` → `/learn/L1-3`.
+- **Placement** now marks `L1-1` + `L1-2` complete (same 6 words, `+60 Ink`, Milestone 2).
+
+### C. Intro (`/learn/intro`)
+- `GameState.hasSeenIntro` (default `false`; `normalizeState` sets it `true` for any save with progress, so returning players never see it). Opening `/learn/L1-1` before the intro redirects to `/learn/intro`.
+- Three steps: (1) `كَتَبَ`, `كَاتِب`, `مَكْتَب` with the shared root letters highlighted and "Hear the three words"; (2) guess a word's meaning by ear; (3) a short "how lessons work" card ending in **Start Lesson 1** → `/learn/L1-1`. Exiting or finishing calls `markIntroSeen`. The Learn page has a **Replay intro** link.
+
+### D. ElevenLabs Audio
+- `ttsOverride` equals the clean voweled form for all 21 words (no added sukun, no trailing period); §10B is superseded.
+- Model `eleven_v4` (`--model=` overrides), `language_code: "ar"`, voice settings 0.70 / 0.75 / 0.0. Isolated clips (word, glue, duel, letter, token) send `previous_text` / `next_text` from `TTS_CONTEXT`; `/api/tts` sends the same request.
+- `generate-audio.ts --slice` (default for `bab`, `kitab`, `katib`, `maktab`, `maktub`) voices the word in a carrier sentence via `/with-timestamps` and cuts it with ffmpeg (30 ms / 60 ms pads, 20 ms fade); without ffmpeg it falls back to context mode with a one-line warning (§8).
+- `AUDIO_VERSION = 4`.
+
+### E. Vaults Parked
+- `VAULTS_PARKED = true` in `src/lib/featureFlags.ts` hides the Vaults tab, the Home Practice / Boss / Workbench CTAs, the boss-ready hero state and the lesson-summary Vault CTA. `/battle`, `vaultSim.ts`, `mvpVaults.ts` and the Vault tests are unchanged; `/battle` still renders by URL, and the `?dev=1` drawer links to it. Set the flag to `false` to restore §10C as written.

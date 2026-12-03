@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Amiri, Noto_Naskh_Arabic, Plus_Jakarta_Sans } from "next/font/google";
+import { Plus_Jakarta_Sans, Scheherazade_New } from "next/font/google";
 import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 
@@ -10,17 +10,11 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   display: "swap",
 });
 
-const amiri = Amiri({
+/** The one Arabic face (v0.1.7): tall, open Naskh with generous harakat room for learners. */
+const scheherazadeNew = Scheherazade_New({
   subsets: ["arabic", "latin"],
   weight: ["400", "700"],
-  variable: "--font-calligraphy",
-  display: "swap",
-});
-
-const notoNaskhArabic = Noto_Naskh_Arabic({
-  subsets: ["arabic"],
-  weight: ["400", "600", "700"],
-  variable: "--font-arabic-body",
+  variable: "--font-arabic",
   display: "swap",
 });
 
@@ -38,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${plusJakartaSans.variable} ${amiri.variable} ${notoNaskhArabic.variable} h-full antialiased`}
+      className={`${plusJakartaSans.variable} ${scheherazadeNew.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-canvas text-ink">
         <AppShell>{children}</AppShell>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArabicSegments, ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
 import { getRootLetterMask } from "@/engine/arabicUtils";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
@@ -17,7 +17,9 @@ type RootSpotterProps = {
   rootLetters: readonly string[];
   onComplete: (outcome: ExerciseOutcome) => void;
   eyebrow?: string;
-  title?: string;
+  title?: ReactNode;
+  /** Shown under the result after checking (guided lessons). */
+  reveal?: ReactNode;
   /** Label for the final button (e.g. "Break the Seal" in BossSealModal). */
   continueLabel?: string;
 };
@@ -27,7 +29,7 @@ type RootSpotterProps = {
  * BossSealModal, so it takes a plain word + root letters rather than a lesson step.
  * Keys: `1`–`9` toggle letters (right to left), `Enter` checks / continues.
  */
-export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spotter", title, continueLabel = "Continue" }: RootSpotterProps) {
+export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spotter", title, reveal, continueLabel = "Continue" }: RootSpotterProps) {
   const segments = getRootLetterMask(word, rootLetters);
   const rootIdx = segments.flatMap((s, i) => (s.isRoot ? [i] : []));
   const [picked, setPicked] = useState<number[]>([]);
@@ -120,6 +122,7 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
               {rootLetters.join("-")}
             </ArabicText>
           </span>
+          {reveal ? <span className="mt-1 block font-normal text-ink-muted">{reveal}</span> : null}
         </SurfacePlate>
       ) : null}
 

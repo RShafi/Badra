@@ -47,7 +47,7 @@ const must = (r: TransitionResult): GameState => {
 };
 function onboard(state: GameState): GameState {
   let s = state;
-  for (const id of ["L1-1a", "L1-1b", "L1-1c"] as LessonId[]) s = must(game.completeLesson(s, id, T0));
+  for (const id of ["L1-1", "L1-2"] as LessonId[]) s = must(game.completeLesson(s, id, T0));
   return s;
 }
 const tiles = (ids: WordId[], star: 1 | 2 | 3 = 1, level = 1): HandTile[] => ids.map((wordId) => ({ wordId, star, level }));
@@ -61,10 +61,10 @@ function forge(setup: VaultSetup, run: VaultRun, ids: readonly WordId[]) {
 /** A realistic save just before Vault `vaultIndex`: the lessons a path player would have done, all 1★ Lv1. */
 function stateBefore(vaultIndex: number): GameState {
   let s = onboard(game.createInitialState());
-  const ch1: LessonId[] = ["L1-2", "L1-3", "L1-4"];
   const ch2: LessonId[] = ["L2-1", "L2-2", "L2-3", "L2-4"];
   for (let i = 2; i <= vaultIndex; i += 1) {
-    if (i - 2 < ch1.length) s = must(game.completeLesson(s, ch1[i - 2], T0));
+    // v0.1.7 Chapter 1: L1-1 + L1-2 before Vault 1-1, L1-3 (the fth root, with the Key) before Vault 1-3.
+    if (i === 3) s = must(game.completeLesson(s, "L1-3", T0));
     if (i === 6) s = must(game.completeLesson(s, "L1-P", T0));
     if (i >= 6 && i - 6 < ch2.length) s = must(game.completeLesson(s, ch2[i - 6], T0));
     s = must(game.recordVaultClear(s, i - 1, T0));
@@ -353,17 +353,15 @@ test("Early Vaults have no Redraw", () => {
 
 test("Charm gating: M1 Places, M2 Wards, M3 Tools; slots open 1 / 2 / 3; slotted charms stay in the Forge deck", () => {
   let s = onboard(game.createInitialState());
-  assert.deepEqual(s.charms, ["maktab"], "L1-1c auto-slots the guided Place");
+  assert.deepEqual(s.charms, ["maktab"], "L1-2 auto-slots the guided Place");
   assert.ok(game.vaultPool(s).some((t) => t.wordId === "maktab"), "a slotted charm is still a hand tile");
-  assert.equal(game.vaultPool(s).length, 5);
+  assert.equal(game.vaultPool(s).length, 6);
   assert.deepEqual([0, 1, 2, 3, 4].map(charmSlotCount), [0, 1, 2, 3, 3]);
-  s = must(game.completeLesson(s, "L1-2", T0));
   assert.equal(game.slotCharm(s, "maktub", T0).ok, false, "Wards wait for M2");
   s = must(game.recordVaultClear(s, 1, T0));
   assert.equal(s.milestone, 2);
   s = must(game.slotCharm(s, "maktub", T0));
   s = must(game.completeLesson(s, "L1-3", T0));
-  s = must(game.completeLesson(s, "L1-4", T0));
   assert.equal(s.milestone, 3);
   s = must(game.slotCharm(s, "miftah", T0));
   assert.equal(game.slotCharm(s, "maftuh", T0).ok, false, "max 3");
@@ -378,9 +376,9 @@ test("Placement auto-slots maktab + maktub; Vault 1-1 → M2; Vault 1-5 → M4; 
   let s = onboard(game.createInitialState());
   assert.equal(game.isVaultUnlocked(s, 2), false);
   s = must(game.recordVaultClear(s, 1, T0));
-  assert.equal(s.ink, 75 + 35);
+  assert.equal(s.ink, 50 + 35);
   assert.equal(must(game.recordVaultClear(s, 1, T0)).ink, s.ink, "replays pay nothing");
-  for (const id of ["L1-2", "L1-3", "L1-4"] as LessonId[]) s = must(game.completeLesson(s, id, T0));
+  s = must(game.completeLesson(s, "L1-3", T0));
   for (const i of [2, 3, 4, 5]) s = must(game.recordVaultClear(s, i, T0));
   assert.equal(s.milestone, 4);
   assert.equal(game.isVaultUnlocked(s, 6), true, "Chapter 2 Vaults open at M4");
@@ -402,7 +400,10 @@ test("migrateV1ToV2(): progress kept (stars, levels, FSRS cards), board Places /
   const v1 = {
     ...v2,
     unlockedWords: { ...v2.unlockedWords, katib },
+    // A v1 save: no curriculumVersion, old Chapter 1 map (single L1-1 node … L1-4).
     completedLessonIds: ["L1-1", "L1-2", "L1-3", "L1-4"],
+    curriculumVersion: undefined,
+    hasSeenIntro: undefined,
     charms: undefined,
     highestVaultCleared: undefined,
     highestStageCleared: 4,
@@ -413,7 +414,8 @@ test("migrateV1ToV2(): progress kept (stars, levels, FSRS cards), board Places /
   const m = migrateV1ToV2(v1);
   assert.equal(m.highestVaultCleared, 4);
   assert.deepEqual(m.charms, ["maktab", "maktub", "miftah"]);
-  assert.deepEqual(m.completedLessonIds, ["L1-1a", "L1-1b", "L1-1c", "L1-2", "L1-3", "L1-4"], "legacy L1-1 expands to its sub-lessons");
+  assert.deepEqual(m.completedLessonIds, ["L1-1", "L1-2", "L1-3"], "old Chapter 1 maps onto the v0.1.7 nodes");
+  assert.equal(m.hasSeenIntro, true, "a save with progress skips the intro");
   assert.deepEqual(m.unlockedWords.katib, katib, "star tier, level and FSRS card survive");
   assert.equal(m.ink, v2.ink);
   assert.equal(m.lastInkClaimAt, v2.lastInkClaimAt);
@@ -428,16 +430,16 @@ test("migrateV1ToV2(): progress kept (stars, levels, FSRS cards), board Places /
     const out = migrateV1ToV2(junk);
     assert.ok(out.milestone >= 0 && out.milestone <= 4 && Array.isArray(out.charms));
   }
-  // A v2 save with the old L1-1 id is normalized on load, and normalizing twice changes nothing.
-  const n = normalizeState({ ...v2, completedLessonIds: ["L1-1"] });
-  assert.deepEqual(n.completedLessonIds, ["L1-1a", "L1-1b", "L1-1c"]);
+  // A pre-v0.1.7 v2 save (sub-lesson IDs, no curriculumVersion) is normalized on load, and normalizing twice changes nothing.
+  const n = normalizeState({ ...v2, curriculumVersion: undefined, completedLessonIds: ["L1-1a", "L1-1b", "L1-1c", "L1-2"] });
+  assert.deepEqual(n.completedLessonIds, ["L1-1", "L1-2"]);
   assert.deepEqual(normalizeState(n), n);
 });
 
-test("Practice Vault (M0): Vaults tab visible from M0; 5 vetted L1-1 words, 2 Forges, no Redraw; careful chaining ≥ 90%, random ≤ 10%", () => {
+test("Practice Vault (M0): 5 vetted Chapter 1 words, 2 Forges, no Redraw; careful chaining ≥ 90%, random ≤ 10%", () => {
   assert.equal(TAB_MILESTONE.vaults, 0);
   assert.deepEqual([...PRACTICE_WORDS].sort(), ["bab", "kataba", "katib", "kitab", "maktab"]);
-  for (const id of PRACTICE_WORDS) assert.ok(["L1-1a", "L1-1b", "L1-1c"].includes(WORDS[id].lessonId), id);
+  for (const id of PRACTICE_WORDS) assert.ok(["L1-1", "L1-2"].includes(WORDS[id].lessonId), id);
   assert.ok(PRACTICE_VAULT.forges === 2 && PRACTICE_VAULT.redraws === 0 && PRACTICE_VAULT.inkReward === 0);
   assert.ok(PRACTICE_VAULT.lockKinds.every((k) => k === "meaning" || k === "whisper"));
   const pool = tiles([...PRACTICE_WORDS]);

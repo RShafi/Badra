@@ -4,7 +4,8 @@
  */
 import assert from "node:assert/strict";
 import { AUDIO_CLIPS, AUDIO_KEY_PATTERN } from "../src/data/audioManifest";
-import { DOT_FAMILIES, LESSONS, LESSON_IDS, LETTER_NOTES, PLACEMENT_GATE } from "../src/data/mvpCurriculum";
+import { L1_1_COPY, L1_2_COPY, L1_3_COPY, L1_P_COPY } from "../src/data/lessonCopy";
+import { CURRICULUM_VERSION, DOT_FAMILIES, LESSONS, LESSON_IDS, LETTER_NOTES, PLACEMENT_GATE, normalizeLessonIds } from "../src/data/mvpCurriculum";
 import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, GLUE_WORDS, PATTERNS, ROOTS, WORDS, WORD_IDS } from "../src/data/mvpLexicon";
 import type { CousinOption, LessonId, WordId } from "../src/data/types";
 import {
@@ -13,6 +14,7 @@ import {
   hasDefiniteArticle,
   isNonConnector,
   isSunLetterArticle,
+  letterClusters,
   letterForms,
   matchesUnvoweled,
   segmentLetters,
@@ -42,8 +44,11 @@ import {
   type LessonStep,
 } from "../src/engine/lessonPlan";
 import { seededShuffle } from "../src/engine/random";
+import { ELEVENLABS_LANGUAGE_CODE, ELEVENLABS_MODEL_ID, ELEVENLABS_VOICE_SETTINGS, carrierText, contextFor, wordSpan } from "../src/lib/elevenLabs";
+import { TTS_CONTEXT } from "../src/data/mvpLexicon";
+import { normalizeState } from "../src/store/storage";
 
-const ONB = ["L1-1a", "L1-1b", "L1-1c"] as const;
+const CH1 = ["L1-1", "L1-2", "L1-3", "L1-P"] as const;
 
 let passed = 0;
 const failures: string[] = [];
@@ -101,6 +106,12 @@ function arabicOf(step: LessonStep): string[] {
       return [...step.options];
     case "passage":
       return [step.text];
+    case "letter_spot":
+      return step.spotlight ? [step.spotlight] : [];
+    case "analogy":
+      return [step.insert, ...step.base];
+    case "story":
+      return step.display.type === "letters" ? [...step.display.letters] : [];
     default:
       return [];
   }
@@ -133,6 +144,37 @@ test("audio manifest: glue words, 8 duel syllables, 2 passages", () => {
   assert.equal(AUDIO_CLIPS.filter((c) => c.kind === "duel").length, 8);
   assert.equal(AUDIO_CLIPS.filter((c) => c.kind === "passage").length, 2);
   for (const c of AUDIO_CLIPS) assertVetted(c.text, `clip ${c.key}`);
+});
+
+test("ttsOverride is the clean voweled word: no trailing period, no added final sukun", () => {
+  for (const id of WORD_IDS) {
+    const tts = WORDS[id].ttsOverride;
+    assert.equal(tts, WORDS[id].voweled, id);
+    assert.ok(!tts.endsWith(".") && !tts.endsWith("ْ"), id);
+  }
+});
+
+test("ElevenLabs request: eleven_v4, Arabic, 0.70 / 0.75 / 0.0; context only for isolated words and syllables", () => {
+  assert.equal(ELEVENLABS_MODEL_ID, "eleven_v4");
+  assert.equal(ELEVENLABS_LANGUAGE_CODE, "ar");
+  assert.deepEqual(ELEVENLABS_VOICE_SETTINGS, { stability: 0.7, similarity_boost: 0.75, style: 0 });
+  for (const kind of ["word", "letter", "duel", "glue", "token"] as const) assert.deepEqual(contextFor(kind), { previous: TTS_CONTEXT.previous, next: TTS_CONTEXT.next }, kind);
+  for (const kind of ["phrase", "sentence", "passage"] as const) assert.equal(contextFor(kind), undefined, kind);
+});
+
+test("Slice mode: the word's span is found in a carrier sentence's character alignment", () => {
+  const word = WORDS.bab.voweled;
+  const text = carrierText(word);
+  assert.equal(text, `${TTS_CONTEXT.carrierBefore}${word}${TTS_CONTEXT.carrierAfter}`);
+  const characters = [...text];
+  const starts = characters.map((_, i) => i * 0.1);
+  const ends = characters.map((_, i) => i * 0.1 + 0.08);
+  const span = wordSpan({ characters, character_start_times_seconds: starts, character_end_times_seconds: ends }, word);
+  const first = TTS_CONTEXT.carrierBefore.length;
+  const last = first + word.length - 1;
+  assert.ok(span, "span found");
+  assert.ok(Math.abs(span!.start - starts[first]) < 1e-9 && Math.abs(span!.end - ends[last]) < 1e-9, JSON.stringify(span));
+  assert.equal(wordSpan({ characters, character_start_times_seconds: starts, character_end_times_seconds: ends }, WORDS.miftah.voweled), null);
 });
 
 /* ---------- Lesson plans ---------- */
@@ -184,41 +226,182 @@ test("3★ phrase strips dagger alif: هٰذَا → هذا inside the phrase", 
   }
 });
 
-test("L1-1 is three short sub-lessons: 1a ب + ا → بَاب, ك + ت → كَتَبَ · 1b كِتَاب → reveal ك-ت-ب · 1c forge كَاتِب, مَكْتَب", () => {
-  const all = (["L1-1a", "L1-1b", "L1-1c"] as const).flatMap((id) => buildLessonPlan(id).steps);
-  const at = (pred: (s: LessonStep) => boolean, what: string) => {
-    const i = all.findIndex(pred);
-    assert.ok(i >= 0, `missing ${what}`);
-    return i;
-  };
-  const teachLetters = (letters: string) => (s: LessonStep) => s.kind === "teach" && s.card.topic === "letters" && s.card.letters.join("") === letters;
-  const build = (id: string) => (s: LessonStep) => s.kind === "word_build" && s.wordId === id;
-  const forge = (id: string) => (s: LessonStep) => s.kind === "morph_craft" && s.wordId === id;
-  assert.ok(teachLetters("با")(buildLessonPlan("L1-1a").steps[0]), "L1-1a opens by teaching ب + ا");
-  const order = [
-    at(teachLetters("با"), "teach ب ا"),
-    at((s) => s.kind === "dot_placer" && s.letter === "ب", "dot-placer ب"),
-    at(build("bab"), "build bab"),
-    at(teachLetters("كت"), "teach ك ت"),
-    at((s) => s.kind === "dot_placer" && s.letter === "ت", "dot-placer ت"),
-    at(build("kataba"), "build kataba"),
-    at(build("kitab"), "build kitab"),
-    at((s) => s.kind === "root_reveal" && s.rootId === "ktb", "reveal ktb"),
-    at(forge("katib"), "forge katib"),
-    at(forge("maktab"), "forge maktab"),
-  ];
-  assert.deepEqual(order, [...order].sort((a, b) => a - b), `out of order: ${order.join(",")}`);
-  const blinds = all.filter((s) => s.kind === "blind_audio").map((s) => ("wordId" in s ? s.wordId : null));
-  assert.deepEqual([...blinds].sort(), ["bab", "kataba", "katib", "kitab", "maktab"]);
-  const hinges = all.filter((s) => s.kind === "join_or_break");
-  assert.ok(hinges.some((h) => h.kind === "join_or_break" && h.joins) && hinges.some((h) => h.kind === "join_or_break" && !h.joins), "one join and one break");
-  for (const id of ["L1-1a", "L1-1b", "L1-1c"] as const) {
-    const n = buildLessonPlan(id).steps.length;
-    assert.ok(n >= 6 && n <= 14, `${id} has ${n} steps (keep each sub-lesson ~3–5 min)`);
+/** Index of the first step matching, or a failed assertion. */
+function at(steps: readonly LessonStep[], pred: (s: LessonStep) => boolean, what: string) {
+  const i = steps.findIndex(pred);
+  assert.ok(i >= 0, `missing ${what}`);
+  return i;
+}
+const inOrder = (order: number[]) => assert.deepEqual(order, [...order].sort((a, b) => a - b), `out of order: ${order.join(",")}`);
+const story = (key: string) => (s: LessonStep) => s.kind === "story" && s.id.endsWith(`:story:${key}`);
+
+test("Chapter 1 is four guided nodes: L1-1, L1-2, L1-3 (3+ words each) and L1-P", () => {
+  assert.deepEqual(LESSONS.filter((l) => l.chapter === 1).map((l) => [l.id, l.kind]), [
+    ["L1-1", "guided"],
+    ["L1-2", "guided"],
+    ["L1-3", "guided"],
+    ["L1-P", "passage"],
+  ]);
+  for (const id of ["L1-1", "L1-2", "L1-3"] as const) assert.ok(LESSONS.find((l) => l.id === id)!.wordIds.length >= 3, id);
+});
+
+test("L1-1: Preview → ب/ت + dots → ا + joins → ك spotlight → vowels → 4 distinct practice steps → payoff run", () => {
+  const steps = buildLessonPlan("L1-1").steps;
+  assert.ok(story("preview")(steps[0]), "opens with the preview");
+  inOrder([
+    at(steps, story("preview"), "preview"),
+    at(steps, story("beh-teh"), "teach ب ت"),
+    at(steps, (s) => s.kind === "dot_placer" && s.letter === "ب", "dot ب"),
+    at(steps, (s) => s.kind === "dot_placer" && s.letter === "ت", "dot ت"),
+    at(steps, story("alif"), "teach ا"),
+    at(steps, (s) => s.kind === "join_or_break" && s.joins, "ب connects to ا"),
+    at(steps, (s) => s.kind === "join_or_break" && !s.joins, "ا does not connect to ب"),
+    at(steps, (s) => s.kind === "letter_spot" && s.spotlight === "ك", "ك spotlight"),
+    at(steps, story("vowels"), "short vowels"),
+    at(steps, (s) => s.kind === "blind_audio" && s.wordId === "bab", "pick bab"),
+    at(steps, (s) => s.kind === "word_build" && s.wordId === "kataba", "build kataba"),
+    at(steps, (s) => s.kind === "listen_contrast" && s.wordId === "kitab", "vowel contrast"),
+    at(steps, (s) => s.kind === "blind_audio" && s.wordId === "kataba", "pick kataba"),
+    at(steps, (s) => s.kind === "payoff_run", "payoff"),
+  ]);
+  const payoff = steps.find((s) => s.kind === "payoff_run");
+  assert.ok(payoff?.kind === "payoff_run");
+  if (payoff?.kind === "payoff_run") {
+    assert.deepEqual(payoff.rounds.map((r) => r.wordId).sort(), ["bab", "kataba", "kitab"]);
+    for (const r of payoff.rounds) assert.equal(r.options[r.correctIndex], r.wordId);
+  }
+  const pickBab = steps.find((s) => s.kind === "blind_audio" && s.wordId === "bab");
+  assert.ok(pickBab?.kind === "blind_audio" && pickBab.copy?.prompt === L1_1_COPY.pickBab && pickBab.copy.wrongHint === L1_1_COPY.pickBabHint);
+  const contrast = steps.find((s) => s.kind === "listen_contrast");
+  assert.ok(contrast?.kind === "listen_contrast" && [...contrast.options].sort().join() === "kataba,kitab");
+});
+
+test("L1-2: م spotlight → 3 pattern cards → sound contrast → Analogy Mirror → root spotter → meaning match → phrase payoff", () => {
+  const steps = buildLessonPlan("L1-2").steps;
+  inOrder([
+    at(steps, story("preview"), "preview"),
+    at(steps, (s) => s.kind === "letter_spot" && s.spotlight === "م" && s.wordId === "maktab", "م spotlight"),
+    at(steps, story("katib"), "katib pattern"),
+    at(steps, story("maktab"), "maktab pattern"),
+    at(steps, story("maktub"), "maktub pattern"),
+    at(steps, (s) => s.kind === "listen_contrast" && s.wordId === "katib", "katib vs kitab"),
+    at(steps, (s) => s.kind === "analogy", "analogy"),
+    at(steps, (s) => s.kind === "root_spotter" && s.wordId === "maktub", "root spotter"),
+    at(steps, (s) => s.kind === "meaning_pick" && s.wordId === "maktab", "meaning match"),
+    at(steps, story("payoff"), "phrase payoff"),
+  ]);
+  const spotter = steps.find((s) => s.kind === "root_spotter");
+  assert.ok(spotter?.kind === "root_spotter" && spotter.copy?.reveal === L1_2_COPY.rootSpotReveal);
+  const payoff = steps.find(story("payoff"));
+  assert.ok(payoff?.kind === "story" && payoff.display.type === "phrase" && payoff.display.wordId === "katib");
+});
+
+test("Analogy Mirror: putting the long ā in the answer gap rebuilds كَاتِب exactly", () => {
+  const step = buildLessonPlan("L1-2").steps.find((s) => s.kind === "analogy");
+  assert.ok(step?.kind === "analogy");
+  if (step?.kind !== "analogy") return;
+  const gap = step.options[step.correctIndex];
+  const rebuilt = [...step.base.slice(0, gap), step.insert, ...step.base.slice(gap)].join("");
+  assert.equal(rebuilt, WORDS.katib.voweled);
+  assert.equal(step.insert, "ا");
+  for (const [i, g] of step.options.entries()) {
+    if (i === step.correctIndex) continue;
+    assert.notEqual([...step.base.slice(0, g), step.insert, ...step.base.slice(g)].join(""), WORDS.katib.voweled);
   }
 });
 
-test("Pacing: L1-1a through L2-4 never run the same graded mechanic more than 2 steps in a row", () => {
+test("L1-3: ف, ح → anchor فَتَحَ → decode فَاتِح and مَفْتُوح before being told → Tool pattern → contrast → payoff", () => {
+  const steps = buildLessonPlan("L1-3").steps;
+  inOrder([
+    at(steps, story("preview"), "preview"),
+    at(steps, story("fa"), "teach ف"),
+    at(steps, story("hha"), "teach ح"),
+    at(steps, (s) => s.kind === "letter_spot" && s.wordId === "fataha", "anchor"),
+    at(steps, (s) => s.kind === "decode" && s.wordId === "fatih", "decode fatih"),
+    at(steps, (s) => s.kind === "decode" && s.wordId === "maftuh", "decode maftuh"),
+    at(steps, story("miftah"), "Tool pattern"),
+    at(steps, (s) => s.kind === "blind_audio" && s.wordId === "miftah", "audio contrast"),
+    at(steps, (s) => s.kind === "cousin" && s.setId === "L1-3-ktb", "root family"),
+    at(steps, (s) => s.kind === "phrase_fill" && s.wordId === "maftuh", "phrase fill"),
+    at(steps, story("payoff"), "sentence payoff"),
+  ]);
+  const anchor = steps.find((s) => s.kind === "letter_spot");
+  assert.ok(anchor?.kind === "letter_spot");
+  if (anchor?.kind === "letter_spot") {
+    const bases = letterClusters(WORDS.fataha.voweled).map((cl) => cl.base);
+    assert.deepEqual(anchor.targets.map((i) => bases[i]), ["ف", "ح"]);
+  }
+  const decode = steps.find((s) => s.kind === "decode" && s.wordId === "fatih");
+  assert.ok(decode?.kind === "decode" && decode.copy?.onCorrect === L1_3_COPY.decodeFatihCorrect);
+  assert.ok(decode?.kind === "decode" && decode.options.includes("katib"), "the Doer it mirrors is the tempting foil");
+});
+
+test("L1-P: intro → الـ note → sentence-by-sentence passage → one comprehension check", () => {
+  const steps = buildLessonPlan("L1-P").steps;
+  assert.deepEqual(steps.map((s) => s.kind), ["story", "story", "passage", "comprehension"]);
+  const passage = steps[2];
+  assert.ok(passage.kind === "passage" && passage.text === LESSONS.find((l) => l.id === "L1-P")!.passage!.text && passage.copy?.prompt === L1_P_COPY.sentencePrompt);
+  const check = steps[3];
+  assert.ok(check.kind === "comprehension" && check.options[check.correctIndex] === 2 && check.options.length === 3);
+});
+
+test("Chapter 1 is fully scripted: every concept is taught by its own guided card (no auto-inserted Micro-Teach)", () => {
+  for (const id of CH1) {
+    const steps = buildLessonPlan(id).steps;
+    assert.equal(steps.filter((s) => s.kind === "teach" || s.kind === "root_reveal").length, 0, `${id}: ${steps.filter((s) => s.kind === "teach").map((s) => s.id).join(", ")}`);
+  }
+});
+
+test("Shape-shifter spotlights: ك and م show the isolated letter and a different joined start shape (ZWJ only)", () => {
+  for (const [lessonId, letter] of [["L1-1", "ك"], ["L1-2", "م"]] as const) {
+    const step = buildLessonPlan(lessonId).steps.find((s) => s.kind === "letter_spot" && s.spotlight === letter);
+    assert.ok(step?.kind === "letter_spot", `${lessonId} spotlight ${letter}`);
+    const start = letterForms(letter).start;
+    assert.notEqual(start, letter);
+    assert.equal(formBaseLetters(start), letter);
+    if (step?.kind === "letter_spot") assert.deepEqual(step.targets, [0], "tap the letter at the start of the word");
+  }
+});
+
+test("Every guided Chapter 1 step's copy comes from lessonCopy.ts", () => {
+  const all = new Set<string>([...Object.values(L1_1_COPY), ...Object.values(L1_2_COPY), ...Object.values(L1_3_COPY), ...Object.values(L1_P_COPY)]);
+  let lines = 0;
+  for (const id of CH1) {
+    for (const step of buildLessonPlan(id).steps) {
+      const copy = step.kind === "story" ? [step.copy] : "copy" in step && step.copy ? Object.values(step.copy) : [];
+      for (const line of copy) {
+        lines += 1;
+        assert.ok(all.has(line as string), `${step.id}: ${line}`);
+      }
+    }
+  }
+  assert.ok(lines >= 45, `${lines} copy lines`);
+});
+
+test("Lesson ID migration: old Chapter 1 saves map by what was finished; current saves are idempotent", () => {
+  assert.equal(CURRICULUM_VERSION, 2);
+  assert.deepEqual(normalizeLessonIds(["L1-1a"], 1), []);
+  assert.deepEqual(normalizeLessonIds(["L1-1a", "L1-1b", "L1-1c"], 1), ["L1-1"]);
+  assert.deepEqual(normalizeLessonIds(["L1-1a", "L1-1b", "L1-1c", "L1-2"], 1), ["L1-1", "L1-2"]);
+  assert.deepEqual(normalizeLessonIds(["L1-1a", "L1-1b", "L1-1c", "L1-2", "L1-3"], 1), ["L1-1", "L1-2"]);
+  assert.deepEqual(normalizeLessonIds(["L1-1a", "L1-1b", "L1-1c", "L1-2", "L1-3", "L1-4", "L1-P", "L2-1"], 1), ["L1-1", "L1-2", "L1-3", "L1-P", "L2-1"]);
+  assert.deepEqual(normalizeLessonIds(["L1-1"], 1), ["L1-1"], "v1 single L1-1 node");
+  assert.deepEqual(normalizeLessonIds(["L1-1", "L1-2", "L1-3"], 2), ["L1-1", "L1-2", "L1-3"], "current saves keep their IDs");
+  assert.deepEqual(normalizeLessonIds(["L1-4", "bogus"], 2), [], "unknown IDs drop");
+});
+
+test("Saves: an old save with progress has seen the intro and is migrated once; a fresh one has not", () => {
+  const old = normalizeState({ completedLessonIds: ["L1-1a", "L1-1b", "L1-1c", "L1-2", "L1-3"], unlockedWords: {}, milestone: 1 });
+  assert.equal(old.hasSeenIntro, true);
+  assert.equal(old.curriculumVersion, CURRICULUM_VERSION);
+  assert.deepEqual(old.completedLessonIds, ["L1-1", "L1-2"]);
+  assert.deepEqual(normalizeState(old).completedLessonIds, ["L1-1", "L1-2"], "idempotent");
+  const fresh = normalizeState({});
+  assert.equal(fresh.hasSeenIntro, false);
+  assert.equal(normalizeState({ ...fresh, hasSeenIntro: true }).hasSeenIntro, true);
+});
+
+test("Pacing: L1-1 through L2-4 never run the same graded mechanic more than 2 steps in a row", () => {
   for (const lesson of LESSONS) {
     if (lesson.kind === "passage") continue;
     const graded = buildLessonPlan(lesson.id).steps.filter(isGradedStep);
@@ -231,10 +414,11 @@ test("Pacing: L1-1a through L2-4 never run the same graded mechanic more than 2 
 });
 
 test("Dot-Placer ت: “two dots above” is an explicit option and the correct answer", () => {
-  const step = buildLessonPlan("L1-1a").steps.find((s) => s.kind === "dot_placer" && s.letter === "ت");
+  const step = buildLessonPlan("L1-1").steps.find((s) => s.kind === "dot_placer" && s.letter === "ت");
   assert.ok(step && step.kind === "dot_placer");
   if (step?.kind !== "dot_placer") return;
   assert.deepEqual(step.options[step.correctIndex], { zone: "above", count: 2 });
+  assert.equal(step.copy?.prompt, L1_1_COPY.dotTeh);
   assert.equal(step.options.filter((o) => o.zone === "above" && o.count === 2).length, 1, "exactly one “2 above” tile");
   // Every family member is reachable as its own option.
   for (const f of DOT_FAMILIES) for (const m of f.members) assert.ok(DOT_OPTIONS.some((o) => o.zone === m.zone && o.count === m.count), m.letter);
@@ -261,7 +445,7 @@ test("Curriculum audit: every exercise item has valid options, one unambiguous a
         const unvoweled = opts.map((o) => stripHarakat(o as string));
         assert.equal(new Set(unvoweled).size, opts.length, `${step.id}: two options read the same unvoweled`);
       }
-      if (step.kind === "blind_audio" || step.kind === "deduce" || step.kind === "read_meaning") {
+      if (step.kind === "blind_audio" || step.kind === "deduce" || step.kind === "read_meaning" || step.kind === "decode" || step.kind === "meaning_pick" || step.kind === "listen_contrast") {
         const glosses = (opts as WordId[]).map((id) => WORDS[id].english);
         assert.equal(new Set(glosses).size, opts.length, `${step.id}: duplicate meaning`);
       }
@@ -269,6 +453,16 @@ test("Curriculum audit: every exercise item has valid options, one unambiguous a
         const set = COUSIN_FOIL_SETS.find((c) => c.id === step.setId)!;
         const answers = (opts as CousinOption[]).filter((o) => o.kind === "word" && WORDS[o.id].rootId === set.rootId);
         assert.equal(answers.length, 1, `${step.id}: exactly one option shares the root`);
+      }
+    }
+  }
+  for (const id of LESSON_IDS) {
+    for (const step of buildLessonPlan(id).steps) {
+      if (step.kind !== "payoff_run") continue;
+      for (const round of step.rounds) {
+        items += 1;
+        assert.equal(round.options[round.correctIndex], round.wordId, step.id);
+        assert.equal(new Set(round.options).size, round.options.length, step.id);
       }
     }
   }
@@ -330,11 +524,9 @@ test("Teach → Touch → Build: across the whole path, no step needs a concept 
 
 test("Early Craft is teach-first too: missing letters / vowels / shape are taught before the Forge", () => {
   const cases: Array<[Parameters<typeof buildCraftSteps>[0], LessonId[]]> = [
-    ["maktub", [...ONB]],
-    ["miftah", [...ONB, "L1-2", "L1-3"]],
-    ["maftuh", [...ONB, "L1-2", "L1-3"]],
-    ["malam", [...ONB, "L1-2", "L1-3", "L1-4", "L1-P", "L2-1"]],
-    ["malum", [...ONB, "L1-2", "L1-3", "L1-4", "L1-P", "L2-1"]],
+    ["maktub", ["L1-1"]],
+    ["malam", [...CH1, "L2-1"]],
+    ["malum", [...CH1, "L2-1"]],
   ];
   for (const [wordId, done] of cases) {
     const known = new Set<string>();
@@ -346,7 +538,7 @@ test("Early Craft is teach-first too: missing letters / vowels / shape are taugh
       for (const c of stepConcepts(step).teaches) known.add(c);
     }
   }
-  assert.ok(buildCraftSteps("maktub", [...ONB]).some((s) => s.kind === "teach" && s.card.topic === "pattern"), "maktub before L1-2 teaches مَفْعُول");
+  assert.ok(buildCraftSteps("maktub", ["L1-1"]).some((s) => s.kind === "teach" && s.card.topic === "pattern"), "maktub before L1-2 teaches مَفْعُول");
 });
 
 test("Dot-Placer: the target letter sits at its position, belongs to a dot family, and the answer is its dot placement", () => {
@@ -362,7 +554,7 @@ test("Dot-Placer: the target letter sits at its position, belongs to a dot famil
       assert.ok(sameDots(DOT_OPTIONS[step.correctIndex], member), `${step.id}: answer = ${member.zone} ${member.count}`);
     }
   }
-  assert.ok(seen >= 5, `dot-placers across L1-1, L1-3, L2-1, L2-3 (saw ${seen})`);
+  assert.ok(seen >= 4, `dot-placers across L1-1, L2-1, L2-3 (saw ${seen})`);
 });
 
 test("Word Builder tiles are a scrambled permutation of the word's own letter clusters; Forge tray = 3 root letters + look-alikes", () => {
@@ -383,12 +575,12 @@ test("Word Builder tiles are a scrambled permutation of the word's own letter cl
 });
 
 test("Lesson blind-audio foils come from words the learner already knows", () => {
-  for (const lessonId of ["L1-2", "L1-3", "L1-4"] as LessonId[]) {
+  for (const lessonId of LESSON_IDS) {
     const index = LESSON_IDS.indexOf(lessonId);
     const known = new Set(LESSONS.slice(0, index + 1).flatMap((l) => l.wordIds));
     for (const step of buildLessonPlan(lessonId).steps) {
-      if (step.kind !== "blind_audio") continue;
-      for (const id of step.options) assert.ok(known.has(id), `${lessonId}: foil ${id} is not known yet`);
+      const options = step.kind === "blind_audio" || step.kind === "listen_contrast" || step.kind === "meaning_pick" ? step.options : step.kind === "payoff_run" ? step.rounds.flatMap((r) => r.options) : [];
+      for (const id of options) assert.ok(known.has(id), `${lessonId}: foil ${id} is not known yet`);
     }
   }
 });
@@ -420,14 +612,13 @@ test("standard lessons: 5-beat loop once — build each Foundational word, forge
   }
 });
 
-test("Beat 3 follows featured exercises: duels in L1-3/L2-1, cousins in L1-2/L2-2, seal-word spotting in L1-4/L2-2", () => {
+test("Beat 3 follows featured exercises: duel in L2-1, cousins in L1-3/L2-2, root spotting in L1-2/L2-2", () => {
   const kinds = (id: LessonId) => buildLessonPlan(id).steps.map((s) => s.kind);
-  assert.ok(kinds("L1-3").includes("acoustic_duel"));
   assert.ok(kinds("L2-1").includes("acoustic_duel"));
-  assert.ok(kinds("L1-2").includes("cousin"));
+  assert.ok(kinds("L1-3").includes("cousin"));
   assert.equal(buildLessonPlan("L2-2").steps.filter((s) => s.kind === "cousin").length, 2);
   const spot = (id: LessonId) => buildLessonPlan(id).steps.find((s) => s.kind === "root_spotter");
-  assert.equal(spot("L1-4")?.kind === "root_spotter" && spot("L1-4")?.wordId, "maftuh");
+  assert.equal(spot("L1-2")?.kind === "root_spotter" && spot("L1-2")?.wordId, "maktub");
   assert.equal(spot("L2-2")?.kind === "root_spotter" && spot("L2-2")?.wordId, "malum");
   assert.ok(kinds("L2-3").includes("dot_placer") && kinds("L2-3").includes("deduce"));
   assert.ok(kinds("L2-4").includes("join_or_break") && kinds("L2-4").includes("root_spotter"));
@@ -436,7 +627,7 @@ test("Beat 3 follows featured exercises: duels in L1-3/L2-1, cousins in L1-2/L2-
 test("cousin sets: true cousin shares the anchor's root; impostors never do", () => {
   assert.deepEqual(
     COUSIN_FOIL_SETS.map((c) => c.id),
-    ["L1-2-ktb", "L2-2-alm-1", "L2-2-alm-2"],
+    ["L1-3-ktb", "L2-2-alm-1", "L2-2-alm-2"],
   );
   for (const set of COUSIN_FOIL_SETS) {
     assert.equal(WORDS[set.anchorId].rootId, set.rootId);
@@ -454,7 +645,7 @@ test("cousin sets: true cousin shares the anchor's root; impostors never do", ()
 });
 
 test("cousin steps: options = true cousin + 2 impostors, answer is the true cousin", () => {
-  for (const id of ["L1-2", "L2-2"] as LessonId[]) {
+  for (const id of ["L1-3", "L2-2"] as LessonId[]) {
     for (const step of buildLessonPlan(id).steps) {
       if (step.kind !== "cousin") continue;
       const set = COUSIN_FOIL_SETS.find((c) => c.id === step.setId)!;
@@ -466,18 +657,20 @@ test("cousin steps: options = true cousin + 2 impostors, answer is the true cous
 });
 
 test("duels play one side of a vetted minimal pair", () => {
-  for (const step of buildLessonPlan("L1-3").steps) {
+  for (const step of buildLessonPlan("L2-1").steps) {
     if (step.kind !== "acoustic_duel") continue;
     assert.deepEqual([...step.options], [...ACOUSTIC_DUELS[step.duelId].pairs[step.pair]]);
     assert.equal(step.correctIndex, step.playSide);
   }
 });
 
-test("passages: passage text verbatim, then 2 / 3 phrase taps", () => {
+test("passages: passage text verbatim; L1-P ends with a comprehension check, L2-P with 3 phrase taps", () => {
   const l1 = buildLessonPlan("L1-P").steps;
   const l2 = buildLessonPlan("L2-P").steps;
-  assert.equal(l1[0].kind === "passage" && l1[0].text, LESSONS.find((l) => l.id === "L1-P")!.passage!.text);
-  assert.equal(l1.filter((s) => s.kind === "phrase_fill").length, 2);
+  assert.equal(l1.find((s) => s.kind === "passage")?.kind === "passage" && (l1.find((s) => s.kind === "passage") as { text: string }).text, LESSONS.find((l) => l.id === "L1-P")!.passage!.text);
+  assert.equal(l1.filter((s) => s.kind === "phrase_fill").length, 0);
+  assert.equal(l1.at(-1)?.kind, "comprehension");
+  assert.equal(l2[0].kind === "passage" && l2[0].text, LESSONS.find((l) => l.id === "L2-P")!.passage!.text);
   assert.equal(l2.filter((s) => s.kind === "phrase_fill").length, 3);
   const starred = buildLessonPlan("L2-P", { starOf: () => 2 }).steps.find((s) => s.kind === "phrase_fill");
   assert.equal(starred?.kind === "phrase_fill" && starred.star, 2);
@@ -529,39 +722,39 @@ test("Letter clips send their vetted tts syllable (letter + fatha; alif = آ), n
 
 function onboarded() {
   let s = createInitialState();
-  for (const id of ONB) s = must(completeLesson(s, id, T0));
+  for (const id of ["L1-1", "L1-2"] as const) s = must(completeLesson(s, id, T0));
   return s;
 }
 
-test("full Learn path: sequential, all 21 words at 1★, lesson Ink 25×10 + 40 + 60 = 350", () => {
+test("full Learn path: sequential, all 21 words at 1★, lesson Ink 25×7 + 40 + 60 = 275", () => {
   let s = createInitialState();
   for (const id of LESSON_IDS) {
     const attempts = Object.fromEntries(buildLessonPlan(id).steps.flatMap((st) => (st.kind === "blind_audio" ? [[st.wordId, CLEAN]] : [])));
     s = must(completeLesson(s, id, T0, attempts));
   }
   assert.equal(Object.keys(s.unlockedWords).length, 21);
-  assert.equal(s.ink, 350);
+  assert.equal(s.ink, 275);
   assert.ok(Object.values(s.unlockedWords).every((w) => w?.starTier === 1));
-  assert.equal(must(completeLesson(s, "L1-1a", T0)).ink, 360, "replay pays +10");
+  assert.equal(must(completeLesson(s, "L1-1", T0)).ink, 285, "replay pays +10");
 });
 
 test("locked lessons are refused (no deep-link bypass)", () => {
   assert.equal(completeLesson(createInitialState(), "L1-3", T0).ok, false);
 });
 
-test("blind-audio miss → first FSRS grade is Again; L1-1a–L1-1c → Milestone 1 with the maktab charm slotted", () => {
-  let s = must(completeLesson(createInitialState(), "L1-1a", T0, { bab: { correct: false, latencyMs: 4000, hintTaps: 0, audioReplays: 0 } }));
-  assert.equal(s.milestone, 0, "M1 waits for the whole first root (L1-1c)");
-  s = must(completeLesson(s, "L1-1b", T0));
-  s = must(completeLesson(s, "L1-1c", T0));
+test("payoff miss → first FSRS grade is Again; L1-1 + L1-2 → Milestone 1 with the maktab charm slotted", () => {
+  let s = must(completeLesson(createInitialState(), "L1-1", T0, { bab: { correct: false, latencyMs: 4000, hintTaps: 0, audioReplays: 0 } }));
+  assert.equal(s.milestone, 0, "M1 waits for the whole first root (L1-2)");
+  s = must(completeLesson(s, "L1-2", T0));
   assert.equal(s.milestone, 1);
   assert.deepEqual(s.charms, ["maktab"]);
   assert.ok(s.unlockedWords.bab!.fsrsCard.due < s.unlockedWords.kataba!.fsrsCard.due, "missed word is due sooner");
 });
 
-test("placement pass: L1-1a–L1-1c + L1-2 done, 6 words, +60 Ink, 2 charms slotted, Milestone 2, next node L1-3", () => {
+test("placement pass: L1-1 + L1-2 done, 6 words, +60 Ink, 2 charms slotted, Milestone 2, intro skipped, next node L1-3", () => {
   const s = must(passPlacement(createInitialState(), 4, T0));
-  assert.deepEqual(s.completedLessonIds, ["L1-1a", "L1-1b", "L1-1c", "L1-2"]);
+  assert.deepEqual(s.completedLessonIds, ["L1-1", "L1-2"]);
+  assert.equal(s.hasSeenIntro, true);
   assert.equal(Object.keys(s.unlockedWords).length, 6);
   assert.equal(s.ink, 60);
   assert.deepEqual(s.charms, ["maktab", "maktub"]);
@@ -582,9 +775,9 @@ test("Quick Review: +30 Ink, 12h 2× boost, clean 2★ phrase fill counts toward
 
 test("Mastery Check: a crafted word reached by its lesson logs a review instead of re-unlocking", () => {
   let s = onboarded();
-  s = { ...s, unlockedWords: { ...s.unlockedWords, maktub: { ...s.unlockedWords.katib!, source: "craft", cleanReviews: 0 } } };
-  const before = s.unlockedWords.maktub!;
-  const after = must(completeLesson(s, "L1-2", T0 + 1000, { maktub: CLEAN })).unlockedWords.maktub!;
+  s = { ...s, unlockedWords: { ...s.unlockedWords, miftah: { ...s.unlockedWords.katib!, source: "craft", cleanReviews: 0 } } };
+  const before = s.unlockedWords.miftah!;
+  const after = must(completeLesson(s, "L1-3", T0 + 1000, { miftah: CLEAN })).unlockedWords.miftah!;
   assert.equal(after.source, "craft");
   assert.equal(after.cleanReviews, before.cleanReviews + 1);
   assert.equal(Rating.Good, 3);

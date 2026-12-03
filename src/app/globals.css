@@ -49,10 +49,9 @@
   --color-error: var(--error);
   --color-error-lip: var(--error-lip);
 
-  /* next/font exposes --font-ui, --font-calligraphy, --font-arabic-body on <html>. */
+  /* next/font exposes --font-ui and --font-arabic (Scheherazade New) on <html>. */
   --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
-  --font-amiri: var(--font-calligraphy), "Amiri", serif;
-  --font-naskh: var(--font-arabic-body), "Noto Naskh Arabic", serif;
+  --font-scheherazade: var(--font-arabic), "Scheherazade New", serif;
 }
 
 @layer base {
@@ -73,6 +72,7 @@
 
   /* RTL Arabic safety net: ArabicText applies these explicitly; this catches any stray lang="ar" node. */
   [lang="ar"] {
+    font-family: var(--font-arabic), "Scheherazade New", serif;
     direction: rtl;
     unicode-bidi: isolate;
     line-height: 1.9;

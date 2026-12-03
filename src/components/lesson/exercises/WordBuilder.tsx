@@ -8,6 +8,7 @@ import { segmentLetters } from "@/engine/arabicUtils";
 import type { LessonStep } from "@/engine/lessonPlan";
 import { BuildDone, BuildHelpers, SlotRow, TileTray } from "./BuildParts";
 import { ExercisePrompt } from "./ExerciseParts";
+import { promptTitle } from "../CopyText";
 import type { ExerciseProps } from "./useChoiceExercise";
 import { useTapSequence } from "./useTapSequence";
 
@@ -26,8 +27,8 @@ export function WordBuilder({ step, onComplete }: ExerciseProps<Step>) {
 
   return (
     <div className="flex flex-col gap-5" data-qa="word-builder">
-      <ExercisePrompt eyebrow="Build" title={`Build “${word.english}”`}>
-        Tap the letters right to left — the first letter goes on the right.
+      <ExercisePrompt eyebrow="Build" title={promptTitle(step.copy, `Build “${word.english}”`)}>
+        {step.copy?.prompt ? null : "Tap the letters right to left — the first letter goes on the right."}
       </ExercisePrompt>
 
       {seq.done ? (

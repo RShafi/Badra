@@ -35,6 +35,10 @@ export interface GameState {
   soundEnabled: boolean;
   /** Dev QA clock offset (`?dev=1` "+6h"). */
   devClockOffsetMs: number;
+  /** The first-time intro (root idea → Lesson 1) has been seen or skipped. */
+  hasSeenIntro: boolean;
+  /** Lesson-map version the save's `completedLessonIds` use (`CURRICULUM_VERSION`). */
+  curriculumVersion: number;
 }
 
 export type TransitionResult = { ok: true; state: GameState } | { ok: false; reason: string };

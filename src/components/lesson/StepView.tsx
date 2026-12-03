@@ -24,6 +24,9 @@ import type { ExerciseOutcome } from "./exercises/useChoiceExercise";
 import { WordBuilder } from "./exercises/WordBuilder";
 import { ReadMeaning } from "./exercises/ReadMeaning";
 import { TeachBeat, TeachFrame } from "./TeachBeat";
+import { CopyText, promptTitle } from "./CopyText";
+import { AnalogyMirror, Comprehension, Decode, EnglishToggle, LetterSpot, ListenContrast, MeaningPick, PayoffRun, StoryCard } from "./GuidedSteps";
+import type { CopyLine } from "@/data/lessonCopy";
 
 type StepViewProps = {
   step: LessonStep;
@@ -40,8 +43,24 @@ export function StepView({ step, onComplete, retry }: StepViewProps) {
       return <TeachBeat card={step.card} onContinue={() => onComplete(null)} />;
     case "root_reveal":
       return <RootReveal rootId={step.rootId} wordIds={step.wordIds} onContinue={() => onComplete(null)} />;
+    case "story":
+      return <StoryCard step={step} onContinue={() => onComplete(null)} />;
     case "passage":
-      return <Passage lessonId={step.lessonId} text={step.text} onContinue={() => onComplete(null)} />;
+      return <Passage lessonId={step.lessonId} text={step.text} prompt={step.copy?.prompt} onContinue={() => onComplete(null)} />;
+    case "letter_spot":
+      return <LetterSpot step={step} onComplete={onComplete} />;
+    case "listen_contrast":
+      return <ListenContrast step={step} onComplete={onComplete} />;
+    case "analogy":
+      return <AnalogyMirror step={step} onComplete={onComplete} />;
+    case "decode":
+      return <Decode step={step} onComplete={onComplete} />;
+    case "meaning_pick":
+      return <MeaningPick step={step} onComplete={onComplete} />;
+    case "payoff_run":
+      return <PayoffRun step={step} onComplete={onComplete} />;
+    case "comprehension":
+      return <Comprehension step={step} onComplete={onComplete} />;
     case "dot_placer":
       return <DotPlacer step={step} onComplete={onComplete} />;
     case "word_build":
@@ -55,7 +74,15 @@ export function StepView({ step, onComplete, retry }: StepViewProps) {
       return <MorphCraft step={step} onComplete={onComplete} />;
     case "root_spotter": {
       const word = WORDS[step.wordId];
-      return <RootSpotter word={word.voweled} rootLetters={ROOTS[word.rootId!].letters} onComplete={onComplete} title={retry ? "Try again: tap the 3 root letters" : undefined} />;
+      return (
+        <RootSpotter
+          word={word.voweled}
+          rootLetters={ROOTS[word.rootId!].letters}
+          onComplete={onComplete}
+          title={promptTitle(step.copy, retry ? "Try again: tap the 3 root letters" : "Tap the 3 root letters")}
+          reveal={step.copy?.reveal ? <CopyText line={step.copy.reveal} /> : undefined}
+        />
+      );
     }
     case "phrase_fill":
       return <PhraseFill step={step} onComplete={onComplete} />;
@@ -115,7 +142,7 @@ function RootReveal({ rootId, wordIds, onContinue }: { rootId: keyof typeof ROOT
  * and toggle its plain-English meaning. The last sentence offers the full passage audio + echo cue.
  * Keys: `Space` hear the sentence, `Enter` next sentence / continue.
  */
-function Passage({ lessonId, text, onContinue }: { lessonId: LessonId; text: string; onContinue: () => void }) {
+function Passage({ lessonId, text, prompt, onContinue }: { lessonId: LessonId; text: string; prompt?: CopyLine; onContinue: () => void }) {
   const sentences = splitSentences(text);
   const english = LESSONS_BY_ID[lessonId].passage?.sentenceEnglish ?? [];
   const [index, setIndex] = useState(0);
@@ -132,8 +159,8 @@ function Passage({ lessonId, text, onContinue }: { lessonId: LessonId; text: str
   return (
     <TeachFrame
       eyebrow={`Mini-passage · sentence ${index + 1} of ${sentences.length}`}
-      title="Read it, tap a word to hear it"
-      body="Read the sentence yourself first, then check with the audio. Say it aloud once."
+      title={prompt ? <CopyText line={prompt} className="block text-[17px] leading-relaxed font-bold lg:text-lg" /> : "Read it, tap a word to hear it"}
+      body={prompt ? undefined : "Read the sentence yourself first, then check with the audio. Say it aloud once."}
       onContinue={next}
       continueLabel={last ? "Continue" : "Next sentence"}
     >
@@ -159,15 +186,7 @@ function Passage({ lessonId, text, onContinue }: { lessonId: LessonId; text: str
             );
           })}
         </div>
-        {showMeaning ? (
-          <p className="text-center text-[15px] text-ink-muted" data-qa="passage-meaning">
-            {english[index]}
-          </p>
-        ) : (
-          <button type="button" onClick={() => setShowMeaning(true)} className="min-h-10 text-sm font-semibold text-ink-muted underline underline-offset-4 hover:text-ink">
-            Show the meaning
-          </button>
-        )}
+        <EnglishToggle shown={showMeaning} onToggle={() => setShowMeaning((v) => !v)} text={english[index] ?? ""} />
       </SurfacePlate>
       <CeramicButton variant="neutral" onClick={() => void playAudio(sentenceKey)} className="self-center">
         Hear the sentence

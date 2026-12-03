@@ -9,6 +9,7 @@ import { DEFINITE_BLANK_PREFIX, type LessonStep } from "@/engine/lessonPlan";
 import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
 import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton, OptionGrid } from "./ExerciseParts";
+import { promptTitle } from "../CopyText";
 import { useChoiceExercise, type ExerciseProps } from "./useChoiceExercise";
 
 type Step = Extract<LessonStep, { kind: "phrase_fill" }>;
@@ -42,7 +43,7 @@ export function PhraseFill({ step, onComplete }: ExerciseProps<Step>) {
 
   return (
     <div className="flex flex-col gap-5">
-      <ExercisePrompt eyebrow={`Phrase fill · ${STAR_COPY[step.star]}`} title="Tap the missing word" />
+      <ExercisePrompt eyebrow={`Phrase fill · ${STAR_COPY[step.star]}`} title={promptTitle(step.copy, "Tap the missing word")} />
 
       <SurfacePlate tone="elevated" padding="md" className="flex flex-col items-center gap-2">
         <ArabicText variant="body" as="p" className="text-center text-[30px] text-ink lg:text-[34px]">

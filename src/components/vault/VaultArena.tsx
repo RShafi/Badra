@@ -320,7 +320,7 @@ function PracticeVault() {
           <VaultCard vault={PRACTICE_VAULT} cleared={false} />
           <SurfacePlate padding="sm" className="px-4 text-[15px] text-ink" data-qa="vault-tip">
             <span className="font-bold">How to play:</span> each Forge shows a Lock. Pick the tile that matches it, and add tiles that share its 3-letter
-            root to chain them — chains score more. Practice is free and isn&apos;t saved; Lesson 1-1a starts the real Vaults.
+            root to chain them — chains score more. Practice is free and isn&apos;t saved; Lesson 1-2 starts the real Vaults.
           </SurfacePlate>
         </div>
         <section className="flex flex-col gap-3" aria-label="Meet your tiles" data-qa="practice-teach">
@@ -352,7 +352,7 @@ function PracticeVault() {
           Open Practice Vault
           <CustomGlyph name="arrowRight" size={20} />
         </CeramicButton>
-        <CeramicButton href="/learn/L1-1a" variant="neutral" size="lg" fullWidth>
+        <CeramicButton href="/learn/L1-1" variant="neutral" size="lg" fullWidth>
           Start Lesson 1-1a
         </CeramicButton>
       </div>
@@ -394,7 +394,7 @@ function PracticeResult({ run, onRetry, onClose }: { run: VaultRun; onRetry: () 
             : "No cost to try again. Chain tiles that share a root with the Lock's word — chains score much more."}
         </p>
         <div className="flex flex-col gap-2 sm:flex-row-reverse">
-          <CeramicButton href="/learn/L1-1a" variant="learn" fullWidth data-qa="practice-learn">
+          <CeramicButton href="/learn/L1-1" variant="learn" fullWidth data-qa="practice-learn">
             Start Lesson 1-1a
           </CeramicButton>
           <CeramicButton variant="play" fullWidth onClick={onRetry} data-qa="retry">

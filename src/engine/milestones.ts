@@ -2,7 +2,7 @@
  * Behavior-gated milestones, UI tiers, and staggered charm-kind gating (SPEC §4). Pure.
  * Milestones are cumulative and only ever ratchet upward.
  */
-import { FIRST_ROOT_LESSON_ID } from "@/data/mvpCurriculum";
+import { FIRST_ROOT_LESSON_ID, FIRST_TOOL_LESSON_ID } from "@/data/mvpCurriculum";
 import type { CharmKind } from "@/data/mvpVaults";
 import { isDue } from "./fsrsEngine";
 import type { GameState, Milestone, UiTier } from "./gameTypes";
@@ -16,7 +16,7 @@ export function triggeredMilestone(state: GameState, now: number): Milestone {
   if (m4) return 4;
 
   const m3 =
-    completed.has("L1-4") ||
+    completed.has(FIRST_TOOL_LESSON_ID) ||
     state.unlockedWords.miftah !== undefined ||
     progress.some(([, p]) => p !== undefined && isDue(p.fsrsCard, now));
   if (m3) return 3;
@@ -63,7 +63,10 @@ export function isCharmKindUnlocked(kind: CharmKind, milestone: Milestone): bool
 
 /* ---------- Tabs & features ---------- */
 
-/** Vaults is visible from M0: before Lesson 1-1c it opens the Practice Vault (nothing saved). */
+/**
+ * Vaults was visible from M0 (before Lesson 1-2 it opens the Practice Vault, nothing saved). Since
+ * v0.1.7 the tab is parked (`VAULTS_PARKED` in `src/lib/featureFlags.ts`); `/battle` still works by URL.
+ */
 export const TAB_MILESTONE = { home: 0, learn: 0, vaults: 0, roots: 2 } as const;
 
 export const FEATURE_MILESTONE = {

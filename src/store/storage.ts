@@ -4,7 +4,7 @@
  * repository interface so v0.2 can swap in Supabase sync without touching the store.
  */
 import type { PersistStorage, StorageValue } from "zustand/middleware";
-import { normalizeLessonIds } from "@/data/mvpCurriculum";
+import { CURRICULUM_VERSION, normalizeLessonIds } from "@/data/mvpCurriculum";
 import { WORD_IDS } from "@/data/mvpLexicon";
 import { CHARMS, charmSlotCount } from "@/data/mvpVaults";
 import type { WordId } from "@/data/types";
@@ -156,8 +156,10 @@ export function migrateV1ToV2(persisted: unknown): GameState {
 }
 
 /**
- * Normalizes any v2-shaped save on load: fills missing fields, maps legacy lesson IDs (`L1-1` →
- * `L1-1a`–`L1-1c`), drops unknown words, and trims charms to the open slots. Idempotent.
+ * Normalizes any v2-shaped save on load: fills missing fields, maps lesson IDs saved under an older
+ * lesson map (`curriculumVersion` absent = pre-v0.1.7 Chapter 1) onto the current one, drops unknown
+ * words, and trims charms to the open slots. A save with any progress has already seen the intro.
+ * Idempotent (the result always carries the current `curriculumVersion`).
  */
 export function normalizeState(raw: unknown): GameState {
   const base = createInitialState();
@@ -165,11 +167,14 @@ export function normalizeState(raw: unknown): GameState {
   const s = raw as AnySave;
   const milestone = clampMilestone(s.milestone);
   const unlockedWords = cleanWords(s.unlockedWords);
+  const savedLessons = Array.isArray(s.completedLessonIds) ? (s.completedLessonIds as unknown[]).filter((x): x is string => typeof x === "string") : [];
+  const completedLessonIds = normalizeLessonIds(savedLessons, num(s.curriculumVersion, 1));
+  const hasProgress = savedLessons.length > 0 || Object.keys(unlockedWords).length > 0 || s.placementPassed === true;
   return {
     milestone,
     uiTierOverride: tierOrNull(s.uiTierOverride),
     unlockedWords,
-    completedLessonIds: normalizeLessonIds(Array.isArray(s.completedLessonIds) ? (s.completedLessonIds as unknown[]).filter((x): x is string => typeof x === "string") : []),
+    completedLessonIds,
     placementPassed: s.placementPassed === true,
     ink: Math.max(0, num(s.ink, 0)),
     lastInkClaimAt: numOrNull(s.lastInkClaimAt),
@@ -178,6 +183,8 @@ export function normalizeState(raw: unknown): GameState {
     highestVaultCleared: Math.max(0, Math.min(10, Math.floor(num(s.highestVaultCleared, 0)))),
     soundEnabled: s.soundEnabled !== false,
     devClockOffsetMs: num(s.devClockOffsetMs, 0),
+    hasSeenIntro: s.hasSeenIntro === true || hasProgress,
+    curriculumVersion: CURRICULUM_VERSION,
   };
 }
 

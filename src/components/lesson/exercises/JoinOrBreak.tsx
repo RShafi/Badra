@@ -7,6 +7,7 @@ import { NON_CONNECTORS, segmentLetters } from "@/engine/arabicUtils";
 import type { LessonStep } from "@/engine/lessonPlan";
 import { cn } from "@/lib/cn";
 import { ExerciseFooter, ExercisePrompt } from "./ExerciseParts";
+import { promptTitle } from "../CopyText";
 import { useChoiceExercise, type ExerciseProps } from "./useChoiceExercise";
 
 type Step = Extract<LessonStep, { kind: "join_or_break" }>;
@@ -51,8 +52,8 @@ export function JoinOrBreak({ step, onComplete }: ExerciseProps<Step>) {
 
   return (
     <div className="flex flex-col gap-5" data-qa="connect-or-break">
-      <ExercisePrompt eyebrow="Connect or break" title="Does the first letter connect to the next one?">
-        Arabic reads right to left, so the first letter is on the right. Is it a connecting or a non-connecting letter?
+      <ExercisePrompt eyebrow="Connect or break" title={promptTitle(step.copy, "Does the first letter connect to the next one?")}>
+        {step.copy?.prompt ? null : "Arabic reads right to left, so the first letter is on the right. Is it a connecting or a non-connecting letter?"}
       </ExercisePrompt>
 
       <div dir="rtl" className="flex items-center justify-center" aria-label="Letter pair">

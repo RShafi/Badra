@@ -12,7 +12,7 @@ export const PLACEMENT_GATE = {
   wordIds: ["bab", "kitab", "maktab", "miftah", "alim"] as const satisfies readonly WordId[],
   passScore: 4,
   /** Lessons marked complete on a pass. */
-  completesLessonIds: ["L1-1a", "L1-1b", "L1-1c", "L1-2"] as const satisfies readonly LessonId[],
+  completesLessonIds: ["L1-1", "L1-2"] as const satisfies readonly LessonId[],
   /** Lesson opened next on a pass. */
   opensLessonId: "L1-3" as LessonId,
   /** Workbench Charms auto-slotted on a pass: a Place and a Ward (SPEC §10C). */
@@ -130,24 +130,22 @@ export function dotFamilyOf(letter: string): DotFamily | undefined {
   return DOT_FAMILIES.find((f) => f.members.some((m) => m.letter === letter));
 }
 
-/** M1 guided Vault 1-1 charm (SPEC §4): auto-slotted on first L1-1 completion if no charm is slotted. */
+/**
+ * A short-vowel mark shown on its own in teach copy, written on a tatweel exactly as the v0.1.7 brief
+ * wrote it (“A little dash on top (ـَ) …”). Display only; never sent to TTS or used for matching.
+ */
+export const VOWEL_MARK_DISPLAY = { fatha: "ـَ", kasra: "ـِ" } as const satisfies Partial<Record<HarakaFocus, string>>;
+
+/** M1 guided Vault 1-1 charm (SPEC §4): auto-slotted on first L1-2 completion if no charm is slotted. */
 export const GUIDED_FIRST_CHARMS = ["maktab"] as const satisfies readonly WordId[];
 
 /* ---------- §7D: Lesson map ---------- */
 
-export type LessonKind = "onboarding" | "standard" | "passage";
-
 /**
- * `L1-1a`–`L1-1c` paced arc (SPEC §10A), split into three ~3–5 minute sub-lessons:
- * teach letters → touch dots / joins → build words → root → forge → phrase → blind audio.
+ * `guided`: Chapter 1's hand-scripted teach-first lessons (`L1-1`–`L1-3`, v0.1.7), whose copy lives in
+ * `lessonCopy.ts` · `standard`: the 5-beat loop built by the planner · `passage`: a mini-passage.
  */
-export type OnboardingStep =
-  | { kind: "build_words"; letters: readonly string[]; wordIds: readonly WordId[] }
-  | { kind: "root_reveal"; rootId: RootId; wordIds: readonly WordId[] }
-  | { kind: "root_spot"; wordId: WordId }
-  | { kind: "forge"; wordIds: readonly WordId[] }
-  | { kind: "deduce"; wordId: WordId }
-  | { kind: "phrase_and_blind_audio"; phraseWordIds: readonly WordId[]; wordIds: readonly WordId[] };
+export type LessonKind = "guided" | "standard" | "passage";
 
 export interface LessonNode {
   id: LessonId;
@@ -172,7 +170,6 @@ export interface LessonNode {
   cousinSetIds?: readonly string[];
   /** Root Spotter prep for a boss Vault's Lock-Break. */
   rootSpotterPrepForVault?: "1-5" | "2-5";
-  onboardingArc?: readonly OnboardingStep[];
   /**
    * Mini-passage. `phraseTapWordIds` names the vetted words whose own context phrases are used for
    * the phrase taps (each of those phrases, or its target word, appears in the passage).
@@ -186,6 +183,8 @@ export interface LessonNode {
      * vetted glosses (`english` / `phraseEnglish`); one entry per sentence of `text`.
      */
     sentenceEnglish: readonly string[];
+    /** One read-for-meaning check at the end: this sentence, with every sentence's meaning as options. */
+    comprehensionSentence?: number;
   };
   /** First-completion Ink (§6 Lesson Ink). */
   inkReward: number;
@@ -193,130 +192,105 @@ export interface LessonNode {
 
 export const LESSON_REPLAY_INK = 10;
 
-/** The three `L1-1` sub-lessons, in order. */
-export const ONBOARDING_LESSON_IDS = ["L1-1a", "L1-1b", "L1-1c"] as const satisfies readonly LessonId[];
+/** Finishing this lesson completes the first root family's first five words and reaches Milestone 1 (SPEC §4). */
+export const FIRST_ROOT_LESSON_ID: LessonId = "L1-2";
 
-/** Finishing this sub-lesson completes the first root family and reaches Milestone 1 (SPEC §4). */
-export const FIRST_ROOT_LESSON_ID: LessonId = "L1-1c";
+/** Lesson whose completion (with the first Tool, `مِفْتَاح`) reaches Milestone 3 (SPEC §4). */
+export const FIRST_TOOL_LESSON_ID: LessonId = "L1-3";
 
-/** Lesson IDs from earlier builds and what they became (`L1-1` was split into `L1-1a`–`L1-1c`). */
-export const LEGACY_LESSON_IDS: Readonly<Record<string, readonly LessonId[]>> = { "L1-1": ONBOARDING_LESSON_IDS };
+/**
+ * v0.1.7 replaced Chapter 1 (`L1-1a`, `L1-1b`, `L1-1c`, `L1-2`, `L1-3`, `L1-4`, `L1-P`) with `L1-1`,
+ * `L1-2`, `L1-3`, `L1-P`. Some IDs were reused with new content, so old saves are mapped by what the
+ * learner actually finished — a new node counts as done only if every word it teaches was unlocked:
+ *   old `L1-1b`/`L1-1c` (bāb, kataba, kitāb …)  → new `L1-1`
+ *   old `L1-2` (… kātib, maktab, maktūb)        → new `L1-1`, `L1-2`
+ *   old `L1-4` (… miftāḥ, maftūḥ)               → new `L1-1`, `L1-2`, `L1-3`
+ * Old `L1-1a` alone, or old `L1-3` without `L1-4`, maps to nothing new: the learner replays that node,
+ * and words they already have run as a Mastery Check. v1 saves (`L1-1` = the whole first arc) map like
+ * old `L1-1c`. Chapter 2 IDs are unchanged.
+ */
+const LEGACY_CHAPTER_1: Readonly<Record<string, readonly LessonId[]>> = {
+  "L1-1": ["L1-1"],
+  "L1-1a": [],
+  "L1-1b": ["L1-1"],
+  "L1-1c": ["L1-1"],
+  "L1-2": ["L1-1", "L1-2"],
+  "L1-3": ["L1-1", "L1-2"],
+  "L1-4": ["L1-1", "L1-2", "L1-3"],
+};
 
-/** Maps saved lesson IDs onto the current path (legacy IDs expand; unknown IDs drop; order follows the path). */
-export function normalizeLessonIds(ids: readonly string[]): LessonId[] {
+/** Current lesson-map version, stored in saves as `curriculumVersion` (absent = the pre-v0.1.7 map). */
+export const CURRICULUM_VERSION = 2;
+
+/**
+ * Maps saved lesson IDs onto the current path. Saves written with the current map (`fromVersion ===
+ * CURRICULUM_VERSION`) keep their IDs (unknown ones drop); older saves go through LEGACY_CHAPTER_1.
+ * The result follows path order and is idempotent for current saves.
+ */
+export function normalizeLessonIds(ids: readonly string[], fromVersion: number = CURRICULUM_VERSION): LessonId[] {
   const out = new Set<LessonId>();
   for (const id of ids) {
-    if (isLessonId(id)) out.add(id);
-    for (const mapped of LEGACY_LESSON_IDS[id] ?? []) out.add(mapped);
+    const legacy = fromVersion < CURRICULUM_VERSION ? LEGACY_CHAPTER_1[id] : undefined;
+    if (legacy) for (const mapped of legacy) out.add(mapped);
+    else if (isLessonId(id)) out.add(id);
   }
   return LESSON_IDS.filter((id) => out.has(id));
 }
 
 export const LESSONS: readonly LessonNode[] = [
   {
-    id: "L1-1a", order: 1, chapter: 1, kind: "onboarding",
-    title: "Your First Two Words",
-    summary: "Meet four letters, place their dots, and build your first two real words.",
-    approxMinutes: [3, 5],
-    focusLetters: ["ب", "ا", "ك", "ت"], focusHarakat: ["fatha"],
-    wordIds: ["bab", "kataba"],
+    id: "L1-1", order: 1, chapter: 1, kind: "guided",
+    title: "Your First Three Words",
+    summary: "Four letters, their dots, two short vowels, and three real words: door, he wrote, and book.",
+    approxMinutes: [4, 6],
+    focusLetters: ["ب", "ت", "ا", "ك"], focusHarakat: ["fatha", "kasra"],
+    wordIds: ["bab", "kataba", "kitab"],
     gluesIntroduced: [],
     exercises: ["sound_dot_match", "join_or_break", "morph_craft"],
-    onboardingArc: [
-      { kind: "build_words", letters: ["ب", "ا"], wordIds: ["bab"] },
-      { kind: "build_words", letters: ["ك", "ت"], wordIds: ["kataba"] },
-      { kind: "phrase_and_blind_audio", phraseWordIds: [], wordIds: ["bab", "kataba"] },
-    ],
     inkReward: 25,
   },
   {
-    id: "L1-1b", order: 2, chapter: 1, kind: "onboarding",
-    title: "A Word Family",
-    summary: "A new short vowel, a third word, and your first 3-letter root.",
-    approxMinutes: [3, 4],
-    focusHarakat: ["kasra"], rootFocus: "ktb",
-    wordIds: ["kitab"],
-    gluesIntroduced: [],
-    exercises: ["morph_craft", "root_spotter", "phrase_fill"],
-    onboardingArc: [
-      { kind: "build_words", letters: [], wordIds: ["kitab"] },
-      { kind: "root_reveal", rootId: "ktb", wordIds: ["kataba", "kitab"] },
-      { kind: "root_spot", wordId: "kitab" },
-      { kind: "phrase_and_blind_audio", phraseWordIds: ["kitab"], wordIds: ["kitab"] },
-    ],
+    id: "L1-2", order: 2, chapter: 1, kind: "guided",
+    title: "One New Letter, Three New Words",
+    summary: "Add the letter m and three word patterns to turn K-T-B into writer, desk and written.",
+    approxMinutes: [4, 6],
+    focusLetters: ["م", "و"], focusHarakat: ["damma"], focusPatterns: ["faail", "mafal", "mafool"], rootFocus: "ktb",
+    wordIds: ["katib", "maktab", "maktub"],
+    gluesIntroduced: ["fi"], introducesDefinitePrefix: true,
+    exercises: ["acoustic_or_cousin", "root_spotter"],
     inkReward: 25,
   },
   {
-    id: "L1-1c", order: 3, chapter: 1, kind: "onboarding",
-    title: "Forge Your First Root",
-    summary: "Put your first 3-letter root into two word patterns: a person and a place.",
-    approxMinutes: [3, 5],
-    focusLetters: ["م"], focusHarakat: ["fatha", "kasra"], rootFocus: "ktb",
-    wordIds: ["katib", "maktab"],
-    gluesIntroduced: [],
-    exercises: ["morph_craft", "phrase_fill"],
-    onboardingArc: [
-      { kind: "forge", wordIds: ["katib"] },
-      { kind: "forge", wordIds: ["maktab"] },
-      { kind: "deduce", wordId: "maktab" },
-      { kind: "phrase_and_blind_audio", phraseWordIds: ["katib"], wordIds: ["katib", "maktab"] },
-    ],
-    inkReward: 25,
-  },
-  {
-    id: "L1-2", order: 4, chapter: 1, kind: "standard",
-    title: "Written Things & Everyday Words",
-    summary: "The damma and long ū, the State word pattern, and the small everyday words (in, on, this, the).",
-    approxMinutes: [2.5, 3.5],
-    focusLetters: ["و"], focusHarakat: ["damma"], focusPatterns: ["mafool"], rootFocus: "ktb",
-    wordIds: ["maktub"],
-    gluesIntroduced: ["fi", "ala", "hatha"], introducesDefinitePrefix: true,
-    exercises: ["join_or_break", "morph_craft", "acoustic_or_cousin", "phrase_fill"],
-    cousinSetIds: ["L1-2-ktb"],
-    inkReward: 25,
-  },
-  {
-    id: "L1-3", order: 5, chapter: 1, kind: "standard",
+    id: "L1-3", order: 3, chapter: 1, kind: "guided",
     title: "Opening Doors",
-    summary: "A new root about opening, and your first listening duel.",
-    approxMinutes: [2.5, 3.5],
-    focusLetters: ["ف", "ح"], rootFocus: "fth",
-    wordIds: ["fataha", "fatih"],
+    summary: "Two new letters and a new root about opening. Figure out four words from patterns you already know.",
+    approxMinutes: [4, 6],
+    focusLetters: ["ف", "ح"], focusPatterns: ["mifaal"], rootFocus: "fth",
+    wordIds: ["fataha", "fatih", "maftuh", "miftah"],
     gluesIntroduced: [],
-    exercises: ["sound_dot_match", "acoustic_or_cousin", "morph_craft", "phrase_fill"],
-    acousticDuel: "duel1",
+    exercises: ["root_spotter", "acoustic_or_cousin", "phrase_fill"],
+    cousinSetIds: ["L1-3-ktb"],
     inkReward: 25,
   },
   {
-    id: "L1-4", order: 6, chapter: 1, kind: "standard",
-    title: "Tools & Boss Locks",
-    summary: "The Tool word pattern, and spotting root letters to break a Boss Lock.",
-    approxMinutes: [2.5, 3.5],
-    focusPatterns: ["mifaal"], rootFocus: "fth",
-    wordIds: ["miftah", "maftuh"],
-    gluesIntroduced: [],
-    exercises: ["morph_craft", "root_spotter", "phrase_fill"],
-    rootSpotterPrepForVault: "1-5",
-    inkReward: 25,
-  },
-  {
-    id: "L1-P", order: 7, chapter: 1, kind: "passage",
-    title: "Courtyard Reading I",
-    summary: "Read your first short passage and echo it aloud.",
+    id: "L1-P", order: 4, chapter: 1, kind: "passage",
+    title: "Chapter 1 Reading",
+    summary: "No new letters. Read a few short lines using the words from Chapter 1.",
     approxMinutes: [2, 3],
     wordIds: [],
-    gluesIntroduced: [],
+    gluesIntroduced: ["hatha", "ala"],
     exercises: ["phrase_fill"],
     passage: {
       text: "هٰذَا بَاب المَكْتَب. الكَاتِب فِي المَكْتَب. الكِتَاب عَلَى المَكْتَب.",
-      phraseTaps: 2,
-      phraseTapWordIds: ["bab", "katib"],
+      phraseTaps: 0,
+      phraseTapWordIds: [],
       sentenceEnglish: ["This is the office door.", "The writer is in the office.", "The book is on the desk."],
+      comprehensionSentence: 2,
     },
     inkReward: 40,
   },
   {
-    id: "L2-1", order: 8, chapter: 2, kind: "standard",
+    id: "L2-1", order: 5, chapter: 2, kind: "standard",
     title: "Sound of ʿAyn & Scholars",
     summary: "A deep throat sound, a root about knowing, and the word for “and”.",
     approxMinutes: [2.5, 3.5],
@@ -328,7 +302,7 @@ export const LESSONS: readonly LessonNode[] = [
     inkReward: 25,
   },
   {
-    id: "L2-2", order: 9, chapter: 2, kind: "standard",
+    id: "L2-2", order: 6, chapter: 2, kind: "standard",
     title: "Landmarks & Knowledge",
     summary: "Place and State word patterns side by side, and telling true cousins from look-alikes.",
     approxMinutes: [2.5, 3.5],
@@ -341,7 +315,7 @@ export const LESSONS: readonly LessonNode[] = [
     inkReward: 25,
   },
   {
-    id: "L2-3", order: 10, chapter: 2, kind: "standard",
+    id: "L2-3", order: 7, chapter: 2, kind: "standard",
     title: "Guardians",
     summary: "A root about guarding, and a Ward that protects your Glaze Streak.",
     approxMinutes: [2.5, 3.5],
@@ -352,7 +326,7 @@ export const LESSONS: readonly LessonNode[] = [
     inkReward: 25,
   },
   {
-    id: "L2-4", order: 11, chapter: 2, kind: "standard",
+    id: "L2-4", order: 8, chapter: 2, kind: "standard",
     title: "The Lookout",
     summary: "A root about watching, a non-connecting letter, and a second Tool.",
     approxMinutes: [2.5, 3.5],
@@ -363,7 +337,7 @@ export const LESSONS: readonly LessonNode[] = [
     inkReward: 25,
   },
   {
-    id: "L2-P", order: 12, chapter: 2, kind: "passage",
+    id: "L2-P", order: 9, chapter: 2, kind: "passage",
     title: "Courtyard Reading II",
     summary: "A longer passage that brings Chapter 2 together.",
     approxMinutes: [3, 4],

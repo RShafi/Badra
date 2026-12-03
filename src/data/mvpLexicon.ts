@@ -65,10 +65,10 @@ const WORD_LIST: readonly WordEntity[] = [
   defineWord({
     id: "bab", rootId: null, role: "noun",
     voweled: "بَاب", partial: "باب", unvoweled: "باب", english: "Door",
-    ttsOverride: "بَاب.",
+    ttsOverride: "بَاب",
     phraseVoweled: "هٰذَا بَاب المَكْتَب", phrasePartial: "هذا باب المكتب", phraseTargetIndex: 1,
     phraseEnglish: "This is the office door",
-    craftInkCost: null, lessonId: "L1-1a",
+    craftInkCost: null, lessonId: "L1-1",
   }),
   defineWord({
     id: "kataba", rootId: "ktb", role: "verb",
@@ -76,36 +76,36 @@ const WORD_LIST: readonly WordEntity[] = [
     ttsOverride: "كَتَبَ",
     phraseVoweled: "كَتَبَ الكَاتِب الكِتَاب", phrasePartial: "كَتَب الكاتب الكتاب", phraseTargetIndex: 0,
     phraseEnglish: "The writer wrote the book",
-    craftInkCost: null, lessonId: "L1-1a",
+    craftInkCost: null, lessonId: "L1-1",
   }),
   defineWord({
     id: "kitab", rootId: "ktb", role: "noun",
     voweled: "كِتَاب", partial: "كِتاب", unvoweled: "كتاب", english: "Book",
-    ttsOverride: "كِتَاب.",
+    ttsOverride: "كِتَاب",
     phraseVoweled: "الكِتَاب عَلَى المَكْتَب", phrasePartial: "الكِتاب على المكتب", phraseTargetIndex: 0,
     phraseEnglish: "The book is on the desk",
-    craftInkCost: null, lessonId: "L1-1b",
+    craftInkCost: null, lessonId: "L1-1",
   }),
   defineWord({
     id: "katib", rootId: "ktb", role: "unit", pattern: "faail",
     voweled: "كَاتِب", partial: "كاتِب", unvoweled: "كاتب", english: "Writer",
-    ttsOverride: "كَاتِب.",
+    ttsOverride: "كَاتِب",
     phraseVoweled: "الكَاتِب فِي المَكْتَب", phrasePartial: "الكاتِب في المكتب", phraseTargetIndex: 0,
     phraseEnglish: "The writer is in the office",
-    craftInkCost: null, lessonId: "L1-1c",
+    craftInkCost: null, lessonId: "L1-2",
   }),
   defineWord({
     id: "maktab", rootId: "ktb", role: "place", pattern: "mafal",
     voweled: "مَكْتَب", partial: "مَكتَب", unvoweled: "مكتب", english: "Desk / Office",
-    ttsOverride: "مَكْتَب.",
+    ttsOverride: "مَكْتَب",
     phraseVoweled: "هٰذَا مَكْتَب الكَاتِب", phrasePartial: "هذا مَكتَب الكاتب", phraseTargetIndex: 1,
     phraseEnglish: "This is the writer's desk",
-    craftInkCost: null, lessonId: "L1-1c",
+    craftInkCost: null, lessonId: "L1-2",
   }),
   defineWord({
     id: "maktub", rootId: "ktb", role: "ward", pattern: "mafool",
     voweled: "مَكْتُوب", partial: "مَكتُوب", unvoweled: "مكتوب", english: "Written / Letter",
-    ttsOverride: "مَكْتُوب.",
+    ttsOverride: "مَكْتُوب",
     phraseVoweled: "هٰذَا كِتَاب مَكْتُوب", phrasePartial: "هذا كتاب مَكتُوب", phraseTargetIndex: 2,
     phraseEnglish: "This is a written book",
     craftInkCost: 45, lessonId: "L1-2",
@@ -121,7 +121,7 @@ const WORD_LIST: readonly WordEntity[] = [
   defineWord({
     id: "fatih", rootId: "fth", role: "unit", pattern: "faail",
     voweled: "فَاتِح", partial: "فاتِح", unvoweled: "فاتح", english: "Opener",
-    ttsOverride: "فَاتِحْ",
+    ttsOverride: "فَاتِح",
     phraseVoweled: "هٰذَا فَاتِح البَاب", phrasePartial: "هذا فاتِح الباب", phraseTargetIndex: 1,
     phraseEnglish: "This is the door opener",
     craftInkCost: null, lessonId: "L1-3",
@@ -129,18 +129,18 @@ const WORD_LIST: readonly WordEntity[] = [
   defineWord({
     id: "miftah", rootId: "fth", role: "tool", pattern: "mifaal",
     voweled: "مِفْتَاح", partial: "مِفتاح", unvoweled: "مفتاح", english: "Key",
-    ttsOverride: "مِفْتَاحْ",
+    ttsOverride: "مِفْتَاح",
     phraseVoweled: "هٰذَا مِفْتَاح البَاب", phrasePartial: "هذا مِفتاح الباب", phraseTargetIndex: 1,
     phraseEnglish: "This is the door key",
-    craftInkCost: 55, lessonId: "L1-4",
+    craftInkCost: 55, lessonId: "L1-3",
   }),
   defineWord({
     id: "maftuh", rootId: "fth", role: "ward", pattern: "mafool",
     voweled: "مَفْتُوح", partial: "مَفتُوح", unvoweled: "مفتوح", english: "Open / Unlocked",
-    ttsOverride: "مَفْتُوحْ",
+    ttsOverride: "مَفْتُوح",
     phraseVoweled: "البَاب مَفْتُوح", phrasePartial: "الباب مَفتُوح", phraseTargetIndex: 1,
     phraseEnglish: "The door is open",
-    craftInkCost: 55, lessonId: "L1-4",
+    craftInkCost: 55, lessonId: "L1-3",
   }),
   defineWord({
     id: "alima", rootId: "alm", role: "verb",
@@ -153,7 +153,7 @@ const WORD_LIST: readonly WordEntity[] = [
   defineWord({
     id: "alim", rootId: "alm", role: "unit", pattern: "faail",
     voweled: "عَالِم", partial: "عالِم", unvoweled: "عالم", english: "Scholar",
-    ttsOverride: "عَالِمْ",
+    ttsOverride: "عَالِم",
     phraseVoweled: "العَالِم فِي المَكْتَب", phrasePartial: "العالِم في المكتب", phraseTargetIndex: 0,
     phraseEnglish: "The scholar is in the office",
     craftInkCost: null, lessonId: "L2-1",
@@ -161,7 +161,7 @@ const WORD_LIST: readonly WordEntity[] = [
   defineWord({
     id: "malam", rootId: "alm", role: "place", pattern: "mafal",
     voweled: "مَعْلَم", partial: "مَعلَم", unvoweled: "معلم", english: "Landmark",
-    ttsOverride: "مَعْلَمْ",
+    ttsOverride: "مَعْلَم",
     phraseVoweled: "هٰذَا مَعْلَم مَعْلُوم", phrasePartial: "هذا مَعلَم معلوم", phraseTargetIndex: 1,
     phraseEnglish: "This is a known landmark",
     craftInkCost: 60, lessonId: "L2-2",
@@ -169,7 +169,7 @@ const WORD_LIST: readonly WordEntity[] = [
   defineWord({
     id: "malum", rootId: "alm", role: "ward", pattern: "mafool",
     voweled: "مَعْلُوم", partial: "مَعلُوم", unvoweled: "معلوم", english: "Known",
-    ttsOverride: "مَعْلُومْ",
+    ttsOverride: "مَعْلُوم",
     phraseVoweled: "هٰذَا الكِتَاب مَعْلُوم", phrasePartial: "هذا الكتاب مَعلُوم", phraseTargetIndex: 2,
     phraseEnglish: "This book is known",
     craftInkCost: 60, lessonId: "L2-2",
@@ -185,7 +185,7 @@ const WORD_LIST: readonly WordEntity[] = [
   defineWord({
     id: "hafiz", rootId: "hfz", role: "unit", pattern: "faail",
     voweled: "حَافِظ", partial: "حافِظ", unvoweled: "حافظ", english: "Guardian",
-    ttsOverride: "حَافِظْ",
+    ttsOverride: "حَافِظ",
     phraseVoweled: "الحَافِظ فِي المَعْلَم", phrasePartial: "الحافِظ في المعلم", phraseTargetIndex: 0,
     phraseEnglish: "The guardian is at the landmark",
     craftInkCost: null, lessonId: "L2-3",
@@ -193,7 +193,7 @@ const WORD_LIST: readonly WordEntity[] = [
   defineWord({
     id: "mahfuz", rootId: "hfz", role: "ward", pattern: "mafool",
     voweled: "مَحْفُوظ", partial: "مَحفُوظ", unvoweled: "محفوظ", english: "Protected",
-    ttsOverride: "مَحْفُوظْ",
+    ttsOverride: "مَحْفُوظ",
     phraseVoweled: "الكِتَاب مَحْفُوظ فِي المَكْتَب", phrasePartial: "الكتاب مَحفُوظ في المكتب", phraseTargetIndex: 1,
     phraseEnglish: "The book is protected in the office",
     craftInkCost: null, lessonId: "L2-3",
@@ -209,7 +209,7 @@ const WORD_LIST: readonly WordEntity[] = [
   defineWord({
     id: "nazir", rootId: "nzr", role: "unit", pattern: "faail",
     voweled: "نَاظِر", partial: "ناظِر", unvoweled: "ناظر", english: "Watcher",
-    ttsOverride: "نَاظِرْ",
+    ttsOverride: "نَاظِر",
     phraseVoweled: "النَّاظِر فِي المَنْظَر", phrasePartial: "الناظِر في المنظر", phraseTargetIndex: 0,
     phraseEnglish: "The watcher is at the lookout",
     craftInkCost: null, lessonId: "L2-4",
@@ -217,7 +217,7 @@ const WORD_LIST: readonly WordEntity[] = [
   defineWord({
     id: "minzar", rootId: "nzr", role: "tool", pattern: "mifaal",
     voweled: "مِنْظَار", partial: "مِنظار", unvoweled: "منظار", english: "Lens / Spyglass",
-    ttsOverride: "مِنْظَارْ",
+    ttsOverride: "مِنْظَار",
     phraseVoweled: "هٰذَا مِنْظَار النَّاظِر", phrasePartial: "هذا مِنظار الناظر", phraseTargetIndex: 1,
     phraseEnglish: "This is the watcher's spyglass",
     craftInkCost: null, lessonId: "L2-4",
@@ -225,7 +225,7 @@ const WORD_LIST: readonly WordEntity[] = [
   defineWord({
     id: "manzar", rootId: "nzr", role: "place", pattern: "mafal",
     voweled: "مَنْظَر", partial: "مَنظَر", unvoweled: "منظر", english: "View / Lookout",
-    ttsOverride: "مَنْظَرْ",
+    ttsOverride: "مَنْظَر",
     phraseVoweled: "هٰذَا مَنْظَر مَعْلُوم", phrasePartial: "هذا مَنظَر معلوم", phraseTargetIndex: 1,
     phraseEnglish: "This is a known view",
     craftInkCost: null, lessonId: "L2-4",
@@ -261,8 +261,8 @@ export function wordsOfRoot(rootId: RootId): readonly WordEntity[] {
 export const GLUE_WORDS: Readonly<Record<GlueId, GlueWord>> = {
   fi: { id: "fi", text: "فِي", english: "in", lessonId: "L1-2" },
   min: { id: "min", text: "مِنْ", english: "from", lessonId: "L2-4", variants: ["مِنَ"] },
-  ala: { id: "ala", text: "عَلَى", english: "on", lessonId: "L1-2" },
-  hatha: { id: "hatha", text: "هٰذَا", english: "this", lessonId: "L1-2" },
+  ala: { id: "ala", text: "عَلَى", english: "on", lessonId: "L1-P" },
+  hatha: { id: "hatha", text: "هٰذَا", english: "this", lessonId: "L1-P" },
   wa: { id: "wa", text: "وَ", english: "and", lessonId: "L2-1" },
 };
 
@@ -294,6 +294,23 @@ export const ACOUSTIC_DUELS: Readonly<Record<AcousticDuelId, AcousticDuel>> = {
   },
 };
 
+/* ---------- §8: TTS prosody context (sent to ElevenLabs only; never shown) ---------- */
+
+/**
+ * Vetted carrier text for isolated-word clips (v0.1.7 brief, signed off by the product owner). A lone
+ * word sent to TTS tends to drop or drag its final consonant; surrounding it with a natural sentence
+ * makes the voice say it as it would mid-sentence. Never displayed, never combined with other Arabic.
+ *  - `previous` / `next`: ElevenLabs `previous_text` / `next_text` (prosody only, not voiced).
+ *  - `carrierBefore` + word + `carrierAfter`: the voiced carrier sentence for `--slice` mode; the word
+ *    is then cut out of the audio by its character timestamps.
+ */
+export const TTS_CONTEXT = {
+  previous: "الكلمة هي ",
+  next: " وهي كلمة عربية.",
+  carrierBefore: "الكلمة هي ",
+  carrierAfter: "، والآن نكمل.",
+} as const;
+
 /* ---------- True Cousin vs. Impostor foil sets ---------- */
 /*
  * Composed only from vetted word / glue IDs (signed off in TASKS.md QA-07). The true cousin shares the
@@ -301,8 +318,8 @@ export const ACOUSTIC_DUELS: Readonly<Record<AcousticDuelId, AcousticDuel>> = {
  */
 export const COUSIN_FOIL_SETS: readonly CousinFoilSet[] = [
   {
-    id: "L1-2-ktb",
-    lessonId: "L1-2",
+    id: "L1-3-ktb",
+    lessonId: "L1-3",
     rootId: "ktb",
     anchorId: "katib",
     trueCousinId: "maktub",

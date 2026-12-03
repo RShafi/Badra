@@ -9,6 +9,7 @@ import { resolveHeroState } from "@/engine/heroState";
 import { isFeatureUnlocked, TAB_MILESTONE } from "@/engine/milestones";
 import { useNow } from "@/hooks/useNow";
 import { cn } from "@/lib/cn";
+import { VAULTS_PARKED } from "@/lib/featureFlags";
 import { selectUiTier, useBadraStore } from "@/store/useBadraStore";
 import { IdleRewardCard } from "./IdleRewardCard";
 import { PracticeVaultCard } from "./PracticeVaultCard";
@@ -37,14 +38,16 @@ export function HomeLaunchpad() {
 
   const state: GameState = store;
   const m = state.milestone;
-  const showWorkbench = isFeatureUnlocked("workbenchStrip", m);
+  const showWorkbench = !VAULTS_PARKED && isFeatureUnlocked("workbenchStrip", m);
   const showIdle = isFeatureUnlocked("idleInk", m);
-  // Vaults are visible from M0: the Practice Vault card until Lesson 1-1c, then the Next Boss Vault.
-  const showPractice = m >= TAB_MILESTONE.vaults && m < 1;
-  const showBoss = m >= 1;
+  // Vaults were visible from M0 (Practice Vault card until Lesson 1-2, then the Next Boss Vault);
+  // while the game is parked (v0.1.7) Home shows no Vault cards or Workbench Strip.
+  const vaults = !VAULTS_PARKED;
+  const showPractice = vaults && m >= TAB_MILESTONE.vaults && m < 1;
+  const showBoss = vaults && m >= 1;
   const showRoots = m >= TAB_MILESTONE.roots;
   const hasRail = showIdle || showBoss || showRoots || showPractice;
-  const hero = resolveHeroState(state, now);
+  const hero = resolveHeroState(state, now, { vaults: !VAULTS_PARKED });
 
   return (
     <div className={cn("grid gap-4 lg:gap-6", hasRail && "lg:grid-cols-[65fr_35fr]")} data-milestone={m}>

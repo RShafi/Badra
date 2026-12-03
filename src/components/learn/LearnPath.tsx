@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArabicText, CeramicButton, CustomGlyph, ProgressBar, SurfacePlate } from "@/components/ceramic";
@@ -21,7 +22,7 @@ function minutes(l: LessonNode) {
 }
 
 /**
- * `/learn` Chapter Path (SPEC §3). Every node is free and unlocks in order (`L1-1a` → `L2-P`).
+ * `/learn` Chapter Path (SPEC §3). Every node is free and unlocks in order (`L1-1` → `L2-P`).
  * Mobile: vertical stepping stones; tapping an open node starts it. PC: 60/40 Master-Detail with a
  * sticky Lesson Preview and a `Start Lesson` CTA.
  */
@@ -54,6 +55,9 @@ export function LearnPath() {
     <div className="grid gap-4 lg:grid-cols-[60fr_40fr] lg:gap-6">
       <div className="flex flex-col gap-4">
         <ProgressBar value={completed.length} max={LESSONS.length} label="Path progress" />
+        <Link href="/learn/intro" className="-mt-1 self-end text-sm font-semibold text-ink-muted underline underline-offset-4 hover:text-ink" data-qa="replay-intro">
+          Replay intro
+        </Link>
         {CHAPTERS.map((chapter) => {
           const nodes = LESSONS.filter((l) => l.chapter === chapter);
           return (

@@ -1,12 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { WordId } from "@/data/types";
 import type { AttemptSignal } from "@/engine/fsrsEngine";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
 
 /** What every exercise reports: the implicit FSRS signal (SPEC §5 — zero self-rating buttons). */
-export type ExerciseOutcome = Required<AttemptSignal>;
+export type ExerciseOutcome = Required<AttemptSignal> & {
+  /** A multi-word step (the payoff run) also reports each word's own attempt. */
+  perWord?: Partial<Record<WordId, Required<AttemptSignal>>>;
+};
 
 export interface ExerciseProps<S> {
   step: S;

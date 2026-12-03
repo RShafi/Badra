@@ -6,17 +6,21 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { CustomGlyph, type GlyphName } from "@/components/ceramic/CustomGlyph";
 import { SurfacePlate } from "@/components/ceramic/SurfacePlate";
 import { cn } from "@/lib/cn";
+import { VAULTS_PARKED } from "@/lib/featureFlags";
 
 export type Milestone = 0 | 1 | 2 | 3 | 4;
 
 type Tab = { href: string; label: string; glyph: GlyphName; minMilestone: Milestone };
 
-/** SPEC §4: Home, Learn and Vaults (Practice Vault before M1) from M0; Roots from M2. */
+/**
+ * SPEC §4: Home and Learn from M0; Roots from M2. The Vaults tab is parked (`VAULTS_PARKED`, v0.1.7):
+ * `/battle` still works by direct URL or from the `?dev=1` drawer.
+ */
 const TABS: readonly Tab[] = [
   { href: "/", label: "Home", glyph: "home", minMilestone: 0 },
   { href: "/learn", label: "Learn", glyph: "learn", minMilestone: 0 },
   { href: "/roots", label: "Roots", glyph: "roots", minMilestone: 2 },
-  { href: "/battle", label: "Vaults", glyph: "vault", minMilestone: 0 },
+  ...(VAULTS_PARKED ? [] : [{ href: "/battle", label: "Vaults", glyph: "vault", minMilestone: 0 } satisfies Tab]),
 ];
 
 /** Full-screen routes where the shell steps aside entirely (SPEC §3). */

@@ -1,13 +1,14 @@
 /**
  * ElevenLabs fallback (SPEC §8): `/audio/{key}.mp3` → **`/api/tts`** → `speechSynthesis`.
  * Accepts only a manifest key, never free text, so the route can only ever voice vetted Arabic
- * and can't be used to spend the API key on arbitrary input.
+ * and can't be used to spend the API key on arbitrary input. Same request as the static clips: Eleven v4,
+ * `language_code: "ar"`, and carrier context for isolated words / syllables.
  *
  * Responses: 200 audio/mpeg · 204 TTS not configured (client falls through quietly) ·
  * 400 bad body · 404 unknown key · 502 upstream failure.
  */
 import { AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN } from "@/data/audioManifest";
-import { readElevenLabsConfig, synthesizeSpeech } from "@/lib/elevenLabs";
+import { contextFor, readElevenLabsConfig, synthesizeSpeech } from "@/lib/elevenLabs";
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { key?: unknown } | null;
@@ -21,7 +22,7 @@ export async function POST(request: Request) {
   if (!config) return new Response(null, { status: 204 });
 
   try {
-    const audio = await synthesizeSpeech(config, clip.text, request.signal);
+    const audio = await synthesizeSpeech(config, clip.text, { context: contextFor(clip.kind), signal: request.signal });
     return new Response(audio, {
       headers: { "Content-Type": "audio/mpeg", "Cache-Control": "private, max-age=86400" },
     });

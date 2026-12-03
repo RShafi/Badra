@@ -18,7 +18,7 @@ const TOTAL_MS = PLACEMENT_GATE.durationSeconds * 1000;
 const TICK_MS = 250;
 
 /**
- * 60s Placement Gate (SPEC §5): 5 audio-to-word taps. ≥ 4/5 completes L1-1a–L1-1c + L1-2 (+60 Ink in place of
+ * 60s Placement Gate (SPEC §5): 5 audio-to-word taps. ≥ 4/5 completes L1-1 + L1-2 (+60 Ink in place of
  * their lesson Ink), auto-slots the maktab + maktub charms, and sets Milestone 2.
  */
 export function PlacementGate({ onClose }: { onClose: () => void }) {
@@ -150,7 +150,7 @@ export function PlacementGate({ onClose }: { onClose: () => void }) {
           </p>
           <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-ink">Let&apos;s start from the first lesson</h1>
           <p className="text-[15px] text-ink-muted">It only takes a few minutes, and it&apos;s where your first root appears.</p>
-          <CeramicButton href="/learn/L1-1a" variant="learn" size="lg">
+          <CeramicButton href="/learn/L1-1" variant="learn" size="lg">
             Start Lesson 1-1a
           </CeramicButton>
           <CeramicButton variant="neutral" onClick={onClose}>

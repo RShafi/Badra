@@ -8,6 +8,7 @@ import { segmentLetters } from "@/engine/arabicUtils";
 import { sameDots, type LessonStep } from "@/engine/lessonPlan";
 import { cn } from "@/lib/cn";
 import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton } from "./ExerciseParts";
+import { promptTitle } from "../CopyText";
 import { useChoiceExercise, type ExerciseProps } from "./useChoiceExercise";
 
 type Step = Extract<LessonStep, { kind: "dot_placer" }>;
@@ -69,8 +70,8 @@ export function DotPlacer({ step, onComplete }: ExerciseProps<Step>) {
 
   return (
     <div className="flex flex-col gap-5" data-qa="dot-placer">
-      <ExercisePrompt eyebrow="Dot-Placer" title={`Where do the dots go for the “${note?.latin ?? step.letter}” you hear?`}>
-        Same base shape, different dots. Pick the number of dots and where they sit.
+      <ExercisePrompt eyebrow="Dot-Placer" title={promptTitle(step.copy, `Where do the dots go for the “${note?.latin ?? step.letter}” you hear?`)}>
+        {step.copy?.prompt ? null : "Same base shape, different dots. Pick the number of dots and where they sit."}
       </ExercisePrompt>
       <ListenButton onClick={ex.replay} />
 

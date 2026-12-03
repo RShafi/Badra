@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CeramicButton, CustomGlyph, ProgressBar, SurfacePlate, WordTile } from "@/components/ceramic";
+import { LESSON_WRAP_UP } from "@/data/lessonCopy";
 import { GUIDED_FIRST_CHARMS, LESSONS_BY_ID, lessonLabel } from "@/data/mvpCurriculum";
 import { ROOTS, WORDS, isPatternRole } from "@/data/mvpLexicon";
 import type { LessonId, WordId } from "@/data/types";
@@ -14,8 +15,10 @@ import { lessonCompletionInk } from "@/engine/idleEconomy";
 import { buildLessonPlan } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { stopAudio } from "@/lib/audio";
+import { VAULTS_PARKED } from "@/lib/featureFlags";
 import { labelText, roleLabel } from "@/lib/uiLabels";
 import { useBadraStore, useUiTier } from "@/store/useBadraStore";
+import { CopyText } from "./CopyText";
 import { StepView } from "./StepView";
 import { useStepQueue } from "./useStepQueue";
 
@@ -31,9 +34,9 @@ interface Summary {
 }
 
 /**
- * Full-screen lesson takeover (SPEC §5): `L1-1a`–`L1-1c` guided arc, the standard 5-beat loop once per lesson,
- * and mini-passages. Grading is implicit — the first Deploy & Bloom blind-audio attempt per word is the
- * FSRS signal; already-unlocked words run as a Mastery Check.
+ * Full-screen lesson takeover (SPEC §5): Chapter 1's guided lessons (`L1-1`–`L1-3`), the standard 5-beat
+ * loop once per lesson, and mini-passages. Grading is implicit — a word's first payoff-run pick (else its
+ * first blind-audio pick) is the FSRS signal; already-unlocked words run as a Mastery Check.
  */
 export function LessonRunner({ lessonId }: { lessonId: LessonId }) {
   const router = useRouter();
@@ -59,6 +62,12 @@ export function LessonRunner({ lessonId }: { lessonId: LessonId }) {
     if (!queue.done || finished.current) return;
     finished.current = true;
     const attempts: Partial<Record<WordId, AttemptSignal>> = {};
+    // The payoff run (every word, no hints) is the cleanest signal, so it goes first.
+    for (const step of start.plan.steps) {
+      if (step.kind !== "payoff_run") continue;
+      const perWord = queue.firstOutcomes.get(step.id)?.perWord ?? {};
+      for (const [wordId, outcome] of Object.entries(perWord) as [WordId, AttemptSignal][]) attempts[wordId] ??= outcome;
+    }
     for (const step of start.plan.steps) {
       if (step.kind !== "blind_audio") continue;
       const outcome = queue.firstOutcomes.get(step.id);
@@ -151,7 +160,8 @@ function LessonSummary({ lessonId, summary }: { lessonId: LessonId; summary: Sum
   const router = useRouter();
   const unlockedWords = useBadraStore((s) => s.unlockedWords);
   const lesson = LESSONS_BY_ID[lessonId];
-  const vaultsUnlocked = summary.milestoneBefore < 1 && summary.milestoneAfter >= 1;
+  const vaultsUnlocked = !VAULTS_PARKED && summary.milestoneBefore < 1 && summary.milestoneAfter >= 1;
+  const wrapUp = LESSON_WRAP_UP[lessonId];
   const primaryHref = vaultsUnlocked ? "/battle" : summary.next ? `/learn/${summary.next}` : "/learn";
   const primaryLabel = vaultsUnlocked ? "Crack your first Vault" : summary.next ? `Next: Lesson ${lessonLabel(summary.next)}` : "Back to Learn";
 
@@ -179,6 +189,12 @@ function LessonSummary({ lessonId, summary }: { lessonId: LessonId; summary: Sum
         </p>
       </div>
 
+      {wrapUp ? (
+        <SurfacePlate padding="md" className="text-center text-[17px] leading-relaxed font-semibold text-ink" data-qa="lesson-wrap-up">
+          <CopyText line={wrapUp} />
+        </SurfacePlate>
+      ) : null}
+
       {summary.newWords.length > 0 ? (
         <section className="flex flex-col gap-2" aria-label="New words">
           <h2 className="text-center text-sm font-bold text-ink">Glazed to 1★ and planted in your Root Garden</h2>
@@ -198,7 +214,7 @@ function LessonSummary({ lessonId, summary }: { lessonId: LessonId; summary: Sum
               );
             })}
           </div>
-          {summary.milestoneAfter >= 1 ? <p className="text-center text-sm text-ink-muted">New words also joined your Vault hand.</p> : null}
+          {!VAULTS_PARKED && summary.milestoneAfter >= 1 ? <p className="text-center text-sm text-ink-muted">New words also joined your Vault hand.</p> : null}
         </section>
       ) : null}
 

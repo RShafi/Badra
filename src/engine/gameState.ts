@@ -2,7 +2,7 @@
  * Pure game-state transitions (SPEC §4–§6). Zero React, zero timers; `now` is always injected.
  * Every transition returns a new state (or a reason it was refused) and re-evaluates the milestone.
  */
-import { FIRST_ROOT_LESSON_ID, GUIDED_FIRST_CHARMS, LESSONS, LESSONS_BY_ID, PLACEMENT_GATE } from "@/data/mvpCurriculum";
+import { CURRICULUM_VERSION, FIRST_ROOT_LESSON_ID, GUIDED_FIRST_CHARMS, LESSONS, LESSONS_BY_ID, PLACEMENT_GATE } from "@/data/mvpCurriculum";
 import { WORDS, WORD_IDS, isPatternRole } from "@/data/mvpLexicon";
 import { VAULTS, charmOf, charmSlotCount, vaultByIndex } from "@/data/mvpVaults";
 import type { LessonId, RootId, WordId } from "@/data/types";
@@ -47,6 +47,8 @@ export function createInitialState(): GameState {
     highestVaultCleared: 0,
     soundEnabled: true,
     devClockOffsetMs: 0,
+    hasSeenIntro: false,
+    curriculumVersion: CURRICULUM_VERSION,
   };
 }
 
@@ -205,7 +207,7 @@ export function completeLesson(
 }
 
 /**
- * 60s Placement Gate. Scoring ≥ 4/5 completes L1-1a–L1-1c + L1-2, unlocks their 6 words at 1★,
+ * 60s Placement Gate. Scoring ≥ 4/5 completes L1-1 + L1-2, unlocks their 6 words at 1★,
  * auto-slots the maktab + maktub charms, awards +60 Ink (no lesson Ink), and sets Milestone 2.
  */
 export function passPlacement(state: GameState, score: number, now: number): TransitionResult {
@@ -224,6 +226,7 @@ export function passPlacement(state: GameState, score: number, now: number): Tra
       charms: [...PLACEMENT_GATE.autoCharms],
       completedLessonIds: [...PLACEMENT_GATE.completesLessonIds],
       placementPassed: true,
+      hasSeenIntro: true,
       milestone: Math.max(state.milestone, PLACEMENT_GATE.setsMilestone) as GameState["milestone"],
       ink: state.ink + PLACEMENT_GATE.inkReward,
     },

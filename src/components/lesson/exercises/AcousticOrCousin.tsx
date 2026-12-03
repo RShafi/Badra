@@ -9,6 +9,7 @@ import type { LessonStep } from "@/engine/lessonPlan";
 import { getLabel } from "@/lib/uiLabels";
 import { useUiTier } from "@/store/useBadraStore";
 import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton, OptionGrid, TextTileOption } from "./ExerciseParts";
+import { guidedFeedback, promptTitle } from "../CopyText";
 import { useChoiceExercise, type ExerciseProps } from "./useChoiceExercise";
 
 type DuelStep = Extract<LessonStep, { kind: "acoustic_duel" }>;
@@ -100,8 +101,12 @@ function Cousin({ step, onComplete }: ExerciseProps<CousinStep>) {
   const ex = useChoiceExercise({ optionCount: step.options.length, correctIndex: step.correctIndex, onComplete, autoPlay: false });
   return (
     <div className="flex flex-col gap-5">
-      <ExercisePrompt eyebrow="True cousin or impostor?" title="Which word is a true cousin of this one?">
-        True cousins share the same 3-letter <UiLabelText label={getLabel("root", tier)} />, in the same order.
+      <ExercisePrompt eyebrow="True cousin or impostor?" title={promptTitle(step.copy, "Which word is a true cousin of this one?")}>
+        {step.copy?.prompt ? null : (
+          <>
+            True cousins share the same 3-letter <UiLabelText label={getLabel("root", tier)} />, in the same order.
+          </>
+        )}
       </ExercisePrompt>
       <div className="flex justify-center">
         <WordTile stars={1} voweled={anchor.voweled} english={anchor.english} rootLetters={root.letters} showStars={false} size="lg" tabIndex={-1} />
@@ -114,7 +119,7 @@ function Cousin({ step, onComplete }: ExerciseProps<CousinStep>) {
       <ExerciseFooter
         ex={ex}
         feedback={
-          <ul className="flex flex-col gap-1">
+          guidedFeedback(step.copy, ex.correct) ?? <ul className="flex flex-col gap-1">
             <li className="flex flex-wrap items-center gap-x-1.5 font-semibold text-ink">
               The family root:
               <ArabicText variant="calligraphy" className="text-xl text-learn">
