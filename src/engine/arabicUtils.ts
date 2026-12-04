@@ -86,13 +86,59 @@ export type RootLetterSegment = { text: string; isRoot: boolean };
  * Each returned segment keeps its harakat attached, so rendering segments as color-only spans inside
  * one ArabicText node never breaks cursive joining.
  */
-export function getRootLetterMask(word: string, rootLetters: readonly string[]): RootLetterSegment[] {
-  let next = 0;
-  return letterClusters(word).map((cluster) => {
-    const isRoot = next < rootLetters.length && cluster.base === rootLetters[next];
-    if (isRoot) next += 1;
-    return { text: cluster.text, isRoot };
-  });
+export function getRootLetterMask(word: string, rootLetters: readonly string[], template?: string): RootLetterSegment[] {
+  return letterRoles(word, rootLetters, template).map((c) => ({ text: c.text, isRoot: c.role === "root" }));
+}
+
+/* ---------- Semantic letter roles ---------- */
+
+/**
+ * What one base-letter cluster does in a word: a `root` letter, a `pattern` letter (the vowels-and-letters
+ * frame around the root, e.g. the مَ and و of مَكْتُوب), a `prefix` (the الـ article), or `plain` (a
+ * word with no root, e.g. بَاب).
+ */
+export type LetterRole = "root" | "pattern" | "prefix" | "plain";
+
+export interface RoleCluster {
+  /** 0-based base-letter cluster index, counted in reading order (right to left on screen). */
+  index: number;
+  text: string;
+  base: string;
+  role: LetterRole;
+}
+
+/** The three placeholder root letters of every vetted pattern template (فَاعِل, مَفْعَل, مَفْعُول, مِفْعَال). */
+const TEMPLATE_ROOT = ["ف", "ع", "ل"] as const;
+
+/**
+ * Each base-letter cluster of a vetted word with its role. Indices are clusters, never UTF-16 units, so
+ * harakat, shadda and sukun never shift a highlight. A leading `ال` is the `prefix`. With a vetted
+ * pattern `template` whose clusters line up with the word's, the template's ف / ع / ل slots are the root
+ * letters and everything else is the pattern; otherwise the root letters are matched in order.
+ */
+export function letterRoles(word: string, rootLetters: readonly string[] | null | undefined, template?: string): RoleCluster[] {
+  const { article } = splitDefiniteArticle(word);
+  const clusters = letterClusters(word);
+  const prefixCount = article ? 2 : 0;
+  const stem = clusters.slice(prefixCount);
+  const roles: LetterRole[] = stem.map(() => (rootLetters?.length ? "pattern" : "plain"));
+  if (rootLetters?.length) {
+    const slots = template ? letterClusters(template) : [];
+    const rootIdx = slots.flatMap((s, i) => (TEMPLATE_ROOT.includes(s.base as (typeof TEMPLATE_ROOT)[number]) ? [i] : []));
+    const fits = slots.length === stem.length && rootIdx.length === rootLetters.length && rootIdx.every((i, k) => stem[i].base === rootLetters[k]);
+    if (fits) {
+      for (const i of rootIdx) roles[i] = "root";
+    } else {
+      let next = 0;
+      stem.forEach((c, i) => {
+        if (next < rootLetters.length && c.base === rootLetters[next]) {
+          roles[i] = "root";
+          next += 1;
+        }
+      });
+    }
+  }
+  return clusters.map((c, index) => ({ index, text: c.text, base: c.base, role: index < prefixCount ? "prefix" : roles[index - prefixCount] }));
 }
 
 /* ---------- Definite article (الـ) ---------- */

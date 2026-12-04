@@ -26,6 +26,8 @@ type RootSpotterProps = {
   continueLabel?: string;
   /** The word's clip: adds a tap-to-hear button (`Space` plays it too). Nothing plays on its own. */
   audioKey?: string;
+  /** The word's vetted pattern template: root letters come from its ف / ع / ل slots (semantic roles). */
+  template?: string;
 };
 
 /**
@@ -33,8 +35,8 @@ type RootSpotterProps = {
  * BossSealModal, so it takes a plain word + root letters rather than a lesson step.
  * Keys: `1`–`9` toggle letters (right to left), `Enter` checks / continues.
  */
-export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spotter", title, reveal, continueLabel = "Continue", audioKey }: RootSpotterProps) {
-  const segments = getRootLetterMask(word, rootLetters);
+export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spotter", title, reveal, continueLabel = "Continue", audioKey, template }: RootSpotterProps) {
+  const segments = getRootLetterMask(word, rootLetters, template);
   const rootIdx = segments.flatMap((s, i) => (s.isRoot ? [i] : []));
   const [picked, setPicked] = useState<number[]>([]);
   const [hinted, setHinted] = useState<number[]>([]);

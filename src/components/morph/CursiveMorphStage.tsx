@@ -24,6 +24,8 @@ type CursiveMorphStageProps = {
   audioKey?: string;
   /** Colors the root letters in the final form. */
   rootLetters?: readonly string[];
+  /** The word's vetted pattern template, so the root letters come from its ف / ع / ل slots. */
+  template?: string;
   /** Fires once the first full run (sweep + nuqat) finishes. */
   onDone?: () => void;
   /** Counted by the caller as an audio replay. */
@@ -40,7 +42,7 @@ const NUQAT_MS = 900;
 
 const WORD_SIZE = { md: "text-[56px]", lg: "text-[72px]" } as const;
 
-export function CursiveMorphStage({ word, audioKey, rootLetters, onDone, onReplay, size = "lg", className }: CursiveMorphStageProps) {
+export function CursiveMorphStage({ word, audioKey, rootLetters, template, onDone, onReplay, size = "lg", className }: CursiveMorphStageProps) {
   const reduced = useReducedMotion() ?? false;
   const [phase, setPhase] = useState<Phase>("tiles");
   const [run, setRun] = useState(0);
@@ -51,7 +53,7 @@ export function CursiveMorphStage({ word, audioKey, rootLetters, onDone, onRepla
   });
 
   const clusters = segmentLetters(word);
-  const segments = rootLetters ? getRootLetterMask(word, rootLetters) : clusters.map((text) => ({ text, isRoot: false }));
+  const segments = rootLetters ? getRootLetterMask(word, rootLetters, template) : clusters.map((text) => ({ text, isRoot: false }));
 
   // Phase 1 → 2: tiles slide together, then the joined word sweeps in.
   useEffect(() => {

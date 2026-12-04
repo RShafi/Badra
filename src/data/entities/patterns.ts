@@ -3,7 +3,8 @@
  * The Arabic template comes from the vetted `PATTERNS` table; the rest is plain English for the
  * `pattern_intro` card (a lesson can still pass a `note` when a specific remark helps).
  */
-import { PATTERNS as VETTED_TEMPLATES, PATTERN_FOR_ROLE, WORD_IDS, WORDS } from "../mvpLexicon";
+import { letterRoles, type RoleCluster } from "@/engine/arabicUtils";
+import { PATTERNS as VETTED_TEMPLATES, PATTERN_FOR_ROLE, ROOTS, WORD_IDS, WORDS } from "../mvpLexicon";
 import type { PatternId, PatternRole, WordId } from "../types";
 
 export interface PatternEntity {
@@ -66,3 +67,18 @@ const PATTERN_LIST: readonly PatternEntity[] = [
 export const PATTERN_IDS: readonly PatternId[] = PATTERN_LIST.map((p) => p.id);
 
 export const PATTERN_ENTITIES: Readonly<Record<PatternId, PatternEntity>> = Object.fromEntries(PATTERN_LIST.map((p) => [p.id, p])) as Record<PatternId, PatternEntity>;
+
+/**
+ * The semantic role of every base-letter cluster of a vetted word (root / pattern / prefix / plain),
+ * read from its root entity and its pattern template. Highlights use these roles, never hand-typed indices.
+ */
+export function wordLetterRoles(wordId: WordId, text: string = WORDS[wordId].voweled): RoleCluster[] {
+  const word = WORDS[wordId];
+  return letterRoles(text, word.rootId ? ROOTS[word.rootId].letters : null, word.pattern ? VETTED_TEMPLATES[word.pattern] : undefined);
+}
+
+/** The vetted pattern template of a word (`فَاعِل` for كَاتِب), if it has a word pattern. */
+export function wordTemplate(wordId: WordId): string | undefined {
+  const pattern = WORDS[wordId].pattern;
+  return pattern ? VETTED_TEMPLATES[pattern] : undefined;
+}

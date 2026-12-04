@@ -144,8 +144,13 @@ export type LessonStep =
   | ({ kind: "analogy"; fromId: WordId; wordId: WordId; insert: string; base: readonly string[]; options: readonly number[] } & ChoiceStep & WithCopy & WithPattern)
   /** Decode before being told: hear a new word made from a known pattern + root, pick its meaning. */
   | ({ kind: "decode"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy)
-  /** An ungraded 1-tap guess by ear (same screen as `decode`; never re-queued, never graded). */
-  | ({ kind: "guess"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy)
+  /**
+   * An ungraded 1-tap guess by ear (same screen as `decode`; never re-queued, never graded, never scheduled).
+   * `choices`: English answers (copy lines) instead of word meanings; then `options` is empty and
+   * `correctIndex` points into `choices`. `compareWith`: a known word shown above, both words with their
+   * pattern letters marked. `newRoot`: the copy introduces the word's root, which is not taught yet.
+   */
+  | ({ kind: "guess"; wordId: WordId; options: readonly WordId[]; choices?: readonly CopyLine[]; compareWith?: WordId; newRoot?: true } & ChoiceStep & WithCopy)
   /** An English meaning → pick the Arabic word that has it. */
   | ({ kind: "meaning_pick"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy)
   /** Payoff: hear each word in turn and pick it, no hints. Reports one outcome per word. */
@@ -278,6 +283,8 @@ function ownConcepts(step: LessonStep): { teaches: string[]; requires: string[] 
       return { teaches: [`word:${step.wordId}`], requires: [`root:${w.rootId}`, `pattern:${w.pattern}`] };
     }
     case "guess":
+      // A guess on a brand-new root introduces it in its own copy (and teaches nothing: it is a teaser).
+      if (step.newRoot) return { teaches: [], requires: step.compareWith ? [`word:${step.compareWith}`] : [] };
       return { teaches: [], requires: WORDS[step.wordId].rootId ? [`root:${WORDS[step.wordId].rootId}`] : [] };
     case "payoff_run":
       return { teaches: [], requires: unique(step.rounds.flatMap((r) => r.options).map((id) => `word:${id}`)) };
@@ -988,8 +995,17 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
       return t.add({ kind: "decode", id: `${seed}:decode:${spec.wordId}`, wordId: spec.wordId, ...pick(spec.wordId, spec.options, `decode:${spec.wordId}`), copy: copyFor(spec, fillTemplate(P.decode_word, { word: tok.word(spec.wordId) })) });
     case "deduce_word":
       return t.add({ ...deduceStep(spec.wordId, seed), copy: copyFor(spec, fillTemplate(P.deduce_word, { word: tok.word(spec.wordId) })) } as LessonStep);
-    case "guess":
-      return t.add({ kind: "guess", id: `${seed}:guess:${spec.wordId}`, wordId: spec.wordId, ...pick(spec.wordId, spec.options, `guess:${spec.wordId}`), copy: copyFor(spec, fillTemplate(P.decode_word, { word: tok.word(spec.wordId) })) });
+    case "guess": {
+      const extra = { ...(spec.compareWith ? { compareWith: spec.compareWith } : {}), ...(spec.newRoot ? { newRoot: true as const } : {}) };
+      const copy = copyFor(spec, fillTemplate(P.decode_word, { word: tok.word(spec.wordId) }));
+      const id = `${seed}:guess:${spec.wordId}`;
+      if (spec.choices) {
+        // The first listed choice is the answer.
+        const choices = fixed ? [...spec.choices] : seededShuffle(spec.choices, `${seed}:guess-choices:${spec.wordId}`);
+        return t.add({ kind: "guess", id, wordId: spec.wordId, options: [], choices, correctIndex: choices.indexOf(spec.choices[0]), ...extra, copy });
+      }
+      return t.add({ kind: "guess", id, wordId: spec.wordId, ...pick(spec.wordId, spec.options, `guess:${spec.wordId}`), ...extra, copy });
+    }
     case "meaning_pick":
       return t.add({ kind: "meaning_pick", id: `${seed}:meaning:${spec.wordId}`, wordId: spec.wordId, ...pick(spec.wordId, spec.options, `meaning:${spec.wordId}`), copy: copyFor(spec, fillTemplate(P.meaning_pick, { english: gloss(spec.wordId) })) });
     case "phrase_fill": {

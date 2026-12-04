@@ -1,9 +1,10 @@
 import type { LessonManifest } from "./types";
 
 /**
- * Lesson 1-2, 12 beats: one new letter (م) and three word patterns turn the root ك-ت-ب into writer, desk
- * and written; the u-pair card; two builds; a blind payoff (the FSRS signal for the three new words); the
- * first real phrase; and the whole word family in gold. Every line of copy is the human-written brief,
+ * Lesson 1-2: one new letter (م) and three word patterns turn the root ك-ت-ب into writer, desk and
+ * written; the u-pair card; two builds; a blind payoff (the FSRS signal for the three new words); the
+ * first real phrase; the whole word family in gold; then an ungraded deduction of the unseen word
+ * مَفْتُوح from the مَكْتُوب pattern (never scheduled). Every line of copy is the human-written brief,
  * verbatim (Arabic as `{kind:id}` tokens).
  */
 export const L1_2: LessonManifest = {
@@ -13,7 +14,7 @@ export const L1_2: LessonManifest = {
     {
       kind: "preview",
       words: ["katib", "maktab", "maktub"],
-      note: "In this lesson, you'll add just one new letter ({letter:mim}) and use the {root:ktb} {root} you already know to read three new words. Tap each word to hear it.",
+      note: "In this lesson, you'll add one new letter—{mim} ({letter:mim})—and use the {root:ktb} {root} you already know to read three new words. Tap each word to hear it.",
     },
     // 2. Pattern 1, person: place the ا in كَتَبَ to make كَاتِب.
     {
@@ -22,8 +23,8 @@ export const L1_2: LessonManifest = {
       wordId: "katib",
       insert: "alif",
       teachesPattern: true,
-      note: "Put an {alif} after the first {root} letter and a {kasra} under the second ({start:kaf} + {letter:alif} + {cluster:katib:2} + {letter:ba}). This {pattern} works like adding '-er' in English to name a person, so {word:kataba} (wrote) becomes {word:katib} (writer).",
-      prompt: "Place the {letter:alif} in {word:kataba} to turn 'wrote' into 'writer'.",
+      note: "Put an {alif} after the first {root} letter and a {kasra} under the second. This {pattern} works like adding '-er' in English to name a person, so {word:kataba} (wrote) becomes {word:katib} (writer).",
+      prompt: "Place the {alif} ({letter:alif}) in {word:kataba} to turn 'wrote' into 'writer'.",
     },
     // 3. Sound contrast: كَاتِب vs. كِتَاب.
     {
@@ -39,7 +40,7 @@ export const L1_2: LessonManifest = {
       kind: "teach_shape_shifter",
       letter: "mim",
       wordId: "maktab",
-      prompt: "This is {letter:mim} (m). By itself it hangs down with a tail, but at the start or middle of a word it tucks into a small circle ({start:mim}). Tap the {start:mim} at the start of {word:maktab}.",
+      prompt: "This letter is {mim} ({letter:mim}), and it makes an 'm' sound. By itself it hangs down with a tail, but at the start or middle of a word it tucks into a small circle ({start:mim}). Tap the {mim} ({start:mim}) at the start of {word:maktab}.",
     },
     // 5. Pattern 2, place: spell مَكْتَب from its letters, right to left.
     {
@@ -47,7 +48,7 @@ export const L1_2: LessonManifest = {
       wordId: "maktab",
       tiles: "letters",
       teachesPattern: true,
-      note: "Put {cluster:maktab:0} (ma-) in front of the three {root} letters ({cluster:maktab:0} + {cluster:maktab:1} + {cluster:maktab:2} + {letter:ba}). This {pattern} turns a {root} into a place, so the writing root gives you {word:maktab} (desk or office).",
+      note: "Put {mim} with a {fatha} ({cluster:maktab:0}, 'ma-') in front of the three {root} letters. This {pattern} turns a {root} into a place, so the writing root gives you {word:maktab} (desk or office).",
       prompt: "Tap the letters from right to left to spell {word:maktab}.",
     },
     // 6. The 3-part vowel card: ـُ / و / ـُو.
@@ -61,9 +62,9 @@ export const L1_2: LessonManifest = {
       kind: "root_spot",
       wordId: "maktub",
       teachesPattern: true,
-      note: "Start with {cluster:maktub:0} (ma-) and put a {waw} before the last {root} letter ({cluster:maktub:0} + {cluster:maktub:1} + {cluster:maktub:2} + {letter:waw} + {letter:ba}). This {pattern} works like adding '-ed' or '-en' in English, turning 'write' into {word:maktub} (written).",
-      prompt: "Tap the three root letters ({letter:kaf}, {letter:ta}, {letter:ba}) inside {word:maktub}.",
-      reveal: "The {start:mim} at the front and {letter:waw} near the end are the pattern. The {letter:kaf}, {letter:ta}, and {letter:ba} carry the meaning.",
+      note: "Start with {cluster:maktub:0} ('ma-') and put a {waw} before the last {root} letter. Unlike {word:kataba} (he wrote), this {pattern} describes something that has already been done—like a written book ({word:maktub}).",
+      prompt: "Tap the three {root} letters ({kaf}, {ta}, {ba}) inside {word:maktub}.",
+      reveal: "The {mim} at the front and {waw} near the end are the {pattern}. The {kaf}, {ta}, and {ba} carry the meaning.",
     },
     // 8. Contrast drill 1: meaning match.
     {
@@ -91,6 +92,17 @@ export const L1_2: LessonManifest = {
       wordIds: ["kataba", "kitab", "katib", "maktab", "maktub"],
       tone: "gold",
       note: "You can now read five different words from a single three-letter {root}. In Lesson 3, you'll use these exact same {pattern|patterns} to figure out a brand-new word family on your own.",
+    },
+    // 13. Unseen-word deduction: مَفْتُوح from the مَكْتُوب pattern (ungraded, never scheduled, like L1-1's teaser).
+    {
+      kind: "guess",
+      wordId: "maftuh",
+      compareWith: "maktub",
+      newRoot: true,
+      choices: ["Opened", "Opener", "A place for opening"],
+      fixedOrder: true,
+      note: "Here's a brand-new {root} you haven't learned yet: {letter:fa} - {letter:ta} - {letter:hha} means opening. Looking at the {pattern} you just learned from {word:maktub}, what does {word:maftuh} mean?",
+      onCorrect: "Exactly—you just decoded a brand-new Arabic word using its {root} and {pattern}. In Lesson 3, you'll unlock the rest of the {letter:fa} - {letter:ta} - {letter:hha} family.",
     },
   ],
 };

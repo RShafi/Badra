@@ -19,17 +19,17 @@ export const L1_1: LessonManifest = {
       kind: "teach_letter",
       letters: ["ba", "ta"],
       dots: "beh",
-      note: "These two letters have the exact same shape. One dot underneath makes a 'b' sound, and two dots on top makes a 't' sound. Tap each letter to hear it.",
+      note: "These two letters have the exact same shape. {ba|Ba} ({letter:ba}) has one dot underneath and makes a 'b' sound. {ta|Ta} ({letter:ta}) has two dots on top and makes a 't' sound. Tap each letter to hear it.",
     },
     // 3. Dot check, two rounds.
-    { kind: "dot_place", wordId: "bab", letter: "ba", note: "Put the dot in the right spot to make {letter:ba}." },
-    { kind: "dot_place", wordId: "kataba", letter: "ta", note: "Now place the dots to make {letter:ta}." },
+    { kind: "dot_place", wordId: "bab", letter: "ba", note: "Put the dot in the right spot to make {ba} ({letter:ba})." },
+    { kind: "dot_place", wordId: "kataba", letter: "ta", note: "Now place the dots to make {ta} ({letter:ta})." },
     // 4. ا and the gap rule, then one connect-or-break check on ا + ب.
     {
       kind: "teach_join",
       letter: "alif",
       wordId: "bab",
-      note: "Arabic reads from right to left. This straight line ({letter:alif}) connects to the letter before it, but never to the letter after it—that's why you'll see a small gap.",
+      note: "Arabic reads from right to left. This straight line is {alif} ({letter:alif})—it connects to the letter before it, but never to the letter after it, which is why you'll see a small gap.",
     },
     { kind: "connect_break", wordId: "bab", position: 1 },
     // 5. The 3-part vowel card: ـَ / ا / ـَا.
@@ -45,8 +45,7 @@ export const L1_1: LessonManifest = {
       kind: "teach_shape_shifter",
       letter: "kaf",
       wordId: "kataba",
-      note: "When {letter:kaf} (k) connects to the next letter, it flattens out into {start:kaf}. It looks different, but it's the exact same letter.",
-      prompt: "Tap the {start:kaf} at the start of {word:kataba} (he wrote).",
+      prompt: "This letter is {kaf} ({letter:kaf}), and it makes a 'k' sound. When it connects to the next letter, it flattens out into {start:kaf}. Tap the {kaf} ({start:kaf}) at the start of {word:kataba} (he wrote).",
     },
     // 8. Contrast drill 1: كَتَبَ vs. كِتَاب, introducing ـِ in context.
     {

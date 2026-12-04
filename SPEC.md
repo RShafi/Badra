@@ -595,3 +595,37 @@ Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milesto
   - The brief's joined shapes (`كـ`, `تِـ`, `مَـ`, `كْـ`, `تُـ`) are `{start:kaf}` / `{cluster:word:i}` tokens, joined with ZWJ.
 - **Validator:** it fails on an unknown `{termId}`, an empty or padded label, and an entry whose `audioKey` isn't in the audio manifest. It checks each definition like copy, and terms count as their labels in the sentence-case checks. There is still no length cap.
 - Only `L1-1` and `L1-2` compile differently; every other lesson's plan is unchanged.
+
+### J. Logical-order phrase audio, semantic letter highlights, letter names & the مَفْتُوح deduction
+- **"Hear the whole phrase"** (phrase step, e.g. `L1-2` beat 11):
+  - It plays each word's own clip, one after another, in logical reading order. The words are `splitArabicTokens()` of the vetted phrase: index 0 is spoken first and shown rightmost by `dir="rtl"`, and the array is never reversed for layout.
+  - The word playing is tinted (the whole word button: background and text color).
+  - Tapping a word, Back, or leaving the step cancels the run at once, and a stale run never clears a newer highlight.
+  - `src/lib/phrasePlayback.ts` (`phraseWords`, `playPhrase`, `PHRASE_GAP_MS` = 250) takes its player as an argument, so the order is unit-tested.
+  - The single phrase MP3 is no longer used by this button. It stays in the manifest.
+- **Semantic highlights:** `letterRoles(word, rootLetters, template?)` gives every base-letter cluster (0-indexed in reading order) a role:
+  - `prefix`: a leading `الـ`, two clusters;
+  - `root`: the template's ف / ع / ل slots when the vetted template lines up with the word, otherwise the root letters matched in order;
+  - `pattern`: every other letter of a rooted word (e.g. the `مَـ` and `و` of `مَكْتُوب`);
+  - `plain`: a rootless word.
+
+  `wordLetterRoles(wordId)` reads the root and template from the entities. `getRootLetterMask`, the root spotter, the build morph, the root reveal, the guess and the new pattern cards all use these roles. For all 21 vetted words the template and in-order results agree (unit-tested).
+- **Pattern cards:** a pattern-teaching step (`teachesPattern`) with an intro shows its word under the explanation, with the pattern letters in `--learn` and a "Pattern letters" key. This replaces the removed inline `(… + …)` formulas.
+- **Letter names in the glossary:** `ba` (`ب`), `ta` (`ت`), `kaf` (`ك`), `mim` (`م`).
+  - Each uses the product owner's definition.
+  - Examples: `بَاب`, `كَتَبَ`, `كِتَاب`, `مَكْتَب`.
+  - The speaker plays the letter clip (`letter_ba` …, `audioOf: "letter"`, labelled "Hear ba").
+  - A definition is a copy line: Arabic only as tokens (`{start:kaf}`), never another term.
+- **Copy (verbatim):**
+  - **L1-1:** letter names in beats 2, 3 and 4; the `ك` spotlight is one line.
+  - **L1-2:**
+    - the preview and the `م` spotlight name `mim`;
+    - the three pattern explanations, with no inline formulas;
+    - the root-spot prompt and reveal use `{kaf}`, `{ta}`, `{ba}`, `{mim}`, `{waw}`, `{pattern}`.
+- **`مَفْتُوح` deduction** (`L1-2` beat 13, after the gold word family):
+  - It's an ungraded `guess` with:
+    - `compareWith: "maktub"`: both words stacked, the same pattern clusters (0 and 3) in `--learn`;
+    - `newRoot`: the copy introduces `ف - ت - ح`, and it requires only `word:maktub`;
+    - English `choices` ("Opened", "Opener", "A place for opening"; the first is right, in fixed order).
+  - The `maftuh` clip plays on tap only. It's never re-queued, graded or scheduled: `maftuh` and `root:fth` stay untaught until `L1-3`, and nothing about it is saved.
+- Only `L1-1` and `L1-2` compile differently; every other lesson's plan is unchanged.

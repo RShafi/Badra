@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { ArabicSegments, ArabicText, CeramicButton, CustomGlyph, SurfacePlate, WordTile } from "@/components/ceramic";
 import { passageAudioKey, passageTokenAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
+import { wordLetterRoles, wordTemplate } from "@/data/entities/patterns";
 import { ROOT_ENTITIES } from "@/data/entities/roots";
 import { LESSONS_BY_ID } from "@/data/mvpCurriculum";
 import { ROOTS, WORDS } from "@/data/mvpLexicon";
 import type { LessonId } from "@/data/types";
-import { getRootLetterMask, splitArabicTokens, splitSentences } from "@/engine/arabicUtils";
+import { splitArabicTokens, splitSentences } from "@/engine/arabicUtils";
 import type { LessonStep, StepCopy } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
@@ -24,6 +25,7 @@ import { WordBuilder } from "./exercises/WordBuilder";
 import { ReadMeaning } from "./exercises/ReadMeaning";
 import { TeachBeat, TeachFrame } from "./TeachBeat";
 import { CopyText, promptTitle } from "./CopyText";
+import { PatternLegend, PatternWord } from "./PatternWord";
 import { AnalogyMirror, Comprehension, Decode, EnglishToggle, LetterSpot, ListenContrast, MeaningPick, PayoffRun, StoryCard } from "./GuidedSteps";
 
 type StepViewProps = {
@@ -45,11 +47,18 @@ export function StepView(props: StepViewProps) {
   const copy = step.kind !== "letter_spot" && "copy" in step && typeof step.copy === "object" ? step.copy : undefined;
   const intro = copy?.intro;
   if (!intro) return <StepBody {...props} />;
+  const patternWord = "teachesPattern" in step && step.teachesPattern && "wordId" in step ? step.wordId : null;
   return (
     <div className="flex flex-col gap-4">
       <div data-qa="step-intro">
-        <SurfacePlate padding="md" className="text-[15px] leading-relaxed text-ink">
+        <SurfacePlate padding="md" className="flex flex-col gap-3 text-[15px] leading-relaxed text-ink">
           <CopyText line={intro} />
+          {patternWord ? (
+            <span className="flex flex-col items-center gap-1.5">
+              <PatternWord wordId={patternWord} size="text-[40px]" />
+              <PatternLegend />
+            </span>
+          ) : null}
         </SurfacePlate>
       </div>
       <StepBody {...props} />
@@ -100,6 +109,7 @@ function StepBody({ step, onComplete, retry }: StepViewProps) {
         <RootSpotter
           word={word.voweled}
           rootLetters={ROOTS[word.rootId!].letters}
+          template={wordTemplate(step.wordId)}
           audioKey={wordAudioKey(step.wordId)}
           onComplete={onComplete}
           title={promptTitle(step.copy, retry ? "Try again: tap the 3 root letters" : "Tap the 3 root letters")}
@@ -153,7 +163,7 @@ function RootReveal({ step, onContinue }: { step: Extract<LessonStep, { kind: "r
                 data-qa="root-word"
                 className="h-auto min-w-36 flex-col gap-1 px-5 py-3"
               >
-                <ArabicSegments tone="gold" className="text-[48px] text-ink" segments={getRootLetterMask(w.voweled, root.letters).map((l) => ({ text: l.text, marked: l.isRoot }))} />
+                <ArabicSegments tone="gold" className="text-[48px] text-ink" segments={wordLetterRoles(id).map((l) => ({ text: l.text, marked: l.role === "root" }))} />
                 <span className="text-sm font-semibold text-ink-muted">{w.english}</span>
               </CeramicButton>
             );

@@ -2,21 +2,25 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArabicSegments, ArabicText, CeramicButton, CustomGlyph, SurfacePlate, WordTile } from "@/components/ceramic";
-import { passageTokenAudioKey, phraseAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
+import { sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
 import { PATTERN_ENTITIES } from "@/data/entities/patterns";
 import { LESSONS_BY_ID } from "@/data/mvpCurriculum";
 import { ROOTS, WORDS } from "@/data/mvpLexicon";
 import { LESSON_UI } from "@/data/promptTemplates";
 import type { PatternId, RootId, WordId } from "@/data/types";
-import { getRootLetterMask, letterClusters, letterForms, splitArabicTokens } from "@/engine/arabicUtils";
+import { copyText } from "@/data/copy";
+import { wordLetterRoles } from "@/data/entities/patterns";
+import { letterClusters, letterForms } from "@/engine/arabicUtils";
 import { passageSentences, type LessonStep, type StoryDisplay } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
+import { phraseWords, playPhrase } from "@/lib/phrasePlayback";
 import { cn } from "@/lib/cn";
 import { CopyText, guidedFeedback, promptTitle } from "./CopyText";
 import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton, OptionGrid, WordOption } from "./exercises/ExerciseParts";
 import { SoundDotMatch } from "./exercises/SoundDotMatch";
 import { useChoiceExercise, type ExerciseOutcome, type ExerciseProps } from "./exercises/useChoiceExercise";
+import { PatternLegend, PatternWord, firstGloss } from "./PatternWord";
 import { TeachFrame } from "./TeachBeat";
 
 type Step<K extends LessonStep["kind"]> = Extract<LessonStep, { kind: K }>;
@@ -144,19 +148,50 @@ function RootPlate({ rootId }: { rootId: RootId }) {
   );
 }
 
-/** A vetted phrase: tap any word to hear it, hear the whole phrase, toggle its English. */
+/**
+ * A vetted phrase: tap any word to hear it, hear the whole phrase word by word, toggle its English.
+ * "Hear the whole phrase" plays each word's clip in logical reading order (index 0 first, shown
+ * rightmost) and marks the word that is playing; tapping a word, stepping back or leaving cancels it.
+ */
 function PhrasePlate({ wordId }: { wordId: WordId }) {
   const word = WORDS[wordId];
   const [english, setEnglish] = useState(false);
-  const phraseKey = phraseAudioKey(wordId);
-  useLessonKeys({ onSpace: () => void playAudio(phraseKey) });
+  const words = phraseWords(word.phraseVoweled);
+  const [active, setActive] = useState<number | null>(null);
+  const run = useRef(0);
+  const mounted = useAlive();
+  useEffect(
+    () => () => {
+      run.current += 1;
+    },
+    [],
+  );
+  const playAll = () => {
+    const id = ++run.current;
+    const alive = () => mounted() && run.current === id;
+    void playPhrase(words, {
+      play: (key) => playAudio(key),
+      pause,
+      alive,
+      // A newer run (or a tapped word) owns the highlight; a stale run never clears it.
+      onWord: (i) => {
+        if (run.current === id) setActive(i);
+      },
+    });
+  };
+  const playWord = (key: string) => {
+    run.current += 1;
+    setActive(null);
+    void playAudio(key);
+  };
+  useLessonKeys({ onSpace: playAll });
   return (
     <>
       <SurfacePlate tone="elevated" padding="md" className="flex w-full flex-col items-center gap-3" data-qa="story-phrase">
-        <TokenButtons text={word.phraseVoweled} />
+        <TokenButtons words={words} active={active} onWord={playWord} />
         <EnglishToggle shown={english} onToggle={() => setEnglish((v) => !v)} text={word.phraseEnglish} />
       </SurfacePlate>
-      <CeramicButton variant="neutral" size="md" onClick={() => void playAudio(phraseKey)} data-qa="phrase-play">
+      <CeramicButton variant="neutral" size="md" onClick={playAll} data-qa="phrase-play">
         <CustomGlyph name="speaker" size={20} />
         Hear the whole phrase
         <span aria-hidden className="hidden text-xs text-ink-muted lg:inline">
@@ -167,24 +202,30 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
   );
 }
 
-/** Each whitespace token of a vetted phrase as a tap-to-hear button. */
-function TokenButtons({ text }: { text: string }) {
+/**
+ * Each word of a vetted phrase as a tap-to-hear button, in logical order inside a `dir="rtl"` row (so
+ * word 0 sits rightmost). The word playing in "Hear the whole phrase" is tinted (whole word, color only).
+ */
+function TokenButtons({ words, active, onWord }: { words: ReturnType<typeof phraseWords>; active: number | null; onWord: (key: string) => void }) {
   return (
     <div dir="rtl" className="flex flex-wrap justify-center gap-2" role="group" aria-label="Words in this phrase">
-      {splitArabicTokens(text).map((token, i) => {
-        const key = passageTokenAudioKey(token);
+      {words.map(({ index, token, key }) => {
+        const on = active === index;
         return (
           <CeramicButton
-            key={`${i}-${token}`}
+            key={`${index}-${token}`}
             variant="neutral"
             size="md"
-            onClick={() => key && void playAudio(key)}
+            onClick={() => key && onWord(key)}
             disabled={!key}
-            aria-label={`Hear word ${i + 1}`}
+            aria-label={`Hear word ${index + 1}`}
+            aria-current={on ? "true" : undefined}
             data-qa="phrase-word"
-            className="px-3"
+            data-index={index}
+            data-active={on ? "1" : undefined}
+            className={cn("px-3", on && "bg-[color-mix(in_srgb,var(--learn)_14%,var(--surface-elevated))]")}
           >
-            <ArabicText className="text-[28px] lg:text-[32px]">{token}</ArabicText>
+            <ArabicText className={cn("text-[28px] lg:text-[32px]", on && "text-learn")}>{token}</ArabicText>
           </CeramicButton>
         );
       })}
@@ -429,33 +470,50 @@ export function AnalogyMirror({ step, onComplete }: ExerciseProps<Step<"analogy"
 
 /**
  * Hear a new word built from a known root + word pattern; pick its English meaning. Also renders the
- * ungraded 1-tap `guess` (the runner never re-queues or grades it), which shows the known root letters in gold.
+ * ungraded 1-tap `guess` (the runner never re-queues, grades or schedules it): it shows the known root
+ * letters in gold, or with `compareWith` a known word above the new one, the pattern letters of both
+ * colored the same; `choices` are English answers instead of word meanings.
  */
 export function Decode({ step, onComplete }: ExerciseProps<Step<"decode"> | Step<"guess">>) {
-  const ex = useChoiceExercise({ optionCount: step.options.length, correctIndex: step.correctIndex, onComplete, audioKey: wordAudioKey(step.wordId), drill: true });
+  const guess = step.kind === "guess" ? step : null;
+  const choices = guess?.choices;
+  const ex = useChoiceExercise({ optionCount: choices?.length ?? step.options.length, correctIndex: step.correctIndex, onComplete, audioKey: wordAudioKey(step.wordId), drill: true });
   const word = WORDS[step.wordId];
-  const rootLetters = step.kind === "guess" && word.rootId ? ROOTS[word.rootId].letters : null;
+  const rootLetters = guess && !guess.compareWith && word.rootId ? ROOTS[word.rootId].letters : null;
   return (
     <div className="flex flex-col gap-5" data-qa={step.kind}>
-      <ExercisePrompt eyebrow={step.kind === "guess" ? LESSON_UI.justAGuess : "Figure it out"} title={promptTitle(step.copy, "What do you think it means?")} />
-      <div className="flex justify-center">
-        {rootLetters ? (
-          <ArabicSegments
-            tone="gold"
-            className="text-[56px] text-ink"
-            segments={getRootLetterMask(word.voweled, rootLetters).map((l) => ({ text: l.text, marked: l.isRoot }))}
-          />
-        ) : (
-          <ArabicText className="text-[56px] text-ink">{word.voweled}</ArabicText>
-        )}
-      </div>
+      <ExercisePrompt eyebrow={guess ? LESSON_UI.justAGuess : "Figure it out"} title={promptTitle(step.copy, "What do you think it means?")} />
+      {guess?.compareWith ? (
+        <div className="flex flex-col items-center gap-2" data-qa="pattern-compare">
+          <PatternWord wordId={guess.compareWith} caption={firstGloss(guess.compareWith)} />
+          <CustomGlyph name="arrowRight" size={20} className="rotate-90 text-ink-muted" />
+          <PatternWord wordId={step.wordId} caption={LESSON_UI.newWord} />
+          <PatternLegend />
+        </div>
+      ) : (
+        <div className="flex justify-center">
+          {rootLetters ? (
+            <ArabicSegments tone="gold" className="text-[56px] text-ink" segments={wordLetterRoles(step.wordId).map((l) => ({ text: l.text, marked: l.role === "root" }))} />
+          ) : (
+            <ArabicText className="text-[56px] text-ink">{word.voweled}</ArabicText>
+          )}
+        </div>
+      )}
       <ListenButton onClick={ex.replay} played={ex.played} prominent />
-      <OptionGrid count={step.options.length}>
-        {step.options.map((id, i) => (
-          <OptionButton key={id} index={i} state={ex.optionState(i)} onPick={ex.pick} label={WORDS[id].english}>
-            <span className="text-[15px] font-bold">{WORDS[id].english}</span>
-          </OptionButton>
-        ))}
+      <OptionGrid count={choices?.length ?? step.options.length}>
+        {choices
+          ? choices.map((line, i) => (
+              <OptionButton key={line} index={i} state={ex.optionState(i)} onPick={ex.pick} label={copyText(line)}>
+                <span className="text-[15px] font-bold">
+                  <CopyText line={line} />
+                </span>
+              </OptionButton>
+            ))
+          : step.options.map((id, i) => (
+              <OptionButton key={id} index={i} state={ex.optionState(i)} onPick={ex.pick} label={WORDS[id].english}>
+                <span className="text-[15px] font-bold">{WORDS[id].english}</span>
+              </OptionButton>
+            ))}
       </OptionGrid>
       <ExerciseFooter ex={ex} feedback={guidedFeedback(step.copy, ex.correct)} />
     </div>

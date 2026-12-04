@@ -24,7 +24,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, wordAudioKey } from "../src/data/audioManifest";
-import { copyText, glossaryTokenErrors, resolveCopy, type CopyLine } from "../src/data/copy";
+import { copyText, glossaryTerms, glossaryTokenErrors, resolveCopy, type CopyLine } from "../src/data/copy";
 import { GLOSSARY, GLOSSARY_IDS, glossaryEntryErrors } from "../src/data/entities/glossary";
 import { LETTERS, LETTER_IDS, letterByGlyph } from "../src/data/entities/letters";
 import { PATTERN_ENTITIES, PATTERN_IDS } from "../src/data/entities/patterns";
@@ -243,6 +243,7 @@ for (const id of GLOSSARY_IDS) {
   const entry = GLOSSARY[id];
   for (const msg of glossaryEntryErrors(entry, (key) => AUDIO_CLIPS_BY_KEY.has(key))) fail(`glossary ${id}`, msg);
   checkLine(`glossary ${id} definition`, entry.shortDef);
+  check(glossaryTerms(entry.shortDef).length === 0, `glossary ${id}`, "a definition can't name another glossary term (a card never opens a card)");
   check(!ARABIC.test(entry.displayName) && !ARABIC.test(entry.shortDef), `glossary ${id}`, "Arabic belongs in arabicSymbol / example, not the English");
   check(entry.example.caption === undefined || !ARABIC.test(entry.example.caption), `glossary ${id}`, "the example caption is English / transliteration");
 }
@@ -299,7 +300,8 @@ function ambiguous(texts: readonly string[]): boolean {
 function checkStep(where: string, step: LessonStep) {
   const s = step as Record<string, unknown>;
   if ("options" in step && "correctIndex" in step) {
-    const options = step.options as readonly unknown[];
+    // A guess with English `choices` answers from those instead of its (empty) word options.
+    const options = (step.kind === "guess" && step.choices ? step.choices : step.options) as readonly unknown[];
     check(options.length >= 2, where, "needs at least 2 options");
     check(step.correctIndex >= 0 && step.correctIndex < options.length, where, "answer index out of range");
     check(new Set(options.map((o) => JSON.stringify(o))).size === options.length, where, "duplicate options");
@@ -311,6 +313,15 @@ function checkStep(where: string, step: LessonStep) {
     case "decode":
     case "guess":
     case "deduce":
+      if (step.kind === "guess" && step.choices) {
+        check(step.options.length === 0, where, "a guess has either word options or English choices, not both");
+        step.choices.forEach((line, i) => checkLine(`${where} choice ${i + 1}`, line));
+        if (step.compareWith) {
+          check(WORDS[step.compareWith].pattern !== undefined && WORDS[step.compareWith].pattern === WORDS[step.wordId].pattern, where, "compareWith must share the guessed word's pattern");
+          check(!step.newRoot || WORDS[step.compareWith].rootId !== WORDS[step.wordId].rootId, where, "newRoot: the compared word must come from another root");
+        }
+        break;
+      }
       check(step.options[step.correctIndex] === step.wordId, where, "the answer is not the step's word");
       check(!ambiguous(step.options.map((id) => WORDS[id].voweled)), where, "two options read the same without harakat");
       if (step.kind === "decode" || step.kind === "guess" || step.kind === "deduce") {

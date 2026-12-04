@@ -3,6 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { ArabicText, CustomGlyph, SurfacePlate } from "@/components/ceramic";
+import { resolveCopy } from "@/data/copy";
 import { GLOSSARY, type GlossaryId } from "@/data/entities/glossary";
 import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
@@ -200,7 +201,17 @@ function GlossaryCard({ termId }: { termId: GlossaryId }) {
           </span>
         ) : null}
       </span>
-      <span data-qa="glossary-def">{entry.shortDef}</span>
+      <span data-qa="glossary-def">
+        {resolveCopy(entry.shortDef).map((part, i) =>
+          part.lang === "ar" ? (
+            <ArabicText key={i} className="mx-0.5 align-middle text-[1.35em] text-ink">
+              {part.text}
+            </ArabicText>
+          ) : (
+            <span key={i}>{part.text}</span>
+          ),
+        )}
+      </span>
       <span className="flex flex-wrap items-center gap-x-2 border-t border-divider pt-1.5 text-ink-muted" data-qa="glossary-example">
         <span className="text-xs font-bold">Example</span>
         {example.arabic.map((text, i) => (
@@ -222,7 +233,7 @@ function GlossaryCard({ termId }: { termId: GlossaryId }) {
               e.stopPropagation();
               void playAudio(audioKey);
             }}
-            aria-label="Hear the example"
+            aria-label={entry.audioOf === "letter" ? `Hear ${entry.displayName}` : "Hear the example"}
             data-qa="glossary-play"
             className="ml-auto flex size-9 items-center justify-center rounded-full border border-divider text-ink hover:bg-surface"
           >

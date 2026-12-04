@@ -98,6 +98,8 @@ export const LESSON_UI = {
   playAgain: "Play again",
   tapToHear: "Tap to hear",
   justAGuess: "Just a guess",
+  patternLetters: "Pattern letters",
+  newWord: "New word",
   correct: "That's it.",
   wrong: "Not quite. The right answer is highlighted.",
   retry: "One more try. You've got this.",

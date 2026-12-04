@@ -103,8 +103,12 @@ export type StepSpec = StepText &
     | ({ kind: "decode_word"; wordId: WordId; options: readonly WordId[] } & FixedOrder)
     /** Root + word-pattern clues → meaning (foils from the same root). */
     | { kind: "deduce_word"; wordId: WordId }
-    /** An ungraded, 1-tap guess by ear (never re-queued). */
-    | ({ kind: "guess"; wordId: WordId; options: readonly WordId[] } & FixedOrder)
+    /**
+     * An ungraded, 1-tap guess by ear (never re-queued, never scheduled). Options are word meanings, or
+     * `choices`: English answers, the first one right. `compareWith` shows a known word above it, both with
+     * their pattern letters marked; `newRoot` when the copy introduces a root not taught yet.
+     */
+    | ({ kind: "guess"; wordId: WordId; compareWith?: WordId; newRoot?: true } & ({ options: readonly WordId[]; choices?: never } | { choices: readonly CopyLine[]; options?: never }) & FixedOrder)
     | ({ kind: "meaning_pick"; wordId: WordId; options: readonly WordId[] } & FixedOrder)
     /** The word's 1★ phrase with it blanked out; `currentStar` uses the learner's star form (passages). */
     | { kind: "phrase_fill"; wordId: WordId; currentStar?: boolean }

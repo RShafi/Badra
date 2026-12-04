@@ -1,21 +1,24 @@
 /**
  * Glossary — the single source of truth for every Arabic term the app names in English copy (fatha,
- * kasra, damma, sukun, alif, waw, ya, root, pattern). Copy lines name a term with a `{termId}` token
+ * kasra, damma, sukun, alif, waw, ya, the taught consonants ba, ta, kaf and mim, root, pattern). Copy lines name a term with a `{termId}` token
  * (shows `displayName`) or `{termId|label}` (shows `label`, e.g. `{root|roots}`), and the lesson UI
  * renders it as a dotted-underline term that opens this entry (`GlossaryTerm`).
+ *
+ * `shortDef` is a copy line: plain English, with any Arabic as a copy token (`{start:kaf}`), never a
+ * glossary term (a card never opens another card).
  *
  * Every Arabic string here is read from vetted data (the vowel marks, letters, root letters, a word
  * pattern template, vetted words / glue words and pure cluster slices of them); nothing is typed.
  * `audioKey` only names clips that already exist (`scripts/validate-content.ts` checks the manifest).
  */
 import { letterClusters } from "@/engine/arabicUtils";
-import { glueAudioKey, wordAudioKey } from "../audioKeys";
+import { glueAudioKey, letterIdAudioKey, wordAudioKey } from "../audioKeys";
 import { GLUE_WORDS, ROOTS, WORDS } from "../mvpLexicon";
 import { LETTERS } from "./letters";
 import { PATTERN_ENTITIES } from "./patterns";
 import { MARK_DISPLAY, SUKUN_DISPLAY, VOWEL_PAIRS, exampleAudioKey, exampleText } from "./vowels";
 
-export const GLOSSARY_IDS = ["fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "root", "pattern"] as const;
+export const GLOSSARY_IDS = ["fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "root", "pattern"] as const;
 export type GlossaryId = (typeof GLOSSARY_IDS)[number];
 
 /** A concrete example: vetted Arabic, optionally inside a vetted word, with a transliteration or meaning. */
@@ -34,11 +37,13 @@ export interface GlossaryEntry {
   displayName: string;
   /** The mark, letter, root or pattern itself, shown in Scheherazade New. */
   arabicSymbol?: string;
-  /** One plain-English sentence. */
+  /** The plain-English definition (a copy line: Arabic only as `{kind:id}` tokens, no glossary terms). */
   shortDef: string;
   example: GlossaryExample;
-  /** An existing clip of the example (tap-to-play only). */
+  /** An existing clip (tap-to-play only): the example, or the letter itself for a letter entry. */
   audioKey?: string;
+  /** What the speaker plays, for its label (default: the example). */
+  audioOf?: "example" | "letter";
 }
 
 /** Letter cluster `i` of a vetted word (a pure split). */
@@ -102,6 +107,42 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     shortDef: "Makes a 'y' sound on its own; after a kasra, it stretches 'i' into a long 'ī'.",
     example: { arabic: [GLUE_WORDS.fi.text], caption: "fī" },
     audioKey: glueAudioKey("fi"),
+  },
+  {
+    id: "ba",
+    displayName: "ba",
+    arabicSymbol: LETTERS.ba.glyph,
+    shortDef: "Makes a 'b' sound. One dot underneath.",
+    example: { arabic: [WORDS.bab.voweled], caption: "bāb" },
+    audioKey: letterIdAudioKey("ba"),
+    audioOf: "letter",
+  },
+  {
+    id: "ta",
+    displayName: "ta",
+    arabicSymbol: LETTERS.ta.glyph,
+    shortDef: "Makes a 't' sound. Two dots on top.",
+    example: { arabic: [WORDS.kataba.voweled], caption: "kataba" },
+    audioKey: letterIdAudioKey("ta"),
+    audioOf: "letter",
+  },
+  {
+    id: "kaf",
+    displayName: "kaf",
+    arabicSymbol: LETTERS.kaf.glyph,
+    shortDef: "Makes a 'k' sound. Flattens into {start:kaf} when connecting to the next letter.",
+    example: { arabic: [WORDS.kitab.voweled], caption: "kitāb" },
+    audioKey: letterIdAudioKey("kaf"),
+    audioOf: "letter",
+  },
+  {
+    id: "mim",
+    displayName: "mim",
+    arabicSymbol: LETTERS.mim.glyph,
+    shortDef: "Makes an 'm' sound. Tucks into a small circle ({start:mim}) at the start or middle of a word.",
+    example: { arabic: [WORDS.maktab.voweled], caption: "maktab" },
+    audioKey: letterIdAudioKey("mim"),
+    audioOf: "letter",
   },
   {
     id: "root",
