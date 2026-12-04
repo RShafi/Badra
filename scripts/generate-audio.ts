@@ -6,14 +6,17 @@
  * - `--force` regenerates the selected clips even if their MP3 already exists. Without `--keys` it
  *   regenerates every clip, so pair it with `--keys` to re-voice specific words.
  * - `--model=` overrides the ElevenLabs model (default `eleven_v4`).
- * - `--slice` carrier mode for every `--keys` clip (always on for SLICE_BY_DEFAULT): the word is voiced
- *   inside `الكلمة هي {word}، والآن نكمل.` via `/with-timestamps`, its span is found in the character
- *   alignment, and ffmpeg cuts it out (30 ms head pad, 60 ms tail pad, 20 ms fade-out). If ffmpeg isn't
- *   installed (or `FFMPEG_PATH` is wrong) those clips fall back to plain context mode with a warning.
+ * - `--slice` (opt-in, needs `--keys`; off by default since the v0.1.8 audio pass): carrier mode for the
+ *   `--keys` clips. The word is voiced inside `الكلمة هي {word}، والآن نكمل.` via `/with-timestamps`, its
+ *   span is found in the character alignment, and ffmpeg cuts it out (30 ms head pad, 60 ms tail pad,
+ *   20 ms fade-out). Harakat throw the character alignment off, so slices can cut mid-syllable: every
+ *   clip is voiced on its own (context mode) unless you ask for this. Without ffmpeg (`FFMPEG_PATH` →
+ *   `ffmpeg-static` → `PATH`) those clips fall back to context mode with a warning.
  * - `--dry-run` lists what would be generated without calling the API.
  *
  * Every request sends `language_code: "ar"` and voice settings 0.70 / 0.75 / 0.0. Isolated words and
- * syllables also send `previous_text` / `next_text` from TTS_CONTEXT (context mode).
+ * syllables also send `previous_text` / `next_text` from TTS_CONTEXT (context mode). Letter clips send
+ * the letter's vetted open syllable (letter + fatha, alif = آ), never a bare consonant or a word.
  * Imports the vetted data files directly (via the clip manifest); keeps no Arabic of its own. Writes
  * `/public/audio/{key}.mp3` and rewrites `/public/audio/index.json` (the clips on disk).
  */
@@ -21,8 +24,8 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import ffmpegStatic from "ffmpeg-static";
 import { AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, type AudioClip } from "../src/data/audioManifest";
+import { LETTERS_WITH_CLIPS } from "../src/data/entities/letters";
 import { LESSONS } from "../src/data/mvpCurriculum";
 import { WORD_IDS, WORDS } from "../src/data/mvpLexicon";
 import {
@@ -39,9 +42,6 @@ import {
 const ROOT = join(__dirname, "..");
 const AUDIO_DIR = join(ROOT, "public", "audio");
 const INDEX_FILE = join(AUDIO_DIR, "index.json");
-
-/** Clips cut from a carrier sentence by default (short words whose isolated reads clip or rise). */
-const SLICE_BY_DEFAULT = ["bab", "kitab", "katib", "maktab", "maktub"] as const;
 
 const HEAD_PAD_S = 0.03;
 const TAIL_PAD_S = 0.06;
@@ -64,6 +64,13 @@ function loadEnv() {
 function assertVerbatim() {
   for (const id of WORD_IDS) {
     if (AUDIO_CLIPS_BY_KEY.get(id)?.text !== WORDS[id].ttsOverride) throw new Error(`Clip ${id} drifted from ttsOverride.`);
+  }
+  // Letter clips: one open syllable (letter + fatha; alif = آ). A bare consonant makes the voice guess a
+  // vowel, and anything longer is a word, not a letter.
+  for (const letter of LETTERS_WITH_CLIPS) {
+    const clip = AUDIO_CLIPS_BY_KEY.get(letter.audioKey ?? "");
+    const want = letter.id === "alif" ? "آ" : `${letter.glyph}َ`;
+    if (!clip || clip.kind !== "letter" || clip.text !== letter.tts || clip.text !== want) throw new Error(`Letter clip ${letter.audioKey} must send "${want}", got "${clip?.text}".`);
   }
   const passages = LESSONS.filter((l) => l.passage).length;
   if (AUDIO_CLIPS.filter((c) => c.kind === "passage").length !== passages) throw new Error("Passage clips are missing.");
@@ -91,7 +98,8 @@ function ffmpegWorks(bin: string): boolean {
  * The first working ffmpeg, in order: `FFMPEG_PATH`, the portable binary from the `ffmpeg-static`
  * devDependency (so slicing works on a fresh clone with no system install), then `ffmpeg` on PATH.
  */
-function findFfmpeg(): string | null {
+async function findFfmpeg(): Promise<string | null> {
+  const ffmpegStatic = await import("ffmpeg-static").then((m) => m.default as unknown as string | null).catch(() => null);
   const candidates = [process.env.FFMPEG_PATH?.trim(), ffmpegStatic ?? undefined, "ffmpeg"].filter((c): c is string => Boolean(c));
   return candidates.find(ffmpegWorks) ?? null;
 }
@@ -134,7 +142,12 @@ async function main() {
   const selected = onlyKeys ? AUDIO_CLIPS.filter((c) => onlyKeys.includes(c.key)) : AUDIO_CLIPS;
   const onDisk = selected.filter((c) => existsSync(join(AUDIO_DIR, `${c.key}.mp3`)));
   const pending = force ? selected : selected.filter((c) => !onDisk.includes(c));
-  const sliceKeys = new Set<string>([...SLICE_BY_DEFAULT, ...(sliceFlag ? (onlyKeys ?? []) : [])]);
+  if (sliceFlag && !onlyKeys) {
+    console.error("--slice needs --keys (slicing is opt-in, per clip).");
+    process.exitCode = 1;
+    return;
+  }
+  const sliceKeys = new Set<string>(sliceFlag ? (onlyKeys ?? []) : []);
   const wantSlice = pending.filter((c) => sliceKeys.has(c.key));
   console.log(
     `${AUDIO_CLIPS.length} clips in manifest · ${selected.length} selected · ${onDisk.length} on disk · ${pending.length} to generate${force ? " (--force)" : ""} · model ${modelId} · ${wantSlice.length} to slice`,
@@ -157,7 +170,7 @@ async function main() {
     return;
   }
 
-  const ffmpeg = wantSlice.length > 0 ? findFfmpeg() : null;
+  const ffmpeg = wantSlice.length > 0 ? await findFfmpeg() : null;
   if (wantSlice.length > 0 && !ffmpeg) {
     console.warn(`WARNING: ffmpeg not found (install it or set FFMPEG_PATH) — ${wantSlice.length} slice clip(s) fall back to previous_text/next_text context mode.`);
   }
