@@ -95,6 +95,9 @@ export interface VowelCallout {
 }
 type WithCallout = { callout?: VowelCallout };
 
+/** The step's own copy explains this word pattern, so the step teaches it. */
+type WithPattern = { teachesPattern?: PatternId };
+
 /**
  * What a guided card (`story`) shows under its copy. Every Arabic string is read from the data:
  * `words` tappable word tiles · `root` the root letters · `phrase` a vetted phrase, tap any word ·
@@ -114,10 +117,11 @@ export type LessonStep =
   | { kind: "story"; id: string; eyebrow: string; title?: CopyLine; copy: CopyLine; display: StoryDisplay; teaches: readonly string[]; requires?: readonly string[] }
   | ({ kind: "dot_placer"; wordId: WordId; letter: string; position: number; familyId: DotFamilyId; options: readonly DotConfig[] } & ChoiceStep & WithCopy)
   | ({ kind: "join_or_break"; wordId: WordId; position: number; letters: readonly [string, string]; joins: boolean; options: readonly ["joins", "breaks"] } & ChoiceStep & WithCopy)
-  | ({ kind: "word_build"; id: string; wordId: WordId; tiles: readonly string[] } & WithCopy)
+  /** `bare`: the tiles are the word's bare letters (no vowel marks); otherwise its letter + vowel clusters. */
+  | ({ kind: "word_build"; id: string; wordId: WordId; tiles: readonly string[]; bare?: true } & WithCopy & WithPattern)
   | ({ kind: "morph_craft"; id: string; wordId: WordId; tray: readonly string[] } & WithCopy)
   | ({ kind: "deduce"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy)
-  | ({ kind: "root_spotter"; id: string; wordId: WordId } & WithCopy)
+  | ({ kind: "root_spotter"; id: string; wordId: WordId } & WithCopy & WithPattern)
   | ({ kind: "phrase_fill"; wordId: WordId; star: StarTier; tokens: readonly string[]; targetIndex: number; options: readonly string[] } & ChoiceStep & WithCopy)
   | ({ kind: "acoustic_duel"; duelId: AcousticDuelId; pair: number; playSide: 0 | 1; options: readonly [string, string] } & ChoiceStep & WithCopy)
   /** `explained`: the step's own copy explains true cousins, so the cousins card isn't required. */
@@ -137,7 +141,7 @@ export type LessonStep =
    * Analogy Mirror: `base` is `wordId` split into clusters with `insert` taken out; the learner picks the gap
    * where `insert` goes (gap g = after base cluster g − 1). Teaches the finished word.
    */
-  | ({ kind: "analogy"; fromId: WordId; wordId: WordId; insert: string; base: readonly string[]; options: readonly number[] } & ChoiceStep & WithCopy)
+  | ({ kind: "analogy"; fromId: WordId; wordId: WordId; insert: string; base: readonly string[]; options: readonly number[] } & ChoiceStep & WithCopy & WithPattern)
   /** Decode before being told: hear a new word made from a known pattern + root, pick its meaning. */
   | ({ kind: "decode"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy)
   /** An ungraded 1-tap guess by ear (same screen as `decode`; never re-queued, never graded). */
@@ -207,10 +211,14 @@ export function phraseNeeds(wordId: WordId): string[] {
 /** What a step teaches and what it needs the learner to have met already. */
 export function stepConcepts(step: LessonStep): { teaches: string[]; requires: string[] } {
   const base = ownConcepts(step);
-  // A vowel callout teaches its vowel on the same screen, before the learner answers.
-  const callout = "callout" in step && step.callout ? [`vowel:${step.callout.vowel}`] : [];
-  if (callout.length === 0) return base;
-  return { teaches: unique([...base.teaches, ...callout]), requires: base.requires.filter((c) => !callout.includes(c)) };
+  // A vowel callout teaches its vowel on the same screen, before the learner answers; a step whose copy
+  // explains its word pattern teaches that pattern.
+  const extra = [
+    ...("callout" in step && step.callout ? [`vowel:${step.callout.vowel}`] : []),
+    ...("teachesPattern" in step && step.teachesPattern ? [`pattern:${step.teachesPattern}`] : []),
+  ];
+  if (extra.length === 0) return base;
+  return { teaches: unique([...base.teaches, ...extra]), requires: base.requires.filter((c) => !extra.includes(c)) };
 }
 
 function ownConcepts(step: LessonStep): { teaches: string[]; requires: string[] } {
@@ -283,7 +291,8 @@ function ownConcepts(step: LessonStep): { teaches: string[]; requires: string[] 
         requires: [`letter:${step.letters[0]}`, `letter:${step.letters[1]}`, "join:general", ...(step.joins ? [] : [`join:${step.letters[0]}`])],
       };
     case "word_build":
-      return { teaches: [`word:${step.wordId}`], requires: unique([...letters(step.wordId), ...vowels(step.wordId)]) };
+      // Bare-letter tiles ask only for the letters; vowel-marked tiles ask for their vowels too.
+      return { teaches: [`word:${step.wordId}`], requires: unique([...letters(step.wordId), ...(step.bare ? [] : vowels(step.wordId))]) };
     case "morph_craft": {
       const w = WORDS[step.wordId];
       return {
@@ -612,9 +621,10 @@ export function letterPairs(wordId: WordId): Array<{ position: number; letters: 
   return letters.slice(0, -1).map((a, i) => ({ position: i, letters: [a, letters[i + 1]], joins: !isNonConnector(a) }));
 }
 
-/** RTL Word Builder: the word's own letter + vowel clusters, scrambled into a tray. */
-function wordBuildStep(wordId: WordId, seedBase: string): LessonStep {
-  return { kind: "word_build", id: `${seedBase}:build:${wordId}`, wordId, tiles: scramble(segmentLetters(WORDS[wordId].voweled), `${seedBase}:build:${wordId}`) };
+/** RTL Word Builder: the word's own letter + vowel clusters (or, `bare`, its bare letters), scrambled into a tray. */
+function wordBuildStep(wordId: WordId, seedBase: string, bare = false): LessonStep {
+  const tiles = bare ? baseLetters(wordId) : segmentLetters(WORDS[wordId].voweled);
+  return { kind: "word_build", id: `${seedBase}:build:${wordId}`, wordId, tiles: scramble(tiles, `${seedBase}:build:${wordId}`), ...(bare ? { bare: true as const } : {}) };
 }
 
 /**
@@ -800,6 +810,8 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
   const pick = (wordId: WordId, options: readonly WordId[], key: string) =>
     fixed ? { options: [...options], correctIndex: options.indexOf(wordId) } : choice(wordId, options.filter((o) => o !== wordId), `${seed}:${key}`);
   const callout = "callout" in spec && spec.callout ? { callout: vowelCallout(spec.callout) } : {};
+  /** The word pattern a step teaches when its own copy explains it (`teachesPattern`). */
+  const taughtPattern = "teachesPattern" in spec && spec.teachesPattern && "wordId" in spec ? { teachesPattern: need(WORDS[spec.wordId].pattern, `${spec.wordId} has no word pattern`) } : {};
   switch (spec.kind) {
     /* ----- Teach ----- */
     case "preview": {
@@ -833,7 +845,8 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         targets: [target],
         spotlight: glyph,
         copy: {
-          intro: spec.note ?? fillTemplate(P.shape_shifter, { letter: letterIdTok(spec.letter), start: `{start:${spec.letter}}` }),
+          // A manifest that gives only a `prompt` has one line for both, so there is no separate intro.
+          ...(spec.note || !spec.prompt ? { intro: spec.note ?? fillTemplate(P.shape_shifter, { letter: letterIdTok(spec.letter), start: `{start:${spec.letter}}` }) } : {}),
           prompt: spec.prompt ?? fillTemplate(P.letter_spot, { letters: letterIdTok(spec.letter), word: tok.word(spec.wordId), english: gloss(spec.wordId) }),
           ...(spec.hint ? { wrongHint: spec.hint } : {}),
           ...(spec.reveal ? { reveal: spec.reveal } : {}),
@@ -937,10 +950,14 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
       return t.add({ kind: "listen_contrast", id: `${seed}:contrast:${spec.wordId}`, wordId: spec.wordId, ...pick(spec.wordId, spec.options, `contrast:${spec.wordId}`), copy: copyFor(spec, P.vowel_contrast), ...callout });
     case "word_build": {
       const word = WORDS[spec.wordId];
-      if (isDerived(word)) {
+      if (isDerived(word) && spec.tiles !== "letters") {
         return t.add({ ...morphCraftStep(spec.wordId, seed), copy: copyFor(spec, fillTemplate(P.word_forge, { root: tok.root(word.rootId!) })) } as LessonStep);
       }
-      return t.add({ ...wordBuildStep(spec.wordId, seed), copy: copyFor(spec, fillTemplate(P.word_build, { word: tok.word(spec.wordId), english: gloss(spec.wordId) })) } as LessonStep);
+      return t.add({
+        ...wordBuildStep(spec.wordId, seed, spec.tiles === "letters"),
+        copy: copyFor(spec, fillTemplate(P.word_build, { word: tok.word(spec.wordId), english: gloss(spec.wordId) })),
+        ...taughtPattern,
+      } as LessonStep);
     }
     case "analogy_mirror": {
       const clusters = letterClusters(WORDS[spec.wordId].voweled);
@@ -959,10 +976,11 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
           spec,
           fillTemplate(P.analogy_mirror, { from: tok.word(spec.from), fromEnglish: gloss(spec.from), word: tok.word(spec.wordId), english: gloss(spec.wordId), insert: letterIdTok(spec.insert) }),
         ),
+        ...taughtPattern,
       });
     }
     case "root_spot":
-      return t.add({ kind: "root_spotter", id: `${seed}:rootspot:${spec.wordId}`, wordId: spec.wordId, copy: copyFor(spec, fillTemplate(P.root_spot, { word: tok.word(spec.wordId) })) });
+      return t.add({ kind: "root_spotter", id: `${seed}:rootspot:${spec.wordId}`, wordId: spec.wordId, copy: copyFor(spec, fillTemplate(P.root_spot, { word: tok.word(spec.wordId) })), ...taughtPattern });
     case "decode_word":
       return t.add({ kind: "decode", id: `${seed}:decode:${spec.wordId}`, wordId: spec.wordId, ...pick(spec.wordId, spec.options, `decode:${spec.wordId}`), copy: copyFor(spec, fillTemplate(P.decode_word, { word: tok.word(spec.wordId) })) });
     case "deduce_word":
@@ -1001,7 +1019,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
       return t.add({
         kind: "payoff_run",
         id: `${seed}:payoff`,
-        rounds: seededShuffle(words, `${seed}:payoff-order`).map((wordId, i) => ({ wordId, ...pick(wordId, words, `payoff:${i}`) })),
+        rounds: (spec.inOrder ? words : seededShuffle(words, `${seed}:payoff-order`)).map((wordId, i) => ({ wordId, ...pick(wordId, words, `payoff:${i}`) })),
         copy: copyFor(spec, P.payoff),
       });
     }

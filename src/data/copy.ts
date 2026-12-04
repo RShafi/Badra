@@ -9,9 +9,11 @@
  *   {glue:fi}      → GLUE_WORDS.fi.text                  (فِي)
  *   {root:ktb}     → the root letters joined with “-”    (ك-ت-ب)
  *   {article}      → DEFINITE_PREFIX.text                (الـ)
+ *   {cluster:maktab:0} → letter cluster 0 of WORDS.maktab, in its joined shape (مَ + ZWJ; a pure split)
  * Templates (`promptTemplates.ts`) also carry `{{param}}` slots, filled by `fillTemplate()` before
- * resolving. `scripts/validate-content.ts` resolves every line and checks its case and length.
+ * resolving. `scripts/validate-content.ts` resolves every line and checks its tokens and case.
  */
+import { joinedCluster } from "@/engine/arabicUtils";
 import { LETTERS, isLetterId } from "./entities/letters";
 import { LONG_DISPLAY, MARK_DISPLAY } from "./entities/vowels";
 import { DEFINITE_PREFIX, GLUE_WORDS, ROOTS, WORDS } from "./mvpLexicon";
@@ -22,7 +24,7 @@ export type CopyLine = string;
 
 export type CopyPart = { text: string; lang: "en" | "ar" };
 
-const TOKEN = /\{(word|letter|start|vowel|long|glue|root|article)(?::([A-Za-z_-]+))?\}/g;
+const TOKEN = /\{(word|letter|start|vowel|long|glue|root|article|cluster)(?::([A-Za-z_-]+(?::\d+)?))?\}/g;
 
 function letterToken(id: string | undefined) {
   if (!id || !isLetterId(id)) throw new Error(`copy: unknown letter token "${id}"`);
@@ -63,6 +65,13 @@ export function resolveToken(kind: string, id: string | undefined): string {
     }
     case "article":
       return DEFINITE_PREFIX.text;
+    case "cluster": {
+      const [wordId, index] = (id ?? "").split(":");
+      const word = WORDS[wordId as WordId];
+      const text = word && index !== undefined ? joinedCluster(word.voweled, Number(index)) : undefined;
+      if (!text) throw new Error(`copy: unknown cluster token "${id}"`);
+      return text;
+    }
   }
   throw new Error(`copy: unknown token kind "${kind}"`);
 }

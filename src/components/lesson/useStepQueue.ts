@@ -15,6 +15,10 @@ export interface QueueItem {
 /**
  * Runs steps in order. A missed graded step is re-queued once at the end; only the FIRST attempt of
  * each step is kept for grading, so the retry never inflates FSRS.
+ *
+ * `back()` steps to the previous item, which remounts fresh (its render key changes). Answering a step
+ * again after stepping back never overwrites its first attempt and never queues a second retry, so
+ * FSRS grades and completion are counted once.
  */
 export function useStepQueue(steps: readonly LessonStep[]) {
   const [queue, setQueue] = useState<QueueItem[]>(() => steps.map((step) => ({ step, retry: false, key: step.id })));
@@ -27,14 +31,17 @@ export function useStepQueue(steps: readonly LessonStep[]) {
     (outcome: ExerciseOutcome | null) => {
       const item = queue[index];
       if (!item) return;
-      if (outcome && !item.retry) setFirstOutcomes((m) => new Map(m).set(item.step.id, outcome));
-      if (outcome && !outcome.correct && !item.retry && isGradedStep(item.step)) {
-        setQueue((q) => [...q, { step: item.step, retry: true, key: `${item.step.id}:retry` }]);
+      if (outcome && !item.retry) setFirstOutcomes((m) => (m.has(item.step.id) ? m : new Map(m).set(item.step.id, outcome)));
+      const retryKey = `${item.step.id}:retry`;
+      if (outcome && !outcome.correct && !item.retry && isGradedStep(item.step) && !queue.some((q) => q.key === retryKey)) {
+        setQueue((q) => [...q, { step: item.step, retry: true, key: retryKey }]);
       }
       setIndex((i) => i + 1);
     },
     [queue, index],
   );
+
+  const back = useCallback(() => setIndex((i) => Math.max(0, i - 1)), []);
 
   return {
     current,
@@ -43,5 +50,7 @@ export function useStepQueue(steps: readonly LessonStep[]) {
     done: index >= queue.length,
     firstOutcomes,
     complete,
+    back,
+    canGoBack: index > 0 && index < queue.length,
   };
 }

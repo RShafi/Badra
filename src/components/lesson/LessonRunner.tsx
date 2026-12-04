@@ -16,6 +16,7 @@ import { buildLessonPlan, lessonWrapUp } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { stopAudio } from "@/lib/audio";
 import { VAULTS_PARKED } from "@/lib/featureFlags";
+import { cn } from "@/lib/cn";
 import { labelText, roleLabel } from "@/lib/uiLabels";
 import { useBadraStore, useUiTier } from "@/store/useBadraStore";
 import { CopyText } from "./CopyText";
@@ -94,6 +95,14 @@ export function LessonRunner({ lessonId }: { lessonId: LessonId }) {
 
   useLessonKeys({ onEscape: () => (summary ? router.push("/learn") : setConfirmExit(true)) });
 
+  // Back to the previous step: stop any sound first, so nothing plays into it; it remounts fresh.
+  const goBack = () => {
+    if (!queue.canGoBack) return;
+    stopAudio();
+    queue.back();
+  };
+  const canGoBack = !summary && queue.canGoBack;
+
   const progress = summary ? queue.total : queue.index;
 
   return (
@@ -109,6 +118,21 @@ export function LessonRunner({ lessonId }: { lessonId: LessonId }) {
           <span aria-hidden className="hidden text-xs font-semibold lg:inline">
             Esc
           </span>
+        </button>
+        <button
+          type="button"
+          onClick={goBack}
+          disabled={!canGoBack}
+          aria-hidden={!canGoBack}
+          tabIndex={canGoBack ? undefined : -1}
+          aria-label="Back to the previous step"
+          data-qa="lesson-back"
+          className={cn(
+            "flex min-h-11 items-center rounded-xl border border-divider px-3 text-[15px] font-bold text-ink-muted hover:text-ink",
+            !canGoBack && "invisible",
+          )}
+        >
+          Back
         </button>
         <ProgressBar value={progress} max={queue.total} label="Lesson progress" size="sm" className="flex-1" />
         <span className="hidden text-sm font-semibold text-ink-muted sm:inline">Lesson {lessonLabel(lessonId)}</span>

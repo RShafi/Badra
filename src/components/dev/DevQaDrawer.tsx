@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
 import { currentClaimableInk } from "@/engine/gameState";
@@ -29,13 +30,26 @@ function Row({ label, value }: { label: string; value: string | number }) {
 /** Hidden QA harness (SPEC §9). Rendered only with `?dev=1`. */
 export function DevQaDrawer() {
   const enabled = useDevMode();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  // "Reset all progress" needs a second tap ("Confirm reset?"); closing the drawer cancels it.
+  const [confirmReset, setConfirmReset] = useState(false);
+  const toggle = (next: boolean) => {
+    setOpen(next);
+    setConfirmReset(false);
+  };
+  const resetAll = () => {
+    if (!confirmReset) return setConfirmReset(true);
+    store.dev.reset();
+    toggle(false);
+    router.push("/");
+  };
   const store = useBadraStore();
   const tier = useBadraStore(selectUiTier);
   const words = useBadraStore(selectWordCount);
   const now = useNow();
   // While open, the drawer is modal for shortcuts: Esc closes it, lesson keys underneath stay quiet.
-  useLessonKeys({ onEscape: () => setOpen(false) }, { enabled: enabled && open, modal: true });
+  useLessonKeys({ onEscape: () => toggle(false) }, { enabled: enabled && open, modal: true });
 
   if (!enabled) return null;
 
@@ -122,8 +136,16 @@ export function DevQaDrawer() {
             </CeramicButton>
           </section>
 
-          <CeramicButton size="sm" fullWidth className="text-error" onClick={() => store.dev.reset()}>
-            Reset state
+          <CeramicButton
+            size="sm"
+            fullWidth
+            variant={confirmReset ? "play" : "neutral"}
+            className={confirmReset ? undefined : "text-error"}
+            onClick={resetAll}
+            data-qa="dev-reset"
+            data-confirm={confirmReset ? "1" : "0"}
+          >
+            {confirmReset ? "Confirm reset?" : "Reset all progress"}
           </CeramicButton>
         </SurfacePlate>
       ) : null}
@@ -133,7 +155,8 @@ export function DevQaDrawer() {
         variant={open ? "learn" : "neutral"}
         aria-expanded={open}
         aria-label={open ? "Close Dev QA" : "Open Dev QA"}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => toggle(!open)}
+        data-qa="dev-toggle"
         className={cn("gap-1.5")}
       >
         <CustomGlyph name="bolt" size={16} />

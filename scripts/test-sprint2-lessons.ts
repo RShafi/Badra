@@ -17,6 +17,7 @@ import {
   NON_CONNECTORS,
   formBaseLetters,
   hasDefiniteArticle,
+  joinedCluster,
   isNonConnector,
   isSunLetterArticle,
   letterClusters,
@@ -39,6 +40,7 @@ import {
   buildLessonPlan,
   buildMasteryTestSteps,
   compileLesson,
+  conceptsAfter,
   isGradedStep,
   sunLetterToken,
   buildPlacementSteps,
@@ -332,29 +334,77 @@ test("L1-1: every line of copy is the human brief, verbatim", () => {
   for (const [actual, brief] of lines) assert.equal(actual, brief);
 });
 
-test("L1-2: م spotlight → patterns → u-pair card right before مَكْتُوب → analogy → root spotter → meaning → i-pair before فِي → phrase", () => {
+test("L1-2: the 12-beat blueprint, in order (preview → كَاتِب analogy → كَاتِب/كِتَاب contrast → م spotlight → spell مَكْتَب → u-pair → root spotter مَكْتُوب → meaning match → spell كَاتِب → payoff → phrase → gold word family)", () => {
+  const compiled = compileLesson("L1-2");
+  assert.deepEqual(compiled.autoTaught, [], "the manifest teaches everything itself");
+  const steps = compiled.steps;
+  assert.deepEqual(
+    steps.map((s) => (s.kind === "teach" ? `teach:${s.card.topic}` : s.kind)),
+    ["story", "analogy", "listen_contrast", "letter_spot", "word_build", "teach:vowel_pair", "root_spotter", "meaning_pick", "word_build", "payoff_run", "story", "root_reveal"],
+  );
+  const [preview, analogy, contrast, spot, buildMaktab, pair, rootSpot, meaning, buildKatib, payoff, phrase, family] = steps;
+  assert.ok(preview.kind === "story" && preview.display.type === "words" && preview.display.wordIds.join() === "katib,maktab,maktub", "tap-to-hear word tiles");
+  assert.ok(analogy.kind === "analogy" && analogy.fromId === "kataba" && analogy.wordId === "katib" && analogy.insert === "ا" && analogy.teachesPattern === "faail");
+  assert.ok(contrast.kind === "listen_contrast" && contrast.wordId === "katib" && contrast.options.join() === "katib,kitab", "options as listed");
+  assert.ok(spot.kind === "letter_spot" && spot.spotlight === "م" && spot.wordId === "maktab" && spot.targets.join() === "0" && !spot.copy?.intro, "one line: no separate intro");
+  for (const [build, word, letters] of [[buildMaktab, "maktab", "مكتب"], [buildKatib, "katib", "كاتب"]] as const) {
+    assert.ok(build.kind === "word_build" && build.wordId === word && build.bare === true, `${word}: spelled from bare letters`);
+    if (build.kind === "word_build") assert.deepEqual([...build.tiles].sort(), [...letters].sort(), `${word}: tiles are its bare letters`);
+    assert.deepEqual(baseLetters(word).join(""), letters);
+  }
+  assert.ok(buildMaktab.kind === "word_build" && buildMaktab.teachesPattern === "mafal");
+  assert.ok(pair.kind === "teach" && pair.card.topic === "vowel_pair" && pair.card.pairId === "u");
+  assert.ok(rootSpot.kind === "root_spotter" && rootSpot.wordId === "maktub" && rootSpot.teachesPattern === "mafool");
+  assert.ok(meaning.kind === "meaning_pick" && meaning.wordId === "maktab" && meaning.options.join() === "katib,maktab,maktub");
+  assert.ok(payoff.kind === "payoff_run");
+  if (payoff.kind === "payoff_run") {
+    assert.deepEqual(payoff.rounds.map((r) => r.wordId), ["maktab", "katib", "maktub"], "rounds in the listed order");
+    for (const r of payoff.rounds) assert.ok(r.options.length === 3 && r.options[r.correctIndex] === r.wordId);
+  }
+  assert.ok(phrase.kind === "story" && phrase.display.type === "phrase" && phrase.display.wordId === "katib" && phrase.teaches.includes("glue:fi") && phrase.teaches.includes("article"));
+  if (phrase.kind === "story" && phrase.display.type === "phrase") {
+    const phraseText = WORDS.katib.phraseVoweled;
+    for (const part of [WORDS.katib.voweled, WORDS.maktab.voweled, GLUE_WORDS.fi.text]) assert.ok(phraseText.includes(part), `the phrase uses ${part}`);
+  }
+  assert.ok(family.kind === "root_reveal" && family.rootId === "ktb" && family.tone === "gold" && family.wordIds.join() === "kataba,kitab,katib,maktab,maktub", "all five k-t-b words, in gold");
+  // The i-pair card moved out of L1-2 (it goes to L1-P later).
+  assert.ok(!steps.some((s) => s.kind === "teach" && s.card.topic === "vowel_pair" && s.card.pairId === "i"));
+  // FSRS: only the payoff checks feed scheduling (no blind-audio step in the lesson).
+  assert.equal(steps.filter((s) => s.kind === "blind_audio").length, 0);
+  // Each new word's pattern is taught by the step whose copy explains it, so later lessons still know it.
+  for (const p of ["faail", "mafal", "mafool"]) assert.ok(conceptsAfter("L1-2").has(`pattern:${p}`), p);
+  // The u card: three labeled, tap-to-hear parts, side by side.
+  const u = VOWEL_PAIRS.u;
+  assert.deepEqual([u.shortMark.label, u.letterAlone.label, u.combinedLong.label], ["Short 'u'", "On its own, makes a 'w' sound", "Combined"]);
+  assert.equal(u.combinedLong.explanation, "Stretches 'u' into a long 'ū'.");
+  assert.deepEqual(vowelPairExamples(u).map(exampleText), ["تُ", LETTERS.waw.tts ?? LETTERS.waw.glyph, "تُو", "مَكْتُوب"]);
+  assert.equal(VOWEL_PAIRS.a.letterAlone.explanation, "No consonant sound of its own—it's a vowel helper that stretches 'a'");
+});
+
+test("L1-2: every line of copy is the human brief, verbatim", () => {
   const steps = buildLessonPlan("L1-2").steps;
-  const pattern = (p: string) => (s: LessonStep) => s.kind === "story" && s.display.type === "pattern" && s.display.pattern === p;
-  inOrder([
-    at(steps, isStory("words"), "preview"),
-    at(steps, (s) => s.kind === "letter_spot" && s.spotlight === "م" && s.wordId === "maktab", "م spotlight"),
-    at(steps, pattern("faail"), "Doer pattern"),
-    at(steps, pattern("mafal"), "Place pattern"),
-    at(steps, isTeach("vowel_pair", (c) => c.pairId === "u"), "u-pair"),
-    at(steps, pattern("mafool"), "State pattern (مَكْتُوب)"),
-    at(steps, (s) => s.kind === "listen_contrast" && s.wordId === "katib", "katib vs kitab"),
-    at(steps, (s) => s.kind === "analogy", "analogy"),
-    at(steps, (s) => s.kind === "root_spotter" && s.wordId === "maktub", "root spotter"),
-    at(steps, (s) => s.kind === "meaning_pick" && s.wordId === "maktab", "meaning match"),
-    at(steps, isTeach("vowel_pair", (c) => c.pairId === "i"), "i-pair"),
-    at(steps, isStory("phrase"), "phrase"),
-  ]);
-  const uPair = at(steps, isTeach("vowel_pair", (c) => c.pairId === "u"), "u-pair");
-  assert.equal(at(steps, pattern("mafool"), "mafool"), uPair + 1, "the u-pair card comes right before مَكْتُوب");
-  const iPair = at(steps, isTeach("vowel_pair", (c) => c.pairId === "i"), "i-pair");
-  const phrase = steps[iPair + 1];
-  assert.ok(phrase.kind === "story" && phrase.display.type === "phrase" && WORDS[phrase.display.wordId].phraseVoweled.includes(GLUE_WORDS.fi.text), "i-pair right before فِي first appears");
-  assert.ok(phrase.kind === "story" && phrase.teaches.includes("glue:fi") && phrase.teaches.includes("article"));
+  // The brief's start shapes are the vetted joined forms (ZWJ only): مـ = LETTERS.mim.initial, مَـ = cluster 0 of مَكْتَب.
+  const shapes = (s: string) => s.replaceAll("مَـ", joinedCluster(WORDS.maktab.voweled, 0)!).replaceAll("مـ", LETTERS.mim.initial);
+  const text = (line: string | undefined) => copyText(line ?? "");
+  const [preview, analogy, contrast, spot, buildMaktab, pair, rootSpot, meaning, buildKatib, payoff, phrase, family] = steps;
+  const lines: Array<[string, string]> = [
+    [preview.kind === "story" ? text(preview.copy) : "", "In this lesson, you'll add just one new letter (م) and use the ك-ت-ب root you already know to read three new words. Tap each word to hear it."],
+    [analogy.kind === "analogy" ? text(analogy.copy?.prompt) : "", "Stretch the first vowel with a long 'ā' and put a short 'i' after it, and a root usually names a person, a lot like adding '-er' in English. Place the ا in كَتَبَ to turn 'wrote' into 'writer'."],
+    [contrast.kind === "listen_contrast" ? text(contrast.copy?.prompt) : "", "These two look very close. Tap play and pick the one that means writer."],
+    [contrast.kind === "listen_contrast" ? text(contrast.copy?.wrongHint) : "", "In كَاتِب (writer), the long 'ā' comes right after the first letter, not in the middle."],
+    [spot.kind === "letter_spot" ? text(spot.copy?.prompt) : "", "This is م (m). By itself it hangs down with a tail, but at the start or middle of a word it tucks into a small circle (مـ). Tap the مـ at the start of مَكْتَب."],
+    [buildMaktab.kind === "word_build" ? text(buildMaktab.copy?.prompt) : "", "Put a 'ma-' sound (مَـ) at the front of a root with short vowels, and you often get a place. Tap the letters from right to left to spell مَكْتَب (desk or office)."],
+    [pair.kind === "teach" ? text(pair.text.body) : "", "A small loop on top (ـُ) is a short 'u'. Put و right after it, and they team up to stretch it into a long 'ū'. Tap each card to hear the difference."],
+    [rootSpot.kind === "root_spotter" ? text(rootSpot.copy?.prompt) : "", "Start with 'ma-' and add a long 'ū' near the end, and you get a result, like turning 'write' into 'written'. Tap the three root letters (ك, ت, ب) inside مَكْتُوب."],
+    [rootSpot.kind === "root_spotter" ? text(rootSpot.copy?.reveal) : "", "The مـ at the front and و near the end are the pattern. The ك, ت, and ب carry the meaning."],
+    [meaning.kind === "meaning_pick" ? text(meaning.copy?.prompt) : "", "Which of these words means desk or office?"],
+    [buildKatib.kind === "word_build" ? text(buildKatib.copy?.prompt) : "", "Spell كَاتِب (writer) from right to left."],
+    [payoff.kind === "payoff_run" ? text(payoff.copy?.prompt) : "", "No hints this time. Tap play and pick the word you hear."],
+    [phrase.kind === "story" ? text(phrase.copy) : "", "Try reading this short phrase on your own. الـ at the front of a word means 'the', and فِي means 'in'. Tap any word if you want to hear it."],
+    [family.kind === "root_reveal" ? text(family.text.body) : "", "You can now read five different words from a single three-letter root. In Lesson 3, you'll use these exact same patterns to figure out a brand-new word family on your own."],
+  ];
+  for (const [actual, brief] of lines) assert.equal(actual, shapes(brief));
+  assert.equal(formBaseLetters(joinedCluster(WORDS.maktab.voweled, 0)!), "مَ", "مَـ is cluster 0 of مَكْتَب plus the invisible joiner only");
 });
 
 test("Vowel pairs: every syllable is a cluster slice of a vetted word and has its own clip", () => {
@@ -431,7 +481,9 @@ test("Shape-shifter spotlights: ك and م show the isolated letter and a differe
     assert.equal(formBaseLetters(start), letter);
     if (step?.kind === "letter_spot") {
       assert.deepEqual(step.targets, [0], "tap the letter at the start of the word");
-      assert.ok(step.copy?.intro && step.copy.prompt, "spotlight text + prompt");
+      assert.ok(step.copy?.prompt, "spotlight prompt");
+      // L1-1 gives an intro and a separate prompt; L1-2 gives one line that does both.
+      assert.equal(Boolean(step.copy.intro), lessonId === "L1-1", "intro only where the manifest gives a note");
     }
   }
 });
@@ -638,11 +690,11 @@ test("Dot-Placer: the target letter sits at its position, belongs to a dot famil
   assert.ok(seen >= 4, `dot-placers across L1-1, L2-1, L2-3 (saw ${seen})`);
 });
 
-test("Word Builder tiles are a scrambled permutation of the word's own letter clusters; Forge tray = 3 root letters + look-alikes", () => {
+test("Word Builder tiles are a scrambled permutation of the word's own letter clusters (or, bare, its letters); Forge tray = 3 root letters + look-alikes", () => {
   for (const lessonId of LESSON_IDS) {
     for (const step of buildLessonPlan(lessonId).steps) {
       if (step.kind === "word_build") {
-        const clusters = segmentLetters(WORDS[step.wordId].voweled);
+        const clusters = step.bare ? baseLetters(step.wordId) : segmentLetters(WORDS[step.wordId].voweled);
         assert.deepEqual([...step.tiles].sort(), [...clusters].sort(), step.id);
         assert.notDeepEqual([...step.tiles], clusters, `${step.id}: tray is not pre-solved`);
       }

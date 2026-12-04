@@ -125,7 +125,7 @@ const PAIR_LIST: readonly VowelPair[] = [
     letterAlone: {
       letterId: "alif", glyph: LETTERS.alif.glyph, name: "alif",
       label: "Vertical letter",
-      explanation: "No consonant sound of its own inside a word.",
+      explanation: "No consonant sound of its own—it's a vowel helper that stretches 'a'",
       example: { kind: "letter", id: "alif" },
     },
     combinedLong: {
@@ -141,18 +141,19 @@ const PAIR_LIST: readonly VowelPair[] = [
     title: "Short “u”, wāw, and long “ū”",
     shortMark: {
       markId: "damma", glyph: MARK_DISPLAY.damma, name: "damma",
-      explanation: "A small curl on top of a letter is a short “u”.",
+      label: "Short 'u'",
       // تُ is cluster 2 of مَكْتُوب.
       example: syllable("tu", { kind: "word", id: "maktub" }, 2, 3),
     },
     letterAlone: {
       letterId: "waw", glyph: LETTERS.waw.glyph, name: "wāw",
-      explanation: "On its own, wāw is the consonant “w”.",
+      label: "On its own, makes a 'w' sound",
       example: { kind: "letter", id: "waw" },
     },
     combinedLong: {
       glyph: LONG_DISPLAY.u, name: "long ū",
-      explanation: "After a damma, wāw stretches the “u” into a long “ū”, as in “moon”.",
+      label: "Combined",
+      explanation: "Stretches 'u' into a long 'ū'.",
       // تُو is clusters 2–4 of مَكْتُوب.
       examples: [syllable("tuu", { kind: "word", id: "maktub" }, 2, 4), { kind: "word", id: "maktub" }],
     },

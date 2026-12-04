@@ -152,6 +152,17 @@ export function letterForms(letter: string): LetterForms {
   return { start: `${letter}${ZWJ}`, middle: `${ZWJ}${letter}${ZWJ}`, end: `${ZWJ}${letter}` };
 }
 
+/**
+ * Letter cluster `index` of a vetted word (a pure split, with its harakat), in the shape it has inside the
+ * word: when it joins the next letter, the invisible ZWJ is added so it is drawn joined (`مَكْتَب` → `مَ` + ZWJ).
+ */
+export function joinedCluster(word: string, index: number): string | undefined {
+  const clusters = letterClusters(word);
+  const cluster = clusters[index];
+  if (!cluster) return undefined;
+  return index + 1 < clusters.length && !NON_CONNECTORS.has(cluster.base) ? `${cluster.text}${ZWJ}` : cluster.text;
+}
+
 /** The base letters a ZWJ-built form contains (for tests: the joiner is the only extra code point). */
 export function formBaseLetters(form: string): string {
   return form.split(ZWJ).join("");

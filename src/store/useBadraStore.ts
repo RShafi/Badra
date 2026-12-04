@@ -15,7 +15,7 @@ import { HOUR_MS } from "@/engine/idleEconomy";
 import { resolveUiTier } from "@/engine/milestones";
 import { applySuggestedCharms } from "@/engine/workbench";
 import { buildDevFixture } from "./devFixtures";
-import { SCHEMA_VERSION, STORAGE_KEY, createLocalStorageRepository, createPersistStorage, migratePersisted, normalizeState } from "./storage";
+import { SCHEMA_VERSION, STORAGE_KEY, clearBadraLocalStorage, createLocalStorageRepository, createPersistStorage, migratePersisted, normalizeState } from "./storage";
 
 export type ActionResult = { ok: true } | { ok: false; reason: string };
 
@@ -52,6 +52,7 @@ interface BadraActions {
     addInk(amount: number): void;
     advanceClock(ms: number): void;
     forceDue(count: number): void;
+    /** Back to the exact fresh-player state: every Badra localStorage key cleared, the store reset. */
     reset(): void;
   };
 }
@@ -146,7 +147,11 @@ export const useBadraStore = create<BadraStore>()(
             get().refresh();
           },
           forceDue: (count) => commit(game.devForceDue(pickGameState(get()), now(), count)),
-          reset: () => set(game.createInitialState()),
+          reset: () => {
+            set(game.createInitialState());
+            // The set above re-saves a fresh envelope; clearing after it leaves nothing behind.
+            clearBadraLocalStorage();
+          },
         },
       };
     },

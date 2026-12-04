@@ -353,7 +353,16 @@ export function ListenContrast({ step, onComplete }: ExerciseProps<Step<"listen_
 export function AnalogyMirror({ step, onComplete }: ExerciseProps<Step<"analogy">>) {
   const from = WORDS[step.fromId];
   const target = WORDS[step.wordId];
-  const ex = useChoiceExercise({ optionCount: step.options.length, correctIndex: step.correctIndex, onComplete, audioKey: wordAudioKey(step.fromId) });
+  const ex = useChoiceExercise({
+    optionCount: step.options.length,
+    correctIndex: step.correctIndex,
+    onComplete,
+    audioKey: wordAudioKey(step.fromId),
+    // The letter snaps in on Check: a right answer plays the finished word (on that tap).
+    onChecked: (correct) => {
+      if (correct) void playAudio(wordAudioKey(step.wordId));
+    },
+  });
   const gapOption = (gap: number) => step.options.indexOf(gap);
 
   const gapButton = (gap: number) => {
@@ -455,18 +464,21 @@ export function Decode({ step, onComplete }: ExerciseProps<Step<"decode"> | Step
 
 /* ---------- Meaning → word ---------- */
 
+/** An English meaning → pick the word. Picking a tile (tap or its number key) also plays it. */
 export function MeaningPick({ step, onComplete }: ExerciseProps<Step<"meaning_pick">>) {
-  const ex = useChoiceExercise({ optionCount: step.options.length, correctIndex: step.correctIndex, onComplete });
-  const pick = (i: number) => {
+  const options = step.options;
+  const ex = useChoiceExercise({ optionCount: options.length, correctIndex: step.correctIndex, onComplete, onNumberKey: (n) => pick(n - 1) });
+  function pick(i: number) {
+    if (ex.checked || i < 0 || i >= options.length) return;
     ex.pick(i);
-    void playAudio(wordAudioKey(step.options[i]));
-  };
+    void playAudio(wordAudioKey(options[i]));
+  }
   return (
     <div className="flex flex-col gap-5" data-qa="meaning-pick">
       <ExercisePrompt eyebrow="Match the meaning" title={promptTitle(step.copy, `Which word means “${WORDS[step.wordId].english}”?`)} />
       <OptionGrid count={step.options.length}>
         {step.options.map((id, i) => (
-          <WordOption key={id} index={i} wordId={id} state={ex.optionState(i)} onPick={pick} reveal={ex.checked} />
+          <WordOption key={id} index={i} wordId={id} state={ex.optionState(i)} onPick={pick} reveal={ex.checked} speaker />
         ))}
       </OptionGrid>
       <ExerciseFooter ex={ex} feedback={guidedFeedback(step.copy, ex.correct)} />

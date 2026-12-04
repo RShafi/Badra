@@ -5,7 +5,8 @@
  *
  * IDs only: letters by `LetterId` (`ba`), words by `WordId`, roots, patterns, glue words, duels, cousin
  * sets, vowel pairs. Arabic is never typed here. `note` replaces the routine prompt (graded steps) or
- * the card's body (teach steps); `prompt` replaces the instruction on a step whose `note` is an intro;
+ * the card's body (teach steps); `prompt` replaces the instruction on a step whose `note` is an intro
+ * (a shape-shifter spotlight given only a `prompt` shows no separate intro);
  * `hint`, `onCorrect` and `reveal` add feedback after Check. Human-written copy is used verbatim. All of
  * them are copy lines (`{word:bab}` tokens for Arabic), checked by `scripts/validate-content.ts` for
  * resolvable tokens and sentence case.
@@ -40,6 +41,11 @@ export interface VowelCalloutSpec {
 /** Options shown in the order listed (instead of shuffled) on a fixed-option pick. */
 interface FixedOrder {
   fixedOrder?: boolean;
+}
+
+/** The step's own copy explains its word's pattern (e.g. “ma- in front … you often get a place”), so the step teaches that pattern. */
+interface TeachesPattern {
+  teachesPattern?: boolean;
 }
 
 export type StepSpec = StepText &
@@ -85,11 +91,14 @@ export type StepSpec = StepText &
     | ({ kind: "audio_pick"; wordId: WordId; options?: readonly WordId[]; callout?: VowelCalloutSpec } & FixedOrder)
     /** Two (or more) look-alike words: hear one, pick it. */
     | ({ kind: "vowel_contrast"; wordId: WordId; options: readonly WordId[]; callout?: VowelCalloutSpec } & FixedOrder)
-    /** Spell a word from its letters (foundational), or forge it from its root (pattern words). */
-    | { kind: "word_build"; wordId: WordId }
+    /**
+     * Spell a word from its letters (foundational), or forge it from its root (pattern words).
+     * `tiles: "letters"` spells any word, pattern words included, from its bare letters (no vowel marks), right to left.
+     */
+    | ({ kind: "word_build"; wordId: WordId; tiles?: "letters" } & TeachesPattern)
     /** Turn `from` into `wordId` by placing one letter (`insert`) in the right gap. */
-    | { kind: "analogy_mirror"; from: WordId; wordId: WordId; insert: LetterId }
-    | { kind: "root_spot"; wordId: WordId }
+    | ({ kind: "analogy_mirror"; from: WordId; wordId: WordId; insert: LetterId } & TeachesPattern)
+    | ({ kind: "root_spot"; wordId: WordId } & TeachesPattern)
     /** Hear a new word from a known root + pattern; pick its meaning before being told. */
     | ({ kind: "decode_word"; wordId: WordId; options: readonly WordId[] } & FixedOrder)
     /** Root + word-pattern clues → meaning (foils from the same root). */
@@ -102,8 +111,8 @@ export type StepSpec = StepText &
     | { kind: "sound_duel"; duel: AcousticDuelId }
     | { kind: "cousin_check"; setId: string }
     | { kind: "comprehension"; sentence: number }
-    /** Every listed word once, no hints (defaults to the lesson's words). */
-    | { kind: "payoff"; words?: readonly WordId[] }
+    /** Every listed word once, no hints (defaults to the lesson's words). `inOrder` plays the rounds in the listed order. */
+    | { kind: "payoff"; words?: readonly WordId[]; inOrder?: boolean }
   );
 
 export type StepSpecKind = StepSpec["kind"];

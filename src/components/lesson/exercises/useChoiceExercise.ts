@@ -38,6 +38,8 @@ interface Options {
   instant?: boolean;
   /** Overrides the default `1`–`9` = pick option mapping (e.g. the Dot-Placer's zone keys). */
   onNumberKey?: (n: number) => void;
+  /** Runs inside the Check tap (button or Enter), e.g. to play the finished word on a right answer. */
+  onChecked?: (correct: boolean) => void;
 }
 
 const INSTANT_FEEDBACK_MS = 650;
@@ -47,7 +49,7 @@ const INSTANT_FEEDBACK_MS = 650;
  * `Space` play). Latency runs from the first play (or from mount, when nothing has played yet) to the
  * final pick before checking.
  */
-export function useChoiceExercise({ optionCount, correctIndex, onComplete, audioKey, drill = false, instant = false, onNumberKey }: Options) {
+export function useChoiceExercise({ optionCount, correctIndex, onComplete, audioKey, drill = false, instant = false, onNumberKey, onChecked }: Options) {
   const [selected, setSelected] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
   const [replays, setReplays] = useState(0);
@@ -83,9 +85,10 @@ export function useChoiceExercise({ optionCount, correctIndex, onComplete, audio
         audioReplays: replays,
       };
       setChecked(true);
+      onChecked?.(index === correctIndex);
       if (instant) window.setTimeout(finish, INSTANT_FEEDBACK_MS);
     },
-    [selected, checked, correctIndex, hints, replays, instant, finish],
+    [selected, checked, correctIndex, hints, replays, instant, finish, onChecked],
   );
 
   const pick = useCallback(

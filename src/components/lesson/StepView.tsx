@@ -81,6 +81,7 @@ export function StepView({ step, onComplete, retry }: StepViewProps) {
         <RootSpotter
           word={word.voweled}
           rootLetters={ROOTS[word.rootId!].letters}
+          audioKey={wordAudioKey(step.wordId)}
           onComplete={onComplete}
           title={promptTitle(step.copy, retry ? "Try again: tap the 3 root letters" : "Tap the 3 root letters")}
           reveal={step.copy?.reveal ? <CopyText line={step.copy.reveal} /> : undefined}

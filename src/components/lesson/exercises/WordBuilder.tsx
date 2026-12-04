@@ -5,7 +5,7 @@ import { CursiveMorphStage } from "@/components/morph/CursiveMorphStage";
 import { wordAudioKey } from "@/data/audioManifest";
 import { ROOTS, WORDS } from "@/data/mvpLexicon";
 import { segmentLetters } from "@/engine/arabicUtils";
-import type { LessonStep } from "@/engine/lessonPlan";
+import { baseLetters, type LessonStep } from "@/engine/lessonPlan";
 import { BuildDone, BuildHelpers, SlotRow, TileTray } from "./BuildParts";
 import { ExercisePrompt } from "./ExerciseParts";
 import { promptTitle } from "../CopyText";
@@ -17,10 +17,11 @@ type Step = Extract<LessonStep, { kind: "word_build" }>;
 /**
  * RTL Word Builder (SPEC §10A): tap the word's letter tiles in right-to-left order. Each tile snaps
  * into its slot with its cursive edge; the last one triggers the Cursive Morph into the joined word.
+ * A `bare` build's tiles are the plain letters (no vowel marks); the morph shows the voweled word.
  */
 export function WordBuilder({ step, onComplete }: ExerciseProps<Step>) {
   const word = WORDS[step.wordId];
-  const expected = segmentLetters(word.voweled);
+  const expected = step.bare ? baseLetters(step.wordId) : segmentLetters(word.voweled);
   const audioKey = wordAudioKey(step.wordId);
   const seq = useTapSequence({ tiles: step.tiles, expected, onComplete, audioKey });
   const slots = expected.map((_, i) => (i < seq.placed.length ? step.tiles[seq.placed[i]] : null));

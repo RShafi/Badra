@@ -385,7 +385,7 @@ src/
 ```
 
 ### QA Harness (`?dev=1`)
-Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milestone `0 / 1 / 2 / 3 / 4`, add `+500 Ink`, fast-forward idle clock `+6h`, force `6 FSRS cards due`, switch `UI Tier 1 / 2 / 3`, and Reset state.
+Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milestone `0 / 1 / 2 / 3 / 4`, add `+500 Ink`, fast-forward idle clock `+6h`, force `6 FSRS cards due`, switch `UI Tier 1 / 2 / 3`, and `Reset all progress` (two taps: `Reset all progress` → `Confirm reset?`; clears every `badra…` localStorage key, resets the store to the fresh-player state, closes the drawer and routes to `/`).
 
 ---
 
@@ -451,7 +451,7 @@ Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milesto
 - **Copy** *(superseded in `v0.1.8`, §12A: manifests + `promptTemplates.ts`; `lessonCopy.ts` and `test-lesson-copy.ts` are deleted)***:** every learner-facing line of Chapter 1 and the intro lived verbatim in `src/data/lessonCopy.ts`. Steps carry a `copy` object (`intro`, `prompt`, `wrongHint`, `onCorrect`, `reveal`); `CopyText` renders Arabic tokens inside copy through `ArabicText`. `scripts/test-lesson-copy.ts` checks the file against the brief line by line.
 - **Planner:** `chapterOnePlan(lessonId)` in `lessonPlan.ts` builds each guided lesson from new step kinds — `story` (teach card), `letter_spot` (one letter's shape on its own vs. joined, highlighted in a known word), `listen_contrast`, `analogy` (Analogy Mirror: place the long vowel into a gap), `decode` (read a new word from a known pattern before being told), `meaning_pick`, `payoff_run` (read every lesson word in a row; feeds per-word FSRS attempts) and `comprehension`. Teach → Touch → Build still applies: story cards declare what they teach and `stepConcepts` checks every graded step.
   - `L1-1`: `ب`/`ت` share a shape and differ by dots → `ا` (long ā, non-connecting) → connect-or-break → `ك` spotlight → fatha / kasra → build and hear `بَاب`, `كَتَبَ`, `كِتَاب` → payoff run.
-  - `L1-2`: `م` spotlight → patterns `كَاتِب` / `مَكْتَب` / `مَكْتُوب` (`و`, damma, long ū) on `ك-ت-ب` → sound contrast → Analogy Mirror → spot the root → meaning match → phrase payoff (`فِي` + `الـ`).
+  - `L1-2` (superseded by §12H): `م` spotlight → patterns `كَاتِب` / `مَكْتَب` / `مَكْتُوب` (`و`, damma, long ū) on `ك-ت-ب` → sound contrast → Analogy Mirror → spot the root → meaning match → phrase payoff (`فِي` + `الـ`).
   - `L1-3`: `ف`, `ح` → root `ف-ت-ح` → decode `فَاتِح` and `مَفْتُوح` from known patterns → `مِفْتَاح` (Tool pattern) → True Cousin (`L1-3-ktb`) → phrase fill → payoff.
   - `L1-P`: glue `هٰذَا` / `عَلَى` and a `الـ` reminder → the Chapter 1 passage one sentence at a time with Show / Hide English → one comprehension check.
 - **Migration:** saves store `curriculumVersion` (`CURRICULUM_VERSION = 2`; missing = the old map). `normalizeLessonIds` maps old IDs through `LEGACY_CHAPTER_1` (`L1-1b`/`L1-1c` → `L1-1`; old `L1-2`/`L1-3` → `L1-1` + `L1-2`; old `L1-4` → `L1-1`–`L1-3`; `L1-1a` alone gives no credit). `schemaVersion` stays `2`. `next.config.ts` redirects `/learn/L1-1a|b|c` → `/learn/L1-1` and `/learn/L1-4` → `/learn/L1-3`.
@@ -483,7 +483,7 @@ Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milesto
 - The 3-step intro, `IntroFlow`, `/learn/intro` and `GameState.hasSeenIntro` are removed. `next.config.ts` redirects `/learn/intro` → `/learn/L1-1`; `normalizeState` drops `hasSeenIntro` from old saves, so every save goes straight to its next lesson. The Learn page's "Replay intro" link and the Dev drawer's intro button are gone.
 - **`L1-1`** *(superseded by the 12-beat blueprint, §12G)* opened with a one-sentence preview ("In this lesson you'll learn to read بَاب (door), كَتَبَ (he wrote) and كِتَاب (book).") and ends with (1) a **root reveal** of `ك-ت-ب` over `كَتَبَ` and `كِتَاب`, which also says that everyday words like `بَاب` are learned on sight, then (2) an **ungraded ear guess** on `مَكْتُوب` (one tap, never re-queued, no FSRS signal).
 - The connect rule teaches `ا` with the vetted slices `بَا` (joined) vs. `اب` (a gap after alif).
-- Planner order: `L1-1` 17 steps (14 since §12G), `L1-2` 12, `L1-3` 10, `L1-P` 4, `L2-1` 14, `L2-2` 11, `L2-3` 14, `L2-4` 21, `L2-P` 5 — all with zero auto-inserted teach cards.
+- Planner order: `L1-1` 17 steps (14 since §12G), `L1-2` 12 (12 again since §12H), `L1-3` 10, `L1-P` 4, `L2-1` 14, `L2-2` 11, `L2-3` 14, `L2-4` 21, `L2-P` 5 — all with zero auto-inserted teach cards.
 
 ### C. Tap-to-play audio
 - No sound plays on mount. Audio plays only from a Speaker / Play button tap or `Space`. Listening drills (`audio_pick`, sound duels, `guess`, decode) show a prominent **Play audio** button that turns into **Play again** after the first play; the latency clock starts at the first play. `CursiveMorphStage` animates silently and has a **Hear it** button.
@@ -491,7 +491,7 @@ Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milesto
 
 ### D. Vowel pair cards
 - `VowelPairCard` teaches each long vowel in 3 tap-to-play parts: the short vowel (fatha / damma / kasra), the letter on its own (`ا` / `و` / `ي`, with a Non-connecting badge where it applies), and together as the long vowel, each with vetted example syllables or words.
-- Placement: the **a**-pair in `L1-1` (before the connect rule); the **u**-pair in `L1-2` right before `مَكْتُوب` (the مَفْعُول pattern); the **i**-pair in `L1-2` right before the first `فِي` phrase.
+- Placement: the **a**-pair in `L1-1` (before the connect rule); the **u**-pair in `L1-2` right before `مَكْتُوب` (the مَفْعُول pattern); the **i**-pair left `L1-2` in §12H and moves to `L1-P` in a later pass (until then no lesson shows it).
 
 ### E. Audio clips and ffmpeg-static
 - `generate-audio.ts` derives its clip list from the entities and finds ffmpeg as `FFMPEG_PATH` → `ffmpeg-static` → `PATH`. With `ffmpeg-static` installed, slice mode cut all 5 carrier clips with no warnings: `bab` 1.250–1.740 s, `kitab` / `katib` / `maktab` 1.250–1.900 s, `maktub` 1.410–2.140 s.
@@ -499,7 +499,7 @@ Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milesto
 - **Audio pass (slicing off):** ElevenLabs' character timestamps drift on harakat, so the ffmpeg slices cut mid-syllable. Slicing is now opt-in (`--slice --keys=…`) and every clip is voiced on its own (`eleven_v4`, `language_code: "ar"`, 0.70 / 0.75 / 0.0, `TTS_CONTEXT` previous / next text). Re-voiced this way: `bab`, `kataba`, `kitab`, `katib`, `maktab`, `maktub`, `letter_ba` (`بَ`), `letter_ta` (`تَ`), `letter_alif` (`آ`), `letter_kaf` (`كَ`), `syl_taa` (`تَا`), `syl_ki` (`كِ`). `generate-audio.ts` refuses any letter clip that isn't letter + fatha (alif = `آ`). `AUDIO_VERSION = 6`.
 
 ### F. UI copy
-- UI labels use sentence case except proper nouns (Vault, Boss Vault, Quick Review, Root Garden, Ink, Practice Vault, lock and vault names, lesson titles, nav tabs): e.g. `Start lesson`, `Next lesson`, `Word pattern`, `Idle reward`, `Recent roots`, `Auto-slot best charms`, `Root foundation`, `Raw clay`, `No redraw`, `Reset state`. Correct / wrong feedback is `That's it.` / `Not quite. The right answer is highlighted.`
+- UI labels use sentence case except proper nouns (Vault, Boss Vault, Quick Review, Root Garden, Ink, Practice Vault, lock and vault names, lesson titles, nav tabs): e.g. `Start lesson`, `Next lesson`, `Word pattern`, `Idle reward`, `Recent roots`, `Auto-slot best charms`, `Root foundation`, `Raw clay`, `No redraw`, `Reset all progress`. Correct / wrong feedback is `That's it.` / `Not quite. The right answer is highlighted.`
 
 ### G. Lesson 1-1: the 12-beat gold-standard lesson
 - **Copy is verbatim.** Every L1-1 line is the product owner's human-written copy, unchanged. Arabic inside it is written as copy tokens that resolve to the same vetted text. The joined `كـ` resolves to `ك` + ZWJ, the project's only start-form spelling. `test-sprint2-lessons.ts` compares each compiled line with the brief. The validator no longer caps sentences or words and no longer bans "filler" phrases; it still checks tokens, IDs, options and sentence case. `Badra` is an allowed proper noun.
@@ -528,4 +528,31 @@ Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milesto
   - the guess shows the known root in gold;
   - the listening-contrast eyebrow is now "Sound contrast".
 - Every other lesson compiles to exactly the same plan as before this pass.
+
+### H. Lesson 1-2: the 12-beat blueprint, lesson Back button & dev reset
+- **Copy is verbatim** (same rule as §12G): every L1-2 line is the product owner's brief. `مـ` resolves to `{start:mim}` and `مَـ` to `{cluster:maktab:0}` (cluster 0 of `مَكْتَب` + ZWJ, a pure split). The a-pair's `ا` card now reads "No consonant sound of its own—it's a vowel helper that stretches 'a'".
+- **Beats** (12 compiled steps, zero auto-inserted teach cards):
+  1. Preview: tap-to-hear tiles `كَاتِب` / `مَكْتَب` / `مَكْتُوب`.
+  2. Person pattern: Analogy Mirror, place `ا` in `كَتَبَ` → `كَاتِب`; a right answer plays `كَاتِب` on the Check tap. Teaches `فَاعِل`.
+  3. Sound contrast `كَاتِب` vs. `كِتَاب` (listed order), with the verbatim wrong-answer hint.
+  4. `م` / `مـ` spotlight (one line, no separate intro), then tap `مـ` in `مَكْتَب`.
+  5. Place pattern: spell `مَكْتَب` from its bare letters `م ك ت ب`, right to left. Teaches `مَفْعَل`.
+  6. The u-pair card in three columns (`ـُ` "Short 'u'" `تُ` · `و` "On its own, makes a 'w' sound" · `ـُو` "Combined" / "Stretches 'u' into a long 'ū'." `تُو` `مَكْتُوب`).
+  7. Result pattern: tap the root letters in `مَكْتُوب` (with a Hear the word button), verbatim reveal. Teaches `مَفْعُول`.
+  8. Meaning match: "desk or office" among `كَاتِب` / `مَكْتَب` / `مَكْتُوب`, Arabic-only tiles with speaker icons; picking a tile (tap or number key) plays it.
+  9. Spell `كَاتِب` from its bare letters `ك ا ت ب`.
+  10. Blind payoff, rounds in order `مَكْتَب`, `كَاتِب`, `مَكْتُوب`: the only FSRS signal for the three new words.
+  11. Phrase payoff: `الكَاتِب فِي المَكْتَب`, tap any word, Show / Hide English. Introduces `فِي` and `الـ`.
+  12. Word family: all five `ك-ت-ب` words, root letters in gold, tap-to-hear.
+- The i-pair card is no longer in `L1-2` (it goes to `L1-P` later). No later lesson needed it: every other lesson compiles to the same plan.
+- **Reusable features this added:**
+  - `word_build` `tiles: "letters"`: spell any word (pattern words too) from its bare letters; such a build requires only the letters, not the vowel marks (the voweled word appears in the morph);
+  - `teachesPattern` on `word_build` / `analogy_mirror` / `root_spot`: the step's own copy explains its word's pattern, so it teaches it;
+  - `payoff` `inOrder`: rounds in the listed order (options still shuffled);
+  - a shape-shifter spotlight given only a `prompt` shows no separate intro;
+  - `{cluster:word:i}` copy token (`joinedCluster()`, ZWJ only);
+  - `useChoiceExercise` `onChecked` (runs inside the Check tap);
+  - the root spotter takes an optional `audioKey` (Hear the word); meaning-match tiles show a speaker icon and play on key picks too.
+- **Lesson Back button** (`LessonRunner` header, next to Exit): hidden on the first step and on the summary. It stops any sound and steps back one item, which remounts fresh. A step answered again keeps its first attempt for grading (`useStepQueue` never overwrites it) and never queues a second retry, so FSRS grades, completion and Ink are counted once.
+- **Dev reset** (`?dev=1` drawer): `Reset all progress` → `Confirm reset?` → `dev.reset()` (fresh `createInitialState()`, every `badra…` localStorage key removed) → drawer closes → `/`.
 

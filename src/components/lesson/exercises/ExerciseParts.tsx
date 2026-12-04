@@ -81,6 +81,7 @@ export function TextTileOption({
   rootLetters,
   reveal = false,
   showRoot = false,
+  speaker = false,
 }: {
   index: number;
   state: OptionState;
@@ -91,6 +92,8 @@ export function TextTileOption({
   reveal?: boolean;
   /** After checking, print the option's 3 root letters (or "no root") under it (cousin checks). */
   showRoot?: boolean;
+  /** Tapping the tile also plays it: a small speaker icon says so. */
+  speaker?: boolean;
 }) {
   return (
     <div className="flex flex-col items-center gap-1.5">
@@ -122,6 +125,7 @@ export function TextTileOption({
           )}
         </span>
       ) : null}
+      {speaker ? <CustomGlyph name="speaker" size={16} className="text-ink-muted" /> : null}
       <KeyHint n={index + 1} />
     </div>
   );
@@ -138,6 +142,7 @@ export function WordOption({
   wordId: WordId;
   /** After checking: show the gloss and root colors. */
   reveal?: boolean;
+  speaker?: boolean;
 }) {
   const word = WORDS[wordId];
   return <TextTileOption {...rest} voweled={word.voweled} english={word.english} rootLetters={word.rootId ? ROOTS[word.rootId].letters : undefined} />;

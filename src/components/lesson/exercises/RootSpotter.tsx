@@ -4,7 +4,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArabicSegments, ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
 import { getRootLetterMask } from "@/engine/arabicUtils";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
+import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
+import { ListenButton } from "./ExerciseParts";
 import type { ExerciseOutcome } from "./useChoiceExercise";
 
 /** Event-time clock (only ever called from click / key handlers and effects). */
@@ -22,6 +24,8 @@ type RootSpotterProps = {
   reveal?: ReactNode;
   /** Label for the final button (e.g. "Break the Seal" in BossSealModal). */
   continueLabel?: string;
+  /** The word's clip: adds a tap-to-hear button (`Space` plays it too). Nothing plays on its own. */
+  audioKey?: string;
 };
 
 /**
@@ -29,7 +33,7 @@ type RootSpotterProps = {
  * BossSealModal, so it takes a plain word + root letters rather than a lesson step.
  * Keys: `1`–`9` toggle letters (right to left), `Enter` checks / continues.
  */
-export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spotter", title, reveal, continueLabel = "Continue" }: RootSpotterProps) {
+export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spotter", title, reveal, continueLabel = "Continue", audioKey }: RootSpotterProps) {
   const segments = getRootLetterMask(word, rootLetters);
   const rootIdx = segments.flatMap((s, i) => (s.isRoot ? [i] : []));
   const [picked, setPicked] = useState<number[]>([]);
@@ -67,7 +71,8 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
     setHinted((h) => [...h, next]);
   };
 
-  useLessonKeys({ onNumber: (n) => toggle(n - 1), onEnter: () => (checked ? proceed() : check()) });
+  const hear = audioKey ? () => void playAudio(audioKey) : undefined;
+  useLessonKeys({ onNumber: (n) => toggle(n - 1), onEnter: () => (checked ? proceed() : check()), onSpace: hear });
 
   return (
     <div className="flex flex-col gap-5">
@@ -75,6 +80,8 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
         <p className="text-sm font-semibold text-ink-muted">{eyebrow}</p>
         <h2 className="text-xl font-extrabold text-ink lg:text-2xl">{title ?? "Tap the 3 root letters"}</h2>
       </div>
+
+      {hear ? <ListenButton onClick={hear} label="Hear the word" /> : null}
 
       <div className="flex justify-center">
         <ArabicSegments className="text-[60px] text-ink" segments={segments.map((s, i) => ({ text: s.text, marked: checked ? s.isRoot : selected.includes(i) }))} />

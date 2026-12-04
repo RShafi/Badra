@@ -65,6 +65,16 @@ export function createLocalStorageRepository(key = STORAGE_KEY): BadraRepository
   };
 }
 
+/**
+ * Removes every Badra key from localStorage (`badra-storage` and any other `badra…` key). The `?dev=1`
+ * flag lives in sessionStorage, so the QA harness stays open. Safe on the server (does nothing).
+ */
+export function clearBadraLocalStorage(): void {
+  if (typeof window === "undefined" || !window.localStorage) return;
+  const keys = Array.from({ length: window.localStorage.length }, (_, i) => window.localStorage.key(i)).filter((k): k is string => k !== null && k.startsWith("badra"));
+  for (const key of keys) window.localStorage.removeItem(key);
+}
+
 /** Adapts a BadraRepository to zustand's PersistStorage (version ⇄ schemaVersion). */
 export function createPersistStorage(getRepository: () => BadraRepository): PersistStorage<GameState> {
   return {
