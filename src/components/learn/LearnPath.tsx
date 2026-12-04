@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArabicText, CeramicButton, CustomGlyph, ProgressBar, SurfacePlate } from "@/components/ceramic";
@@ -55,9 +54,6 @@ export function LearnPath() {
     <div className="grid gap-4 lg:grid-cols-[60fr_40fr] lg:gap-6">
       <div className="flex flex-col gap-4">
         <ProgressBar value={completed.length} max={LESSONS.length} label="Path progress" />
-        <Link href="/learn/intro" className="-mt-1 self-end text-sm font-semibold text-ink-muted underline underline-offset-4 hover:text-ink" data-qa="replay-intro">
-          Replay intro
-        </Link>
         {CHAPTERS.map((chapter) => {
           const nodes = LESSONS.filter((l) => l.chapter === chapter);
           return (
@@ -197,7 +193,7 @@ function LessonPreview({ lesson, status }: { lesson: LessonNode; status: NodeSta
         </CeramicButton>
       ) : (
         <CeramicButton href={`/learn/${lesson.id}`} variant="learn" size="lg" fullWidth>
-          {status === "done" ? "Replay Lesson" : "Start Lesson"}
+          {status === "done" ? "Replay lesson" : "Start lesson"}
           <CustomGlyph name="arrowRight" size={20} />
         </CeramicButton>
       )}

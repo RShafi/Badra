@@ -18,8 +18,8 @@ export function FamilyTree({ rootId, selected, onSelect }: { rootId: RootId; sel
   const grown = words.filter((w) => unlocked[w.id]).length;
   const mastered = grown === words.length;
   const groups = [
-    { label: "Root Foundation", items: words.filter((w) => !isPatternRole(w.role)) },
-    { label: "Pattern Words", items: words.filter((w) => isPatternRole(w.role)) },
+    { label: "Root foundation", items: words.filter((w) => !isPatternRole(w.role)) },
+    { label: "Pattern words", items: words.filter((w) => isPatternRole(w.role)) },
   ];
 
   return (

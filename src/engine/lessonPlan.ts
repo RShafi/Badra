@@ -1,17 +1,25 @@
 /**
- * Pure lesson / review / placement planners (SPEC §5, §10A). Zero React, zero timers.
+ * Pure lesson / review / placement planners (SPEC §5, §10A, §12). Zero React, zero timers.
  * Every Arabic string a step carries is read from the vetted data files (or derived via
  * `stripHarakat` / whitespace or letter splitting); planners only choose and order vetted content.
  * Option and tile order is shuffled with a string seed, so a given plan is always identical.
  *
- * Teach → Touch → Build (SPEC §10A): a `Teacher` tracks which concepts (letters, vowels, dot rules,
- * joining rules, roots, word shapes, sounds) the learner has met. Before any step that asks the
- * learner to act on a concept, it inserts a Micro-Teach card for whatever is still new.
+ * Lessons (v0.1.8) are declarative manifests (`src/data/lessons/`). `compileLesson()` turns each step
+ * spec into a renderable step in authored order, fills its routine copy from `promptTemplates.ts`, and
+ * runs it through the `Teacher`: before any step that asks the learner to act on a concept (letter,
+ * vowel, dot rule, joining rule, root, word pattern, sound, glue word), the Teacher inserts a Micro-Teach
+ * card for whatever is still new. A manifest is expected to teach everything itself, so any card the
+ * Teacher had to add is reported in `autoTaught` (`scripts/validate-content.ts` fails on it).
  */
-import { L1_1_COPY, L1_2_COPY, L1_3_COPY, L1_P_COPY, type CopyLine } from "@/data/lessonCopy";
-import { DOT_FAMILIES, LESSONS, LESSONS_BY_ID, PLACEMENT_GATE, dotFamilyOf, type DotConfig, type DotFamilyId } from "@/data/mvpCurriculum";
-import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, PATTERNS, ROOTS, WORD_IDS, WORDS, isPatternRole } from "@/data/mvpLexicon";
-import { VAULTS } from "@/data/mvpVaults";
+import { fillTemplate, glossInline, tok, type CopyLine } from "@/data/copy";
+import { LETTERS, letterByGlyph, type LetterId } from "@/data/entities/letters";
+import { PATTERN_ENTITIES } from "@/data/entities/patterns";
+import { ROOT_ENTITIES } from "@/data/entities/roots";
+import { VOWEL_PAIRS, vowelPairConcepts, type VowelPairId } from "@/data/entities/vowels";
+import { LESSON_MANIFESTS, type LessonManifest, type StepSpec, type StepText } from "@/data/lessons";
+import { LESSONS, LESSONS_BY_ID, PLACEMENT_GATE, dotFamilyOf, type DotConfig, type DotFamilyId, type LessonNode } from "@/data/mvpCurriculum";
+import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, GLUE_IDS, GLUE_WORDS, PATTERNS, ROOTS, WORD_IDS, WORDS, isPatternRole } from "@/data/mvpLexicon";
+import { PROMPT_TEMPLATES as P, TEACH_TEMPLATES as T } from "@/data/promptTemplates";
 import type { AcousticDuelId, CousinOption, GlueId, LessonId, PatternId, RootId, WordEntity, WordId } from "@/data/types";
 import {
   hasDefiniteArticle,
@@ -34,21 +42,32 @@ export type ChoiceStep = { id: string; correctIndex: number };
 
 /** A Micro-Teach Beat: the isolated shape / rule + audio + plain English, before anything is asked. */
 export type TeachCard =
-  | { topic: "letters"; letters: readonly string[]; wordId: WordId }
+  /** Letter plates; with `dots`, the letters' shared base shape and dot rule too. */
+  | { topic: "letters"; letters: readonly string[]; wordId: WordId; dots?: DotFamilyId }
   | { topic: "joins"; letters: readonly string[]; wordId: WordId }
+  /** One non-connecting letter: `joined` (the letter before it + it) next to `gapped` (it + the next letter), both pure slices of the word. */
+  | { topic: "connect_rule"; letter: string; wordId: WordId; joined?: string; gapped?: string }
   | { topic: "dots"; familyId: DotFamilyId; wordId: WordId }
   | { topic: "vowels"; vowels: readonly VowelSign[]; wordId: WordId }
+  /** The 3-part vowel card (`VowelPairCard`): short mark · long-vowel letter · combined long vowel. */
+  | { topic: "vowel_pair"; pairId: VowelPairId }
   | { topic: "pattern"; pattern: PatternId; wordId: WordId }
   | { topic: "sounds"; duelId: AcousticDuelId }
   | { topic: "cousins"; rootId: RootId; wordIds: readonly WordId[]; lookAlikeId?: WordId }
   | { topic: "glue"; glueIds: readonly GlueId[]; article: boolean }
+  /** `الـ` on its own, then marked inside token `tokenIndex` of `wordId`'s 1★ phrase. */
+  | { topic: "article"; wordId: WordId; tokenIndex: number }
   /** Sun-letter note: the `ل` of `الـ` blends into the next letter (`النَّاظِر` = *an-nāẓir*). */
   | { topic: "sun_letter"; wordId: WordId; tokenIndex: number };
 
-/**
- * Human-written copy a guided step shows (`lessonCopy.ts` lines, Arabic as tokens). Steps without it
- * fall back to the component's default prompt.
- */
+/** A teach card's resolved copy (templates, or the manifest's `note` as the body). */
+export interface TeachText {
+  eyebrow: string;
+  title: CopyLine;
+  body?: CopyLine;
+}
+
+/** Copy a step shows (copy lines, Arabic as tokens): from the prompt templates or the manifest. */
 export interface StepCopy {
   /** Shown above the prompt (e.g. a shape-shifter spotlight's explanation). */
   intro?: CopyLine;
@@ -64,35 +83,31 @@ export interface StepCopy {
 type WithCopy = { copy?: StepCopy };
 
 /**
- * What a guided teach card (`story`) shows under its copy. Every Arabic string is read from the data:
- * `words` tappable word tiles · `letters` letter plates with audio (+ an example word with them marked) ·
- * `vowels` the short-vowel marks + example words · `pair` words played in order (pattern cards) ·
- * `root` the root letters · `phrase` a vetted phrase, tap any word · `glue` glue words · `article` الـ.
+ * What a guided card (`story`) shows under its copy. Every Arabic string is read from the data:
+ * `words` tappable word tiles · `root` the root letters · `phrase` a vetted phrase, tap any word ·
+ * `pattern` a word pattern's template + example words with the root letters marked.
  */
 export type StoryDisplay =
   | { type: "words"; wordIds: readonly WordId[] }
-  | { type: "letters"; letters: readonly string[]; exampleId?: WordId }
-  | { type: "vowels"; vowels: readonly ("fatha" | "kasra")[]; exampleIds: readonly WordId[] }
-  | { type: "pair"; wordIds: readonly WordId[]; rootId: RootId }
   | { type: "root"; rootId: RootId }
   | { type: "phrase"; wordId: WordId }
-  | { type: "glue"; glueIds: readonly GlueId[] }
-  | { type: "article" };
+  | { type: "pattern"; pattern: PatternId; wordIds: readonly WordId[]; rootId: RootId | null };
 
 export type LessonStep =
-  | { kind: "teach"; id: string; card: TeachCard }
-  | { kind: "root_reveal"; id: string; rootId: RootId; wordIds: readonly WordId[] }
-  /** A guided Micro-Teach card: verbatim copy + a display. Declares exactly what it teaches. */
-  | { kind: "story"; id: string; eyebrow: string; copy: CopyLine; display: StoryDisplay; teaches: readonly string[] }
+  | { kind: "teach"; id: string; card: TeachCard; text: TeachText }
+  | { kind: "root_reveal"; id: string; rootId: RootId; wordIds: readonly WordId[]; text: TeachText }
+  /** A guided card: copy + a display. Declares exactly what it teaches and needs. */
+  | { kind: "story"; id: string; eyebrow: string; title?: CopyLine; copy: CopyLine; display: StoryDisplay; teaches: readonly string[]; requires?: readonly string[] }
   | ({ kind: "dot_placer"; wordId: WordId; letter: string; position: number; familyId: DotFamilyId; options: readonly DotConfig[] } & ChoiceStep & WithCopy)
   | ({ kind: "join_or_break"; wordId: WordId; position: number; letters: readonly [string, string]; joins: boolean; options: readonly ["joins", "breaks"] } & ChoiceStep & WithCopy)
   | ({ kind: "word_build"; id: string; wordId: WordId; tiles: readonly string[] } & WithCopy)
-  | { kind: "morph_craft"; id: string; wordId: WordId; tray: readonly string[] }
-  | ({ kind: "deduce"; wordId: WordId; options: readonly WordId[] } & ChoiceStep)
+  | ({ kind: "morph_craft"; id: string; wordId: WordId; tray: readonly string[] } & WithCopy)
+  | ({ kind: "deduce"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy)
   | ({ kind: "root_spotter"; id: string; wordId: WordId } & WithCopy)
   | ({ kind: "phrase_fill"; wordId: WordId; star: StarTier; tokens: readonly string[]; targetIndex: number; options: readonly string[] } & ChoiceStep & WithCopy)
-  | ({ kind: "acoustic_duel"; duelId: AcousticDuelId; pair: number; playSide: 0 | 1; options: readonly [string, string] } & ChoiceStep)
-  | ({ kind: "cousin"; setId: string; rootId: RootId; anchorId: WordId; options: readonly CousinOption[] } & ChoiceStep & WithCopy)
+  | ({ kind: "acoustic_duel"; duelId: AcousticDuelId; pair: number; playSide: 0 | 1; options: readonly [string, string] } & ChoiceStep & WithCopy)
+  /** `explained`: the step's own copy explains true cousins, so the cousins card isn't required. */
+  | ({ kind: "cousin"; setId: string; rootId: RootId; anchorId: WordId; options: readonly CousinOption[]; explained?: boolean } & ChoiceStep & WithCopy)
   | ({ kind: "blind_audio"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy)
   /** Read the word at its test star form (2★ partial / 3★ unvoweled, inside its phrase) and pick its meaning. */
   | ({ kind: "read_meaning"; wordId: WordId; star: StarTier; tokens: readonly string[]; targetIndex: number; options: readonly WordId[] } & ChoiceStep)
@@ -111,6 +126,8 @@ export type LessonStep =
   | ({ kind: "analogy"; fromId: WordId; wordId: WordId; insert: string; base: readonly string[]; options: readonly number[] } & ChoiceStep & WithCopy)
   /** Decode before being told: hear a new word made from a known pattern + root, pick its meaning. */
   | ({ kind: "decode"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy)
+  /** An ungraded 1-tap guess by ear (same screen as `decode`; never re-queued, never graded). */
+  | ({ kind: "guess"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy)
   /** An English meaning → pick the Arabic word that has it. */
   | ({ kind: "meaning_pick"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy)
   /** Payoff: hear each word in turn and pick it, no hints. Reports one outcome per word. */
@@ -126,7 +143,7 @@ const GRADED_KINDS: ReadonlySet<LessonStepKind> = new Set<LessonStepKind>([
 ]);
 
 /** Steps the learner answers (and that can be re-queued when missed). */
-export type GradedStep = Exclude<LessonStep, { kind: "teach" | "root_reveal" | "passage" | "story" }>;
+export type GradedStep = Exclude<LessonStep, { kind: "teach" | "root_reveal" | "passage" | "story" | "guess" }>;
 
 export function isGradedStep(step: LessonStep): step is GradedStep {
   return GRADED_KINDS.has(step.kind);
@@ -138,11 +155,13 @@ export interface LessonPlan {
 }
 
 export interface PlanContext {
-  /** Current star tier of an unlocked word (passage phrase taps use it). Defaults to 1. */
+  /** Current star tier of an unlocked word (passage phrase checks use it). Defaults to 1. */
   starOf?: (wordId: WordId) => StarTier | undefined;
 }
 
 /* ---------- Concepts (Teach → Touch → Build) ---------- */
+
+const unique = <T,>(items: readonly T[]) => [...new Set(items)];
 
 /** Base letters of a vetted word, in order (`كِتَاب` → ك ت ا ب). */
 export function baseLetters(wordId: WordId): string[] {
@@ -154,7 +173,22 @@ export function sunLetterToken(wordId: WordId): number {
   return splitArabicTokens(WORDS[wordId].phraseVoweled).findIndex(isSunLetterArticle);
 }
 
-const unique = <T,>(items: readonly T[]) => [...new Set(items)];
+/** The first `الـ` token in a word's 1★ phrase (−1 if none). */
+export function articleToken(wordId: WordId): number {
+  return splitArabicTokens(WORDS[wordId].phraseVoweled).findIndex(hasDefiniteArticle);
+}
+
+/** The glue word a phrase token is (its text or a vetted in-phrase variant), if any. */
+function glueOfToken(token: string): GlueId | undefined {
+  return GLUE_IDS.find((id) => GLUE_WORDS[id].text === token || GLUE_WORDS[id].variants?.includes(token));
+}
+
+/** What reading a word's 1★ phrase needs besides the word: its glue words and `الـ`. */
+export function phraseNeeds(wordId: WordId): string[] {
+  const tokens = splitArabicTokens(WORDS[wordId].phraseVoweled);
+  const glue = tokens.map(glueOfToken).filter((g): g is GlueId => Boolean(g));
+  return unique([...glue.map((g) => `glue:${g}`), ...(tokens.some(hasDefiniteArticle) ? ["article"] : [])]);
+}
 
 /** What a step teaches and what it needs the learner to have met already. */
 export function stepConcepts(step: LessonStep): { teaches: string[]; requires: string[] } {
@@ -165,13 +199,17 @@ export function stepConcepts(step: LessonStep): { teaches: string[]; requires: s
       const c = step.card;
       switch (c.topic) {
         case "letters":
-          return { teaches: c.letters.map((l) => `letter:${l}`), requires: [] };
+          return { teaches: [...c.letters.map((l) => `letter:${l}`), ...(c.dots ? [`dots:${c.dots}`] : [])], requires: [] };
         case "joins":
           return { teaches: ["join:general", ...c.letters.map((l) => `join:${l}`)], requires: [] };
+        case "connect_rule":
+          return { teaches: ["join:general", `join:${c.letter}`], requires: [`letter:${c.letter}`] };
         case "dots":
           return { teaches: [`dots:${c.familyId}`], requires: [] };
         case "vowels":
           return { teaches: c.vowels.map((v) => `vowel:${v}`), requires: [] };
+        case "vowel_pair":
+          return { teaches: vowelPairConcepts(VOWEL_PAIRS[c.pairId]), requires: [] };
         case "pattern":
           return { teaches: [`pattern:${c.pattern}`], requires: [] };
         case "sounds":
@@ -179,7 +217,9 @@ export function stepConcepts(step: LessonStep): { teaches: string[]; requires: s
         case "cousins":
           return { teaches: ["cousins"], requires: [] };
         case "glue":
-          return { teaches: c.glueIds.map((g) => `glue:${g}`), requires: [] };
+          return { teaches: [...c.glueIds.map((g) => `glue:${g}`), ...(c.article ? ["article"] : [])], requires: [] };
+        case "article":
+          return { teaches: ["article"], requires: [] };
         case "sun_letter":
           return { teaches: ["article:sun"], requires: [] };
       }
@@ -188,7 +228,7 @@ export function stepConcepts(step: LessonStep): { teaches: string[]; requires: s
     case "root_reveal":
       return { teaches: [`root:${step.rootId}`], requires: [] };
     case "story":
-      return { teaches: [...step.teaches], requires: [] };
+      return { teaches: [...step.teaches], requires: [...(step.requires ?? [])] };
     case "letter_spot": {
       const bases = letterClusters(WORDS[step.wordId].voweled).map((c) => c.base);
       const targets = unique(step.targets.map((i) => bases[i]));
@@ -206,6 +246,8 @@ export function stepConcepts(step: LessonStep): { teaches: string[]; requires: s
       const w = WORDS[step.wordId];
       return { teaches: [`word:${step.wordId}`], requires: [`root:${w.rootId}`, `pattern:${w.pattern}`] };
     }
+    case "guess":
+      return { teaches: [], requires: WORDS[step.wordId].rootId ? [`root:${WORDS[step.wordId].rootId}`] : [] };
     case "payoff_run":
       return { teaches: [], requires: unique(step.rounds.flatMap((r) => r.options).map((id) => `word:${id}`)) };
     case "comprehension":
@@ -239,13 +281,16 @@ export function stepConcepts(step: LessonStep): { teaches: string[]; requires: s
       return { teaches: [], requires: [`sounds:${step.duelId}`] };
     case "cousin": {
       const set = COUSIN_FOIL_SETS.find((s) => s.id === step.setId)!;
-      // A guided cousin check explains the idea in its own prompt; the generic one needs the cousins card.
-      const cousins = step.copy?.prompt ? [] : ["cousins"];
+      // A cousin check whose own copy explains the idea doesn't need the cousins card.
+      const cousins = step.explained ? [] : ["cousins"];
       return { teaches: [], requires: [`root:${step.rootId}`, ...cousins, `word:${set.anchorId}`, `word:${set.trueCousinId}`] };
     }
     case "phrase_fill":
-      // A phrase whose audio has a sun-letter `الـ` (an-nāẓir) needs the sound note first.
-      return { teaches: [], requires: [`word:${step.wordId}`, ...(sunLetterToken(step.wordId) >= 0 ? ["article:sun"] : [])] };
+      // Its glue words and `الـ`, plus the sound note when the audio has a sun-letter `الـ` (an-nāẓir).
+      return {
+        teaches: [],
+        requires: [`word:${step.wordId}`, ...phraseNeeds(step.wordId), ...(sunLetterToken(step.wordId) >= 0 ? ["article:sun"] : [])],
+      };
     case "blind_audio":
     case "read_meaning":
       return { teaches: [], requires: [`word:${step.wordId}`] };
@@ -260,10 +305,14 @@ function cardKey(card: TeachCard): string {
     case "letters":
     case "joins":
       return card.letters.join("") || "rule";
+    case "connect_rule":
+      return card.letter;
     case "dots":
       return card.familyId;
     case "vowels":
       return card.vowels.join("-");
+    case "vowel_pair":
+      return card.pairId;
     case "pattern":
       return card.pattern;
     case "sounds":
@@ -272,23 +321,69 @@ function cardKey(card: TeachCard): string {
       return card.rootId;
     case "glue":
       return card.glueIds.join("-") || "article";
+    case "article":
     case "sun_letter":
       return card.wordId;
   }
 }
 
+/* ---------- Teach copy ---------- */
+
+const letterTok = (glyph: string) => tok.letter(letterByGlyph(glyph)?.id ?? glyph);
+
+/** A teach card's eyebrow, title and body from the shared templates; a manifest `note` replaces the body. */
+export function teachText(card: TeachCard, note?: CopyLine): TeachText {
+  const text = (base: { eyebrow: string; title: CopyLine; body?: CopyLine }): TeachText => ({ ...base, body: note ?? base.body });
+  switch (card.topic) {
+    case "letters": {
+      const tpl = card.letters.length === 1 ? T.letters_one : T.letters_many;
+      return text({ eyebrow: tpl.eyebrow, title: fillTemplate(tpl.title, { count: String(card.letters.length) }), body: tpl.body });
+    }
+    case "joins":
+      return text(T.joins);
+    case "connect_rule":
+      return text({ ...T.connect_rule, body: fillTemplate(T.connect_rule.body, { letter: letterTok(card.letter) }) });
+    case "dots":
+      return text(T.dots);
+    case "vowels":
+      return text(T.vowels);
+    case "vowel_pair":
+      return text({ eyebrow: T.vowel_pair.eyebrow, title: VOWEL_PAIRS[card.pairId].title, body: T.vowel_pair.body });
+    case "pattern": {
+      const p = PATTERN_ENTITIES[card.pattern];
+      return text({ eyebrow: T.pattern.eyebrow, title: fillTemplate(T.pattern.title, { category: p.categoryLabel.toLowerCase() }), body: `${p.plainRule} ${p.englishBridge}` });
+    }
+    case "sounds":
+      return text(T.sounds);
+    case "cousins":
+      return text(T.cousins);
+    case "glue":
+      return text(T.glue);
+    case "article":
+      return text({ ...T.article, title: fillTemplate(T.article.title, { article: "{article}" }) });
+    case "sun_letter":
+      return text(T.sun_letter);
+  }
+}
+
+function rootRevealText(rootId: RootId, note?: CopyLine): TeachText {
+  return { eyebrow: T.root_reveal.eyebrow, title: fillTemplate(T.root_reveal.title, { root: tok.root(rootId) }), body: note ?? T.root_reveal.body };
+}
+
 /**
  * Builds a step list while keeping it teach-first: `add()` inserts a Micro-Teach card (or a Root
- * Reveal) for every concept the step needs that hasn't been taught yet, then the step itself.
+ * Reveal) for every concept the step needs that hasn't been taught yet, then the step itself. Every
+ * card it had to insert on its own is listed in `autoTaught`.
  */
 class Teacher {
   readonly steps: LessonStep[] = [];
+  readonly autoTaught: string[] = [];
   private readonly known: Set<string>;
 
   constructor(
     known: Iterable<string>,
     private readonly seed: string,
-    /** Words this plan builds, used as examples for a Root Reveal. */
+    /** Words the learner has met or this plan builds, used as examples for a Root Reveal. */
     private readonly planWords: readonly WordId[] = [],
   ) {
     this.known = new Set(known);
@@ -298,17 +393,17 @@ class Teacher {
     return this.known.has(concept);
   }
 
-  teach(card: TeachCard) {
-    this.push({ kind: "teach", id: `${this.seed}:teach:${card.topic}:${cardKey(card)}`, card });
+  teach(card: TeachCard, note?: CopyLine) {
+    this.push({ kind: "teach", id: `${this.seed}:teach:${card.topic}:${cardKey(card)}`, card, text: teachText(card, note) });
   }
 
-  revealRoot(rootId: RootId, wordIds: readonly WordId[]) {
-    if (this.knows(`root:${rootId}`)) return;
-    this.push({ kind: "root_reveal", id: `${this.seed}:reveal:${rootId}`, rootId, wordIds });
+  revealRoot(rootId: RootId, wordIds: readonly WordId[], note?: CopyLine) {
+    this.push({ kind: "root_reveal", id: `${this.seed}:reveal:${rootId}`, rootId, wordIds, text: rootRevealText(rootId, note) });
   }
 
-  /** Teaches whatever `step` still needs (letters → joins → dots → vowels → root → shape → sounds → cousins), then adds it. */
+  /** Teaches whatever `step` still needs (letters → joins → dots → vowels → root → pattern → sounds → glue → cousins), then adds it. */
   add(step: LessonStep) {
+    const before = this.steps.length;
     const missing = stepConcepts(step).requires.filter((c) => !this.known.has(c));
     const of = (prefix: string) => missing.filter((c) => c.startsWith(`${prefix}:`)).map((c) => c.slice(prefix.length + 1));
     const example = "wordId" in step ? step.wordId : this.planWords[0];
@@ -328,7 +423,9 @@ class Teacher {
     }
     for (const pattern of of("pattern") as PatternId[]) this.teach({ topic: "pattern", pattern, wordId: example });
     for (const duelId of of("sounds") as AcousticDuelId[]) this.teach({ topic: "sounds", duelId });
-    if (missing.includes("article:sun") && step.kind === "phrase_fill") {
+    const glue = of("glue") as GlueId[];
+    if (glue.length > 0 || missing.includes("article")) this.teach({ topic: "glue", glueIds: glue, article: missing.includes("article") });
+    if (missing.includes("article:sun") && "wordId" in step && sunLetterToken(step.wordId) >= 0) {
       this.teach({ topic: "sun_letter", wordId: step.wordId, tokenIndex: sunLetterToken(step.wordId) });
     }
     if (missing.includes("cousins") && step.kind === "cousin") {
@@ -338,6 +435,7 @@ class Teacher {
       const lookAlikeId = known.find((id) => WORDS[id].rootId !== step.rootId && baseLetters(id).some((l) => rootLetters.includes(l)));
       this.teach({ topic: "cousins", rootId: step.rootId, wordIds: cousins, lookAlikeId });
     }
+    this.autoTaught.push(...this.steps.slice(before).map((s) => s.id));
     this.push(step);
   }
 
@@ -491,40 +589,6 @@ export function letterPairs(wordId: WordId): Array<{ position: number; letters: 
   return letters.slice(0, -1).map((a, i) => ({ position: i, letters: [a, letters[i + 1]], joins: !isNonConnector(a) }));
 }
 
-type JoinStep = Extract<LessonStep, { kind: "join_or_break" }>;
-
-/** Up to `max` distinct pairs across the words, alternating joins and breaks (a break first when asked). */
-function joinOrBreakSteps(wordIds: readonly WordId[], max: number, seedBase: string, breakFirst = false): JoinStep[] {
-  const seen = new Set<string>();
-  const all: Array<{ wordId: WordId; position: number; letters: [string, string]; joins: boolean }> = [];
-  for (const wordId of wordIds) {
-    for (const pair of letterPairs(wordId)) {
-      const key = pair.letters.join("");
-      if (seen.has(key)) continue;
-      seen.add(key);
-      all.push({ wordId, ...pair });
-    }
-  }
-  const breaks = all.filter((p) => !p.joins);
-  const joins = all.filter((p) => p.joins);
-  const picked: typeof all = [];
-  while (picked.length < max && (breaks.length || joins.length)) {
-    const wantJoin = (picked.length % 2 === 0) !== breakFirst;
-    const next = (wantJoin ? joins.shift() : breaks.shift()) ?? joins.shift() ?? breaks.shift();
-    if (next) picked.push(next);
-  }
-  return picked.map((p) => ({
-    kind: "join_or_break",
-    id: `${seedBase}:join:${p.letters.join("")}`,
-    wordId: p.wordId,
-    position: p.position,
-    letters: p.letters,
-    joins: p.joins,
-    options: ["joins", "breaks"] as const,
-    correctIndex: p.joins ? 0 : 1,
-  }));
-}
-
 /** RTL Word Builder: the word's own letter + vowel clusters, scrambled into a tray. */
 function wordBuildStep(wordId: WordId, seedBase: string): LessonStep {
   return { kind: "word_build", id: `${seedBase}:build:${wordId}`, wordId, tiles: scramble(segmentLetters(WORDS[wordId].voweled), `${seedBase}:build:${wordId}`) };
@@ -647,264 +711,305 @@ export function paceSteps(steps: readonly LessonStep[], known: Iterable<string>)
   return out;
 }
 
-/** Interleaves phrase fills and blind checks in pairs: P P B B P P B B (max run 2). */
-function phraseAndBlindRounds(phrases: readonly LessonStep[], blinds: readonly LessonStep[]): LessonStep[] {
-  const out: LessonStep[] = [];
-  for (let i = 0; i < Math.max(phrases.length, blinds.length); i += MAX_SAME_MECHANIC_RUN) {
-    out.push(...phrases.slice(i, i + MAX_SAME_MECHANIC_RUN), ...blinds.slice(i, i + MAX_SAME_MECHANIC_RUN));
-  }
-  return out;
+/* ---------- Lesson manifests → steps ---------- */
+
+/** `a`, `a and b`, `a, b and c`. */
+function listJoin(items: readonly string[]): string {
+  return items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
-/* ---------- Lesson plans ---------- */
+const gloss = (id: WordId) => glossInline(WORDS[id].english);
+const letterIdTok = (id: LetterId) => tok.letter(id);
 
-/**
- * Chapter 1 (`L1-1`–`L1-3`, v0.1.7): hand-scripted, teach-first lessons that follow
- * Preview → Teach & Spot → Contrast Practice → Payoff, with the verbatim copy from `lessonCopy.ts`.
- * Every step still goes through the Teacher, so a step that needs something untaught would get a
- * Micro-Teach card (`test-sprint2-lessons.ts` asserts none is ever needed here).
- */
-function chapterOnePlan(lessonId: LessonId): LessonStep[] {
-  const seed = lessonId;
-  const lesson = LESSONS_BY_ID[lessonId];
-  const t = new Teacher(conceptsBefore(lessonId), seed, [...wordsBefore(lessonId), ...lesson.wordIds]);
-  const story = (key: string, eyebrow: string, copy: CopyLine, display: StoryDisplay, teaches: readonly string[]) =>
-    t.add({ kind: "story", id: `${seed}:story:${key}`, eyebrow, copy, display, teaches });
+/** A step's copy: the template prompt (or the manifest's `note`) plus any feedback lines. */
+function copyFor(spec: StepText, prompt: CopyLine, extra: Partial<StepCopy> = {}): StepCopy {
+  const copy: StepCopy = { ...extra, prompt: spec.note ?? prompt };
+  if (spec.hint) copy.wrongHint = spec.hint;
+  if (spec.onCorrect) copy.onCorrect = spec.onCorrect;
+  if (spec.reveal) copy.reveal = spec.reveal;
+  return copy;
+}
+
+/** The cluster index of a letter inside a word (−1 if absent). */
+function clusterOf(wordId: WordId, glyph: string): number {
+  return letterClusters(WORDS[wordId].voweled).findIndex((c) => c.base === glyph);
+}
+
+/** The pair a non-connecting letter makes with the letter before it (joined) and after it (gapped). */
+function connectSlices(wordId: WordId, glyph: string): { joined?: string; gapped?: string } {
+  const clusters = letterClusters(WORDS[wordId].voweled);
+  const i = clusters.findIndex((c) => c.base === glyph);
+  if (i < 0) return {};
+  const slice = (a: number, b: number) => clusters.slice(a, b).map((c) => c.text).join("");
+  return {
+    joined: i > 0 && !isNonConnector(clusters[i - 1].base) ? slice(i - 1, i + 1) : undefined,
+    gapped: i + 1 < clusters.length ? slice(i, i + 2) : undefined,
+  };
+}
+
+interface CompileContext {
+  t: Teacher;
+  seed: string;
+  lesson: LessonNode;
+  /** Words met before this lesson plus this lesson's own. */
+  knownWords: readonly WordId[];
+  ctx: PlanContext;
+}
+
+function need<T>(value: T | null | undefined, what: string): T {
+  if (value === null || value === undefined) throw new Error(`lesson manifest: ${what}`);
+  return value;
+}
+
+/** Compiles one step spec into steps, through the Teacher. */
+function compileSpec(spec: StepSpec, c: CompileContext): void {
+  const { t, seed, lesson, knownWords } = c;
   /** A pick among fixed options: shuffled with the seed, answer tracked. */
   const pick = (wordId: WordId, options: readonly WordId[], key: string) => choice(wordId, options.filter((o) => o !== wordId), `${seed}:${key}`);
-  const cluster = (wordId: WordId, letter: string) => letterClusters(WORDS[wordId].voweled).findIndex((c) => c.base === letter);
-  const payoff = (wordIds: readonly WordId[], copy: CopyLine): LessonStep => ({
-    kind: "payoff_run",
-    id: `${seed}:payoff`,
-    rounds: seededShuffle(wordIds, `${seed}:payoff-order`).map((wordId, i) => ({ wordId, ...pick(wordId, wordIds, `payoff:${i}`) })),
-    copy: { prompt: copy },
-  });
-
-  switch (lessonId) {
-    case "L1-1": {
-      const C = L1_1_COPY;
-      story("preview", "Lesson preview", C.preview, { type: "words", wordIds: ["bab", "kataba", "kitab"] }, ["word:bab", "word:kataba", "word:kitab"]);
-      story("beh-teh", "Two letters, one shape", C.teachBehTeh, { type: "letters", letters: ["ب", "ت"] }, ["letter:ب", "letter:ت", "dots:beh"]);
-      t.add({ ...dotPlacerStep("bab", "ب", seed)!, copy: { prompt: C.dotBeh } } as LessonStep);
-      t.add({ ...dotPlacerStep("kataba", "ت", seed)!, copy: { prompt: C.dotTeh } } as LessonStep);
-      story("alif", "A long vowel", C.teachAlif, { type: "letters", letters: ["ا"], exampleId: "bab" }, ["letter:ا", "join:general", "join:ا", "vowel:long_a"]);
-      const [behAlif, alifBeh] = joinOrBreakSteps(["bab"], 2, seed);
-      const joinFirst = behAlif.joins ? behAlif : alifBeh;
-      const breakSecond = behAlif.joins ? alifBeh : behAlif;
-      t.add({ ...joinFirst, copy: { prompt: C.joinBehAlif } });
-      t.add({ ...breakSecond, copy: { prompt: C.joinAlifBeh } });
-      t.add({
-        kind: "letter_spot",
-        id: `${seed}:spot:kaf`,
-        wordId: "kataba",
-        targets: [cluster("kataba", "ك")],
-        spotlight: "ك",
-        copy: { intro: C.spotlightKaf, prompt: C.spotKaf },
+  switch (spec.kind) {
+    /* ----- Teach ----- */
+    case "preview": {
+      if ("rootId" in spec) {
+        const root = ROOT_ENTITIES[spec.rootId];
+        const copy = spec.note ?? fillTemplate(P.preview_root, { root: tok.root(spec.rootId), rootLatin: root.latin, core: root.coreMeaning.toLowerCase() });
+        return t.add({ kind: "story", id: `${seed}:story:preview`, eyebrow: T.preview.eyebrow, copy, display: { type: "root", rootId: spec.rootId }, teaches: [`root:${spec.rootId}`] });
+      }
+      const words = listJoin(spec.words.map((id) => `${tok.word(id)} (${gloss(id)})`));
+      return t.add({
+        kind: "story",
+        id: `${seed}:story:preview`,
+        eyebrow: T.preview.eyebrow,
+        copy: spec.note ?? fillTemplate(P.preview_words, { words }),
+        display: { type: "words", wordIds: spec.words },
+        teaches: spec.words.map((id) => `word:${id}`),
       });
-      story("vowels", "Short vowels", C.teachVowels, { type: "vowels", vowels: ["fatha", "kasra"], exampleIds: ["kataba", "kitab"] }, ["vowel:fatha", "vowel:kasra"]);
-      t.add({ kind: "blind_audio", id: `${seed}:blind:bab`, wordId: "bab", ...pick("bab", lesson.wordIds, "blind:bab"), copy: { prompt: C.pickBab, wrongHint: C.pickBabHint } });
-      t.add({ ...(wordBuildStep("kataba", seed) as Extract<LessonStep, { kind: "word_build" }>), copy: { prompt: C.buildKataba } });
-      t.add({ kind: "listen_contrast", id: `${seed}:contrast:kitab`, wordId: "kitab", ...pick("kitab", ["kitab", "kataba"], "contrast"), copy: { prompt: C.vowelContrast } });
-      t.add({ kind: "blind_audio", id: `${seed}:blind:kataba`, wordId: "kataba", ...pick("kataba", lesson.wordIds, "blind:kataba"), copy: { prompt: C.pickKataba } });
-      t.add(payoff(lesson.wordIds, C.payoff));
-      break;
     }
-    case "L1-2": {
-      const C = L1_2_COPY;
-      story("preview", "Lesson preview", C.preview, { type: "words", wordIds: ["katib", "maktab", "maktub"] }, ["root:ktb"]);
-      t.add({
+    case "teach_letter": {
+      const glyphs = spec.letters.map((id) => LETTERS[id].glyph);
+      const wordId = spec.wordId ?? need(knownWords.find((id) => baseLetters(id).some((l) => glyphs.includes(l))), `no word shows ${spec.letters.join(", ")}`);
+      return t.teach({ topic: "letters", letters: glyphs, wordId, dots: spec.dots }, spec.note);
+    }
+    case "teach_shape_shifter": {
+      const glyph = LETTERS[spec.letter].glyph;
+      const target = clusterOf(spec.wordId, glyph);
+      need(target >= 0 ? target : null, `${spec.letter} is not in ${spec.wordId}`);
+      return t.add({
         kind: "letter_spot",
-        id: `${seed}:spot:mim`,
-        wordId: "maktab",
-        targets: [cluster("maktab", "م")],
-        spotlight: "م",
-        copy: { prompt: C.spotlightMim },
+        id: `${seed}:spot:${spec.letter}`,
+        wordId: spec.wordId,
+        targets: [target],
+        spotlight: glyph,
+        copy: {
+          intro: spec.note ?? fillTemplate(P.shape_shifter, { letter: letterIdTok(spec.letter), start: `{start:${spec.letter}}` }),
+          prompt: fillTemplate(P.letter_spot, { letters: letterIdTok(spec.letter), word: tok.word(spec.wordId), english: gloss(spec.wordId) }),
+          ...(spec.hint ? { wrongHint: spec.hint } : {}),
+          ...(spec.reveal ? { reveal: spec.reveal } : {}),
+        },
       });
-      story("katib", "Word pattern: a person", C.patternKatib, { type: "pair", wordIds: ["kataba", "katib"], rootId: "ktb" }, ["pattern:faail", "word:katib"]);
-      story("maktab", "Word pattern: a place", C.patternMaktab, { type: "pair", wordIds: ["maktab"], rootId: "ktb" }, ["pattern:mafal", "word:maktab"]);
-      story("maktub", "Word pattern: done to it", C.patternMaktub, { type: "pair", wordIds: ["maktub"], rootId: "ktb" }, [
-        "pattern:mafool",
-        "word:maktub",
-        "letter:و",
-        "join:و",
-        "vowel:damma",
-        "vowel:long_u",
-      ]);
-      t.add({
-        kind: "listen_contrast",
-        id: `${seed}:contrast:katib`,
-        wordId: "katib",
-        ...pick("katib", ["katib", "kitab"], "contrast"),
-        copy: { prompt: C.soundContrast, wrongHint: C.soundContrastHint },
+    }
+    case "teach_vowel_pair":
+      return t.teach({ topic: "vowel_pair", pairId: spec.pair }, spec.note);
+    case "teach_vowels":
+      return t.teach({ topic: "vowels", vowels: spec.marks, wordId: spec.wordId }, spec.note);
+    case "teach_join": {
+      const glyph = LETTERS[spec.letter].glyph;
+      return t.teach({ topic: "connect_rule", letter: glyph, wordId: spec.wordId, ...connectSlices(spec.wordId, glyph) }, spec.note);
+    }
+    case "teach_joins":
+      return t.teach({ topic: "joins", letters: spec.letters.map((id) => LETTERS[id].glyph), wordId: spec.wordId }, spec.note);
+    case "teach_dots":
+      return t.teach({ topic: "dots", familyId: spec.family, wordId: spec.wordId }, spec.note);
+    case "teach_glue":
+      return t.teach({ topic: "glue", glueIds: spec.glue, article: false }, spec.note);
+    case "teach_article":
+      return t.teach({ topic: "article", wordId: spec.wordId, tokenIndex: need(articleToken(spec.wordId) >= 0 ? articleToken(spec.wordId) : null, `${spec.wordId}'s phrase has no الـ`) }, spec.note);
+    case "teach_sounds":
+      return t.teach({ topic: "sounds", duelId: spec.duel }, spec.note);
+    case "teach_cousins":
+      return t.teach({ topic: "cousins", rootId: spec.rootId, wordIds: spec.wordIds, lookAlikeId: spec.lookAlikeId }, spec.note);
+    case "teach_sun_letter":
+      return t.teach({ topic: "sun_letter", wordId: spec.wordId, tokenIndex: need(sunLetterToken(spec.wordId) >= 0 ? sunLetterToken(spec.wordId) : null, `${spec.wordId}'s phrase has no sun letter`) }, spec.note);
+    case "pattern_intro": {
+      const p = PATTERN_ENTITIES[spec.pattern];
+      const rootId = spec.wordIds.map((id) => WORDS[id].rootId).find((r): r is RootId => Boolean(r)) ?? null;
+      return t.add({
+        kind: "story",
+        id: `${seed}:pattern:${spec.pattern}`,
+        eyebrow: T.pattern.eyebrow,
+        title: fillTemplate(T.pattern.title, { category: p.categoryLabel.toLowerCase() }),
+        copy: spec.note ?? `${p.plainRule} ${p.englishBridge}`,
+        display: { type: "pattern", pattern: spec.pattern, wordIds: spec.wordIds, rootId },
+        teaches: [`pattern:${spec.pattern}`, ...spec.wordIds.filter((id) => WORDS[id].pattern === spec.pattern).map((id) => `word:${id}`)],
+        requires: rootId ? [`root:${rootId}`] : [],
       });
-      const katib = letterClusters(WORDS.katib.voweled).map((c) => c.text);
-      const alif = katib.findIndex((c) => c === "ا");
-      t.add({
+    }
+    case "root_reveal":
+      return t.revealRoot(spec.rootId, spec.wordIds, spec.note);
+    case "phrase_read": {
+      const teaches = [...(spec.introduces?.glue ?? []).map((g) => `glue:${g}`), ...(spec.introduces?.article ? ["article"] : [])];
+      return t.add({
+        kind: "story",
+        id: `${seed}:phrase:${spec.wordId}`,
+        eyebrow: T.phrase_read.eyebrow,
+        copy: spec.note ?? P.phrase_read,
+        display: { type: "phrase", wordId: spec.wordId },
+        teaches,
+        requires: phraseNeeds(spec.wordId).filter((x) => !teaches.includes(x)),
+      });
+    }
+    case "passage_read": {
+      const passage = need(lesson.passage, `${lesson.id} has no passage`);
+      return t.add({ kind: "passage", id: `${seed}:passage`, lessonId: lesson.id, text: passage.text, copy: copyFor(spec, P.passage_read) });
+    }
+
+    /* ----- Graded ----- */
+    case "dot_place": {
+      const letter = LETTERS[spec.letter];
+      const step = need(dotPlacerStep(spec.wordId, letter.glyph, seed), `${spec.letter} in ${spec.wordId} has no dot family`);
+      return t.add({ ...step, copy: copyFor(spec, fillTemplate(P.dot_place, { letter: letterIdTok(spec.letter), latin: letter.latin })) } as LessonStep);
+    }
+    case "connect_break": {
+      const pair = need(letterPairs(spec.wordId)[spec.position], `${spec.wordId} has no letter pair at ${spec.position}`);
+      return t.add({
+        kind: "join_or_break",
+        id: `${seed}:join:${pair.letters.join("")}`,
+        wordId: spec.wordId,
+        position: pair.position,
+        letters: pair.letters,
+        joins: pair.joins,
+        options: ["joins", "breaks"] as const,
+        correctIndex: pair.joins ? 0 : 1,
+        copy: copyFor(spec, fillTemplate(P.connect_break, { first: letterTok(pair.letters[0]), second: letterTok(pair.letters[1]) })),
+      });
+    }
+    case "letter_spot": {
+      const targets = spec.letters.map((id) => clusterOf(spec.wordId, LETTERS[id].glyph));
+      need(targets.every((i) => i >= 0) ? targets : null, `${spec.letters.join(", ")} not all in ${spec.wordId}`);
+      return t.add({
+        kind: "letter_spot",
+        id: `${seed}:spot:${spec.wordId}`,
+        wordId: spec.wordId,
+        targets,
+        copy: copyFor(spec, fillTemplate(P.letter_spot, { letters: listJoin(spec.letters.map(letterIdTok)), word: tok.word(spec.wordId), english: gloss(spec.wordId) })),
+      });
+    }
+    case "audio_pick": {
+      const copy = copyFor(spec, P.audio_pick);
+      const step = spec.options
+        ? ({ kind: "blind_audio", id: `${seed}:blind:${spec.wordId}`, wordId: spec.wordId, ...pick(spec.wordId, spec.options, `blind:${spec.wordId}`) } as const)
+        : blindAudioStep(spec.wordId, seed, lesson.wordIds, knownWords, true);
+      return t.add({ ...step, copy } as LessonStep);
+    }
+    case "vowel_contrast":
+      return t.add({ kind: "listen_contrast", id: `${seed}:contrast:${spec.wordId}`, wordId: spec.wordId, ...pick(spec.wordId, spec.options, `contrast:${spec.wordId}`), copy: copyFor(spec, P.vowel_contrast) });
+    case "word_build": {
+      const word = WORDS[spec.wordId];
+      if (isDerived(word)) {
+        return t.add({ ...morphCraftStep(spec.wordId, seed), copy: copyFor(spec, fillTemplate(P.word_forge, { root: tok.root(word.rootId!) })) } as LessonStep);
+      }
+      return t.add({ ...wordBuildStep(spec.wordId, seed), copy: copyFor(spec, fillTemplate(P.word_build, { word: tok.word(spec.wordId), english: gloss(spec.wordId) })) } as LessonStep);
+    }
+    case "analogy_mirror": {
+      const clusters = letterClusters(WORDS[spec.wordId].voweled);
+      const at = clusters.findIndex((cl) => cl.base === LETTERS[spec.insert].glyph);
+      need(at >= 0 ? at : null, `${spec.insert} is not in ${spec.wordId}`);
+      const gaps = Array.from({ length: clusters.length }, (_, g) => g).filter((g) => g > 0 && g !== at);
+      return t.add({
         kind: "analogy",
-        id: `${seed}:analogy:katib`,
-        fromId: "kataba",
-        wordId: "katib",
-        insert: katib[alif],
-        base: katib.filter((_, i) => i !== alif),
-        ...choice(alif, [1, 2, 3].filter((g) => g !== alif), `${seed}:analogy`),
-        copy: { prompt: C.analogy },
-      } as LessonStep);
-      t.add({ kind: "root_spotter", id: `${seed}:spot:maktub`, wordId: "maktub", copy: { prompt: C.rootSpot, reveal: C.rootSpotReveal } });
-      t.add({ kind: "meaning_pick", id: `${seed}:meaning:maktab`, wordId: "maktab", ...pick("maktab", lesson.wordIds, "meaning"), copy: { prompt: C.meaningMatch } });
-      story("payoff", "Read a phrase", C.payoff, { type: "phrase", wordId: "katib" }, ["glue:fi", "article"]);
-      break;
-    }
-    case "L1-3": {
-      const C = L1_3_COPY;
-      story("preview", "Lesson preview", C.preview, { type: "root", rootId: "fth" }, ["root:fth"]);
-      story("fa", "New letter", C.teachFa, { type: "letters", letters: ["ف"] }, ["letter:ف"]);
-      story("hha", "New letter", C.teachHha, { type: "letters", letters: ["ح"] }, ["letter:ح"]);
-      t.add({
-        kind: "letter_spot",
-        id: `${seed}:spot:fataha`,
-        wordId: "fataha",
-        targets: [cluster("fataha", "ف"), cluster("fataha", "ح")],
-        copy: { prompt: C.anchor },
+        id: `${seed}:analogy:${spec.wordId}`,
+        fromId: spec.from,
+        wordId: spec.wordId,
+        insert: clusters[at].text,
+        base: clusters.filter((_, i) => i !== at).map((cl) => cl.text),
+        ...choice(at, gaps.slice(0, 2), `${seed}:analogy`),
+        copy: copyFor(
+          spec,
+          fillTemplate(P.analogy_mirror, { from: tok.word(spec.from), fromEnglish: gloss(spec.from), word: tok.word(spec.wordId), english: gloss(spec.wordId), insert: letterIdTok(spec.insert) }),
+        ),
       });
-      t.add({ kind: "decode", id: `${seed}:decode:fatih`, wordId: "fatih", ...pick("fatih", ["fatih", "katib", "bab"], "decode:fatih"), copy: { prompt: C.decodeFatih, onCorrect: C.decodeFatihCorrect } });
-      t.add({
-        kind: "decode",
-        id: `${seed}:decode:maftuh`,
-        wordId: "maftuh",
-        ...pick("maftuh", ["maftuh", "maktub", "fataha"], "decode:maftuh"),
-        copy: { prompt: C.decodeMaftuh, onCorrect: C.decodeMaftuhCorrect },
+    }
+    case "root_spot":
+      return t.add({ kind: "root_spotter", id: `${seed}:rootspot:${spec.wordId}`, wordId: spec.wordId, copy: copyFor(spec, fillTemplate(P.root_spot, { word: tok.word(spec.wordId) })) });
+    case "decode_word":
+      return t.add({ kind: "decode", id: `${seed}:decode:${spec.wordId}`, wordId: spec.wordId, ...pick(spec.wordId, spec.options, `decode:${spec.wordId}`), copy: copyFor(spec, fillTemplate(P.decode_word, { word: tok.word(spec.wordId) })) });
+    case "deduce_word":
+      return t.add({ ...deduceStep(spec.wordId, seed), copy: copyFor(spec, fillTemplate(P.deduce_word, { word: tok.word(spec.wordId) })) } as LessonStep);
+    case "guess":
+      return t.add({ kind: "guess", id: `${seed}:guess:${spec.wordId}`, wordId: spec.wordId, ...pick(spec.wordId, spec.options, `guess:${spec.wordId}`), copy: copyFor(spec, fillTemplate(P.decode_word, { word: tok.word(spec.wordId) })) });
+    case "meaning_pick":
+      return t.add({ kind: "meaning_pick", id: `${seed}:meaning:${spec.wordId}`, wordId: spec.wordId, ...pick(spec.wordId, spec.options, `meaning:${spec.wordId}`), copy: copyFor(spec, fillTemplate(P.meaning_pick, { english: gloss(spec.wordId) })) });
+    case "phrase_fill": {
+      const star = spec.currentStar ? (c.ctx.starOf?.(spec.wordId) ?? 1) : 1;
+      return t.add({ ...phraseFillStep(spec.wordId, star, seed, knownWords), copy: copyFor(spec, P.phrase_fill) } as LessonStep);
+    }
+    case "sound_duel":
+      for (const step of duelSteps(spec.duel, seed)) t.add({ ...step, copy: copyFor(spec, P.sound_duel) } as LessonStep);
+      return;
+    case "cousin_check": {
+      const [step] = need(cousinSteps([spec.setId], seed), `unknown cousin set ${spec.setId}`) as Array<Extract<LessonStep, { kind: "cousin" }>>;
+      need(step, `unknown cousin set ${spec.setId}`);
+      const prompt = fillTemplate(P.cousin_check, { anchor: tok.word(step.anchorId), rootLatin: ROOT_ENTITIES[step.rootId].latin });
+      return t.add({ ...step, explained: Boolean(spec.note || spec.reveal), copy: copyFor(spec, prompt) });
+    }
+    case "comprehension": {
+      const passage = need(lesson.passage, `${lesson.id} has no passage`);
+      const others = passage.sentenceEnglish.map((_, i) => i).filter((i) => i !== spec.sentence);
+      return t.add({
+        kind: "comprehension",
+        id: `${seed}:comprehension:${spec.sentence}`,
+        lessonId: lesson.id,
+        sentence: spec.sentence,
+        ...choice(spec.sentence, others, `${seed}:comprehension`),
+        copy: copyFor(spec, P.comprehension),
       });
-      story("miftah", "Word pattern: a tool", C.toolPattern, { type: "pair", wordIds: ["miftah"], rootId: "fth" }, ["pattern:mifaal", "word:miftah"]);
-      t.add({ kind: "blind_audio", id: `${seed}:blind:miftah`, wordId: "miftah", ...pick("miftah", ["miftah", "maftuh", "fataha"], "blind:miftah"), copy: { prompt: C.audioContrast } });
-      const [cousin] = cousinSteps(lesson.cousinSetIds ?? [], seed);
-      t.add({ ...cousin, copy: { prompt: C.rootFamily, reveal: C.rootFamilyReveal } } as LessonStep);
-      t.add({ ...(phraseFillStep("maftuh", 1, seed, [...wordsBefore(lessonId), ...lesson.wordIds]) as Extract<LessonStep, { kind: "phrase_fill" }>), copy: { prompt: C.phraseFill } });
-      story("payoff", "Read a sentence", C.payoff, { type: "phrase", wordId: "fataha" }, []);
-      break;
+    }
+    case "payoff": {
+      const words = spec.words ?? lesson.wordIds;
+      return t.add({
+        kind: "payoff_run",
+        id: `${seed}:payoff`,
+        rounds: seededShuffle(words, `${seed}:payoff-order`).map((wordId, i) => ({ wordId, ...pick(wordId, words, `payoff:${i}`) })),
+        copy: copyFor(spec, P.payoff),
+      });
     }
   }
-  return t.steps;
 }
 
-/** The letter a lesson's Dot-Placer uses: a focus letter with a dot family first, else any word letter that has one. */
-function dotPlacerLetter(lessonId: LessonId): { wordId: WordId; letter: string } | null {
-  const lesson = LESSONS_BY_ID[lessonId];
-  const candidates = [...(lesson.focusLetters ?? []), ...lesson.wordIds.flatMap(baseLetters)];
-  for (const letter of candidates) {
-    if (!DOT_FAMILIES.some((f) => f.members.some((m) => m.letter === letter))) continue;
-    const wordId = lesson.wordIds.find((id) => baseLetters(id).includes(letter));
-    if (wordId) return { wordId, letter };
-  }
-  return null;
+export interface CompiledLesson extends LessonPlan {
+  /** IDs of teach cards the Teacher had to insert because the manifest didn't teach a concept first. */
+  autoTaught: string[];
 }
 
-/**
- * Standard 5-beat loop, once per lesson (SPEC §5), taught first (SPEC §10A):
- * new letters → Touch (dots / joins) → Build the Foundational words → Root Reveal → Forge the derived
- * words in their word pattern → Beat 3 (duel / cousin / spotter / deduce) → glue words → Phrase → Blind
- * audio. `paceSteps` keeps any one mechanic to 2 graded steps in a row, so Beat 3 items slot between
- * long runs of Forges and the phrase / blind checks alternate in pairs.
- */
-function standardPlan(lessonId: LessonId): LessonStep[] {
-  const lesson = LESSONS_BY_ID[lessonId];
-  const seed = lessonId;
-  const words = lesson.wordIds;
-  const known = [...wordsBefore(lessonId), ...words];
-  const before = conceptsBefore(lessonId);
-  const t = new Teacher(before, seed, words);
-  const foundational = words.filter((id) => !isDerived(WORDS[id]));
-  const derived = words.filter((id) => isDerived(WORDS[id]));
-
-  // Teach: the lesson's new letters, up front.
-  const newLetters = (lesson.focusLetters ?? []).filter((l) => !t.knows(`letter:${l}`));
-  if (newLetters.length > 0) {
-    const host = words.find((id) => baseLetters(id).some((l) => newLetters.includes(l))) ?? words[0];
-    t.teach({ topic: "letters", letters: newLetters, wordId: host });
-    // A new non-connecting letter gets its joining rule taught even if no vetted pair tests it (e.g. `ر`).
-    const nonJoiners = newLetters.filter((l) => isNonConnector(l) && !t.knows(`join:${l}`));
-    if (nonJoiners.length > 0) t.teach({ topic: "joins", letters: nonJoiners, wordId: host });
-  }
-
-  // Graded steps in authored order; paceSteps only reorders to break 3-in-a-row runs.
-  const graded: LessonStep[] = [];
-  if (lesson.exercises.includes("sound_dot_match")) {
-    const pick = dotPlacerLetter(lessonId);
-    const step = pick ? dotPlacerStep(pick.wordId, pick.letter, seed) : null;
-    if (step) graded.push(step);
-  }
-  if (lesson.exercises.includes("join_or_break")) graded.push(...joinOrBreakSteps(words, 2, seed, true));
-  for (const wordId of foundational) graded.push(wordBuildStep(wordId, seed));
-  for (const wordId of derived) graded.push(morphCraftStep(wordId, seed));
-  if (lesson.acousticDuel) graded.push(...duelSteps(lesson.acousticDuel, seed));
-  if (lesson.cousinSetIds?.length) graded.push(...cousinSteps(lesson.cousinSetIds, seed));
-  if (lesson.exercises.includes("root_spotter")) {
-    const vault = VAULTS.find((v) => v.id === lesson.rootSpotterPrepForVault);
-    const spotWord = vault?.bossLock?.wordId ?? derived[0];
-    if (spotWord) graded.push({ kind: "root_spotter", id: `${seed}:spot:${spotWord}`, wordId: spotWord });
-  }
-  if (!lesson.acousticDuel && !lesson.cousinSetIds?.length && derived[0]) graded.push(deduceStep(derived[0], seed));
-
-  // Beat 4: Phrase & Echo, Beat 5: Deploy & Bloom — alternating in pairs.
-  const phrases = words.map((wordId) => phraseFillStep(wordId, 1, seed, known));
-  const blinds = words.map((wordId) => blindAudioStep(wordId, seed, words, known, true));
-  graded.push(...phraseAndBlindRounds(phrases, blinds));
-
-  let glueTaught = lesson.gluesIntroduced.length === 0 && !lesson.introducesDefinitePrefix;
-  for (const step of paceSteps(graded, before)) {
-    // Glue words this lesson introduces, right before the first phrase that uses them.
-    if (!glueTaught && step.kind === "phrase_fill") {
-      t.teach({ topic: "glue", glueIds: lesson.gluesIntroduced, article: lesson.introducesDefinitePrefix === true });
-      glueTaught = true;
-    }
-    t.add(step);
-  }
-  return t.steps;
+/** Compiles a lesson manifest into steps, in authored order. */
+export function compileManifest(manifest: LessonManifest, ctx: PlanContext = {}): CompiledLesson {
+  const lesson = LESSONS_BY_ID[manifest.id];
+  const knownWords = [...wordsBefore(manifest.id), ...lesson.wordIds];
+  const t = new Teacher(conceptsBefore(manifest.id), manifest.id, knownWords);
+  for (const spec of manifest.steps) compileSpec(spec, { t, seed: manifest.id, lesson, knownWords, ctx });
+  return { lessonId: manifest.id, steps: t.steps, autoTaught: [...t.autoTaught] };
 }
 
-function passagePlan(lessonId: LessonId, ctx: PlanContext): LessonStep[] {
-  const lesson = LESSONS_BY_ID[lessonId];
-  if (!lesson.passage) return [];
-  const known = wordsBefore(lessonId);
-  const guided = lessonId === "L1-P";
-  const steps: LessonStep[] = [];
-  if (guided) {
-    steps.push(
-      { kind: "story", id: `${lessonId}:story:intro`, eyebrow: "Chapter 1 reading", copy: L1_P_COPY.intro, display: { type: "glue", glueIds: ["hatha", "fi"] }, teaches: ["glue:hatha", "glue:ala"] },
-      { kind: "story", id: `${lessonId}:story:article`, eyebrow: "Reminder", copy: L1_P_COPY.articleNote, display: { type: "article" }, teaches: [] },
-    );
-  }
-  steps.push({ kind: "passage", id: `${lessonId}:passage`, lessonId, text: lesson.passage.text, ...(guided ? { copy: { prompt: L1_P_COPY.sentencePrompt } } : {}) });
-  for (const wordId of lesson.passage.phraseTapWordIds.slice(0, lesson.passage.phraseTaps)) {
-    steps.push(phraseFillStep(wordId, ctx.starOf?.(wordId) ?? 1, lessonId, known));
-  }
-  const sentence = lesson.passage.comprehensionSentence;
-  if (sentence !== undefined) {
-    const others = lesson.passage.sentenceEnglish.map((_, i) => i).filter((i) => i !== sentence);
-    steps.push({
-      kind: "comprehension",
-      id: `${lessonId}:comprehension:${sentence}`,
-      lessonId,
-      sentence,
-      ...choice(sentence, others, `${lessonId}:comprehension`),
-      ...(guided ? { copy: { prompt: L1_P_COPY.comprehension } } : {}),
-    });
-  }
-  return steps;
+export function compileLesson(lessonId: LessonId, ctx: PlanContext = {}): CompiledLesson {
+  return compileManifest(LESSON_MANIFESTS[lessonId], ctx);
+}
+
+function planSteps(lessonId: LessonId, ctx: PlanContext): LessonStep[] {
+  return compileLesson(lessonId, ctx).steps;
+}
+
+export function buildLessonPlan(lessonId: LessonId, ctx: PlanContext = {}): LessonPlan {
+  return { lessonId, steps: planSteps(lessonId, ctx) };
+}
+
+/** The completion-screen copy a lesson's manifest provides, if any. */
+export function lessonWrapUp(lessonId: LessonId): CopyLine | undefined {
+  return LESSON_MANIFESTS[lessonId].wrapUp;
 }
 
 /** The sentences of a lesson's passage (pure split of the vetted text). */
 export function passageSentences(lessonId: LessonId): string[] {
   const text = LESSONS_BY_ID[lessonId].passage?.text;
   return text ? splitSentences(text) : [];
-}
-
-function planSteps(lessonId: LessonId, ctx: PlanContext): LessonStep[] {
-  const lesson = LESSONS_BY_ID[lessonId];
-  return lesson.kind === "guided" ? chapterOnePlan(lessonId) : lesson.kind === "passage" ? passagePlan(lessonId, ctx) : standardPlan(lessonId);
-}
-
-export function buildLessonPlan(lessonId: LessonId, ctx: PlanContext = {}): LessonPlan {
-  return { lessonId, steps: planSteps(lessonId, ctx) };
 }
 
 /* ---------- Quick Review ---------- */

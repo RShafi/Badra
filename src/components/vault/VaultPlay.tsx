@@ -25,6 +25,7 @@ import { cn } from "@/lib/cn";
 import { useDevMode } from "@/lib/devMode";
 import { useAudioStatus } from "@/hooks/useAudioStatus";
 import { LOCK_TEXT, meaningLockLabel, tileMathLine } from "@/lib/vaultInfo";
+import { useBadraStore } from "@/store/useBadraStore";
 import { HandTile } from "./HandTile";
 
 const glazeText = (g: number) => `×${g.toFixed(1)}`;
@@ -157,7 +158,7 @@ function Reveal({ result, run, onNext }: { result: ForgeResult; run: VaultRun; o
         ))}
       </div>
       <CeramicButton variant="play" size="lg" fullWidth onClick={onNext} data-qa="next-forge">
-        {last ? "See the result" : "Next Forge"}
+        {last ? "See the result" : "Next forge"}
         <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
           Enter
         </span>
@@ -192,9 +193,9 @@ export function VaultPlay({
     if (lock.kind === "whisper") void playAudio(wordAudioKey(lock.wordId));
   };
 
-  // A new Whisper Lock plays once on its own (replays are free and unlimited).
+  // Tap-to-play (v0.1.8): a new Whisper Lock plays on its own only with "Auto-play listening drills" on.
   useEffect(() => {
-    if (reveal || run.status !== "open" || lock.kind !== "whisper") return;
+    if (reveal || run.status !== "open" || lock.kind !== "whisper" || !useBadraStore.getState().autoPlayDrills) return;
     void playAudio(wordAudioKey(lock.wordId));
   }, [reveal, run.status, lock]);
 

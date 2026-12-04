@@ -415,7 +415,7 @@ test("migrateV1ToV2(): progress kept (stars, levels, FSRS cards), board Places /
   assert.equal(m.highestVaultCleared, 4);
   assert.deepEqual(m.charms, ["maktab", "maktub", "miftah"]);
   assert.deepEqual(m.completedLessonIds, ["L1-1", "L1-2", "L1-3"], "old Chapter 1 maps onto the v0.1.7 nodes");
-  assert.equal(m.hasSeenIntro, true, "a save with progress skips the intro");
+  assert.ok(!("hasSeenIntro" in m), "the retired intro flag is dropped");
   assert.deepEqual(m.unlockedWords.katib, katib, "star tier, level and FSRS card survive");
   assert.equal(m.ink, v2.ink);
   assert.equal(m.lastInkClaimAt, v2.lastInkClaimAt);

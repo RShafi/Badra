@@ -26,7 +26,6 @@ export function JoinOrBreak({ step, onComplete }: ExerciseProps<Step>) {
     correctIndex: step.correctIndex,
     onComplete,
     audioKey: wordAudioKey(step.wordId),
-    autoPlay: false,
   });
   const [first, second] = step.letters;
   const seam = ex.selected === null ? null : ex.selected === 0 ? "bridge" : "wall";

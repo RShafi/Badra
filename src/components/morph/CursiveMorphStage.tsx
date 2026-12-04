@@ -12,14 +12,15 @@ import { cn } from "@/lib/cn";
  *   1. Isolated ceramic letter tiles slide together. Non-connectors (ا د ذ ر ز و) carry a crisp flat
  *      stopper on their left edge; connectors carry an open golden notch.
  *   2. The joined word is revealed by a right-to-left baseline sweep with a golden ligature bridge.
- *   3. Strictly after the sweep, audio starts; the *nuqat* pulse fires on audio onset.
+ *   3. The *nuqat* pulse. Audio is tap-to-play (v0.1.8): the first run is silent; the Hear it button
+ *      replays the morph with the word, strictly after the sweep, and the pulse fires on audio onset.
  */
 type Phase = "tiles" | "sweep" | "nuqat" | "done";
 
 type CursiveMorphStageProps = {
   /** Vetted voweled word (from mvpLexicon.ts). */
   word: string;
-  /** Manifest audio key played after the sweep. */
+  /** Manifest audio key, played after the sweep of a run the learner started (Hear it). */
   audioKey?: string;
   /** Colors the root letters in the final form. */
   rootLetters?: readonly string[];
@@ -59,7 +60,7 @@ export function CursiveMorphStage({ word, audioKey, rootLetters, onDone, onRepla
     return () => window.clearTimeout(t);
   }, [phase, run, reduced, clusters.length]);
 
-  // Phase 2 → 3: audio starts only after the sweep; nuqat pulse on onset (or a short fallback).
+  // Phase 2 → 3: on a tapped run, audio starts only after the sweep; nuqat pulse on onset (or a short fallback).
   useEffect(() => {
     if (phase !== "sweep") return;
     let pulsed = false;
@@ -70,13 +71,15 @@ export function CursiveMorphStage({ word, audioKey, rootLetters, onDone, onRepla
       pulsed = true;
       setPhase("nuqat");
     };
+    // The first run (on entry) is silent; only a run the learner asked for plays the word.
+    const withAudio = Boolean(audioKey) && run > 0;
     const sweepTimer = window.setTimeout(() => {
-      if (audioKey) {
+      if (audioKey && withAudio) {
         void playAudio(audioKey, { onStart: pulse }).then((outcome) => {
           if (outcome !== "aborted") pulse();
         });
       }
-      fallback = window.setTimeout(pulse, audioKey ? ONSET_FALLBACK_MS : 0);
+      fallback = window.setTimeout(pulse, withAudio ? ONSET_FALLBACK_MS : 0);
     }, reduced ? 0 : SWEEP_MS);
     return () => {
       cancelled = true;
@@ -204,9 +207,9 @@ export function CursiveMorphStage({ word, audioKey, rootLetters, onDone, onRepla
         )}
       </div>
 
-      <CeramicButton size="sm" variant="neutral" onClick={replay} aria-label="Replay word">
+      <CeramicButton size="sm" variant="neutral" onClick={replay} aria-label="Hear the word" data-qa="morph-hear">
         <CustomGlyph name="speaker" size={18} />
-        Replay
+        Hear it
       </CeramicButton>
     </SurfacePlate>
   );

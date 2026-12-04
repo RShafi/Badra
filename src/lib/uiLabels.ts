@@ -24,7 +24,7 @@ const PATTERN_ENGLISH: Readonly<Record<PatternId, { tier1: string; short: string
   mafool: { tier1: "State (Ward Charm)", short: "State" },
 };
 
-const REVIEW_ENGLISH = "Quick Review (2× Boost)";
+const REVIEW_ENGLISH = "Quick Review (2× boost)";
 
 /** Resolves a concept label for the active UI tier (SPEC §4 terminology table). */
 export function getLabel(concept: LabelConcept, tier: UiTier): UiLabel {
@@ -34,11 +34,11 @@ export function getLabel(concept: LabelConcept, tier: UiTier): UiLabel {
       if (tier === 2) return { parts: [en("Root ("), ar(TERMS.root), en(")")] };
       return { parts: [ar(TERMS.root)], hover: "Root" };
     case "pattern":
-      if (tier === 1) return { parts: [en("Word Pattern")] };
+      if (tier === 1) return { parts: [en("Word pattern")] };
       if (tier === 2) return { parts: [en("Pattern ("), ar(TERMS.pattern), en(")")] };
       return { parts: [ar(TERMS.pattern)], hover: "Pattern" };
     case "review":
-      if (tier === 3) return { parts: [ar(TERMS.review), en(" (2× Boost)")] };
+      if (tier === 3) return { parts: [ar(TERMS.review), en(" (2× boost)")] };
       return { parts: [en(REVIEW_ENGLISH)] };
     default: {
       const english = PATTERN_ENGLISH[concept];
@@ -64,14 +64,14 @@ export const UI_TEXT = {
   tabs: { home: "Home", learn: "Learn", roots: "Roots", vaults: "Vaults" },
   words: "Words",
   ink: "Ink",
-  idleReward: "Idle Reward",
+  idleReward: "Idle reward",
   claim: "Claim",
   nextBoss: "Next Boss Vault",
   openVault: "Open Vault",
-  startFirstWord: "Start Your First Word",
-  placementSkip: "Already read Arabic? 60s Skip",
-  nextLesson: "Next Lesson",
-  bossReady: "Boss Vault Ready",
+  startFirstWord: "Start your first word",
+  placementSkip: "Already read Arabic? Take the 60-second skip",
+  nextLesson: "Next lesson",
+  bossReady: "Boss Vault ready",
   workbench: "Workbench",
-  recentRoots: "Recent Roots",
+  recentRoots: "Recent roots",
 } as const;

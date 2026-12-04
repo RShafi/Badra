@@ -1,0 +1,104 @@
+/**
+ * Shared, vetted prompt templates (v0.1.8). Every routine line a lesson step shows comes from here or
+ * from the entity tables; a lesson manifest passes a `note` only when a specific human remark adds value.
+ *
+ * Rules (checked by `scripts/validate-content.ts`): sentence case, at most 2 short sentences (~32 words),
+ * plain teaching terms, no filler lead-ins. `{{param}}` slots are filled by the lesson compiler with copy
+ * tokens (`{word:bab}`), plain English, or both; Arabic is never typed here.
+ */
+import type { CopyLine } from "./copy";
+
+/** Graded-step prompts, by manifest step kind. */
+export const PROMPT_TEMPLATES = {
+  preview_words: "In this lesson you'll learn to read {{words}}.",
+  preview_root: "This lesson's root is {{root}} ({{rootLatin}}), which is all about “{{core}}”.",
+  dot_place: "Place the dots to make {{letter}} (“{{latin}}”).",
+  connect_break: "Reading right to left, does {{first}} connect to {{second}}?",
+  letter_spot: "Tap the {{letters}} in {{word}} ({{english}}).",
+  shape_shifter: "When {{letter}} joins the next letter, it changes shape to {{start}}. It's still the same letter.",
+  audio_pick: "Listen, then tap the word you heard.",
+  vowel_contrast: "Listen closely, then tap the word you heard.",
+  word_build: "Tap the letters from right to left to spell {{word}} ({{english}}).",
+  word_forge: "Tap the root letters {{root}} into the word pattern, from right to left.",
+  analogy_mirror: "Turn {{from}} ({{fromEnglish}}) into {{word}} ({{english}}) by placing {{insert}} in the right gap.",
+  root_spot: "Tap the three root letters inside {{word}}.",
+  decode_word: "Listen to {{word}}. What do you think it means?",
+  deduce_word: "Use the root and the word pattern. What does {{word}} mean?",
+  meaning_pick: "Which word means “{{english}}”?",
+  phrase_fill: "Tap the word that completes the phrase.",
+  phrase_read: "Read the phrase out loud. Tap any word to hear it.",
+  passage_read: "Read each line to yourself first, then tap to listen and check.",
+  comprehension: "What does this line mean?",
+  payoff: "Now all of them, with no hints. Listen and tap each word.",
+  cousin_check: "Which word comes from the same root as {{anchor}} ({{rootLatin}})?",
+  sound_duel: "Listen, then tap the sound you heard.",
+} as const satisfies Record<string, CopyLine>;
+
+/** Teach-card titles and bodies, by card. */
+export const TEACH_TEMPLATES = {
+  letters_one: { eyebrow: "New letter", title: "Meet a new letter", body: "Arabic is written right to left. Tap the letter to hear it." },
+  letters_many: { eyebrow: "New letters", title: "Meet {{count}} new letters", body: "Arabic is written right to left. Tap each letter to hear it." },
+  dots: {
+    eyebrow: "Dots (nuqta)",
+    title: "One shape, different dots",
+    body: "These letters share one base shape. Only the dots tell them apart: how many, and above or below.",
+  },
+  joins: {
+    eyebrow: "Joining rule",
+    title: "Connecting and non-connecting letters",
+    body: "Most letters join the letter after them. Six never do, so the next letter starts a new group.",
+  },
+  connect_rule: {
+    eyebrow: "Joining rule",
+    title: "A non-connecting letter",
+    body: "{{letter}} never connects to the letter after it, so a small gap follows it.",
+  },
+  vowels: {
+    eyebrow: "Short vowels",
+    title: "Small marks for short vowels",
+    body: "Short vowels are small marks above or below a letter. Here's the word, letter by letter.",
+  },
+  vowel_pair: { eyebrow: "Vowel pair", body: "Tap each part to hear it." },
+  pattern: { eyebrow: "Word pattern", title: "The {{category}} pattern" },
+  sounds: {
+    eyebrow: "Listen closely",
+    title: "Two sounds that are easy to mix up",
+    body: "Tap each pair a few times. Next, you'll tell them apart by ear.",
+  },
+  cousins: {
+    eyebrow: "True cousins",
+    title: "Same root, same family",
+    body: "A true cousin has all three root letters, in order. A look-alike may share a letter or a pattern, but not the whole root.",
+  },
+  glue: {
+    eyebrow: "Everyday words",
+    title: "Small everyday words",
+    body: "These short words link other words into phrases. Tap each one to hear it.",
+  },
+  sun_letter: {
+    eyebrow: "Sound note",
+    title: "Why you won't hear the “l” here",
+    body: "In an-nāẓir (“the watcher”), the “l” of “the” blends into the “n” after it. That's normal Arabic, not an audio glitch.",
+  },
+  article: { eyebrow: "The word for “the”", title: "{{article}} means “the”", body: "It joins the front of a word, and it's never written on its own." },
+  root_reveal: {
+    eyebrow: "Root reveal",
+    title: "The 3-letter root {{root}}",
+    body: "These words share the same three letters, in the same order. That shared set is their 3-letter root.",
+  },
+  preview: { eyebrow: "Lesson preview" },
+  phrase_read: { eyebrow: "Read a phrase" },
+} as const satisfies Record<string, { eyebrow: string; title?: CopyLine; body?: CopyLine }>;
+
+/** Small UI strings shared by lesson components. */
+export const LESSON_UI = {
+  showEnglish: "Show English",
+  hideEnglish: "Hide English",
+  playAudio: "Play audio",
+  playAgain: "Play again",
+  tapToHear: "Tap to hear",
+  justAGuess: "Just a guess",
+  correct: "That's it.",
+  wrong: "Not quite. The right answer is highlighted.",
+  retry: "One more try. You've got this.",
+} as const;

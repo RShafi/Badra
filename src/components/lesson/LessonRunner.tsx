@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CeramicButton, CustomGlyph, ProgressBar, SurfacePlate, WordTile } from "@/components/ceramic";
-import { LESSON_WRAP_UP } from "@/data/lessonCopy";
+import { LESSON_UI } from "@/data/promptTemplates";
 import { GUIDED_FIRST_CHARMS, LESSONS_BY_ID, lessonLabel } from "@/data/mvpCurriculum";
 import { ROOTS, WORDS, isPatternRole } from "@/data/mvpLexicon";
 import type { LessonId, WordId } from "@/data/types";
@@ -12,7 +12,7 @@ import type { AttemptSignal } from "@/engine/fsrsEngine";
 import { nextLessonId } from "@/engine/gameState";
 import type { Milestone } from "@/engine/gameTypes";
 import { lessonCompletionInk } from "@/engine/idleEconomy";
-import { buildLessonPlan } from "@/engine/lessonPlan";
+import { buildLessonPlan, lessonWrapUp } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { stopAudio } from "@/lib/audio";
 import { VAULTS_PARKED } from "@/lib/featureFlags";
@@ -34,9 +34,10 @@ interface Summary {
 }
 
 /**
- * Full-screen lesson takeover (SPEC §5): Chapter 1's guided lessons (`L1-1`–`L1-3`), the standard 5-beat
- * loop once per lesson, and mini-passages. Grading is implicit — a word's first payoff-run pick (else its
- * first blind-audio pick) is the FSRS signal; already-unlocked words run as a Mastery Check.
+ * Full-screen lesson takeover (SPEC §5): runs whatever steps the lesson's manifest compiles to (SPEC §12)
+ * and shows its wrap-up. It never branches on which lesson it is. Grading is implicit — a word's first
+ * payoff-run pick (else its first blind-audio pick) is the FSRS signal; already-unlocked words run as a
+ * Mastery Check.
  */
 export function LessonRunner({ lessonId }: { lessonId: LessonId }) {
   const router = useRouter();
@@ -119,7 +120,7 @@ export function LessonRunner({ lessonId }: { lessonId: LessonId }) {
         ) : queue.current ? (
           <div key={queue.current.key} data-step={queue.current.step.kind}>
             {queue.current.retry ? (
-              <p className="mb-3 text-center text-sm font-semibold text-learn">One more try — you&apos;ve got this.</p>
+              <p className="mb-3 text-center text-sm font-semibold text-learn">{LESSON_UI.retry}</p>
             ) : null}
             <StepView step={queue.current.step} retry={queue.current.retry} onComplete={queue.complete} />
           </div>
@@ -161,7 +162,7 @@ function LessonSummary({ lessonId, summary }: { lessonId: LessonId; summary: Sum
   const unlockedWords = useBadraStore((s) => s.unlockedWords);
   const lesson = LESSONS_BY_ID[lessonId];
   const vaultsUnlocked = !VAULTS_PARKED && summary.milestoneBefore < 1 && summary.milestoneAfter >= 1;
-  const wrapUp = LESSON_WRAP_UP[lessonId];
+  const wrapUp = lessonWrapUp(lessonId);
   const primaryHref = vaultsUnlocked ? "/battle" : summary.next ? `/learn/${summary.next}` : "/learn";
   const primaryLabel = vaultsUnlocked ? "Crack your first Vault" : summary.next ? `Next: Lesson ${lessonLabel(summary.next)}` : "Back to Learn";
 

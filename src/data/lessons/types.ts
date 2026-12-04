@@ -1,0 +1,101 @@
+/**
+ * Lesson manifests (v0.1.8): every lesson is a pure, typed list of step specs. The compiler in
+ * `src/engine/lessonPlan.ts` turns a spec into a renderable step, fills its routine copy from
+ * `promptTemplates.ts`, and checks it teach-first. No lesson ID ever appears in component code.
+ *
+ * IDs only: letters by `LetterId` (`ba`), words by `WordId`, roots, patterns, glue words, duels, cousin
+ * sets, vowel pairs. Arabic is never typed here. `note` replaces the routine prompt (graded steps) or
+ * the card's body (teach steps) only when a specific human remark adds value; `hint`, `onCorrect` and
+ * `reveal` add feedback after Check. All of them are copy lines (`{word:bab}` tokens for Arabic) and are
+ * checked by `scripts/validate-content.ts` for sentence case and brevity.
+ */
+import type { CopyLine } from "../copy";
+import type { LetterId } from "../entities/letters";
+import type { ShortMarkId, VowelPairId } from "../entities/vowels";
+import type { DotFamilyId } from "../mvpCurriculum";
+import type { AcousticDuelId, GlueId, LessonId, PatternId, RootId, WordId } from "../types";
+
+/** Optional human copy a step can carry. */
+export interface StepText {
+  /** Replaces the routine prompt (graded) or the default body (teach). */
+  note?: CopyLine;
+  /** After a wrong answer. */
+  hint?: CopyLine;
+  /** After a right answer. */
+  onCorrect?: CopyLine;
+  /** After checking, right or wrong. */
+  reveal?: CopyLine;
+}
+
+export type StepSpec = StepText &
+  (
+    /* ---------- Teach (ungraded) ---------- */
+    /** One sentence naming what the lesson builds: its words, or its root. */
+    | { kind: "preview"; words: readonly WordId[] }
+    | { kind: "preview"; rootId: RootId }
+    /** Letter plates with tap-to-hear; `dots` adds the dot-family card's teaching (same base shape). */
+    | { kind: "teach_letter"; letters: readonly LetterId[]; wordId?: WordId; dots?: DotFamilyId }
+    /** A letter that changes shape when it joins: its own shape next to its start shape, then tap it in the word. */
+    | { kind: "teach_shape_shifter"; letter: LetterId; wordId: WordId }
+    /** The 3-part vowel card: short mark · long-vowel letter alone · combined long vowel. */
+    | { kind: "teach_vowel_pair"; pair: VowelPairId }
+    /** Short-vowel marks shown letter by letter in a word. */
+    | { kind: "teach_vowels"; marks: readonly (ShortMarkId | "sukun")[]; wordId: WordId }
+    /** One non-connecting letter: a joined pair next to the gapped pair it makes in a real word. */
+    | { kind: "teach_join"; letter: LetterId; wordId: WordId }
+    /** The general joining rule card, with the new non-connecting letters marked. */
+    | { kind: "teach_joins"; letters: readonly LetterId[]; wordId: WordId }
+    | { kind: "teach_dots"; family: DotFamilyId; wordId: WordId }
+    | { kind: "teach_glue"; glue: readonly GlueId[] }
+    /** `الـ` on its own, then inside the first `الـ` word of `wordId`'s phrase. */
+    | { kind: "teach_article"; wordId: WordId }
+    | { kind: "teach_sounds"; duel: AcousticDuelId }
+    | { kind: "teach_cousins"; rootId: RootId; wordIds: readonly WordId[]; lookAlikeId?: WordId }
+    | { kind: "teach_sun_letter"; wordId: WordId }
+    /** A word pattern: its template, example words with the root marked, the plain rule + English bridge. */
+    | { kind: "pattern_intro"; pattern: PatternId; wordIds: readonly WordId[] }
+    /** Words side by side with the 3 root letters highlighted. */
+    | { kind: "root_reveal"; rootId: RootId; wordIds: readonly WordId[] }
+    /** A vetted phrase to read aloud; tap any word. `introduces` glue words / الـ met here for the first time. */
+    | { kind: "phrase_read"; wordId: WordId; introduces?: { glue?: readonly GlueId[]; article?: boolean } }
+    /** The lesson's mini-passage, one sentence at a time. */
+    | { kind: "passage_read" }
+
+    /* ---------- Graded ---------- */
+    | { kind: "dot_place"; wordId: WordId; letter: LetterId }
+    /** Does the letter at `position` connect to the next one? (base-letter index, right to left) */
+    | { kind: "connect_break"; wordId: WordId; position: number }
+    | { kind: "letter_spot"; wordId: WordId; letters: readonly LetterId[] }
+    /** Hear a word, pick it. Without `options`, foils are drawn from words the learner has met. */
+    | { kind: "audio_pick"; wordId: WordId; options?: readonly WordId[] }
+    /** Two (or more) look-alike words: hear one, pick it. */
+    | { kind: "vowel_contrast"; wordId: WordId; options: readonly WordId[] }
+    /** Spell a word from its letters (foundational), or forge it from its root (pattern words). */
+    | { kind: "word_build"; wordId: WordId }
+    /** Turn `from` into `wordId` by placing one letter (`insert`) in the right gap. */
+    | { kind: "analogy_mirror"; from: WordId; wordId: WordId; insert: LetterId }
+    | { kind: "root_spot"; wordId: WordId }
+    /** Hear a new word from a known root + pattern; pick its meaning before being told. */
+    | { kind: "decode_word"; wordId: WordId; options: readonly WordId[] }
+    /** Root + word-pattern clues → meaning (foils from the same root). */
+    | { kind: "deduce_word"; wordId: WordId }
+    /** An ungraded, 1-tap guess by ear (never re-queued). */
+    | { kind: "guess"; wordId: WordId; options: readonly WordId[] }
+    | { kind: "meaning_pick"; wordId: WordId; options: readonly WordId[] }
+    /** The word's 1★ phrase with it blanked out; `currentStar` uses the learner's star form (passages). */
+    | { kind: "phrase_fill"; wordId: WordId; currentStar?: boolean }
+    | { kind: "sound_duel"; duel: AcousticDuelId }
+    | { kind: "cousin_check"; setId: string }
+    | { kind: "comprehension"; sentence: number }
+    /** Every listed word once, no hints (defaults to the lesson's words). */
+    | { kind: "payoff"; words?: readonly WordId[] }
+  );
+
+export type StepSpecKind = StepSpec["kind"];
+
+export interface LessonManifest {
+  id: LessonId;
+  steps: readonly StepSpec[];
+  /** Shown on the lesson's completion screen. */
+  wrapUp?: CopyLine;
+}

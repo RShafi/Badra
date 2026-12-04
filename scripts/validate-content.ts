@@ -1,0 +1,436 @@
+/**
+ * Content validator (v0.1.8, SPEC §12). Run: `npx tsx scripts/validate-content.ts` (also `npm run validate`,
+ * and called by `test-sprint2-lessons.ts`). Exits non-zero on any error; prints warnings separately and
+ * fails on them too unless `--allow-warnings` is passed.
+ *
+ * Checks:
+ *  - Entities: letters (glyph is vetted, forms built with ZWJ only, tts is the letter + fatha or `آ`),
+ *    roots, word patterns, vowel pairs (every syllable is a real cluster slice of its vetted source).
+ *  - Audio: every clip key is well-formed and has an MP3 in `public/audio/` (and in its index).
+ *  - Manifests: one per lesson; every referenced ID exists; every lesson compiles with zero auto-inserted
+ *    teach cards; step IDs are unique; the pacing cap holds; choice / dot / connect / spot / phrase steps
+ *    have valid, unambiguous options and a real answer that matches the entity data.
+ *  - Copy: every English line (templates, entity notes, manifest notes, compiled steps) resolves its
+ *    tokens, has no typed Arabic or unfilled `{{param}}`, is in sentence case (Title Case only for proper
+ *    nouns), avoids filler lead-ins and banned metaphors, and stays within 2 sentences / 32 words.
+ *  - Code: no lesson ID literal in LessonRunner or the lesson step components / compiler.
+ */
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, wordAudioKey } from "../src/data/audioManifest";
+import { copyText, resolveCopy, type CopyLine } from "../src/data/copy";
+import { LETTERS, LETTER_IDS, letterByGlyph } from "../src/data/entities/letters";
+import { PATTERN_ENTITIES, PATTERN_IDS } from "../src/data/entities/patterns";
+import { ROOT_ENTITIES, ROOT_ENTITY_IDS } from "../src/data/entities/roots";
+import { VOWEL_PAIRS, VOWEL_PAIR_IDS, VOWEL_SIGN_NOTES, exampleAudioKey, sliceText, vowelPairExamples } from "../src/data/entities/vowels";
+import { LESSON_MANIFESTS, type StepSpec } from "../src/data/lessons";
+import { DOT_FAMILIES, LESSON_IDS, LESSONS_BY_ID } from "../src/data/mvpCurriculum";
+import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, GLUE_IDS, GLUE_WORDS, ROOTS, WORD_IDS, WORDS } from "../src/data/mvpLexicon";
+import { LESSON_UI, PROMPT_TEMPLATES, TEACH_TEMPLATES } from "../src/data/promptTemplates";
+import type { WordId } from "../src/data/types";
+import { NON_CONNECTORS, letterClusters, matchesUnvoweled, stripHarakat } from "../src/engine/arabicUtils";
+import { DOT_OPTIONS, MAX_SAME_MECHANIC_RUN, compileLesson, isGradedStep, sameDots, type LessonStep } from "../src/engine/lessonPlan";
+
+const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const errors: string[] = [];
+const warnings: string[] = [];
+const fail = (where: string, msg: string) => errors.push(`${where}: ${msg}`);
+const warn = (where: string, msg: string) => warnings.push(`${where}: ${msg}`);
+const check = (cond: unknown, where: string, msg: string) => {
+  if (!cond) fail(where, msg);
+};
+
+const ARABIC = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
+const ZWJ = "‍";
+const FATHA = "َ";
+
+/* ---------- Entities ---------- */
+
+/** Every Arabic string the app may show, vetted: words (all star forms), phrases, glue words, duels, dot families. */
+const VETTED_TEXT = [
+  ...WORD_IDS.flatMap((id) => [WORDS[id].voweled, WORDS[id].partial, WORDS[id].phraseVoweled, WORDS[id].phrasePartial]),
+  ...GLUE_IDS.flatMap((id) => [GLUE_WORDS[id].text, ...(GLUE_WORDS[id].variants ?? [])]),
+  ...Object.values(ACOUSTIC_DUELS).flatMap((d) => [...d.contrast, ...d.pairs.flat()]),
+  ...DOT_FAMILIES.flatMap((f) => [f.base, ...f.members.map((m) => m.letter)]),
+  ...LESSON_IDS.map((id) => LESSONS_BY_ID[id].passage?.text ?? ""),
+].join(" ");
+
+for (const id of LETTER_IDS) {
+  const l = LETTERS[id];
+  const where = `letter ${id}`;
+  check(l.id === id, where, "id mismatch");
+  check(l.glyph.length === 1 && ARABIC.test(l.glyph), where, "glyph must be one Arabic letter");
+  check(VETTED_TEXT.includes(l.glyph), where, `glyph ${l.glyph} appears in no vetted text`);
+  check(letterByGlyph(l.glyph) === l, where, "glyph lookup does not round-trip");
+  for (const form of [l.initial, l.medial, l.final]) {
+    check([...form].every((ch) => ch === l.glyph || ch === ZWJ), where, `form "${form}" may only use the letter and ZWJ`);
+  }
+  if (l.tts !== null) {
+    check(l.tts === l.glyph + FATHA || (l.id === "alif" && l.tts === "آ"), where, `tts "${l.tts}" must be the letter + fatha (alif: آ)`);
+    check(l.audioKey === `letter_${id}` && AUDIO_CLIPS_BY_KEY.get(l.audioKey)?.text === l.tts, where, "audio clip missing or not voicing the tts");
+  } else {
+    check(l.audioKey === null, where, "a letter without tts must have no audio key");
+  }
+  check(l.connectsLeft === !NON_CONNECTORS.has(l.glyph), where, "connectsLeft disagrees with the non-connecting set");
+  check([0, 1, 2, 3].includes(l.dotCount) && (l.dotCount === 0) === (l.dotPosition === "none"), where, "dot count and position disagree");
+}
+
+for (const family of DOT_FAMILIES) {
+  for (const m of family.members) {
+    const l = letterByGlyph(m.letter);
+    check(l, `dot family ${family.id}`, `member ${m.letter} has no letter entity`);
+    if (l) check(l.dotCount === m.count && (m.count === 0 ? l.dotPosition === "none" : l.dotPosition === m.zone), `dot family ${family.id}`, `${l.id} dots disagree with the family table`);
+  }
+}
+
+for (const id of ROOT_ENTITY_IDS) {
+  const r = ROOT_ENTITIES[id];
+  check(r.letters.every((g, i) => g === ROOTS[id].letters[i] && letterByGlyph(g)), `root ${id}`, "letters must match the vetted root and be known letters");
+  check(/^[A-ZĀĪŪḤẒʿ]+(-[A-ZĀĪŪḤẒʿ]+){2}$/u.test(r.latin), `root ${id}`, `latin "${r.latin}" should look like K-T-B`);
+}
+
+for (const id of PATTERN_IDS) {
+  const p = PATTERN_ENTITIES[id];
+  check(p.exampleWordIds.length > 0, `pattern ${id}`, "has no example words");
+  check(p.exampleWordIds.every((w) => WORDS[w].pattern === id), `pattern ${id}`, "an example word is not in this pattern");
+}
+
+for (const id of VOWEL_PAIR_IDS) {
+  const pair = VOWEL_PAIRS[id];
+  check(pair.id === id, `vowel pair ${id}`, "id mismatch");
+  check(LETTERS[pair.letterAlone.letterId], `vowel pair ${id}`, "unknown letter");
+  check(pair.letterAlone.glyph === LETTERS[pair.letterAlone.letterId].glyph, `vowel pair ${id}`, "letter glyph mismatch");
+  for (const ex of vowelPairExamples(pair)) {
+    const key = exampleAudioKey(ex);
+    check(key && AUDIO_CLIPS_BY_KEY.has(key), `vowel pair ${id}`, `example ${JSON.stringify(ex)} has no audio clip`);
+    if (ex.kind === "syllable") {
+      const source = ex.slice.source.kind === "word" ? WORDS[ex.slice.source.id].voweled : GLUE_WORDS[ex.slice.source.id].text;
+      const n = letterClusters(source).length;
+      check(ex.slice.start >= 0 && ex.slice.end <= n && ex.slice.start < ex.slice.end, `vowel pair ${id}`, `syllable ${ex.slice.name} is outside its source`);
+      check(source.includes(sliceText(ex.slice)), `vowel pair ${id}`, `syllable ${ex.slice.name} is not a slice of its source`);
+      check(/^[a-z]+$/.test(ex.slice.name), `vowel pair ${id}`, `syllable name ${ex.slice.name} must be lowercase ASCII`);
+    }
+  }
+}
+
+/* ---------- Audio ---------- */
+
+const audioDir = path.join(ROOT_DIR, "public", "audio");
+const indexKeys = new Set<string>((() => {
+  try {
+    const raw = JSON.parse(readFileSync(path.join(audioDir, "index.json"), "utf8")) as unknown;
+    if (Array.isArray(raw)) return raw.map((x) => (typeof x === "string" ? x : (x as { key: string }).key));
+    if (raw && typeof raw === "object") {
+      const obj = raw as Record<string, unknown>;
+      if (Array.isArray(obj.clips)) return (obj.clips as Array<{ key: string }>).map((c) => c.key);
+      return Object.keys(obj);
+    }
+  } catch {
+    /* reported below */
+  }
+  return [];
+})());
+check(indexKeys.size > 0, "audio", "public/audio/index.json is missing or unreadable");
+const seenKeys = new Set<string>();
+for (const clip of AUDIO_CLIPS) {
+  check(!seenKeys.has(clip.key), "audio", `duplicate clip key ${clip.key}`);
+  seenKeys.add(clip.key);
+  check(AUDIO_KEY_PATTERN.test(clip.key), "audio", `malformed key ${clip.key}`);
+  check(existsSync(path.join(audioDir, `${clip.key}.mp3`)), "audio", `missing public/audio/${clip.key}.mp3`);
+  check(indexKeys.has(clip.key), "audio", `${clip.key} is not listed in public/audio/index.json`);
+}
+
+/* ---------- Copy rules ---------- */
+
+/** Capitalized words allowed mid-sentence (proper nouns, product terms, keys). */
+const PROPER = new Set([
+  "Arabic", "English", "French", "Scottish", "I", "Chapter", "Lesson", "Ink", "Vault", "Vaults", "Root", "Garden", "Learn", "Roots",
+  "Space", "Enter", "Settings", "Quick", "Review", "Boss", "Practice", "Mastery", "Check", "Everyday", "Words",
+]);
+const FILLER = [/one thing to watch out for/i, /now we're going to/i, /quick heads-up/i, /\blet's\b/i, /\btime for\b/i, /\bbasically\b/i, /\bsimply put\b/i];
+const METAPHORS = /\b(boat|hinge|stopper|mold|bridge|wall)s?\b/i;
+const MAX_SENTENCES = 2;
+const MAX_WORDS = 32;
+
+interface LineOptions {
+  /** Skip the capital-first-letter rule (e.g. letter sound labels like `b, as in “bed”.`). */
+  lowerStartOk?: boolean;
+  /** UI labels: case only (no sentence-count / length rule). */
+  label?: boolean;
+}
+
+const checkedLines = new Set<string>();
+function checkLine(where: string, line: CopyLine | undefined, opts: LineOptions = {}) {
+  if (line === undefined) return;
+  const key = `${line}\u0000${JSON.stringify(opts)}`;
+  if (checkedLines.has(key)) return;
+  checkedLines.add(key);
+  if (ARABIC.test(line)) fail(where, `typed Arabic in an English line (use a {kind:id} token): "${line}"`);
+  if (line.includes("{{") || line.includes("}}")) fail(where, `unfilled template param: "${line}"`);
+  let text: string;
+  try {
+    text = resolveCopy(line)
+      .map((p) => (p.lang === "ar" ? "ARABIC" : p.text))
+      .join("");
+    copyText(line);
+  } catch (e) {
+    fail(where, (e as Error).message);
+    return;
+  }
+  if (text.trim() !== text) fail(where, `leading or trailing space: "${line}"`);
+  for (const re of FILLER) if (re.test(text)) fail(where, `filler phrase ${re}: "${line}"`);
+  if (METAPHORS.test(text)) fail(where, `banned metaphor: "${line}"`);
+  // Sentence case: the first letter is a capital (unless the line opens with Arabic or a quote / digit).
+  const first = text.replace(/^[“"(‘'0-9\s]+/, "")[0];
+  if (!opts.lowerStartOk && first && /[a-z]/.test(first) && !text.startsWith("ARABIC")) fail(where, `should start with a capital: "${line}"`);
+  // No Title Case: after a sentence's first word, a capitalized word must be a proper noun or a K-T-B spelling.
+  const sentences = text.split(/(?<=[.!?])\s+/);
+  for (const sentence of sentences) {
+    const words = sentence.replace(/[“”"‘’()[\],;:!?.]/g, " ").split(/\s+/).filter(Boolean);
+    for (const w of words.slice(1)) {
+      if (w === "ARABIC" || !/^[A-Z]/.test(w)) continue;
+      if (PROPER.has(w) || /^[A-ZĀĪŪḤẒʿ]+(-[A-ZĀĪŪḤẒʿ]+)+$/u.test(w) || /^[A-Z]$/.test(w)) continue;
+      fail(where, `Title Case word "${w}" (use sentence case): "${line}"`);
+    }
+  }
+  if (opts.label) return;
+  const sentenceCount = text.split(/[.!?](?=\s|$)/).filter((s) => s.trim().length > 0).length;
+  if (sentenceCount > MAX_SENTENCES) fail(where, `${sentenceCount} sentences (max ${MAX_SENTENCES}): "${line}"`);
+  const wordCount = text.split(/\s+/).filter(Boolean).length;
+  if (wordCount > MAX_WORDS) fail(where, `${wordCount} words (max ${MAX_WORDS}): "${line}"`);
+}
+
+/** Template copy: check with every `{{param}}` swapped for a neutral stand-in. */
+function checkTemplate(where: string, template: CopyLine | undefined) {
+  if (template === undefined) return;
+  checkLine(where, template.replace(/\{\{\w+\}\}/g, "{article}"));
+}
+
+for (const [k, t] of Object.entries(PROMPT_TEMPLATES)) checkTemplate(`template ${k}`, t);
+for (const [k, t] of Object.entries(TEACH_TEMPLATES)) {
+  const tpl = t as { eyebrow: string; title?: string; body?: string };
+  checkLine(`teach ${k} eyebrow`, tpl.eyebrow, { label: true });
+  checkTemplate(`teach ${k} title`, tpl.title);
+  checkTemplate(`teach ${k} body`, tpl.body);
+}
+for (const [k, t] of Object.entries(LESSON_UI)) checkLine(`ui ${k}`, t, { label: !/[.!?]$/.test(t) });
+for (const id of LETTER_IDS) {
+  checkLine(`letter ${id} sound`, LETTERS[id].sound, { lowerStartOk: true });
+  checkLine(`letter ${id} shape`, LETTERS[id].shapeNote.replace(/[؀-ۿ]/g, "").replace(/\s+/g, " ").trim());
+}
+for (const id of PATTERN_IDS) {
+  checkLine(`pattern ${id} rule`, PATTERN_ENTITIES[id].plainRule);
+  checkLine(`pattern ${id} bridge`, PATTERN_ENTITIES[id].englishBridge);
+  checkLine(`pattern ${id} rule + bridge`, `${PATTERN_ENTITIES[id].plainRule} ${PATTERN_ENTITIES[id].englishBridge}`);
+}
+for (const id of VOWEL_PAIR_IDS) {
+  const p = VOWEL_PAIRS[id];
+  checkLine(`vowel pair ${id} title`, p.title, { label: true });
+  for (const part of [p.shortMark, p.letterAlone, p.combinedLong]) checkLine(`vowel pair ${id} ${part.name}`, part.explanation);
+}
+for (const [k, v] of Object.entries(VOWEL_SIGN_NOTES)) if (v.how) checkLine(`vowel note ${k}`, v.how);
+
+/* ---------- Manifests ---------- */
+
+check(LESSON_IDS.every((id) => LESSON_MANIFESTS[id]?.id === id), "manifests", "every lesson needs a manifest with a matching id");
+check(Object.keys(LESSON_MANIFESTS).length === LESSON_IDS.length, "manifests", "a manifest exists for an unknown lesson");
+
+function specIds(spec: StepSpec): { words: WordId[]; letters: string[] } {
+  const s = spec as unknown as Record<string, unknown>;
+  const words = ["wordId", "from", "lookAlikeId"].map((k) => s[k]).filter((v): v is WordId => typeof v === "string");
+  for (const k of ["words", "wordIds", "options"]) if (Array.isArray(s[k])) words.push(...(s[k] as WordId[]));
+  const letters = ["letter", "insert"].map((k) => s[k]).filter((v): v is string => typeof v === "string");
+  if (Array.isArray(s.letters)) letters.push(...(s.letters as string[]));
+  return { words, letters };
+}
+
+function checkSpecRefs(where: string, spec: StepSpec) {
+  const { words, letters } = specIds(spec);
+  for (const w of words) check(WORDS[w], where, `unknown word "${w}"`);
+  for (const l of letters) check(LETTERS[l as keyof typeof LETTERS], where, `unknown letter "${l}"`);
+  const s = spec as unknown as Record<string, unknown>;
+  if (typeof s.rootId === "string") check(ROOTS[s.rootId as keyof typeof ROOTS], where, `unknown root "${s.rootId}"`);
+  if (typeof s.pattern === "string") check(PATTERN_ENTITIES[s.pattern as keyof typeof PATTERN_ENTITIES], where, `unknown pattern "${s.pattern}"`);
+  if (typeof s.pair === "string") check(VOWEL_PAIRS[s.pair as keyof typeof VOWEL_PAIRS], where, `unknown vowel pair "${s.pair}"`);
+  if (typeof s.duel === "string") check(ACOUSTIC_DUELS[s.duel as keyof typeof ACOUSTIC_DUELS], where, `unknown duel "${s.duel}"`);
+  if (typeof s.setId === "string") check(COUSIN_FOIL_SETS.some((c) => c.id === s.setId), where, `unknown cousin set "${s.setId}"`);
+  if (typeof s.family === "string" || typeof s.dots === "string") {
+    const fam = (s.family ?? s.dots) as string;
+    check(DOT_FAMILIES.some((f) => f.id === fam), where, `unknown dot family "${fam}"`);
+  }
+  if (Array.isArray(s.glue)) for (const g of s.glue as string[]) check(GLUE_WORDS[g as keyof typeof GLUE_WORDS], where, `unknown glue word "${g}"`);
+  const intro = s.introduces as { glue?: string[] } | undefined;
+  for (const g of intro?.glue ?? []) check(GLUE_WORDS[g as keyof typeof GLUE_WORDS], where, `unknown glue word "${g}"`);
+  if (Array.isArray(s.options)) {
+    const opts = s.options as WordId[];
+    check(opts.includes(s.wordId as WordId), where, "options must include the answer");
+    check(new Set(opts).size === opts.length, where, "duplicate options");
+  }
+  for (const k of ["note", "hint", "onCorrect", "reveal"] as const) checkLine(`${where} ${k}`, s[k] as string | undefined);
+}
+
+/** Option texts that a learner could not tell apart once harakat are stripped. */
+function ambiguous(texts: readonly string[]): boolean {
+  return texts.some((a, i) => texts.some((b, j) => i < j && matchesUnvoweled(a, b)));
+}
+
+function checkStep(where: string, step: LessonStep) {
+  const s = step as Record<string, unknown>;
+  if ("options" in step && "correctIndex" in step) {
+    const options = step.options as readonly unknown[];
+    check(options.length >= 2, where, "needs at least 2 options");
+    check(step.correctIndex >= 0 && step.correctIndex < options.length, where, "answer index out of range");
+    check(new Set(options.map((o) => JSON.stringify(o))).size === options.length, where, "duplicate options");
+  }
+  switch (step.kind) {
+    case "blind_audio":
+    case "listen_contrast":
+    case "meaning_pick":
+    case "decode":
+    case "guess":
+    case "deduce":
+      check(step.options[step.correctIndex] === step.wordId, where, "the answer is not the step's word");
+      check(!ambiguous(step.options.map((id) => WORDS[id].voweled)), where, "two options read the same without harakat");
+      if (step.kind === "decode" || step.kind === "guess" || step.kind === "deduce") {
+        const glosses = step.options.map((id) => WORDS[id].english.toLowerCase());
+        check(new Set(glosses).size === glosses.length, where, "two options share an English meaning");
+      }
+      break;
+    case "dot_placer": {
+      const l = letterByGlyph(step.letter);
+      const answer = step.options[step.correctIndex];
+      check(l && sameDots(answer, { zone: l.dotPosition, count: l.dotCount }), where, "the dot answer disagrees with the letter entity");
+      check(step.options === DOT_OPTIONS || step.options.length === DOT_OPTIONS.length, where, "unexpected dot options");
+      check(step.options.filter((o) => sameDots(o, answer)).length === 1, where, "the dot answer is not unique");
+      check(letterClusters(WORDS[step.wordId].voweled)[step.position]?.base === step.letter, where, "dot position does not hold the letter");
+      break;
+    }
+    case "join_or_break": {
+      const [a, b] = step.letters;
+      const bases = letterClusters(WORDS[step.wordId].voweled).map((c) => c.base);
+      check(bases[step.position] === a && bases[step.position + 1] === b, where, "the letter pair is not in the word at that position");
+      check(step.joins === letterByGlyph(a)?.connectsLeft, where, "joins disagrees with the letter entity");
+      check(step.correctIndex === (step.joins ? 0 : 1), where, "answer disagrees with joins");
+      break;
+    }
+    case "letter_spot": {
+      const clusters = letterClusters(WORDS[step.wordId].voweled);
+      check(step.targets.length > 0 && step.targets.every((t) => t >= 0 && t < clusters.length), where, "target out of range");
+      check(new Set(step.targets.map((t) => clusters[t].base)).size === step.targets.length, where, "targets must be distinct letters");
+      if (step.spotlight) check(step.targets.some((t) => clusters[t].base === step.spotlight), where, "spotlight letter is not a target");
+      // Unambiguous: each target letter appears once in the word (or the prompt would need a position).
+      for (const t of step.targets) check(clusters.filter((c) => c.base === clusters[t].base).length === 1 || step.spotlight, where, `letter ${clusters[t].base} appears more than once`);
+      break;
+    }
+    case "phrase_fill": {
+      const answer = step.tokens[step.targetIndex];
+      check(step.options[step.correctIndex] === answer, where, "the phrase answer is not the target token");
+      check(!ambiguous(step.options.map(stripHarakat)), where, "two phrase options read the same without harakat");
+      break;
+    }
+    case "analogy": {
+      const rebuilt = [...step.base.slice(0, step.options[step.correctIndex]), step.insert, ...step.base.slice(step.options[step.correctIndex])].join("");
+      check(rebuilt === WORDS[step.wordId].voweled, where, "inserting at the answer gap does not rebuild the word");
+      break;
+    }
+    case "payoff_run":
+      for (const r of step.rounds) check(r.options[r.correctIndex] === r.wordId && !ambiguous(r.options.map((id) => WORDS[id].voweled)), where, `payoff round ${r.wordId} is invalid`);
+      break;
+    case "comprehension": {
+      const english = LESSONS_BY_ID[step.lessonId].passage?.sentenceEnglish ?? [];
+      check(step.options[step.correctIndex] === step.sentence && step.sentence < english.length, where, "comprehension answer is invalid");
+      break;
+    }
+    case "cousin": {
+      const set = COUSIN_FOIL_SETS.find((c) => c.id === step.setId);
+      const answer = step.options[step.correctIndex];
+      check(set && answer.kind === "word" && answer.id === set.trueCousinId, where, "the cousin answer is not the true cousin");
+      break;
+    }
+  }
+  // Copy on the step.
+  const copy = step.kind === "story" ? undefined : (s.copy as Record<string, string | undefined> | undefined);
+  for (const [k, v] of Object.entries(copy ?? {})) checkLine(`${where} copy.${k}`, v);
+  if (step.kind === "teach" || step.kind === "root_reveal") {
+    checkLine(`${where} eyebrow`, step.text.eyebrow, { label: true });
+    checkLine(`${where} title`, step.text.title, { label: true });
+    checkLine(`${where} body`, step.text.body);
+  }
+  if (step.kind === "story") {
+    checkLine(`${where} eyebrow`, step.eyebrow, { label: true });
+    checkLine(`${where} title`, step.title, { label: true });
+    checkLine(`${where} copy`, step.copy);
+  }
+  // Every audio clip the step's word plays exists.
+  if ("wordId" in step) check(AUDIO_CLIPS_BY_KEY.has(wordAudioKey(step.wordId)), where, `no clip for ${step.wordId}`);
+}
+
+for (const lessonId of LESSON_IDS) {
+  const manifest = LESSON_MANIFESTS[lessonId];
+  if (!manifest) continue;
+  manifest.steps.forEach((spec, i) => checkSpecRefs(`${lessonId} spec ${i + 1} (${spec.kind})`, spec));
+  checkLine(`${lessonId} wrapUp`, manifest.wrapUp);
+  let compiled;
+  try {
+    compiled = compileLesson(lessonId);
+  } catch (e) {
+    fail(lessonId, `does not compile: ${(e as Error).message}`);
+    continue;
+  }
+  for (const id of compiled.autoTaught) warn(lessonId, `the Teacher had to insert "${id}" (teach it in the manifest first)`);
+  const ids = compiled.steps.map((s) => s.id);
+  check(new Set(ids).size === ids.length, lessonId, `duplicate step ids: ${ids.filter((x, i) => ids.indexOf(x) !== i).join(", ")}`);
+  let run = 0;
+  let last = "";
+  for (const step of compiled.steps) {
+    if (isGradedStep(step)) {
+      run = step.kind === last ? run + 1 : 1;
+      last = step.kind;
+      check(run <= MAX_SAME_MECHANIC_RUN, lessonId, `more than ${MAX_SAME_MECHANIC_RUN} "${step.kind}" steps in a row`);
+    }
+    checkStep(`${lessonId} ${step.id}`, step);
+  }
+  // Each lesson's own words are all met by the end of it.
+  const met = new Set(compiled.steps.flatMap((s) => ("wordId" in s ? [s.wordId] : s.kind === "story" && s.display.type === "words" ? s.display.wordIds : [])));
+  for (const w of LESSONS_BY_ID[lessonId].wordIds) check(met.has(w), lessonId, `lesson word ${w} never appears in a step`);
+}
+
+/* ---------- Code: no lesson-ID branches ---------- */
+
+const LESSON_ID_LITERAL = /["'`]L[12]-(?:[1-4]|P)[a-z]?["'`]/;
+const LESSON_ID_ANY = /\bL[12]-(?:[1-4]|P)\b/;
+function walk(dir: string): string[] {
+  return readdirSync(dir).flatMap((f) => {
+    const p = path.join(dir, f);
+    return statSync(p).isDirectory() ? walk(p) : /\.(tsx?|jsx?)$/.test(f) ? [p] : [];
+  });
+}
+const runner = path.join(ROOT_DIR, "src", "components", "lesson", "LessonRunner.tsx");
+check(!LESSON_ID_ANY.test(readFileSync(runner, "utf8")), "LessonRunner.tsx", "mentions a lesson ID");
+for (const file of [...walk(path.join(ROOT_DIR, "src", "components", "lesson")), path.join(ROOT_DIR, "src", "engine", "lessonPlan.ts")]) {
+  readFileSync(file, "utf8")
+    .split("\n")
+    .forEach((line, i) => {
+      if (LESSON_ID_LITERAL.test(line)) fail(`${path.relative(ROOT_DIR, file)}:${i + 1}`, `hard-coded lesson ID: ${line.trim()}`);
+    });
+}
+
+/* ---------- Report ---------- */
+
+export function validateContent(): { errors: string[]; warnings: string[] } {
+  return { errors: [...errors], warnings: [...warnings] };
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  const allowWarnings = process.argv.includes("--allow-warnings");
+  for (const w of warnings) console.warn(`warning  ${w}`);
+  for (const e of errors) console.error(`error    ${e}`);
+  const ok = errors.length === 0 && (allowWarnings || warnings.length === 0);
+  console.log(
+    `validate-content: ${LESSON_IDS.length} lessons, ${LETTER_IDS.length} letters, ${VOWEL_PAIR_IDS.length} vowel pairs, ${AUDIO_CLIPS.length} clips, ${checkedLines.size} copy lines — ${errors.length} errors, ${warnings.length} warnings`,
+  );
+  assert.ok(ok, "validate-content failed");
+}

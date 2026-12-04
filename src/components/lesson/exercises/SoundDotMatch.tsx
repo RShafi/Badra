@@ -19,12 +19,13 @@ export function SoundDotMatch({ step, onComplete, instant, eyebrow }: ExercisePr
     correctIndex: step.correctIndex,
     onComplete,
     audioKey: wordAudioKey(step.wordId),
+    drill: true,
     instant,
   });
   return (
     <div className="flex flex-col gap-5">
       <ExercisePrompt eyebrow={eyebrow ?? "Listen first"} title={promptTitle(step.copy, "Which word did you hear?")} />
-      <ListenButton onClick={ex.replay} />
+      <ListenButton onClick={ex.replay} played={ex.played} prominent />
       <OptionGrid count={step.options.length}>
         {step.options.map((wordId, i) => (
           <WordOption key={wordId} index={i} wordId={wordId} state={ex.optionState(i)} onPick={ex.pick} reveal={ex.checked && !instant} />

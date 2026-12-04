@@ -9,9 +9,10 @@ import type { PatternId } from "@/data/types";
 import type { LessonStep } from "@/engine/lessonPlan";
 import { getLabel, labelText } from "@/lib/uiLabels";
 import { useUiTier } from "@/store/useBadraStore";
-import { ExerciseFooter, ExercisePrompt, OptionButton, OptionGrid } from "./ExerciseParts";
+import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton, OptionGrid } from "./ExerciseParts";
 import { useChoiceExercise, type ExerciseProps } from "./useChoiceExercise";
 import { useTapSequence } from "./useTapSequence";
+import { CopyText, promptTitle } from "../CopyText";
 import { BuildDone, BuildHelpers, SlotRow, TileTray } from "./BuildParts";
 
 type CraftStep = Extract<LessonStep, { kind: "morph_craft" }>;
@@ -52,14 +53,14 @@ function Forge({ step, onComplete }: ExerciseProps<CraftStep>) {
   return (
     <div className="flex flex-col gap-5" data-qa="root-forge">
       <ExercisePrompt eyebrow="Forge" title={`Forge “${word.english}”`}>
-        <span className="flex flex-wrap items-center justify-center gap-x-1.5">
+        {step.copy?.prompt ? <CopyText line={step.copy.prompt} /> : <span className="flex flex-wrap items-center justify-center gap-x-1.5">
           Tap the
           <UiLabelText label={getLabel("root", tier)} />
           <ArabicText variant="calligraphy" className="text-xl text-learn">
             {root.letters.join("-")}
           </ArabicText>
           <span>(“{root.core}”) into the word pattern, right to left.</span>
-        </span>
+        </span>}
       </ExercisePrompt>
 
       {seq.done ? (
@@ -98,13 +99,14 @@ function Deduce({ step, onComplete }: ExerciseProps<DeduceStep>) {
 
   return (
     <div className="flex flex-col gap-5">
-      <ExercisePrompt eyebrow="Deduce" title="Use the clues. What does this word mean?" />
+      <ExercisePrompt eyebrow="Deduce" title={promptTitle(step.copy, "Use the clues. What does this word mean?")} />
 
       <div className="flex justify-center">
         <ArabicText variant="calligraphy" className="text-[56px] text-ink">
           {word.voweled}
         </ArabicText>
       </div>
+      <ListenButton onClick={ex.replay} played={ex.played} />
 
       <SurfacePlate padding="sm" className="flex flex-col gap-1 px-4 text-[15px] text-ink">
         <p className="flex flex-wrap items-center gap-x-1.5">

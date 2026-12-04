@@ -1,18 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { ArabicText, CeramicButton, SurfacePlate, WordTile } from "@/components/ceramic";
-import { UiLabelText } from "@/components/UiLabelText";
+import { ArabicText, CeramicButton, CustomGlyph, SurfacePlate, WordTile } from "@/components/ceramic";
 import { passageAudioKey, passageTokenAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
+import { ROOT_ENTITIES } from "@/data/entities/roots";
 import { LESSONS_BY_ID } from "@/data/mvpCurriculum";
 import { ROOTS, WORDS } from "@/data/mvpLexicon";
-import type { LessonId, WordId } from "@/data/types";
+import type { LessonId } from "@/data/types";
 import { splitArabicTokens, splitSentences } from "@/engine/arabicUtils";
-import type { LessonStep } from "@/engine/lessonPlan";
+import type { LessonStep, StepCopy } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
-import { getLabel, labelText } from "@/lib/uiLabels";
-import { useUiTier } from "@/store/useBadraStore";
 import { AcousticOrCousin } from "./exercises/AcousticOrCousin";
 import { DotPlacer } from "./exercises/DotPlacer";
 import { JoinOrBreak } from "./exercises/JoinOrBreak";
@@ -26,27 +24,31 @@ import { ReadMeaning } from "./exercises/ReadMeaning";
 import { TeachBeat, TeachFrame } from "./TeachBeat";
 import { CopyText, promptTitle } from "./CopyText";
 import { AnalogyMirror, Comprehension, Decode, EnglishToggle, LetterSpot, ListenContrast, MeaningPick, PayoffRun, StoryCard } from "./GuidedSteps";
-import type { CopyLine } from "@/data/lessonCopy";
 
 type StepViewProps = {
   step: LessonStep;
-  /** `null` for teaching steps (nothing to grade). */
+  /** `null` for teaching steps and the ungraded guess (nothing to grade). */
   onComplete: (outcome: ExerciseOutcome | null) => void;
   /** Re-queued attempt: show the root letters as extra support. */
   retry?: boolean;
 };
 
-/** Renders one planned lesson / review step. Every Arabic string comes from the step or the data files. */
+/**
+ * Renders one planned lesson / review step. Every Arabic string comes from the step or the data files.
+ * Generic over step kinds only: nothing here knows which lesson it is in.
+ */
 export function StepView({ step, onComplete, retry }: StepViewProps) {
   switch (step.kind) {
     case "teach":
-      return <TeachBeat card={step.card} onContinue={() => onComplete(null)} />;
+      return <TeachBeat card={step.card} text={step.text} onContinue={() => onComplete(null)} />;
     case "root_reveal":
-      return <RootReveal rootId={step.rootId} wordIds={step.wordIds} onContinue={() => onComplete(null)} />;
+      return <RootReveal step={step} onContinue={() => onComplete(null)} />;
     case "story":
       return <StoryCard step={step} onContinue={() => onComplete(null)} />;
     case "passage":
-      return <Passage lessonId={step.lessonId} text={step.text} prompt={step.copy?.prompt} onContinue={() => onComplete(null)} />;
+      return <Passage lessonId={step.lessonId} text={step.text} copy={step.copy} onContinue={() => onComplete(null)} />;
+    case "guess":
+      return <Decode step={step} onComplete={() => onComplete(null)} />;
     case "letter_spot":
       return <LetterSpot step={step} onComplete={onComplete} />;
     case "listen_contrast":
@@ -96,27 +98,25 @@ export function StepView({ step, onComplete, retry }: StepViewProps) {
 
 /* ---------- Teaching steps ---------- */
 
-function RootReveal({ rootId, wordIds, onContinue }: { rootId: keyof typeof ROOTS; wordIds: readonly WordId[]; onContinue: () => void }) {
-  const tier = useUiTier();
-  const root = ROOTS[rootId];
+/** The words of a root family side by side, the 3 root letters colored in each; tap a word to hear it. */
+function RootReveal({ step, onContinue }: { step: Extract<LessonStep, { kind: "root_reveal" }>; onContinue: () => void }) {
+  const root = ROOTS[step.rootId];
   return (
     <TeachFrame
-      eyebrow={`${labelText(getLabel("root", 1))} reveal`}
+      eyebrow={step.text.eyebrow}
       title={
         <span className="flex flex-col items-center gap-1">
-          <ArabicText variant="calligraphy" className="text-[64px] text-learn">
-            {root.letters.join("-")}
-          </ArabicText>
-          <span>
-            <UiLabelText label={getLabel("root", tier)} /> meaning “{root.core}”
+          <ArabicText className="text-[64px] text-learn">{root.letters.join("-")}</ArabicText>
+          <span className="text-base font-bold text-ink-muted">
+            {ROOT_ENTITIES[step.rootId].latin} · “{root.core.toLowerCase()}”
           </span>
         </span>
       }
-      body="The same three letters, in the same order, live inside every word of this family."
+      body={step.text.body ? <CopyText line={step.text.body} className="block text-[15px] leading-relaxed text-ink" /> : undefined}
       onContinue={onContinue}
     >
-      <div className="flex flex-wrap justify-center gap-3">
-        {wordIds.map((id) => {
+      <div className="flex flex-wrap justify-center gap-3" data-qa="root-reveal-words">
+        {step.wordIds.map((id) => {
           const w = WORDS[id];
           return (
             <WordTile
@@ -140,9 +140,9 @@ function RootReveal({ rootId, wordIds, onContinue }: { rootId: keyof typeof ROOT
 /**
  * Mini-passage (L1-P, L2-P), one sentence at a time: tap any word to hear it, hear the whole sentence,
  * and toggle its plain-English meaning. The last sentence offers the full passage audio + echo cue.
- * Keys: `Space` hear the sentence, `Enter` next sentence / continue.
+ * Keys: `Space` hear the sentence, `Enter` next sentence / continue. Nothing plays until tapped.
  */
-function Passage({ lessonId, text, prompt, onContinue }: { lessonId: LessonId; text: string; prompt?: CopyLine; onContinue: () => void }) {
+function Passage({ lessonId, text, copy, onContinue }: { lessonId: LessonId; text: string; copy?: StepCopy; onContinue: () => void }) {
   const sentences = splitSentences(text);
   const english = LESSONS_BY_ID[lessonId].passage?.sentenceEnglish ?? [];
   const [index, setIndex] = useState(0);
@@ -159,8 +159,7 @@ function Passage({ lessonId, text, prompt, onContinue }: { lessonId: LessonId; t
   return (
     <TeachFrame
       eyebrow={`Mini-passage · sentence ${index + 1} of ${sentences.length}`}
-      title={prompt ? <CopyText line={prompt} className="block text-[17px] leading-relaxed font-bold lg:text-lg" /> : "Read it, tap a word to hear it"}
-      body={prompt ? undefined : "Read the sentence yourself first, then check with the audio. Say it aloud once."}
+      title={promptTitle(copy, "Read it, then tap a word to hear it")}
       onContinue={next}
       continueLabel={last ? "Continue" : "Next sentence"}
     >
@@ -188,7 +187,8 @@ function Passage({ lessonId, text, prompt, onContinue }: { lessonId: LessonId; t
         </div>
         <EnglishToggle shown={showMeaning} onToggle={() => setShowMeaning((v) => !v)} text={english[index] ?? ""} />
       </SurfacePlate>
-      <CeramicButton variant="neutral" onClick={() => void playAudio(sentenceKey)} className="self-center">
+      <CeramicButton variant="neutral" onClick={() => void playAudio(sentenceKey)} className="self-center" data-qa="sentence-play">
+        <CustomGlyph name="speaker" size={20} />
         Hear the sentence
         <span aria-hidden className="hidden text-xs text-ink-muted lg:inline">
           Space

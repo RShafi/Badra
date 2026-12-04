@@ -1,26 +1,41 @@
 /**
- * Audio clip manifest (SPEC §8). Every clip's text is read straight from the vetted data files —
- * nothing here is typed, computed, or re-voweled. Words send their vetted `ttsOverride` verbatim.
+ * Audio clip manifest (SPEC §8), derived automatically from the entity tables — `letters`, `vowels` and
+ * the `lexicon` (words, phrases, glue words, duels, passages). Every clip's text is read from the vetted
+ * data; nothing here is typed, computed or re-voweled. Adding a letter, a vowel-card syllable or a word
+ * to the tables adds its clip; `scripts/generate-audio.ts` voices whatever is missing.
  *
  * Keys double as file names: `/public/audio/{key}.mp3`.
- *   word      `{wordId}`              → ttsOverride
- *   phrase    `{wordId}_phrase`       → phraseVoweled (1★)
- *   glue      `glue_{glueId}`         → glue word text
- *   duel      `{duelId}_{pair}_{side}`→ acoustic-duel syllable
- *   passage   `passage_{lessonId}`    → mini-passage text
+ *   word      `{wordId}`               → ttsOverride
+ *   phrase    `{wordId}_phrase`        → phraseVoweled (1★)
+ *   glue      `glue_{glueId}`          → glue word text
+ *   duel      `{duelId}_{pair}_{side}` → acoustic-duel syllable
+ *   passage   `passage_{lessonId}`     → mini-passage text
  *   sentence  `passage_{lessonId}_s{n}` → one passage sentence (verbatim, with its full stop)
  *   token     `passage_{lessonId}_s{n}_w{m}` → one passage word that has no clip of its own
- *   letter    `letter_{audioId}`      → an isolated letter taught in Lessons 1–2 (its vetted `tts` syllable)
+ *   letter    `letter_{letterId}`      → a letter's vetted `tts` syllable (letter + fatha; alif = آ)
+ *   syllable  `syl_{name}`             → a vowel-card syllable, sliced from a vetted word
  *
  * Passage words reuse an existing clip when the token (minus its full stop) is exactly a vetted word
  * or glue word; only the `الـ` forms and other unmatched tokens get their own clip.
  */
-import { stripPunctuation, splitArabicTokens, splitSentences } from "@/engine/arabicUtils";
-import { LESSONS, LETTER_NOTES, taughtLetters } from "./mvpCurriculum";
-import { ACOUSTIC_DUELS, GLUE_IDS, GLUE_WORDS, WORD_IDS, WORDS } from "./mvpLexicon";
-import type { AcousticDuelId, GlueId, LessonId, WordId } from "./types";
+import { stripPunctuation, splitArabicTokens } from "@/engine/arabicUtils";
+import { duelAudioKey, glueAudioKey, phraseAudioKey, syllableAudioKey, wordAudioKey } from "./audioKeys";
+import { LETTERS_WITH_CLIPS, letterByGlyph } from "./entities/letters";
+import { ACOUSTIC_DUELS, GLUE_IDS, GLUE_WORDS, PASSAGES, WORD_IDS, WORDS } from "./entities/lexicon";
+import { sliceText, vowelSyllables } from "./entities/vowels";
 
-export type AudioClipKind = "word" | "phrase" | "glue" | "duel" | "passage" | "sentence" | "token" | "letter";
+export {
+  AUDIO_KEY_PATTERN,
+  duelAudioKey,
+  glueAudioKey,
+  passageAudioKey,
+  phraseAudioKey,
+  sentenceAudioKey,
+  syllableAudioKey,
+  wordAudioKey,
+} from "./audioKeys";
+
+export type AudioClipKind = "word" | "phrase" | "glue" | "duel" | "passage" | "sentence" | "token" | "letter" | "syllable";
 
 export interface AudioClip {
   key: string;
@@ -29,20 +44,8 @@ export interface AudioClip {
   text: string;
 }
 
-export const wordAudioKey = (id: WordId) => id;
-export const phraseAudioKey = (id: WordId) => `${id}_phrase`;
-export const glueAudioKey = (id: GlueId) => `glue_${id}`;
-export const duelAudioKey = (duel: AcousticDuelId, pair: number, side: 0 | 1) => `${duel}_${pair}_${side}`;
-export const passageAudioKey = (lessonId: LessonId) => `passage_${lessonId}`;
-export const sentenceAudioKey = (lessonId: LessonId, sentence: number) => `passage_${lessonId}_s${sentence}`;
-export const letterAudioKey = (letter: string) => (LETTER_NOTES[letter] ? `letter_${LETTER_NOTES[letter].audioId}` : null);
-
-/** Letters with an isolated clip: every focus letter on the path, plus the duel letter `ه`. */
-export function lettersWithClips(): string[] {
-  const letters = new Set(taughtLetters());
-  for (const duel of Object.values(ACOUSTIC_DUELS)) for (const l of duel.contrast) letters.add(l);
-  return [...letters].filter((l) => LETTER_NOTES[l]);
-}
+/** The isolated clip for a letter glyph (`ب` → `letter_ba`), if it has one. */
+export const letterAudioKey = (glyph: string): string | null => letterByGlyph(glyph)?.audioKey ?? null;
 
 /** A vetted word / glue clip whose text is exactly this passage token (minus its full stop). */
 function existingTokenKey(token: string): string | null {
@@ -56,25 +59,26 @@ function existingTokenKey(token: string): string | null {
 /** One clip per distinct unmatched passage word, named after its first appearance. */
 const PASSAGE_TOKEN_KEYS: ReadonlyMap<string, string> = (() => {
   const keys = new Map<string, string>();
-  for (const lesson of LESSONS) {
-    if (!lesson.passage) continue;
-    splitSentences(lesson.passage.text).forEach((sentence, si) =>
+  for (const passage of Object.values(PASSAGES)) {
+    if (!passage) continue;
+    passage.sentences.forEach((sentence, si) =>
       splitArabicTokens(sentence).forEach((token, ti) => {
         const bare = stripPunctuation(token);
-        if (!existingTokenKey(token) && !keys.has(bare)) keys.set(bare, `passage_${lesson.id}_s${si}_w${ti}`);
+        if (!existingTokenKey(token) && !keys.has(bare)) keys.set(bare, `passage_${passage.lessonId}_s${si}_w${ti}`);
       }),
     );
   }
   return keys;
 })();
 
-/** The clip to play for one tapped passage word. */
+/** The clip to play for one tapped passage or phrase word. */
 export function passageTokenAudioKey(token: string): string | null {
   return existingTokenKey(token) ?? PASSAGE_TOKEN_KEYS.get(stripPunctuation(token)) ?? null;
 }
 
 function buildClips(): AudioClip[] {
   const clips: AudioClip[] = [];
+  // Lexicon: words + their phrases, glue words, duel syllables, passages.
   for (const id of WORD_IDS) {
     const w = WORDS[id];
     clips.push({ key: wordAudioKey(id), kind: "word", text: w.ttsOverride });
@@ -87,25 +91,19 @@ function buildClips(): AudioClip[] {
       clips.push({ key: duelAudioKey(duel.id, i, 1), kind: "duel", text: pair[1] });
     });
   }
-  for (const lesson of LESSONS) {
-    if (!lesson.passage) continue;
-    clips.push({ key: passageAudioKey(lesson.id), kind: "passage", text: lesson.passage.text });
-    splitSentences(lesson.passage.text).forEach((sentence, si) => {
-      clips.push({ key: sentenceAudioKey(lesson.id, si), kind: "sentence", text: sentence });
-    });
+  for (const passage of Object.values(PASSAGES)) {
+    if (!passage) continue;
+    clips.push({ key: passage.audioKey, kind: "passage", text: passage.text });
+    passage.sentences.forEach((sentence, si) => clips.push({ key: passage.sentenceAudioKeys[si], kind: "sentence", text: sentence }));
   }
   for (const [text, key] of PASSAGE_TOKEN_KEYS) clips.push({ key, kind: "token", text });
-  for (const letter of lettersWithClips()) {
-    const tts = LETTER_NOTES[letter].tts;
-    if (!tts) throw new Error(`Letter ${letter} has a clip but no vetted tts text.`);
-    clips.push({ key: letterAudioKey(letter)!, kind: "letter", text: tts });
-  }
+  // Letters: every letter with a vetted tts syllable.
+  for (const letter of LETTERS_WITH_CLIPS) clips.push({ key: letter.audioKey!, kind: "letter", text: letter.tts! });
+  // Vowels: each vowel-card syllable sliced from a vetted word.
+  for (const slice of vowelSyllables()) clips.push({ key: syllableAudioKey(slice.name), kind: "syllable", text: sliceText(slice) });
   return clips;
 }
 
 export const AUDIO_CLIPS: readonly AudioClip[] = buildClips();
 
 export const AUDIO_CLIPS_BY_KEY: ReadonlyMap<string, AudioClip> = new Map(AUDIO_CLIPS.map((c) => [c.key, c]));
-
-/** Keys are file names and URL segments: ASCII letters, digits, `_` and `-` only. */
-export const AUDIO_KEY_PATTERN = /^[A-Za-z0-9_-]+$/;

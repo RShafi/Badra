@@ -46,7 +46,7 @@ export interface SpeechOptions {
 
 /** Clips that are one word or syllable on its own (vs. a phrase, sentence or passage). */
 export function isIsolatedClip(kind: AudioClipKind): boolean {
-  return kind === "word" || kind === "glue" || kind === "duel" || kind === "letter" || kind === "token";
+  return kind === "word" || kind === "glue" || kind === "duel" || kind === "letter" || kind === "token" || kind === "syllable";
 }
 
 /** The vetted carrier context for an isolated clip; `undefined` for phrases, sentences and passages. */

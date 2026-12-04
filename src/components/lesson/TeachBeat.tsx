@@ -2,20 +2,21 @@
 
 import type { ReactNode } from "react";
 import { ArabicSegments, ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
-import { UiLabelText } from "@/components/UiLabelText";
 import { duelAudioKey, glueAudioKey, letterAudioKey, phraseAudioKey, wordAudioKey } from "@/data/audioManifest";
-import { DOT_FAMILIES, LETTER_NOTES } from "@/data/mvpCurriculum";
+import { letterByGlyph } from "@/data/entities/letters";
+import { VOWEL_SIGN_NOTES } from "@/data/entities/vowels";
+import { DOT_FAMILIES, type DotFamilyId } from "@/data/mvpCurriculum";
 import { ACOUSTIC_DUELS, DEFINITE_PREFIX, GLUE_WORDS, PATTERNS, ROOTS, WORDS } from "@/data/mvpLexicon";
-import type { PatternId, WordId } from "@/data/types";
+import type { GlueId, PatternId, RootId, WordId } from "@/data/types";
 import { NON_CONNECTORS, letterClusters, letterForms, segmentLetters, splitArabicTokens, splitDefiniteArticle, vowelSign, type VowelSign } from "@/engine/arabicUtils";
-import type { TeachCard } from "@/engine/lessonPlan";
+import type { TeachCard, TeachText } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
-import { getLabel, labelText } from "@/lib/uiLabels";
-import { useUiTier } from "@/store/useBadraStore";
+import { CopyText } from "./CopyText";
 import { SlotRow } from "./exercises/BuildParts";
 import { describeDots } from "./exercises/DotPlacer";
+import { VowelPairCard } from "./VowelPairCard";
 
 /** Shared frame for every teaching beat: eyebrow, title, body, content, Continue (`Enter`). */
 export function TeachFrame({
@@ -49,6 +50,17 @@ export function TeachFrame({
         </span>
       </CeramicButton>
     </div>
+  );
+}
+
+/** A teach card's frame, with its resolved copy (templates or the manifest note). */
+function CardFrame({ text, onContinue, children, qa }: { text: TeachText; onContinue: () => void; children: ReactNode; qa?: string }) {
+  return (
+    <TeachFrame eyebrow={text.eyebrow} title={<CopyText line={text.title} />} body={text.body ? <CopyText line={text.body} className="block leading-relaxed text-ink" /> : undefined} onContinue={onContinue}>
+      <div className="flex flex-col gap-4" data-qa={qa}>
+        {children}
+      </div>
+    </TeachFrame>
   );
 }
 
@@ -105,17 +117,23 @@ function FormsStrip({ letter }: { letter: string }) {
   );
 }
 
-function LettersCard({ letters, wordId, onContinue }: { letters: readonly string[]; wordId: WordId; onContinue: () => void }) {
+function LettersCard({ letters, wordId, dots, text, onContinue }: { letters: readonly string[]; wordId: WordId; dots?: DotFamilyId; text: TeachText; onContinue: () => void }) {
+  const family = dots ? DOT_FAMILIES.find((f) => f.id === dots) : undefined;
   return (
-    <TeachFrame
-      eyebrow="New letters"
-      title={letters.length === 1 ? "Meet a new letter" : `Meet ${letters.length} new letters`}
-      body="Arabic is written right to left. Look at each letter, tap to hear it, then you'll use it."
-      onContinue={onContinue}
-    >
-      <div className="grid gap-3 sm:grid-cols-2" aria-label="Letters">
+    <CardFrame text={text} onContinue={onContinue} qa="letters-card">
+      {family ? (
+        <div className="flex justify-center">
+          <SurfacePlate tone="elevated" padding="sm" className="flex flex-col items-center px-6" aria-label="Shared base shape">
+            <ArabicText variant="calligraphy" className="text-[56px] text-ink-muted">
+              {family.base}
+            </ArabicText>
+            <span className="text-xs font-semibold text-ink-muted">same base shape</span>
+          </SurfacePlate>
+        </div>
+      ) : null}
+      <div className={cn("grid gap-3", letters.length > 1 && "sm:grid-cols-2")} aria-label="Letters">
         {letters.map((l) => {
-          const note = LETTER_NOTES[l];
+          const entity = letterByGlyph(l);
           const key = letterAudioKey(l);
           return (
             <SurfacePlate key={l} tone="elevated" padding="sm" className="flex flex-col gap-2 px-4" data-letter={l}>
@@ -124,17 +142,25 @@ function LettersCard({ letters, wordId, onContinue }: { letters: readonly string
                   {l}
                 </ArabicText>
                 <div className="min-w-0 flex-1 text-[15px]">
-                  <p className="font-extrabold text-ink">{note?.name}</p>
-                  <p className="text-ink">{note?.sound}</p>
-                  <p className="text-sm text-ink-muted">{note?.shape}</p>
+                  <p className="font-extrabold text-ink">
+                    {entity?.name} · “{entity?.latin}”
+                  </p>
+                  <p className="text-ink">{entity?.sound}</p>
+                  {family && entity ? (
+                    <p className="text-sm font-semibold text-learn" data-qa="letter-dots">
+                      {describeDots({ zone: entity.dotPosition, count: entity.dotCount })}
+                    </p>
+                  ) : (
+                    <p className="text-sm text-ink-muted">{entity?.shapeNote}</p>
+                  )}
                 </div>
                 {key ? (
-                  <CeramicButton variant="neutral" size="sm" onClick={() => void playAudio(key)} aria-label={`Hear the letter ${note?.name ?? ""}`}>
+                  <CeramicButton variant="neutral" size="sm" onClick={() => void playAudio(key)} aria-label={`Hear the letter ${entity?.name ?? ""}`} data-qa="letter-play">
                     <CustomGlyph name="speaker" size={18} />
                   </CeramicButton>
                 ) : null}
               </div>
-              {note?.formsVary ? <FormsStrip letter={l} /> : null}
+              {entity?.isShapeShifter ? <FormsStrip letter={l} /> : null}
             </SurfacePlate>
           );
         })}
@@ -143,19 +169,14 @@ function LettersCard({ letters, wordId, onContinue }: { letters: readonly string
         <MarkedWord wordId={wordId} mark={(base) => letters.includes(base)} />
       </div>
       <HearWord wordId={wordId} />
-    </TeachFrame>
+    </CardFrame>
   );
 }
 
-function JoinsCard({ letters, wordId, onContinue }: { letters: readonly string[]; wordId: WordId; onContinue: () => void }) {
+function JoinsCard({ letters, wordId, text, onContinue }: { letters: readonly string[]; wordId: WordId; text: TeachText; onContinue: () => void }) {
   const clusters = segmentLetters(WORDS[wordId].voweled);
   return (
-    <TeachFrame
-      eyebrow="Joining rule"
-      title={letters.length > 0 ? "Non-connecting letters" : "Connecting letters"}
-      body="Most letters are connecting letters: they join the letter after them. Six are non-connecting letters — they never join the letter after them, so the next letter starts a new group."
-      onContinue={onContinue}
-    >
+    <CardFrame text={text} onContinue={onContinue}>
       <SurfacePlate padding="sm" className="flex flex-wrap items-center justify-center gap-x-2 px-4 text-[15px] text-ink">
         Non-connecting letters:
         <ArabicText variant="calligraphy" className="text-2xl">
@@ -168,24 +189,46 @@ function JoinsCard({ letters, wordId, onContinue }: { letters: readonly string[]
         </ArabicText>
       </SurfacePlate>
       <SlotRow slots={clusters} label="Example word, letter by letter" />
-      <p className="text-center text-xs text-ink-muted">A gold edge = connects to the next letter · a dark edge = non-connecting.</p>
+      <p className="text-center text-xs text-ink-muted">A gold edge connects to the next letter. A dark edge is a non-connecting letter.</p>
       <div className="flex justify-center">
         <MarkedWord wordId={wordId} mark={(base) => letters.includes(base)} />
       </div>
       <HearWord wordId={wordId} />
-    </TeachFrame>
+    </CardFrame>
   );
 }
 
-function DotsCard({ familyId, wordId, onContinue }: { familyId: (typeof DOT_FAMILIES)[number]["id"]; wordId: WordId; onContinue: () => void }) {
+/**
+ * One non-connecting letter, shown with a real pair from a vetted word: the letter before it joins it
+ * (`بَا`), but it leaves a gap before the next letter (`اب`). Both are pure cluster slices of the word.
+ */
+function ConnectRuleCard({ card, text, onContinue }: { card: Extract<TeachCard, { topic: "connect_rule" }>; text: TeachText; onContinue: () => void }) {
+  const cells = [
+    card.joined ? { key: "joined", label: "Joined", form: card.joined } : null,
+    card.gapped ? { key: "gapped", label: "Gap after it", form: card.gapped } : null,
+  ].filter((c): c is { key: string; label: string; form: string } => c !== null);
+  return (
+    <CardFrame text={text} onContinue={onContinue} qa="connect-rule">
+      <div className="grid grid-cols-2 gap-3">
+        {cells.map((cell) => (
+          <SurfacePlate key={cell.key} tone="elevated" padding="sm" className="flex flex-col items-center gap-1 px-2" data-qa={`connect-${cell.key}`}>
+            <ArabicText className="text-[56px] text-ink">{cell.form}</ArabicText>
+            <span className="text-center text-xs font-semibold text-ink-muted">{cell.label}</span>
+          </SurfacePlate>
+        ))}
+      </div>
+      <div className="flex justify-center">
+        <MarkedWord wordId={card.wordId} mark={(base) => base === card.letter} />
+      </div>
+      <HearWord wordId={card.wordId} />
+    </CardFrame>
+  );
+}
+
+function DotsCard({ familyId, wordId, text, onContinue }: { familyId: DotFamilyId; wordId: WordId; text: TeachText; onContinue: () => void }) {
   const family = DOT_FAMILIES.find((f) => f.id === familyId)!;
   return (
-    <TeachFrame
-      eyebrow="Dots (nuqta)"
-      title="One shape, different dots"
-      body="These letters share one base shape. Only the dots (each dot is a nuqta) — how many, and above or below — tell them apart."
-      onContinue={onContinue}
-    >
+    <CardFrame text={text} onContinue={onContinue}>
       <div className="flex justify-center">
         <SurfacePlate tone="elevated" padding="sm" className="flex flex-col items-center px-6" aria-label="Base shape">
           <ArabicText variant="calligraphy" className="text-[72px] text-ink-muted">
@@ -202,37 +245,21 @@ function DotsCard({ familyId, wordId, onContinue }: { familyId: (typeof DOT_FAMI
                 {m.letter}
               </ArabicText>
               <span className="font-bold text-ink">{describeDots(m)}</span>
-              <span className="text-ink-muted">→ {LETTER_NOTES[m.letter]?.sound}</span>
+              <span className="text-ink-muted">{letterByGlyph(m.letter)?.sound}</span>
             </SurfacePlate>
           </li>
         ))}
       </ul>
       <HearWord wordId={wordId} />
-    </TeachFrame>
+    </CardFrame>
   );
 }
 
-const VOWEL_TEXT: Record<VowelSign, { name: string; how: string }> = {
-  fatha: { name: "fatha", how: "short vowel: a small mark above the letter = short “a”" },
-  kasra: { name: "kasra", how: "short vowel: a small mark below the letter = short “i”" },
-  damma: { name: "damma", how: "short vowel: a small mark above the letter = short “u”" },
-  sukun: { name: "sukun", how: "a small circle above: no vowel sound on that letter" },
-  long_a: { name: "long ā", how: "long vowel: the letter alif after a letter = long “ā”" },
-  long_u: { name: "long ū", how: "long vowel: the letter wāw after a damma = long “ū”" },
-  long_i: { name: "long ī", how: "long vowel: the letter yāʼ after a kasra = long “ī”" },
-  plain: { name: "—", how: "" },
-};
-
-function VowelsCard({ vowels, wordId, onContinue }: { vowels: readonly VowelSign[]; wordId: WordId; onContinue: () => void }) {
+function VowelsCard({ vowels, wordId, text, onContinue }: { vowels: readonly VowelSign[]; wordId: WordId; text: TeachText; onContinue: () => void }) {
   const clusters = segmentLetters(WORDS[wordId].voweled);
   const signs = clusters.map((c, i) => vowelSign(c, clusters[i - 1]));
   return (
-    <TeachFrame
-      eyebrow="Vowels"
-      title="Short vowels and long vowels"
-      body="Short vowels are small marks above or below a letter. Long vowels are full letters (alif, wāw, yāʼ). Here is the word, letter by letter."
-      onContinue={onContinue}
-    >
+    <CardFrame text={text} onContinue={onContinue}>
       <div dir="rtl" className="flex flex-wrap justify-center gap-2" aria-label="Letters and their vowels">
         {clusters.map((c, i) => (
           <div key={i} className="flex flex-col items-center gap-1">
@@ -241,7 +268,7 @@ function VowelsCard({ vowels, wordId, onContinue }: { vowels: readonly VowelSign
                 {c}
               </ArabicText>
             </SurfacePlate>
-            <span className={cn("text-xs font-semibold", vowels.includes(signs[i]) ? "text-learn" : "text-ink-muted")}>{VOWEL_TEXT[signs[i]].name}</span>
+            <span className={cn("text-xs font-semibold", vowels.includes(signs[i]) ? "text-learn" : "text-ink-muted")}>{VOWEL_SIGN_NOTES[signs[i]].name}</span>
           </div>
         ))}
       </div>
@@ -249,40 +276,26 @@ function VowelsCard({ vowels, wordId, onContinue }: { vowels: readonly VowelSign
         {vowels.map((v) => (
           <li key={v}>
             <SurfacePlate padding="sm" className="px-4">
-              <span className="font-bold">{VOWEL_TEXT[v].name}:</span> {VOWEL_TEXT[v].how}
+              <span className="font-bold">{VOWEL_SIGN_NOTES[v].name}:</span> {VOWEL_SIGN_NOTES[v].how}
             </SurfacePlate>
           </li>
         ))}
       </ul>
       <HearWord wordId={wordId} />
-    </TeachFrame>
+    </CardFrame>
   );
 }
 
-const PATTERN_TEACH: Record<PatternId, string> = {
-  faail: "the one who does it — a doer",
-  mifaal: "a tool you do it with",
-  mafal: "the place where it happens",
-  mafool: "what it was done to — a state",
-};
-
-function PatternCard({ pattern, wordId, onContinue }: { pattern: PatternId; wordId: WordId; onContinue: () => void }) {
-  const tier = useUiTier();
+function PatternCard({ pattern, wordId, text, onContinue }: { pattern: PatternId; wordId: WordId; text: TeachText; onContinue: () => void }) {
   const word = WORDS[wordId];
   const root = word.rootId ? ROOTS[word.rootId] : null;
   return (
-    <TeachFrame
-      eyebrow={`New ${labelText(getLabel("pattern", 1)).toLowerCase()}`}
-      title={<UiLabelText label={getLabel(pattern, tier)} />}
-      body={`This word pattern means “${PATTERN_TEACH[pattern]}”. A 3-letter root fills its 3 slots, right to left; the pattern's own letters and vowels stay the same.`}
-      onContinue={onContinue}
-    >
+    <CardFrame text={text} onContinue={onContinue}>
       <div className="flex justify-center">
         <SurfacePlate tone="elevated" padding="sm" className="flex flex-col items-center px-8" aria-label="Word pattern">
           <ArabicText variant="calligraphy" className="text-[64px] text-ink">
             {PATTERNS[pattern]}
           </ArabicText>
-          <span className="text-xs font-semibold text-ink-muted">{labelText(getLabel(pattern, 1))}</span>
         </SurfacePlate>
       </div>
       {root ? (
@@ -290,29 +303,24 @@ function PatternCard({ pattern, wordId, onContinue }: { pattern: PatternId; word
           <ArabicText variant="calligraphy" className="text-2xl text-learn">
             {root.letters.join("-")}
           </ArabicText>
-          (“{root.core}”) in this pattern → “{word.english}”. You&apos;ll build it next.
+          (“{root.core.toLowerCase()}”) in this pattern gives “{word.english.toLowerCase()}”.
         </SurfacePlate>
       ) : null}
-    </TeachFrame>
+    </CardFrame>
   );
 }
 
-function SoundsCard({ duelId, onContinue }: { duelId: keyof typeof ACOUSTIC_DUELS; onContinue: () => void }) {
+function SoundsCard({ duelId, text, onContinue }: { duelId: keyof typeof ACOUSTIC_DUELS; text: TeachText; onContinue: () => void }) {
   const duel = ACOUSTIC_DUELS[duelId];
   return (
-    <TeachFrame
-      eyebrow="Listen closely"
-      title="Two sounds that are easy to mix up"
-      body="Hear each pair a few times. Next, you'll tell them apart by ear."
-      onContinue={onContinue}
-    >
+    <CardFrame text={text} onContinue={onContinue}>
       <div className="grid gap-3 sm:grid-cols-2">
         {duel.contrast.map((l) => (
           <SurfacePlate key={l} tone="elevated" padding="sm" className="flex items-center gap-3 px-4">
             <ArabicText variant="calligraphy" className="w-12 shrink-0 text-center text-[44px] text-learn">
               {l}
             </ArabicText>
-            <p className="text-[15px] text-ink">{LETTER_NOTES[l]?.sound}</p>
+            <p className="text-[15px] text-ink">{letterByGlyph(l)?.sound}</p>
           </SurfacePlate>
         ))}
       </div>
@@ -330,19 +338,14 @@ function SoundsCard({ duelId, onContinue }: { duelId: keyof typeof ACOUSTIC_DUEL
           </div>
         ))}
       </div>
-    </TeachFrame>
+    </CardFrame>
   );
 }
 
-function CousinsCard({ rootId, wordIds, lookAlikeId, onContinue }: { rootId: keyof typeof ROOTS; wordIds: readonly WordId[]; lookAlikeId?: WordId; onContinue: () => void }) {
+function CousinsCard({ rootId, wordIds, lookAlikeId, text, onContinue }: { rootId: RootId; wordIds: readonly WordId[]; lookAlikeId?: WordId; text: TeachText; onContinue: () => void }) {
   const root = ROOTS[rootId];
   return (
-    <TeachFrame
-      eyebrow="True cousins"
-      title="Same root = same family"
-      body="A true cousin carries all 3 root letters, in order. A look-alike may share a letter or the same word pattern — but not the whole 3-letter root."
-      onContinue={onContinue}
-    >
+    <CardFrame text={text} onContinue={onContinue}>
       <SurfacePlate padding="sm" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 text-[15px] text-ink">
         <span className="font-bold">Cousins</span>
         {wordIds.map((id) => (
@@ -362,21 +365,16 @@ function CousinsCard({ rootId, wordIds, lookAlikeId, onContinue }: { rootId: key
           <span className="text-ink-muted">shares a letter, not the root.</span>
         </SurfacePlate>
       ) : null}
-    </TeachFrame>
+    </CardFrame>
   );
 }
 
-function GlueCard({ glueIds, article, onContinue }: { glueIds: readonly (keyof typeof GLUE_WORDS)[]; article: boolean; onContinue: () => void }) {
+function GlueCard({ glueIds, article, text, onContinue }: { glueIds: readonly GlueId[]; article: boolean; text: TeachText; onContinue: () => void }) {
   return (
-    <TeachFrame
-      eyebrow="Everyday words"
-      title="Small everyday words"
-      body="These short words (in, on, this, and, from) join other words into phrases. Tap each one to hear it — you'll see them inside the phrases next."
-      onContinue={onContinue}
-    >
-      <div className="flex flex-wrap justify-center gap-3" aria-label="Glue words">
+    <CardFrame text={text} onContinue={onContinue}>
+      <div className="flex flex-wrap justify-center gap-3" aria-label="Everyday words">
         {glueIds.map((id) => (
-          <CeramicButton key={id} variant="neutral" size="lg" onClick={() => void playAudio(glueAudioKey(id))} aria-label={`Hear “${GLUE_WORDS[id].english}”`}>
+          <CeramicButton key={id} variant="neutral" size="lg" onClick={() => void playAudio(glueAudioKey(id))} aria-label={`Hear “${GLUE_WORDS[id].english}”`} data-glue={id}>
             <ArabicText variant="calligraphy" className="text-[30px]">
               {GLUE_WORDS[id].text}
             </ArabicText>
@@ -392,7 +390,38 @@ function GlueCard({ glueIds, article, onContinue }: { glueIds: readonly (keyof t
           </SurfacePlate>
         ) : null}
       </div>
-    </TeachFrame>
+    </CardFrame>
+  );
+}
+
+/** `الـ` on its own, then the `الـ` word from a vetted phrase with the article colored (one ArabicText keeps the join). */
+function ArticleCard({ wordId, tokenIndex, text, onContinue }: { wordId: WordId; tokenIndex: number; text: TeachText; onContinue: () => void }) {
+  const token = splitArabicTokens(WORDS[wordId].phraseVoweled)[tokenIndex] ?? "";
+  const { article, stem } = splitDefiniteArticle(token);
+  const isWord = stem === WORDS[wordId].voweled;
+  const audioKey = phraseAudioKey(wordId);
+  useLessonKeys({ onSpace: () => void playAudio(audioKey) });
+  return (
+    <CardFrame text={text} onContinue={onContinue} qa="article-card">
+      <SurfacePlate tone="elevated" padding="md" className="flex flex-col items-center gap-2 px-6">
+        <ArabicText className="text-[52px] text-learn">{DEFINITE_PREFIX.text}</ArabicText>
+        <ArabicSegments
+          className="text-[44px] text-ink"
+          segments={[
+            { text: article, marked: true },
+            { text: stem, marked: false },
+          ]}
+        />
+        {isWord ? <p className="text-sm text-ink-muted">“the {WORDS[wordId].english.toLowerCase()}”</p> : null}
+      </SurfacePlate>
+      <CeramicButton variant="neutral" size="md" className="self-center" onClick={() => void playAudio(audioKey)} aria-label="Hear it in the phrase">
+        <CustomGlyph name="speaker" size={20} />
+        Hear it in the phrase
+        <span aria-hidden className="hidden text-xs text-ink-muted lg:inline">
+          Space
+        </span>
+      </CeramicButton>
+    </CardFrame>
   );
 }
 
@@ -401,23 +430,13 @@ function GlueCard({ glueIds, article, onContinue }: { glueIds: readonly (keyof t
  * so it is said *an-nāẓir*. Shown before the first phrase whose audio has it, so the learner never
  * mistakes the missing “l” for an audio bug.
  */
-function SunLetterCard({ wordId, tokenIndex, onContinue }: { wordId: WordId; tokenIndex: number; onContinue: () => void }) {
+function SunLetterCard({ wordId, tokenIndex, text, onContinue }: { wordId: WordId; tokenIndex: number; text: TeachText; onContinue: () => void }) {
   const token = splitArabicTokens(WORDS[wordId].phraseVoweled)[tokenIndex] ?? "";
   const { article, stem } = splitDefiniteArticle(token);
   const audioKey = phraseAudioKey(wordId);
   useLessonKeys({ onSpace: () => void playAudio(audioKey) });
   return (
-    <TeachFrame
-      eyebrow="Sound note"
-      title="Why you won't hear the “l” here"
-      body={
-        <>
-          In <span className="font-bold">an-nāẓir</span> (“the watcher”), the <span className="font-bold">l</span> of “the” blends into the{" "}
-          <span className="font-bold">n</span> that follows, so you hear “an-nāẓir”, not “al-nāẓir”. That is normal Arabic, not an audio glitch.
-        </>
-      }
-      onContinue={onContinue}
-    >
+    <CardFrame text={text} onContinue={onContinue}>
       <div className="flex justify-center">
         <ArabicSegments className="text-[52px] text-ink" segments={[{ text: article, marked: true }, { text: stem }]} />
       </div>
@@ -428,30 +447,43 @@ function SunLetterCard({ wordId, tokenIndex, onContinue }: { wordId: WordId; tok
           Space
         </span>
       </CeramicButton>
-    </TeachFrame>
+    </CardFrame>
   );
 }
 
-/** Renders one Micro-Teach Beat (SPEC §10A). Every Arabic string comes from the card or the data files. */
-export function TeachBeat({ card, onContinue }: { card: TeachCard; onContinue: () => void }) {
+/**
+ * Renders one Micro-Teach Beat (SPEC §10A). Copy comes resolved on the step (`text`: shared templates,
+ * or the manifest's note); every Arabic string comes from the card or the data files.
+ */
+export function TeachBeat({ card, text, onContinue }: { card: TeachCard; text: TeachText; onContinue: () => void }) {
   switch (card.topic) {
     case "letters":
-      return <LettersCard letters={card.letters} wordId={card.wordId} onContinue={onContinue} />;
+      return <LettersCard letters={card.letters} wordId={card.wordId} dots={card.dots} text={text} onContinue={onContinue} />;
     case "joins":
-      return <JoinsCard letters={card.letters} wordId={card.wordId} onContinue={onContinue} />;
+      return <JoinsCard letters={card.letters} wordId={card.wordId} text={text} onContinue={onContinue} />;
+    case "connect_rule":
+      return <ConnectRuleCard card={card} text={text} onContinue={onContinue} />;
     case "dots":
-      return <DotsCard familyId={card.familyId} wordId={card.wordId} onContinue={onContinue} />;
+      return <DotsCard familyId={card.familyId} wordId={card.wordId} text={text} onContinue={onContinue} />;
     case "vowels":
-      return <VowelsCard vowels={card.vowels} wordId={card.wordId} onContinue={onContinue} />;
+      return <VowelsCard vowels={card.vowels} wordId={card.wordId} text={text} onContinue={onContinue} />;
+    case "vowel_pair":
+      return (
+        <CardFrame text={text} onContinue={onContinue}>
+          <VowelPairCard pairId={card.pairId} />
+        </CardFrame>
+      );
     case "pattern":
-      return <PatternCard pattern={card.pattern} wordId={card.wordId} onContinue={onContinue} />;
+      return <PatternCard pattern={card.pattern} wordId={card.wordId} text={text} onContinue={onContinue} />;
     case "sounds":
-      return <SoundsCard duelId={card.duelId} onContinue={onContinue} />;
+      return <SoundsCard duelId={card.duelId} text={text} onContinue={onContinue} />;
     case "cousins":
-      return <CousinsCard rootId={card.rootId} wordIds={card.wordIds} lookAlikeId={card.lookAlikeId} onContinue={onContinue} />;
+      return <CousinsCard rootId={card.rootId} wordIds={card.wordIds} lookAlikeId={card.lookAlikeId} text={text} onContinue={onContinue} />;
     case "glue":
-      return <GlueCard glueIds={card.glueIds} article={card.article} onContinue={onContinue} />;
+      return <GlueCard glueIds={card.glueIds} article={card.article} text={text} onContinue={onContinue} />;
+    case "article":
+      return <ArticleCard wordId={card.wordId} tokenIndex={card.tokenIndex} text={text} onContinue={onContinue} />;
     case "sun_letter":
-      return <SunLetterCard wordId={card.wordId} tokenIndex={card.tokenIndex} onContinue={onContinue} />;
+      return <SunLetterCard wordId={card.wordId} tokenIndex={card.tokenIndex} text={text} onContinue={onContinue} />;
   }
 }

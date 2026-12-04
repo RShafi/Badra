@@ -21,6 +21,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import ffmpegStatic from "ffmpeg-static";
 import { AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, type AudioClip } from "../src/data/audioManifest";
 import { LESSONS } from "../src/data/mvpCurriculum";
 import { WORD_IDS, WORDS } from "../src/data/mvpLexicon";
@@ -78,13 +79,21 @@ function writeIndex() {
   return keys.length;
 }
 
-/** `FFMPEG_PATH` or `ffmpeg` on PATH, if it runs and can encode MP3 with an `afade`. */
-function findFfmpeg(): string | null {
-  const bin = process.env.FFMPEG_PATH?.trim() || "ffmpeg";
+/** Whether `bin` runs and can encode MP3 with an `afade` filter. */
+function ffmpegWorks(bin: string): boolean {
   const run = spawnSync(bin, ["-hide_banner", "-encoders"], { encoding: "utf8" });
-  if (run.error || run.status !== 0 || !/libmp3lame/.test(run.stdout)) return null;
+  if (run.error || run.status !== 0 || !/libmp3lame/.test(run.stdout)) return false;
   const filters = spawnSync(bin, ["-hide_banner", "-filters"], { encoding: "utf8" });
-  return /\bafade\b/.test(filters.stdout ?? "") ? bin : null;
+  return /\bafade\b/.test(filters.stdout ?? "");
+}
+
+/**
+ * The first working ffmpeg, in order: `FFMPEG_PATH`, the portable binary from the `ffmpeg-static`
+ * devDependency (so slicing works on a fresh clone with no system install), then `ffmpeg` on PATH.
+ */
+function findFfmpeg(): string | null {
+  const candidates = [process.env.FFMPEG_PATH?.trim(), ffmpegStatic ?? undefined, "ffmpeg"].filter((c): c is string => Boolean(c));
+  return candidates.find(ffmpegWorks) ?? null;
 }
 
 /** Voices the word inside the carrier sentence, then cuts its own span out with ffmpeg. */

@@ -35,8 +35,8 @@ export interface GameState {
   soundEnabled: boolean;
   /** Dev QA clock offset (`?dev=1` "+6h"). */
   devClockOffsetMs: number;
-  /** The first-time intro (root idea → Lesson 1) has been seen or skipped. */
-  hasSeenIntro: boolean;
+  /** Listening drills play their clip once on entry (default off: every sound is tap-to-play, v0.1.8). */
+  autoPlayDrills: boolean;
   /** Lesson-map version the save's `completedLessonIds` use (`CURRICULUM_VERSION`). */
   curriculumVersion: number;
 }

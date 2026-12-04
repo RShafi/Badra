@@ -5,6 +5,7 @@ import type { WordId } from "@/data/types";
 import type { AttemptSignal } from "@/engine/fsrsEngine";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
+import { useBadraStore } from "@/store/useBadraStore";
 
 /** What every exercise reports: the implicit FSRS signal (SPEC §5 — zero self-rating buttons). */
 export type ExerciseOutcome = Required<AttemptSignal> & {
@@ -23,9 +24,16 @@ interface Options {
   optionCount: number;
   correctIndex: number;
   onComplete: (outcome: ExerciseOutcome) => void;
-  /** Manifest key: auto-plays once on mount (not counted); Space replays (counted). */
+  /**
+   * Manifest key, played only on tap (the speaker button, or Space). v0.1.8: no audio starts on its own,
+   * so the first play is never counted as a replay.
+   */
   audioKey?: string;
-  autoPlay?: boolean;
+  /**
+   * A listening drill (the audio is the question). With Settings › "Auto-play listening drills" on, its
+   * clip plays once on entry; otherwise it waits for the Play audio button.
+   */
+  drill?: boolean;
   /** Tap = answer (Placement Gate). Auto-continues after brief feedback. */
   instant?: boolean;
   /** Overrides the default `1`–`9` = pick option mapping (e.g. the Dot-Placer's zone keys). */
@@ -36,13 +44,15 @@ const INSTANT_FEEDBACK_MS = 650;
 
 /**
  * Shared pick → check → continue flow with the PC keyboard map (`1`–`4` pick, `Enter` check/continue,
- * `Space` replay). Latency runs from mount to the final pick before checking.
+ * `Space` play). Latency runs from the first play (or from mount, when nothing has played yet) to the
+ * final pick before checking.
  */
-export function useChoiceExercise({ optionCount, correctIndex, onComplete, audioKey, autoPlay = true, instant = false, onNumberKey }: Options) {
+export function useChoiceExercise({ optionCount, correctIndex, onComplete, audioKey, drill = false, instant = false, onNumberKey }: Options) {
   const [selected, setSelected] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
   const [replays, setReplays] = useState(0);
   const [hints, setHints] = useState(0);
+  const [played, setPlayed] = useState(false);
   const startedAt = useRef(0);
   const pickedAt = useRef(0);
   const outcome = useRef<ExerciseOutcome | null>(null);
@@ -50,8 +60,12 @@ export function useChoiceExercise({ optionCount, correctIndex, onComplete, audio
 
   useEffect(() => {
     startedAt.current = performance.now();
-    if (audioKey && autoPlay) void playAudio(audioKey);
-  }, [audioKey, autoPlay]);
+    // Only when the learner turned it on in Settings (read once, on entry).
+    if (audioKey && drill && useBadraStore.getState().autoPlayDrills) {
+      queueMicrotask(() => setPlayed(true));
+      void playAudio(audioKey);
+    }
+  }, [audioKey, drill]);
 
   const finish = useCallback(() => {
     if (!outcome.current || completed.current) return;
@@ -64,7 +78,7 @@ export function useChoiceExercise({ optionCount, correctIndex, onComplete, audio
       if (index === null || checked) return;
       outcome.current = {
         correct: index === correctIndex,
-        latencyMs: Math.round(pickedAt.current - startedAt.current),
+        latencyMs: Math.max(0, Math.round(pickedAt.current - startedAt.current)),
         hintTaps: hints,
         audioReplays: replays,
       };
@@ -84,11 +98,17 @@ export function useChoiceExercise({ optionCount, correctIndex, onComplete, audio
     [checked, optionCount, instant, check],
   );
 
+  /** Plays the clip. The first play starts the latency clock (if nothing is picked yet); later plays count as replays. */
   const replay = useCallback(() => {
     if (!audioKey) return;
-    if (!checked) setReplays((r) => r + 1);
+    if (!played) {
+      setPlayed(true);
+      if (pickedAt.current === 0) startedAt.current = performance.now();
+    } else if (!checked) {
+      setReplays((r) => r + 1);
+    }
     void playAudio(audioKey);
-  }, [audioKey, checked]);
+  }, [audioKey, checked, played]);
 
   const hint = useCallback(() => {
     if (!checked) setHints((h) => h + 1);
@@ -119,6 +139,8 @@ export function useChoiceExercise({ optionCount, correctIndex, onComplete, audio
     hints,
     replays,
     instant,
+    /** The clip has played at least once (the Play button then reads "Play again"). */
+    played,
   };
 }
 

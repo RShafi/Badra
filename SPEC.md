@@ -1,8 +1,10 @@
-# BADRA — MVP Technical & Product Specification (`v0.1` Clean-Room Build + `v0.1.5` Playtest Overhaul + `v0.1.7` Chapter 1 Rewrite)
+# BADRA — MVP Technical & Product Specification (`v0.1` Clean-Room Build + `v0.1.5` Playtest Overhaul + `v0.1.7` Chapter 1 Rewrite + `v0.1.8` Entity Schema)
 
 > **`v0.1.5` (§10) supersedes the `v0.1` 3×2 auto-battler** with Word-Forge Vaults, makes every lesson teach-first, and fixes final-`ب` audio. The `v0.1.5` stabilization pass (§10E) splits `L1-1` into three sub-lessons (`L1-1a`–`L1-1c`), keeps every lesson to 2 same-mechanic steps in a row, moves Vaults to `/battle`, and adds the optional Mastery Test. Sections 1–9 are updated to match; §10 holds the overhaul brief and the exact rules as built.
 >
 > **`v0.1.7` (§11) supersedes the `L1-1a`–`L1-1c` split:** Chapter 1 is four hand-scripted nodes (`L1-1`, `L1-2`, `L1-3`, `L1-P`) with verbatim copy in `src/data/lessonCopy.ts`, a 3-step intro before Lesson 1, Scheherazade New for all Arabic, ElevenLabs `eleven_v4` audio with carrier context, and the Vaults tab **parked** (`/battle` still works by URL). Where §1–§10 still mention `L1-1a`–`L1-1c` or the Vaults tab, §11 wins.
+>
+> **`v0.1.8` (§12) supersedes `lessonCopy.ts` and the intro:** every lesson is a typed manifest in `src/data/lessons/` built from entities in `src/data/entities/` and shared copy in `src/data/promptTemplates.ts`, validated by `npm run validate`. The 3-step intro is gone (a fresh player starts in `L1-1`), audio is tap-to-play only, and the a / u / i vowels are taught as 3-part pair cards. Where §1–§11 disagree, §12 wins.
 
 ## 1. Product Vision & Core Principle
 **Badra** (stylized from Arabic **بَذْرَة**, *seed*) teaches High-Frequency Everyday Modern Standard Arabic (MSA) morphology—specifically how 3-letter roots (**الجذر**) combine with word patterns (**الأوزان**)—through **Intrinsic Gamification**:
@@ -67,11 +69,11 @@ Define these in `:root` and expose them via Tailwind v4 `@theme inline`:
 
 ### Section Layouts
 1. **Home (`/` — Smart Launchpad):**
-   - *Mobile:* Vertical stack: (1) Compact Workbench Strip (read-only next Vault + slotted charm chips), (2) Full-width **Smart Hero Card** (single primary CTA adapting automatically: `Start First Word` → `Quick Review (2× Boost)` → `Boss Vault Ready` → `Next Lesson`), (3) Two compact thumb-zone tiles (`Idle Reward: +Ink [Claim]` | `Next Boss Vault [Open Vault]`).
-   - *PC:* `65% / 35%` asymmetric grid. Left column: Workbench Strip + dominant Smart Hero Card. Right rail: Idle Reward card, Next Boss Vault card, and 3 Recent Roots tiles.
+   - *Mobile:* Vertical stack: (1) Compact Workbench Strip (read-only next Vault + slotted charm chips), (2) Full-width **Smart Hero Card** (single primary CTA adapting automatically: `Start your first word` → `Quick Review (2× boost)` → `Boss Vault ready` → `Next lesson`), (3) Two compact thumb-zone tiles (`Idle reward: +Ink [Claim]` | `Next Boss Vault [Open Vault]`).
+   - *PC:* `65% / 35%` asymmetric grid. Left column: Workbench Strip + dominant Smart Hero Card. Right rail: Idle Reward card, Next Boss Vault card, and 3 Recent roots tiles.
 2. **Learn (`/learn` — Path & Full-Screen Lesson):**
    - *Mobile:* Vertical stepping-stone Chapter Path. Tapping an unlocked node navigates to `/learn/[lessonId]` (e.g. `/learn/L1-1`), a distraction-free full-screen Lesson Stage (NavShell hides on this route). Locked nodes cannot be deep-linked; the route redirects to `/learn`.
-   - *PC:* `60% / 40%` Master-Detail split (scrollable path left, sticky Lesson Preview + `Start Lesson` CTA right). `Start Lesson` navigates to `/learn/[lessonId]`. Active Lessons center in a calm `max-w-2xl` stage with keyboard shortcuts (`Space` = audio, `1-4` = pick tile, `Enter` = confirm/continue, `Esc` = exit confirm). Shortcuts are scoped: while any modal or drawer is open (`SettingsDrawer`, `DevQaDrawer`, `QuickReviewModal`, a Vault, the exit dialog) the layers underneath hear no keys, and `Space` is left to the browser when focus is on a button, link or form field.
+   - *PC:* `60% / 40%` Master-Detail split (scrollable path left, sticky Lesson Preview + `Start lesson` CTA right). `Start lesson` navigates to `/learn/[lessonId]`. Active Lessons center in a calm `max-w-2xl` stage with keyboard shortcuts (`Space` = audio, `1-4` = pick tile, `Enter` = confirm/continue, `Esc` = exit confirm). Shortcuts are scoped: while any modal or drawer is open (`SettingsDrawer`, `DevQaDrawer`, `QuickReviewModal`, a Vault, the exit dialog) the layers underneath hear no keys, and `Space` is left to the browser when focus is on a button, link or form field.
 3. **Roots (`/roots` — Living Root Garden / Split Codex):**
    - *Mobile:* 2-column grid of Ceramic Root Tiles (`ك-ت-ب · Write · 3/5`). Tapping opens a detail sheet showing derived words, 1★/2★/3★ inspector, phrase audio, `Upgrade Level`, and `Craft` buttons for locked branches.
    - *PC:* `40% / 60%` Split Codex (filterable Root grid left, live Family Tree & Word Inspector right).
@@ -95,19 +97,19 @@ Never invent confusing fantasy jargon (*Scriptorium*, *Pattern Prism*, *Attuneme
 | Concept | Tier 1: Beginner (0–10 words) | Tier 2: Growing (11–18 words) | Tier 3: Fluent (19+ words) |
 | :--- | :--- | :--- | :--- |
 | Root | `Root` | `Root (الجذر)` | `الجذر` *(hover: Root)* |
-| Pattern | `Word Pattern` | `Pattern (الوزن)` | `الوزن` *(hover: Pattern)* |
+| Pattern | `Word pattern` | `Pattern (الوزن)` | `الوزن` *(hover: Pattern)* |
 | `فَاعِل` | `Doer` | `فَاعِل · Doer` | `فَاعِل` |
 | `مِفْعَال` | `Tool (Charm)` | `مِفْعَال · Tool` | `مِفْعَال` |
 | `مَفْعَل` | `Place (Charm)` | `مَفْعَل · Place` | `مَفْعَل` |
 | `مَفْعُول` | `State (Ward Charm)` | `مَفْعُول · State` | `مَفْعُول` |
-| Review | `Quick Review (2× Boost)` | `Quick Review (2× Boost)` | `مُرَاجَعَة (2× Boost)` |
+| Review | `Quick Review (2× boost)` | `Quick Review (2× boost)` | `مُرَاجَعَة (2× boost)` |
 
 ### Behavior-Gated Milestones (Zero Day-1 Overwhelm)
-- **Milestone 0 (0 Words):** Home's Smart Hero (`Start Your First Word` + `Already read Arabic? 60s Skip`) and the `Learn` tab are visible (the Practice Vault card and `Vaults` tab only when Vaults are unparked, §11). Before Lesson `L1-2`, `/battle` opens the **Practice Vault**: it first shows the five vetted Lesson 1-1 words (`بَاب`, `كَتَبَ`, `كِتَاب`, `كَاتِب`, `مَكْتَب`) with Arabic, English and audio, then plays a 2-Forge Vault (Meaning → Whisper, target `340`, no Redraw, no charms) with an Arabic-only hand. Nothing is saved (no Ink, no milestone, no Vault progress). Workbench Strip, Idle Ink and Roots stay hidden.
+- **Milestone 0 (0 Words):** Home's Smart Hero (`Start your first word` + `Already read Arabic? Take the 60-second skip`) and the `Learn` tab are visible (the Practice Vault card and `Vaults` tab only when Vaults are unparked, §11). Before Lesson `L1-2`, `/battle` opens the **Practice Vault**: it first shows the five vetted Lesson 1-1 words (`بَاب`, `كَتَبَ`, `كِتَاب`, `كَاتِب`, `مَكْتَب`) with Arabic, English and audio, then plays a 2-Forge Vault (Meaning → Whisper, target `340`, no Redraw, no charms) with an Arabic-only hand. Nothing is saved (no Ink, no milestone, no Vault progress). Workbench Strip, Idle Ink and Roots stay hidden.
 - **Milestones are cumulative and monotonic:** Reaching a milestone directly (e.g. M2 via Placement) also grants every earlier milestone's unlocks. The store enforces `Math.max(state.milestone, nextMilestone)` on every write, so replaying an earlier lesson or passing Placement never lowers it, and every UI gate tests `milestone >= N` (never `===`).
 - **Milestone 1 (Lesson `L1-2` Complete — 6 Words, `ك-ت-ب` Root Revealed; `FIRST_ROOT_LESSON_ID`):** Unlocks the real Vault ladder (`1-1` first), **Place charms** and **1 charm slot**, supporting the guided Vault `1-1` crack (the `مَكْتَب` charm is auto-slotted; the hand is `بَاب`, `كَتَبَ`, `كِتَاب`, `كَاتِب`, `مَكْتَب`).
-- **Milestone 2 (Vault `1-1` Cracked OR Placement Gate Passed):** Passing the Placement Gate sets Milestone 2 directly, intentionally skipping M1's guided Vault `1-1` tutorial (Vault `1-1` stays playable on `/vaults`). Unlocks **Ward charms** and a **2nd charm slot** (supports `maktub` via Placement or `L1-2`), the Workbench Strip, `Idle Reward` (`Claim Ink`), the `Roots` tab, and the optional Mastery Test.
-- **Milestone 3 (Lesson `L1-3` Complete / First Tool `مِفْتَاح` OR First FSRS Review Due; `FIRST_TOOL_LESSON_ID`):** Unlocks **Tool charms** and the **3rd charm slot** (supports `miftah`) and the `Quick Review (2× Boost)` Hero state, and auto-shifts to Tier 2 labels at 11 words.
+- **Milestone 2 (Vault `1-1` Cracked OR Placement Gate Passed):** Passing the Placement Gate sets Milestone 2 directly, intentionally skipping M1's guided Vault `1-1` tutorial (Vault `1-1` stays playable on `/vaults`). Unlocks **Ward charms** and a **2nd charm slot** (supports `maktub` via Placement or `L1-2`), the Workbench Strip, `Idle reward` (`Claim Ink`), the `Roots` tab, and the optional Mastery Test.
+- **Milestone 3 (Lesson `L1-3` Complete / First Tool `مِفْتَاح` OR First FSRS Review Due; `FIRST_TOOL_LESSON_ID`):** Unlocks **Tool charms** and the **3rd charm slot** (supports `miftah`) and the `Quick Review (2× boost)` Hero state, and auto-shifts to Tier 2 labels at 11 words.
 - **Milestone 4 (Boss Vault `1-5` Cracked OR First `2★` Promotion):** Unlocks Chapter 2 Vaults, `2★` Partial-Vowel & `3★` Unvoweled Phrase Mastery challenges, and Tier 3 auto-unlock at 19 words.
 
 ---
@@ -126,7 +128,7 @@ Main Learn path nodes are 100% free and unlock strictly in order: `L1-1` → `L1
 - Sets Milestone 2 directly, intentionally skipping M1's guided tutorial while leaving Vault `1-1` playable on `/vaults`.
 
 ### Lesson Cadence
-- **Chapter 1 (`v0.1.7`, §11) — a 3-step intro, then four guided nodes of ~4–6 min each** (`L1-1`, `L1-2`, `L1-3`, `L1-P`) following Preview → Teach & Spot → Contrast Practice → Payoff, with verbatim copy from `src/data/lessonCopy.ts` (§7D, §11).
+- **Chapter 1 (`v0.1.7`, §11; `v0.1.8`, §12) — four guided nodes of ~4–6 min each** (`L1-1`, `L1-2`, `L1-3`, `L1-P`) following Preview → Teach & Spot → Contrast Practice → Payoff. A fresh player starts directly in `L1-1`; each lesson's steps and copy come from its manifest in `src/data/lessons/` (§12).
 - **Standard lessons (`L2-1`..`L2-4`, ~2.5–3.5 min):** Run the teach-first 5-beat loop below **once per lesson**, cycling Beats 1–2 swiftly across all target words before Beats 3–5.
 - **Pacing (`L1-1`..`L2-4`):** never more than **2 graded steps of the same mechanic in a row** (`paceSteps` in `lessonPlan.ts`; teach cards don't count). Beat 3 items slot between long runs of Forges, and Phrase Fills / blind checks alternate in pairs, reusing familiar words across dot placement, connect-or-break, audio-to-word, root spotting, pattern choice and contextual phrase fill.
 - **Passages (`L1-P`, `L2-P`):** shown **one sentence at a time**, with tap-to-hear on every word, a "Hear the sentence" clip, and a plain-English meaning toggle; then the phrase taps (see §7D).
@@ -282,7 +284,7 @@ interface WordEntity {
 - **Ch 2 Passage (`L2-P`):** `هٰذَا مِفْتَاح البَاب. فَتَحَ الفَاتِح البَاب وَ الكِتَاب مَفْتُوح. العَالِم فِي المَعْلَم وَ الكِتَاب مَحْفُوظ.`
 
 ### D. Explicit Lesson-by-Lesson Map (`src/data/mvpCurriculum.ts`)
-Every lesson is 100% free on the Learn path and nodes unlock sequentially in table order. Chapter 1 (`v0.1.7`, §11) is four hand-scripted nodes: `L1-1`–`L1-3` are **guided** lessons (Preview → Teach & Spot → Contrast Practice → Payoff) whose verbatim copy lives in `src/data/lessonCopy.ts`, and `L1-P` is the guided Chapter 1 reading. `L2-1`..`L2-4` are standard ~2.5–3.5 min lessons running the 5-beat loop once per lesson (§5 *Lesson Cadence*). Saves from the old Chapter 1 map (`L1-1a`–`L1-1c`, `L1-2`–`L1-4`) are migrated by `normalizeLessonIds` (§11). Lesson Ink per node is defined in §6.
+Every lesson is 100% free on the Learn path and nodes unlock sequentially in table order. Chapter 1 (`v0.1.7`, §11) is four hand-scripted nodes: `L1-1`–`L1-3` are **guided** lessons (Preview → Teach & Spot → Contrast Practice → Payoff) whose steps and copy live in their manifests in `src/data/lessons/` (§12), and `L1-P` is the guided Chapter 1 reading. `L2-1`..`L2-4` are standard ~2.5–3.5 min lessons running the 5-beat loop once per lesson (§5 *Lesson Cadence*). Saves from the old Chapter 1 map (`L1-1a`–`L1-1c`, `L1-2`–`L1-4`) are migrated by `normalizeLessonIds` (§11). Lesson Ink per node is defined in §6.
 | Node ID | Chapter | Title | Letters / Focus | Words Unlocked | Featured Exercises |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `L1-1` | Ch 1 | Your First Three Words *(~4–6 min)* | `ب ت` (same shape, dots), `ا` (long ā, non-connecting), `ك` shape-shifter spotlight, fatha + kasra | `bab`, `kataba`, `kitab` | Dot-Placer, connect-or-break, letter spot, word build, vowel contrast, payoff run |
@@ -321,7 +323,7 @@ Each Vault carries an explicit integer `vaultIndex` (`1..10`). `highestVaultClea
 - It sends each word's vetted `ttsOverride` from §7B **verbatim** to ElevenLabs (`v0.1.7`: `eleven_v4` by default, `--model=` to override; `language_code: "ar"`; `stability: 0.70`, `similarity_boost: 0.75`, `style: 0.0`). `ttsOverride` now equals the clean voweled form (no added sukun or period). Isolated words, glue words, duel syllables, letters and passage tokens are sent with carrier **context** — `previous_text: "الكلمة هي "`, `next_text: " وهي كلمة عربية."` (`TTS_CONTEXT` in `mvpLexicon.ts`) — so they get finished, falling prosody without the context being voiced. Phrases, sentences and passages are sent plain. The script never computes or appends harakat itself.
 - **Slice mode (`--slice`, on by default for `bab`, `kitab`, `katib`, `maktab`, `maktub`):** the word is voiced inside `الكلمة هي {word}، والآن نكمل.` via `/with-timestamps`, its span is found in the character alignment (`wordSpan`), and ffmpeg cuts it out (30 ms head pad, 60 ms tail pad, 20 ms fade-out). If ffmpeg is missing (not on PATH and no `FFMPEG_PATH`), those clips fall back to context mode with a one-line warning.
 - It also sends each 1★ phrase, glue word, acoustic-duel syllable, mini-passage, **each passage sentence** (`passage_{lesson}_s{n}`), **each passage word that has no clip of its own** (the `الـ` forms, `passage_{lesson}_s{n}_w{m}`, deduped by text) and **each isolated letter taught in Lessons 1–2** (`letter_{name}`: `ب ا ك ت م و ف ح ع ل ظ ن ر` + duel `ه`; each sends its vetted `tts` syllable from `LETTER_NOTES` — the letter + fatha, e.g. `بَ`, and `آ` for alif — because a bare letter made the voice guess a vowel that came out too deep), writing `/public/audio/{id}.mp3` and `/public/audio/{id}_phrase.mp3` (and keyed clips for the rest), skipping files that already exist. `--keys=a,b` limits a run to those clips, `--force` regenerates them (e.g. `--force --keys=bab,kitab,katib,maktab,maktub`), `--model=` picks the model, `--slice` slices every `--keys` clip, and `--dry-run` lists each clip's mode without calling the API.
-- Runtime fallback chain: `/audio/{key}.mp3?v=4` (`AUDIO_VERSION` in `audio.ts`; the version param busts stale caches after re-voicing) → `/api/tts` → `window.speechSynthesis` (`ar-SA`) behind a singleton `AbortController` mutex. Static clips play through one shared `<audio>` element that the first tap anywhere unlocks (iOS Safari); if a play is still refused, Speaker buttons switch to Terracotta "Tap to hear". If a clip falls back to `speechSynthesis` and the device has no Arabic voice, a quiet inline notice says so. In Vaults, audio plays only for Whisper Locks (player-triggered, plus once when a new Whisper Lock appears) and the Boss Lock-Break cue (max 1 cue per `2500ms`).
+- Runtime fallback chain: `/audio/{key}.mp3?v=5` (`AUDIO_VERSION` in `audio.ts`; the version param busts stale caches after re-voicing) → `/api/tts` → `window.speechSynthesis` (`ar-SA`) behind a singleton `AbortController` mutex. Static clips play through one shared `<audio>` element that the first tap anywhere unlocks (iOS Safari); if a play is still refused, Speaker buttons switch to Terracotta "Tap to hear". If a clip falls back to `speechSynthesis` and the device has no Arabic voice, a quiet inline notice says so. Audio is tap-to-play only (§12C). In Vaults, audio plays only for Whisper Locks (player-triggered, plus once when a new Whisper Lock appears only if "Auto-play listening drills" is on) and the Boss Lock-Break cue (max 1 cue per `2500ms`).
 
 ### Harakat Normalization (`src/engine/arabicUtils.ts`)
 - `stripHarakat()` removes all Arabic tashkeel/harakat: `U+064B–U+065F` (tanwin, fatha, damma, kasra, shadda, sukun and extended marks), `U+0610–U+061A`, `U+06D6–U+06ED`, **and** the dagger alif `U+0670`, so `هٰذَا` normalizes cleanly to `هذا`.
@@ -383,7 +385,7 @@ src/
 ```
 
 ### QA Harness (`?dev=1`)
-Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milestone `0 / 1 / 2 / 3 / 4`, add `+500 Ink`, fast-forward idle clock `+6h`, force `6 FSRS cards due`, switch `UI Tier 1 / 2 / 3`, and Reset State.
+Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milestone `0 / 1 / 2 / 3 / 4`, add `+500 Ink`, fast-forward idle clock `+6h`, force `6 FSRS cards due`, switch `UI Tier 1 / 2 / 3`, and Reset state.
 
 ---
 
@@ -427,7 +429,7 @@ Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milesto
 - **Redraw** (once, Vaults `1-4`+ only): swap the selected tiles, or the whole hand if none are selected; a fresh Lock is always drawn so a redraw never hints at the old answer.
 - **Boss Lock:** `sealFactor = 0.4` while it holds. It breaks before the first Forge if the seal word's root is spotted or a `مِفْتَاح` charm is slotted (`fth` only), or as a Forge lands that hits with a counter-root tile (that Forge scores in full). A lock-breaker Ward adds `+30` to the score when it breaks.
 - **Cracked** as soon as the score reaches the target; **held** when the 3rd Forge misses it. Replay is free and instant.
-- **Charm gating:** M1 Places, M2 Wards, M3 Tools; slots open 1 / 2 / 3 at M1 / M2 / M3 (max 3). Charms are passive and stay in the deck. `L1-2` (`FIRST_ROOT_LESSON_ID`; `L1-1c` before `v0.1.7`) auto-slots `مَكْتَب`; Placement auto-slots `مَكْتَب` + `مَكْتُوب`. "Auto-Slot Best Charms" picks the Key for the `fth` boss, the Place matching your biggest root family, and one guard Ward.
+- **Charm gating:** M1 Places, M2 Wards, M3 Tools; slots open 1 / 2 / 3 at M1 / M2 / M3 (max 3). Charms are passive and stay in the deck. `L1-2` (`FIRST_ROOT_LESSON_ID`; `L1-1c` before `v0.1.7`) auto-slots `مَكْتَب`; Placement auto-slots `مَكْتَب` + `مَكْتُوب`. "Auto-slot best charms" picks the Key for the `fth` boss, the Place matching your biggest root family, and one guard Ward.
 - **Saves:** `schemaVersion: 2`. `migrateV1ToV2()` (`src/store/storage.ts`) keeps all learning progress (`unlockedWords` with `starTier` / `level` / `fsrsCard`, `completedLessonIds`, `ink`, `lastInkClaimAt`, `boostExpiresAt`, `milestone`, the tier override, `soundEnabled`); its board's Places / Ward / Tools become charms (respecting gating and slots) and `highestStageCleared` becomes `highestVaultCleared`. It never throws: unreadable data falls back to a fresh state.
 
 ### E. `v0.1.5` Stabilization Pass (rules as built)
@@ -446,7 +448,7 @@ Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milesto
 
 ### B. Chapter 1 (four guided nodes)
 - **Path:** `L1-1` → `L1-2` → `L1-3` → `L1-P` → `L2-1` … (`order` 1–4, Chapter 2 is 5–9). `FIRST_ROOT_LESSON_ID = "L1-2"` (Milestone 1) and `FIRST_TOOL_LESSON_ID = "L1-3"` (Milestone 3).
-- **Copy:** every learner-facing line of Chapter 1 and the intro lives verbatim in `src/data/lessonCopy.ts`. Steps carry a `copy` object (`intro`, `prompt`, `wrongHint`, `onCorrect`, `reveal`); `CopyText` renders Arabic tokens inside copy through `ArabicText`. `scripts/test-lesson-copy.ts` checks the file against the brief line by line.
+- **Copy** *(superseded in `v0.1.8`, §12A: manifests + `promptTemplates.ts`; `lessonCopy.ts` and `test-lesson-copy.ts` are deleted)***:** every learner-facing line of Chapter 1 and the intro lived verbatim in `src/data/lessonCopy.ts`. Steps carry a `copy` object (`intro`, `prompt`, `wrongHint`, `onCorrect`, `reveal`); `CopyText` renders Arabic tokens inside copy through `ArabicText`. `scripts/test-lesson-copy.ts` checks the file against the brief line by line.
 - **Planner:** `chapterOnePlan(lessonId)` in `lessonPlan.ts` builds each guided lesson from new step kinds — `story` (teach card), `letter_spot` (one letter's shape on its own vs. joined, highlighted in a known word), `listen_contrast`, `analogy` (Analogy Mirror: place the long vowel into a gap), `decode` (read a new word from a known pattern before being told), `meaning_pick`, `payoff_run` (read every lesson word in a row; feeds per-word FSRS attempts) and `comprehension`. Teach → Touch → Build still applies: story cards declare what they teach and `stepConcepts` checks every graded step.
   - `L1-1`: `ب`/`ت` share a shape and differ by dots → `ا` (long ā, non-connecting) → connect-or-break → `ك` spotlight → fatha / kasra → build and hear `بَاب`, `كَتَبَ`, `كِتَاب` → payoff run.
   - `L1-2`: `م` spotlight → patterns `كَاتِب` / `مَكْتَب` / `مَكْتُوب` (`و`, damma, long ū) on `ك-ت-ب` → sound contrast → Analogy Mirror → spot the root → meaning match → phrase payoff (`فِي` + `الـ`).
@@ -455,7 +457,7 @@ Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milesto
 - **Migration:** saves store `curriculumVersion` (`CURRICULUM_VERSION = 2`; missing = the old map). `normalizeLessonIds` maps old IDs through `LEGACY_CHAPTER_1` (`L1-1b`/`L1-1c` → `L1-1`; old `L1-2`/`L1-3` → `L1-1` + `L1-2`; old `L1-4` → `L1-1`–`L1-3`; `L1-1a` alone gives no credit). `schemaVersion` stays `2`. `next.config.ts` redirects `/learn/L1-1a|b|c` → `/learn/L1-1` and `/learn/L1-4` → `/learn/L1-3`.
 - **Placement** now marks `L1-1` + `L1-2` complete (same 6 words, `+60 Ink`, Milestone 2).
 
-### C. Intro (`/learn/intro`)
+### C. Intro (`/learn/intro`) *(removed in `v0.1.8`, §12B)*
 - `GameState.hasSeenIntro` (default `false`; `normalizeState` sets it `true` for any save with progress, so returning players never see it). Opening `/learn/L1-1` before the intro redirects to `/learn/intro`.
 - Three steps: (1) `كَتَبَ`, `كَاتِب`, `مَكْتَب` with the shared root letters highlighted and "Hear the three words"; (2) guess a word's meaning by ear; (3) a short "how lessons work" card ending in **Start Lesson 1** → `/learn/L1-1`. Exiting or finishing calls `markIntroSeen`. The Learn page has a **Replay intro** link.
 
@@ -463,7 +465,37 @@ Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milesto
 - `ttsOverride` equals the clean voweled form for all 21 words (no added sukun, no trailing period); §10B is superseded.
 - Model `eleven_v4` (`--model=` overrides), `language_code: "ar"`, voice settings 0.70 / 0.75 / 0.0. Isolated clips (word, glue, duel, letter, token) send `previous_text` / `next_text` from `TTS_CONTEXT`; `/api/tts` sends the same request.
 - `generate-audio.ts --slice` (default for `bab`, `kitab`, `katib`, `maktab`, `maktub`) voices the word in a carrier sentence via `/with-timestamps` and cuts it with ffmpeg (30 ms / 60 ms pads, 20 ms fade); without ffmpeg it falls back to context mode with a one-line warning (§8).
-- `AUDIO_VERSION = 4`.
+- `AUDIO_VERSION = 4` (`5` since `v0.1.8`, §12E).
 
 ### E. Vaults Parked
 - `VAULTS_PARKED = true` in `src/lib/featureFlags.ts` hides the Vaults tab, the Home Practice / Boss / Workbench CTAs, the boss-ready hero state and the lesson-summary Vault CTA. `/battle`, `vaultSim.ts`, `mvpVaults.ts` and the Vault tests are unchanged; `/battle` still renders by URL, and the `?dev=1` drawer links to it. Set the flag to `false` to restore §10C as written.
+
+## 12. v0.1.8: Entity Schema, Lesson Manifests, Tap-to-Play Audio, Vowel Pair Cards & ffmpeg-static
+
+### A. Entities, manifests and shared copy
+- **Entities** (`src/data/entities/`): `letters.ts` (19 letters: glyph, name, sound, dots, `connectsLeft`, `forms` built with ZWJ only, vetted `tts` syllable or `null`), `vowels.ts` (short marks, long-vowel displays, the 3 vowel pairs and their syllable slices), `roots.ts`, `patterns.ts` and `lexicon.ts` (words, phrases, passages re-exported from `mvpLexicon.ts` / `mvpCurriculum.ts`). Every Arabic string is still vetted text or a pure slice of it (§11, CLAUDE.md guardrail 2).
+- **Manifests** (`src/data/lessons/{lessonId}.ts`, `LESSON_MANIFESTS` in `index.ts`): each lesson is an ordered list of `StepSpec`s (`types.ts`) that only reference entity IDs — teach specs (`teach_letter`, `teach_vowel_pair`, `teach_join`, `pattern_intro`, `root_reveal`, `phrase_read`, `passage_read` …) and practice specs (`dot_place`, `connect_break`, `letter_spot`, `audio_pick`, `vowel_contrast`, `word_build`, `analogy_mirror`, `root_spot`, `decode_word`, `guess`, `meaning_pick`, `phrase_fill`, `cousin_check`, `comprehension`, `payoff` …). A spec may add `note`, `hint`, `onCorrect` or `reveal` only where it adds something the template can't. A manifest also holds its `wrapUp` line.
+- **Shared copy** (`src/data/promptTemplates.ts`): `PROMPT_TEMPLATES` (one prompt per practice kind, `{{param}}` filled by `fillTemplate`), `TEACH_TEMPLATES` (eyebrow / title / body per teach card) and `LESSON_UI` (Play audio, Play again, feedback lines, retry). Copy tokens (`{word:x}`, `{letter:id}`, `{vowel:..}`, `{root:..}`, `{glue:..}`, `{article}`) resolve to vetted Arabic in `src/data/copy.ts` and render through `CopyText` → `ArabicText`.
+- **Compiler** (`compileManifest` / `compileLesson` in `lessonPlan.ts`): turns specs into `LessonStep`s, runs the `Teacher` (any missing teach card is auto-inserted and reported as `autoTaught`) and the pacing cap. `LessonRunner` never branches on a lesson ID; adding a lesson means adding a manifest.
+- **`npm run validate`** (`scripts/validate-content.ts`) checks entities (glyphs vetted, forms, dots, `connectsLeft` vs. non-connectors, slices), audio keys (well-formed, MP3 on disk, in `index.json`), every copy line (no typed Arabic, no unfilled `{{}}`, tokens resolve, no filler or metaphors, sentence case, ≤ 2 sentences and ≤ 32 words), every manifest (references exist, compiles, zero `autoTaught`, unique step IDs, pacing) and every step (one unambiguous correct option, answers match the entities), and that `LessonRunner` mentions no lesson ID. It exits non-zero on any error or warning.
+
+### B. Lesson flow (intro removed)
+- The 3-step intro, `IntroFlow`, `/learn/intro` and `GameState.hasSeenIntro` are removed. `next.config.ts` redirects `/learn/intro` → `/learn/L1-1`; `normalizeState` drops `hasSeenIntro` from old saves, so every save goes straight to its next lesson. The Learn page's "Replay intro" link and the Dev drawer's intro button are gone.
+- **`L1-1`** opens with a one-sentence preview ("In this lesson you'll learn to read بَاب (door), كَتَبَ (he wrote) and كِتَاب (book).") and ends with (1) a **root reveal** of `ك-ت-ب` over `كَتَبَ` and `كِتَاب`, which also says that everyday words like `بَاب` are learned on sight, then (2) an **ungraded ear guess** on `مَكْتُوب` (one tap, never re-queued, no FSRS signal).
+- The connect rule teaches `ا` with the vetted slices `بَا` (joined) vs. `اب` (a gap after alif).
+- Planner order: `L1-1` 17 steps, `L1-2` 12, `L1-3` 10, `L1-P` 4, `L2-1` 14, `L2-2` 11, `L2-3` 14, `L2-4` 21, `L2-P` 5 — all with zero auto-inserted teach cards.
+
+### C. Tap-to-play audio
+- No sound plays on mount. Audio plays only from a Speaker / Play button tap or `Space`. Listening drills (`audio_pick`, sound duels, `guess`, decode) show a prominent **Play audio** button that turns into **Play again** after the first play; the latency clock starts at the first play. `CursiveMorphStage` animates silently and has a **Hear it** button.
+- **Settings → "Auto-play listening drills"** (`GameState.autoPlayDrills`, default **off**): when on, a listening drill (and a new Vault Whisper Lock) plays its sound once as it opens.
+
+### D. Vowel pair cards
+- `VowelPairCard` teaches each long vowel in 3 tap-to-play parts: the short vowel (fatha / damma / kasra), the letter on its own (`ا` / `و` / `ي`, with a Non-connecting badge where it applies), and together as the long vowel, each with vetted example syllables or words.
+- Placement: the **a**-pair in `L1-1` (before the connect rule); the **u**-pair in `L1-2` right before `مَكْتُوب` (the مَفْعُول pattern); the **i**-pair in `L1-2` right before the first `فِي` phrase.
+
+### E. Audio clips and ffmpeg-static
+- `generate-audio.ts` derives its clip list from the entities and finds ffmpeg as `FFMPEG_PATH` → `ffmpeg-static` → `PATH`. With `ffmpeg-static` installed, slice mode cut all 5 carrier clips with no warnings: `bab` 1.250–1.740 s, `kitab` / `katib` / `maktab` 1.250–1.900 s, `maktub` 1.410–2.140 s.
+- New clips: `letter_ya` (`يَ`) and the vowel-pair syllables `syl_taa` (`تَا`), `syl_tu` (`تُ`), `syl_tuu` (`تُو`), `syl_ki` (`كِ`). `AUDIO_VERSION = 5`.
+
+### F. UI copy
+- UI labels use sentence case except proper nouns (Vault, Boss Vault, Quick Review, Root Garden, Ink, Practice Vault, lock and vault names, lesson titles, nav tabs): e.g. `Start lesson`, `Next lesson`, `Word pattern`, `Idle reward`, `Recent roots`, `Auto-slot best charms`, `Root foundation`, `Raw clay`, `No redraw`, `Reset state`. Correct / wrong feedback is `That's it.` / `Not quite. The right answer is highlighted.`

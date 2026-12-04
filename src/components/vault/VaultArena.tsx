@@ -65,7 +65,7 @@ function VaultCard({ vault, cleared }: { vault: VaultConfig; cleared: boolean })
       <ul className="flex flex-wrap gap-2 text-xs font-bold text-ink" aria-label="Vault rules">
         <li className="rounded-lg border border-divider bg-surface px-2 py-1">Target {vault.targetScore}</li>
         <li className="rounded-lg border border-divider bg-surface px-2 py-1">{vault.forges} Forges</li>
-        <li className="rounded-lg border border-divider bg-surface px-2 py-1">{vault.redraws === 0 ? "No Redraw" : `${vault.redraws} Redraw`}</li>
+        <li className="rounded-lg border border-divider bg-surface px-2 py-1">{vault.redraws === 0 ? "No redraw" : `${vault.redraws} Redraw`}</li>
         {vault.inkReward > 0 ? <li className="rounded-lg border border-divider bg-surface px-2 py-1 text-gold-lip">+{vault.inkReward} Ink first crack</li> : null}
       </ul>
       {seal && vault.bossLock ? (
@@ -292,7 +292,7 @@ export function VaultArena() {
 /**
  * Practice Vault (Milestone 0, SPEC §3): the game is playable before any lesson. Teach first — the five
  * vetted Lesson 1-1 words with their Arabic, English and audio — then a 2-Forge Vault with an
- * Arabic-only hand. Nothing is saved (no Ink, no milestone); Lesson 1-1a unlocks the real Vaults path.
+ * Arabic-only hand. Nothing is saved (no Ink, no milestone); Lesson 1-1 unlocks the real Vaults path.
  */
 function PracticeVault() {
   const [phase, setPhase] = useState<"teach" | "play" | "result">("teach");
@@ -353,7 +353,7 @@ function PracticeVault() {
           <CustomGlyph name="arrowRight" size={20} />
         </CeramicButton>
         <CeramicButton href="/learn/L1-1" variant="neutral" size="lg" fullWidth>
-          Start Lesson 1-1a
+          Start lesson 1-1
         </CeramicButton>
       </div>
 
@@ -390,12 +390,12 @@ function PracticeResult({ run, onRetry, onClose }: { run: VaultRun; onRetry: () 
         </div>
         <p className="text-[15px] text-ink-muted">
           {cracked
-            ? "That's the game: read the Arabic, match the Lock, chain tiles that share a root. Lesson 1-1a teaches these letters properly and opens the real Vaults."
+            ? "That's the game: read the Arabic, match the Lock, chain tiles that share a root. Lesson 1-1 teaches these letters properly and opens the real Vaults."
             : "No cost to try again. Chain tiles that share a root with the Lock's word — chains score much more."}
         </p>
         <div className="flex flex-col gap-2 sm:flex-row-reverse">
           <CeramicButton href="/learn/L1-1" variant="learn" fullWidth data-qa="practice-learn">
-            Start Lesson 1-1a
+            Start lesson 1-1
           </CeramicButton>
           <CeramicButton variant="play" fullWidth onClick={onRetry} data-qa="retry">
             Play again

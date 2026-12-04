@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArabicSegments, ArabicText, CeramicButton, CustomGlyph, SurfacePlate, WordTile } from "@/components/ceramic";
-import { glueAudioKey, letterAudioKey, passageTokenAudioKey, phraseAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
-import { L1_P_COPY } from "@/data/lessonCopy";
-import { LESSONS_BY_ID, LETTER_NOTES, VOWEL_MARK_DISPLAY } from "@/data/mvpCurriculum";
-import { DEFINITE_PREFIX, GLUE_WORDS, ROOTS, WORDS } from "@/data/mvpLexicon";
-import type { WordId } from "@/data/types";
-import { letterClusters, letterForms, segmentLetters, splitArabicTokens, splitDefiniteArticle, vowelSign } from "@/engine/arabicUtils";
+import { passageTokenAudioKey, phraseAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
+import { PATTERN_ENTITIES } from "@/data/entities/patterns";
+import { LESSONS_BY_ID } from "@/data/mvpCurriculum";
+import { ROOTS, WORDS } from "@/data/mvpLexicon";
+import { LESSON_UI } from "@/data/promptTemplates";
+import type { PatternId, RootId, WordId } from "@/data/types";
+import { letterClusters, letterForms, splitArabicTokens } from "@/engine/arabicUtils";
 import { passageSentences, type LessonStep, type StoryDisplay } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
@@ -26,8 +27,8 @@ const clock = () => performance.now();
 const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
 /**
- * Plays clips one after another through the audio mutex. Stops as soon as one doesn't finish
- * (another clip took over, sound is off, or the step unmounted).
+ * Plays clips one after another through the audio mutex, only ever from a tap. Stops as soon as one
+ * doesn't finish (another clip took over, sound is off, or the step unmounted).
  */
 async function playInOrder(keys: readonly string[], alive: () => boolean) {
   for (const [i, key] of keys.entries()) {
@@ -52,12 +53,16 @@ function useAlive() {
 
 const STORY_TITLE = "block text-[17px] leading-relaxed font-bold text-ink lg:text-lg";
 
-/* ---------- Story (guided Micro-Teach card) ---------- */
+/* ---------- Story (guided card) ---------- */
 
-/** A guided teach card: the verbatim copy, then what it shows (all Arabic read from the data files). */
+/**
+ * A guided card: its copy (as the title, or as the body under a short title), then what it shows. All
+ * Arabic is read from the data files; nothing plays until the learner taps.
+ */
 export function StoryCard({ step, onContinue }: { step: Step<"story">; onContinue: () => void }) {
+  const copy = <CopyText line={step.copy} className={step.title ? "block text-[15px] leading-relaxed text-ink" : STORY_TITLE} />;
   return (
-    <TeachFrame eyebrow={step.eyebrow} title={<CopyText line={step.copy} className={STORY_TITLE} />} onContinue={onContinue}>
+    <TeachFrame eyebrow={step.eyebrow} title={step.title ? <CopyText line={step.title} /> : copy} body={step.title ? copy : undefined} onContinue={onContinue}>
       <div data-qa={`story-${step.display.type}`} className="flex flex-col items-center gap-4">
         <StoryBody display={step.display} />
       </div>
@@ -69,33 +74,20 @@ function StoryBody({ display }: { display: StoryDisplay }) {
   switch (display.type) {
     case "words":
       return <WordRow wordIds={display.wordIds} />;
-    case "pair":
-      return <WordRow wordIds={display.wordIds} rootLetters={ROOTS[display.rootId].letters} autoPlay />;
-    case "letters":
-      return <LetterPlates letters={display.letters} exampleId={display.exampleId} />;
-    case "vowels":
-      return <VowelPlates vowels={display.vowels} exampleIds={display.exampleIds} />;
+    case "pattern":
+      return <PatternPlate pattern={display.pattern} wordIds={display.wordIds} rootId={display.rootId} />;
     case "root":
       return <RootPlate rootId={display.rootId} />;
     case "phrase":
       return <PhrasePlate wordId={display.wordId} />;
-    case "glue":
-      return <GlueChips glueIds={display.glueIds} />;
-    case "article":
-      return <ArticlePlate />;
   }
 }
 
-/** Word tiles with their meaning; tap one to hear it. `autoPlay` plays them in order once (pattern cards). */
-function WordRow({ wordIds, rootLetters, autoPlay = false }: { wordIds: readonly WordId[]; rootLetters?: readonly string[]; autoPlay?: boolean }) {
+/** Word tiles with their meaning; tap one to hear it, or play them in order. Nothing plays on its own. */
+export function WordRow({ wordIds, rootLetters }: { wordIds: readonly WordId[]; rootLetters?: readonly string[] }) {
   const alive = useAlive();
   const keys = wordIds.map(wordAudioKey);
   const playAll = () => void playInOrder(keys, alive);
-  useEffect(() => {
-    if (autoPlay) void playInOrder(keys, alive);
-    // Once per card.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   useLessonKeys({ onSpace: playAll });
   return (
     <>
@@ -128,79 +120,26 @@ function WordRow({ wordIds, rootLetters, autoPlay = false }: { wordIds: readonly
   );
 }
 
-function LetterPlates({ letters, exampleId }: { letters: readonly string[]; exampleId?: WordId }) {
-  const first = letterAudioKey(letters[0]);
-  useLessonKeys({ onSpace: () => first && void playAudio(first) });
+/** A word pattern's vetted template, then example words with the root letters colored. */
+function PatternPlate({ pattern, wordIds, rootId }: { pattern: PatternId; wordIds: readonly WordId[]; rootId: RootId | null }) {
+  const p = PATTERN_ENTITIES[pattern];
   return (
     <>
-      <div className={cn("grid w-full gap-3", letters.length > 1 && "grid-cols-2")} aria-label="Letters">
-        {letters.map((l) => {
-          const note = LETTER_NOTES[l];
-          const key = letterAudioKey(l);
-          return (
-            <SurfacePlate key={l} tone="elevated" padding="sm" className="flex flex-col items-center gap-1 px-3" data-letter={l}>
-              <ArabicText className="text-[64px] text-learn">{l}</ArabicText>
-              <p className="text-[15px] font-bold text-ink">
-                {note?.name} · “{note?.latin}”
-              </p>
-              {key ? (
-                <CeramicButton variant="neutral" size="sm" onClick={() => void playAudio(key)} aria-label={`Hear the letter ${note?.name ?? ""}`} data-qa="letter-play">
-                  <CustomGlyph name="speaker" size={18} />
-                  Hear it
-                </CeramicButton>
-              ) : null}
-            </SurfacePlate>
-          );
-        })}
-      </div>
-      {exampleId ? (
-        <button type="button" onClick={() => void playAudio(wordAudioKey(exampleId))} aria-label={`Hear ${WORDS[exampleId].english}`} className="rounded-xl px-3">
-          <ArabicSegments
-            className="text-[56px] text-ink"
-            segments={letterClusters(WORDS[exampleId].voweled).map((c) => ({ text: c.text, marked: letters.includes(c.base) }))}
-          />
-        </button>
-      ) : null}
+      <SurfacePlate tone="elevated" padding="sm" className="flex flex-col items-center px-8" aria-label="Word pattern" data-pattern={pattern}>
+        <ArabicText className="text-[56px] text-ink">{p.arabicTemplate}</ArabicText>
+        <span className="text-xs font-semibold text-ink-muted">{p.categoryLabel.toLowerCase()} pattern</span>
+      </SurfacePlate>
+      <WordRow wordIds={wordIds} rootLetters={rootId ? ROOTS[rootId].letters : undefined} />
     </>
   );
 }
 
-const VOWEL_LABEL = { fatha: "fatha · short “a”", kasra: "kasra · short “i”" } as const;
-
-function VowelPlates({ vowels, exampleIds }: { vowels: readonly ("fatha" | "kasra")[]; exampleIds: readonly WordId[] }) {
-  return (
-    <>
-      <div className="grid w-full grid-cols-2 gap-3">
-        {vowels.map((v) => (
-          <SurfacePlate key={v} tone="elevated" padding="sm" className="flex flex-col items-center gap-1 px-3" data-vowel={v}>
-            <ArabicText className="text-[64px] text-learn">{VOWEL_MARK_DISPLAY[v]}</ArabicText>
-            <p className="text-[15px] font-bold text-ink">{VOWEL_LABEL[v]}</p>
-          </SurfacePlate>
-        ))}
-      </div>
-      <div className="flex flex-wrap justify-center gap-4">
-        {exampleIds.map((id) => {
-          const clusters = segmentLetters(WORDS[id].voweled);
-          return (
-            <button key={id} type="button" onClick={() => void playAudio(wordAudioKey(id))} aria-label={`Hear ${WORDS[id].english}`} className="rounded-xl px-3">
-              <ArabicSegments
-                className="text-[48px] text-ink"
-                segments={clusters.map((text, i) => ({ text, marked: (vowels as readonly string[]).includes(vowelSign(text, clusters[i - 1])) }))}
-              />
-            </button>
-          );
-        })}
-      </div>
-    </>
-  );
-}
-
-function RootPlate({ rootId }: { rootId: keyof typeof ROOTS }) {
+function RootPlate({ rootId }: { rootId: RootId }) {
   const root = ROOTS[rootId];
   return (
     <SurfacePlate tone="elevated" padding="md" className="flex flex-col items-center gap-1 px-6">
       <ArabicText className="text-[56px] text-learn">{root.letters.join("-")}</ArabicText>
-      <p className="text-[15px] font-semibold text-ink-muted">“{root.core}”</p>
+      <p className="text-[15px] font-semibold text-ink-muted">“{root.core.toLowerCase()}”</p>
     </SurfacePlate>
   );
 }
@@ -217,7 +156,7 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
         <TokenButtons text={word.phraseVoweled} />
         <EnglishToggle shown={english} onToggle={() => setEnglish((v) => !v)} text={word.phraseEnglish} />
       </SurfacePlate>
-      <CeramicButton variant="neutral" size="md" onClick={() => void playAudio(phraseKey)}>
+      <CeramicButton variant="neutral" size="md" onClick={() => void playAudio(phraseKey)} data-qa="phrase-play">
         <CustomGlyph name="speaker" size={20} />
         Hear the whole phrase
         <span aria-hidden className="hidden text-xs text-ink-muted lg:inline">
@@ -268,43 +207,9 @@ export function EnglishToggle({ shown, onToggle, text }: { shown: boolean; onTog
         className="min-h-10 text-sm font-semibold text-ink-muted underline underline-offset-4 hover:text-ink"
         data-qa="english-toggle"
       >
-        {shown ? L1_P_COPY.hideEnglish : L1_P_COPY.showEnglish}
+        {shown ? LESSON_UI.hideEnglish : LESSON_UI.showEnglish}
       </button>
     </div>
-  );
-}
-
-function GlueChips({ glueIds }: { glueIds: readonly (keyof typeof GLUE_WORDS)[] }) {
-  return (
-    <div className="flex flex-wrap justify-center gap-3" aria-label="Everyday words">
-      {glueIds.map((id) => (
-        <CeramicButton key={id} variant="neutral" size="lg" onClick={() => void playAudio(glueAudioKey(id))} aria-label={`Hear “${GLUE_WORDS[id].english}”`}>
-          <ArabicText className="text-[32px]">{GLUE_WORDS[id].text}</ArabicText>
-          <span className="text-sm text-ink-muted">{GLUE_WORDS[id].english}</span>
-        </CeramicButton>
-      ))}
-    </div>
-  );
-}
-
-/** `الـ` on its own, then inside a vetted phrase word with the article colored (one ArabicText keeps the join). */
-function ArticlePlate() {
-  const token = splitArabicTokens(WORDS.katib.phraseVoweled)[0];
-  const { article, stem } = splitDefiniteArticle(token);
-  return (
-    <SurfacePlate tone="elevated" padding="md" className="flex flex-col items-center gap-2 px-6">
-      <ArabicText className="text-[52px] text-learn">{DEFINITE_PREFIX.text}</ArabicText>
-      <button type="button" onClick={() => void playAudio(wordAudioKey("katib"))} aria-label="Hear the word without the" className="rounded-xl px-3">
-        <ArabicSegments
-          className="text-[44px] text-ink"
-          segments={[
-            { text: article, marked: true },
-            { text: stem, marked: false },
-          ]}
-        />
-      </button>
-      <p className="text-sm text-ink-muted">“the {WORDS.katib.english.toLowerCase()}”</p>
-    </SurfacePlate>
   );
 }
 
@@ -323,7 +228,6 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
 
   useEffect(() => {
     startedAt.current = clock();
-    void playAudio(wordAudioKey(step.wordId));
   }, [step.wordId]);
 
   const toggle = (i: number) => {
@@ -354,6 +258,7 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
       ) : null}
       <ExercisePrompt eyebrow={spot ? "Shape spotlight" : "Find the letters"} title={promptTitle(step.copy, need === 1 ? "Tap the letter" : `Tap the ${need} letters`)} />
       {spot && !step.copy?.intro ? <ShapePair letter={spot} /> : null}
+      <ListenButton onClick={() => void playAudio(wordAudioKey(step.wordId))} label="Hear the word" />
 
       <div className="flex justify-center">
         <ArabicSegments
@@ -398,7 +303,7 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
         <SurfacePlate padding="sm" className={cn("flex flex-col gap-1 px-4 text-[15px]", correct ? "text-learn-lip" : "text-error-lip")} aria-live="polite">
           <p className="flex items-center gap-2 font-bold">
             {correct ? <CustomGlyph name="check" size={18} /> : null}
-            {correct ? "That's it." : "Not quite — the right letters are highlighted."}
+            {correct ? LESSON_UI.correct : LESSON_UI.wrong}
           </p>
           {guidedFeedback(step.copy, correct) ? <div className="text-ink-muted">{guidedFeedback(step.copy, correct)}</div> : null}
         </SurfacePlate>
@@ -449,9 +354,6 @@ export function AnalogyMirror({ step, onComplete }: ExerciseProps<Step<"analogy"
   const from = WORDS[step.fromId];
   const target = WORDS[step.wordId];
   const ex = useChoiceExercise({ optionCount: step.options.length, correctIndex: step.correctIndex, onComplete, audioKey: wordAudioKey(step.fromId) });
-  useEffect(() => {
-    if (ex.checked) void playAudio(wordAudioKey(step.wordId));
-  }, [ex.checked, step.wordId]);
   const gapOption = (gap: number) => step.options.indexOf(gap);
 
   const gapButton = (gap: number) => {
@@ -516,17 +418,20 @@ export function AnalogyMirror({ step, onComplete }: ExerciseProps<Step<"analogy"
 
 /* ---------- Decode before being told ---------- */
 
-/** Hear a new word built from a known root + word pattern; pick its English meaning. */
-export function Decode({ step, onComplete }: ExerciseProps<Step<"decode">>) {
-  const ex = useChoiceExercise({ optionCount: step.options.length, correctIndex: step.correctIndex, onComplete, audioKey: wordAudioKey(step.wordId) });
+/**
+ * Hear a new word built from a known root + word pattern; pick its English meaning. Also renders the
+ * ungraded 1-tap `guess` (the runner never re-queues or grades it).
+ */
+export function Decode({ step, onComplete }: ExerciseProps<Step<"decode"> | Step<"guess">>) {
+  const ex = useChoiceExercise({ optionCount: step.options.length, correctIndex: step.correctIndex, onComplete, audioKey: wordAudioKey(step.wordId), drill: true });
   const word = WORDS[step.wordId];
   return (
-    <div className="flex flex-col gap-5" data-qa="decode">
-      <ExercisePrompt eyebrow="Figure it out" title={promptTitle(step.copy, "What do you think it means?")} />
+    <div className="flex flex-col gap-5" data-qa={step.kind}>
+      <ExercisePrompt eyebrow={step.kind === "guess" ? LESSON_UI.justAGuess : "Figure it out"} title={promptTitle(step.copy, "What do you think it means?")} />
       <div className="flex justify-center">
         <ArabicText className="text-[56px] text-ink">{word.voweled}</ArabicText>
       </div>
-      <ListenButton onClick={ex.replay} />
+      <ListenButton onClick={ex.replay} played={ex.played} prominent />
       <OptionGrid count={step.options.length}>
         {step.options.map((id, i) => (
           <OptionButton key={id} index={i} state={ex.optionState(i)} onPick={ex.pick} label={WORDS[id].english}>
@@ -542,7 +447,7 @@ export function Decode({ step, onComplete }: ExerciseProps<Step<"decode">>) {
 /* ---------- Meaning → word ---------- */
 
 export function MeaningPick({ step, onComplete }: ExerciseProps<Step<"meaning_pick">>) {
-  const ex = useChoiceExercise({ optionCount: step.options.length, correctIndex: step.correctIndex, onComplete, autoPlay: false });
+  const ex = useChoiceExercise({ optionCount: step.options.length, correctIndex: step.correctIndex, onComplete });
   const pick = (i: number) => {
     ex.pick(i);
     void playAudio(wordAudioKey(step.options[i]));
@@ -608,7 +513,7 @@ export function Comprehension({ step, onComplete }: ExerciseProps<Step<"comprehe
       <SurfacePlate tone="elevated" padding="md" className="flex justify-center">
         <ArabicText className="text-center text-[32px] text-ink lg:text-[36px]">{sentence}</ArabicText>
       </SurfacePlate>
-      <ListenButton onClick={ex.replay} />
+      <ListenButton onClick={ex.replay} played={ex.played} />
       <div className="flex flex-col gap-3" role="group" aria-label="Choices">
         {step.options.map((s, i) => (
           <OptionButton key={s} index={i} state={ex.optionState(i)} onPick={ex.pick} label={english[s]}>

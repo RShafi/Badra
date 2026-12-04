@@ -44,7 +44,7 @@ interface BadraActions {
 
   setSoundEnabled(enabled: boolean): void;
   /** Marks the first-time intro as seen (finished or skipped). */
-  markIntroSeen(): void;
+  setAutoPlayDrills(on: boolean): void;
   setUiTierOverride(tier: UiTier | null): void;
 
   dev: {
@@ -81,7 +81,7 @@ function pickGameState(store: BadraStore): GameState {
     highestVaultCleared: store.highestVaultCleared,
     soundEnabled: store.soundEnabled,
     devClockOffsetMs: store.devClockOffsetMs,
-    hasSeenIntro: store.hasSeenIntro,
+    autoPlayDrills: store.autoPlayDrills,
     curriculumVersion: store.curriculumVersion,
   };
 }
@@ -132,7 +132,7 @@ export const useBadraStore = create<BadraStore>()(
         },
 
         setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
-        markIntroSeen: () => set({ hasSeenIntro: true }),
+        setAutoPlayDrills: (autoPlayDrills) => set({ autoPlayDrills }),
         setUiTierOverride: (uiTierOverride) => set({ uiTierOverride }),
 
         dev: {

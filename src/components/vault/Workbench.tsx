@@ -61,7 +61,7 @@ export function Workbench({
         </h2>
         {available.length > 0 ? (
           <CeramicButton size="sm" variant={charms.length === 0 ? "learn" : "neutral"} onClick={onAuto} data-qa="auto-slot" className="whitespace-nowrap">
-            Auto-Slot Best Charms
+            Auto-slot best charms
           </CeramicButton>
         ) : null}
       </div>

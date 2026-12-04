@@ -151,7 +151,7 @@ export function PlacementGate({ onClose }: { onClose: () => void }) {
           <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-ink">Let&apos;s start from the first lesson</h1>
           <p className="text-[15px] text-ink-muted">It only takes a few minutes, and it&apos;s where your first root appears.</p>
           <CeramicButton href="/learn/L1-1" variant="learn" size="lg">
-            Start Lesson 1-1a
+            Start lesson 1-1
           </CeramicButton>
           <CeramicButton variant="neutral" onClick={onClose}>
             Not now

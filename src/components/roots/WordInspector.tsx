@@ -19,7 +19,7 @@ import { useBadraStore, useUiTier } from "@/store/useBadraStore";
 import { MasteryTestModal } from "./MasteryTestModal";
 
 const STARS: StarTier[] = [1, 2, 3];
-const STAR_NAMES = { 1: "Raw Clay", 2: "Glazed", 3: "Master" } as const;
+const STAR_NAMES = { 1: "Raw clay", 2: "Glazed", 3: "Master" } as const;
 
 /**
  * Word Inspector (SPEC §3): 1★/2★/3★ preview toggle (voweled / partial / unvoweled-in-phrase), audio,
@@ -50,7 +50,7 @@ export function WordInspector({ wordId, onCraft }: { wordId: WordId; onCraft: (w
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold text-ink-muted">
-            {role ? <UiLabelText label={roleLabel(role, tier)} /> : word.rootId ? "Root Foundation" : "Everyday word"}
+            {role ? <UiLabelText label={roleLabel(role, tier)} /> : word.rootId ? "Root foundation" : "Everyday word"}
           </p>
           <h3 className="text-xl font-extrabold text-ink">{word.english}</h3>
         </div>

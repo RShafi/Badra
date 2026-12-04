@@ -1,11 +1,11 @@
 import { Fragment, type ReactNode } from "react";
 import { ArabicText } from "@/components/ceramic";
-import { resolveCopy, type CopyLine } from "@/data/lessonCopy";
+import { resolveCopy, type CopyLine } from "@/data/copy";
 import type { StepCopy } from "@/engine/lessonPlan";
 import { cn } from "@/lib/cn";
 
 /**
- * Renders a `lessonCopy.ts` line: the English as plain text, each Arabic token (a vetted word, letter,
+ * Renders a copy line (`src/data/copy.ts`): the English as plain text, each Arabic token (a vetted word, letter,
  * vowel mark or glue word) inline through ArabicText so it keeps its direction isolation and harakat room.
  */
 export function CopyText({ line, className, arClassName }: { line: CopyLine; className?: string; arClassName?: string }) {

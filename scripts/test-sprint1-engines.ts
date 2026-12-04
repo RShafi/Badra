@@ -329,9 +329,9 @@ function onboard(state: ReturnType<typeof createInitialState>, now: number) {
   return s;
 }
 
-test("Fresh state: intro not seen, current curriculum version, hero starts L1-1", () => {
+test("Fresh state: current curriculum version, drills don't auto-play, hero starts L1-1", () => {
   const s = createInitialState();
-  assert.equal(s.hasSeenIntro, false);
+  assert.equal(s.autoPlayDrills, false);
   assert.equal(s.curriculumVersion, 2);
   const hero = resolveHeroState(s, T0);
   assert.ok(hero.kind === "start_first_word" && hero.lessonId === "L1-1", JSON.stringify(hero));
@@ -460,13 +460,13 @@ test("Labels per tier follow SPEC §4", () => {
   assert.equal(labelText(getLabel("root", 1)), "Root");
   assert.equal(labelText(getLabel("root", 2)), "Root (الجذر)");
   assert.deepEqual(getLabel("root", 3), { parts: [{ text: "الجذر", lang: "ar" }], hover: "Root" });
-  assert.equal(labelText(getLabel("pattern", 1)), "Word Pattern");
+  assert.equal(labelText(getLabel("pattern", 1)), "Word pattern");
   assert.equal(labelText(getLabel("faail", 1)), "Doer");
   assert.equal(labelText(getLabel("mafal", 1)), "Place (Charm)");
   assert.equal(labelText(getLabel("mifaal", 2)), "مِفْعَال · Tool");
   assert.equal(labelText(getLabel("mafool", 3)), "مَفْعُول");
-  assert.equal(labelText(getLabel("review", 2)), "Quick Review (2× Boost)");
-  assert.equal(labelText(getLabel("review", 3)), "مُرَاجَعَة (2× Boost)");
+  assert.equal(labelText(getLabel("review", 2)), "Quick Review (2× boost)");
+  assert.equal(labelText(getLabel("review", 3)), "مُرَاجَعَة (2× boost)");
 });
 
 /* ======================= Report ======================= */

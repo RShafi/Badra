@@ -16,12 +16,14 @@ const TIERS: ReadonlyArray<{ value: UiTier | null; label: string; hint: string }
 ];
 
 /**
- * Settings (SPEC §9 / S4-02): Sound toggle, manual UI language tier (Auto / 1 / 2 / 3), and an honest
+ * Settings (SPEC §9 / S4-02, §12): Sound toggle, "Auto-play listening drills" (default off), manual UI language tier (Auto / 1 / 2 / 3), and an honest
  * note on what Badra teaches. Opens from the PC rail and the mobile top bar.
  */
 export function SettingsDrawer({ onClose }: { onClose: () => void }) {
   const soundEnabled = useBadraStore((s) => s.soundEnabled);
   const setSoundEnabled = useBadraStore((s) => s.setSoundEnabled);
+  const autoPlayDrills = useBadraStore((s) => s.autoPlayDrills);
+  const setAutoPlayDrills = useBadraStore((s) => s.setAutoPlayDrills);
   const override = useBadraStore((s) => s.uiTierOverride);
   const setOverride = useBadraStore((s) => s.setUiTierOverride);
   const tier = useBadraStore(selectUiTier);
@@ -73,6 +75,29 @@ export function SettingsDrawer({ onClose }: { onClose: () => void }) {
               </CeramicButton>
             ))}
           </div>
+          <p className="text-sm text-ink-muted">Sounds play only when you tap a speaker button or press Space.</p>
+        </section>
+
+        <section className="flex flex-col gap-2" aria-labelledby="autoplay-heading">
+          <h3 id="autoplay-heading" className="text-sm font-bold text-ink">
+            Auto-play listening drills
+          </h3>
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Auto-play listening drills">
+            {[false, true].map((on) => (
+              <CeramicButton
+                key={String(on)}
+                size="sm"
+                role="radio"
+                aria-checked={autoPlayDrills === on}
+                variant={autoPlayDrills === on ? "learn" : "neutral"}
+                onClick={() => setAutoPlayDrills(on)}
+                data-autoplay={on ? "on" : "off"}
+              >
+                {on ? "On" : "Off"}
+              </CeramicButton>
+            ))}
+          </div>
+          <p className="text-sm text-ink-muted">When on, a “which word did you hear?” drill plays its sound once as it opens.</p>
         </section>
 
         <section className="flex flex-col gap-2" aria-labelledby="tier-heading">

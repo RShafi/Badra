@@ -47,7 +47,7 @@ export function createInitialState(): GameState {
     highestVaultCleared: 0,
     soundEnabled: true,
     devClockOffsetMs: 0,
-    hasSeenIntro: false,
+    autoPlayDrills: false,
     curriculumVersion: CURRICULUM_VERSION,
   };
 }
@@ -226,7 +226,6 @@ export function passPlacement(state: GameState, score: number, now: number): Tra
       charms: [...PLACEMENT_GATE.autoCharms],
       completedLessonIds: [...PLACEMENT_GATE.completesLessonIds],
       placementPassed: true,
-      hasSeenIntro: true,
       milestone: Math.max(state.milestone, PLACEMENT_GATE.setsMilestone) as GameState["milestone"],
       ink: state.ink + PLACEMENT_GATE.inkReward,
     },

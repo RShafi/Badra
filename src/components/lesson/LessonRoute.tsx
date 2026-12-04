@@ -11,16 +11,16 @@ import { LessonRunner } from "./LessonRunner";
 /**
  * Client gate for `/learn/[lessonId]`: waits for persisted progress, then either runs the lesson or
  * redirects locked IDs to `/learn` (SPEC §3: locked nodes cannot be deep-linked). Once a lesson opens the
- * decision sticks, so completing it mid-run never triggers a redirect. A first-time learner opening `L1-1`
- * sees the intro (`/learn/intro`) first.
+ * decision sticks, so completing it mid-run never triggers a redirect. Since v0.1.8 there is no separate
+ * intro: a fresh player goes straight into the first lesson.
  *
  * Next keeps a visited route's state alive (Cache Components), so a "not yet" decision is re-made every
- * time the route is shown again: after the intro, or once the lesson has unlocked, it opens.
+ * time the route is shown again: once the lesson has unlocked, it opens.
  */
 export function LessonRoute({ lessonId }: { lessonId: LessonId }) {
   const router = useRouter();
   const hydrated = useBadraStore((s) => s.hasHydrated);
-  const seenIntro = useBadraStore((s) => s.hasSeenIntro);
+  const completed = useBadraStore((s) => s.completedLessonIds);
   const [access, setAccess] = useState<"pending" | "open" | "locked">("pending");
   /** One redirect per showing of the route (reset whenever its effects re-run on being shown). */
   const redirected = useRef(false);
@@ -31,18 +31,15 @@ export function LessonRoute({ lessonId }: { lessonId: LessonId }) {
 
   useEffect(() => {
     if (!hydrated || access === "open") return;
-    const state = useBadraStore.getState();
-    const unlocked = isLessonUnlocked(state, lessonId);
-    const intro = unlocked && lessonId === "L1-1" && !state.hasSeenIntro;
-    if (unlocked && !intro) {
+    if (isLessonUnlocked(useBadraStore.getState(), lessonId)) {
       queueMicrotask(() => setAccess("open"));
       return;
     }
     if (access === "pending") queueMicrotask(() => setAccess("locked"));
     if (redirected.current) return;
     redirected.current = true;
-    router.replace(intro ? "/learn/intro" : "/learn");
-  }, [hydrated, access, seenIntro, lessonId, router]);
+    router.replace("/learn");
+  }, [hydrated, access, completed, lessonId, router]);
 
   if (access === "open") return <LessonRunner lessonId={lessonId} />;
   return (

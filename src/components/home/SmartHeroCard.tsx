@@ -81,7 +81,7 @@ export function SmartHeroCard({
           body="A short, calm review. Finishing doubles your Idle Ink for 12 hours."
         >
           <CeramicButton variant="learn" size="lg" onClick={onStartReview}>
-            Start Review
+            Start review
             <CustomGlyph name="arrowRight" size={20} />
           </CeramicButton>
         </HeroFrame>
@@ -126,7 +126,7 @@ export function SmartHeroCard({
           body={lesson.summary}
         >
           <CeramicButton href={`/learn/${lesson.id}`} variant="learn" size="lg">
-            Start Lesson
+            Start lesson
             <CustomGlyph name="arrowRight" size={20} />
           </CeramicButton>
         </HeroFrame>

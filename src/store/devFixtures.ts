@@ -15,7 +15,6 @@ function must(result: TransitionResult): GameState {
 export function buildDevFixture(target: Milestone, now: number): GameState {
   let s = game.createInitialState();
   if (target === 0) return s;
-  s = { ...s, hasSeenIntro: true };
 
   for (const id of ["L1-1", "L1-2"] as LessonId[]) s = must(game.completeLesson(s, id, now));
   if (target === 1) return s;

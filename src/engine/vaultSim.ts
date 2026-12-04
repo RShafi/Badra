@@ -367,7 +367,7 @@ export function commitForge(setup: VaultSetup, run: VaultRun, selected: readonly
  */
 export function redraw(setup: VaultSetup, run: VaultRun, selected: readonly WordId[] = []): VaultStep {
   if (run.status !== "open") return { ok: false, reason: "This Vault is closed." };
-  if (run.redrawsLeft <= 0) return { ok: false, reason: "No Redraws left." };
+  if (run.redrawsLeft <= 0) return { ok: false, reason: "No redraws left." };
   if (selected.some((id) => !run.hand.includes(id))) return { ok: false, reason: "That tile is not in your hand." };
   const out = selected.length > 0 ? selected : run.hand;
   let next: VaultRun = {

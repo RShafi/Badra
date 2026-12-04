@@ -26,7 +26,7 @@ export function IdleRewardCard({ state, now }: { state: GameState; now: number }
         </h2>
         {multiplier > 1 ? (
           <SurfacePlate as="span" tone="elevated" padding="none" className="rounded-full px-2 py-0.5 text-xs font-bold text-learn">
-            2× Boost
+            2× boost
           </SurfacePlate>
         ) : null}
       </div>

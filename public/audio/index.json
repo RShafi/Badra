@@ -46,6 +46,7 @@
   "letter_ra",
   "letter_ta",
   "letter_waw",
+  "letter_ya",
   "maftuh",
   "maftuh_phrase",
   "mahfuz",
@@ -82,5 +83,9 @@
   "passage_L2-P_s1_w1",
   "passage_L2-P_s2",
   "passage_L2-P_s2_w0",
-  "passage_L2-P_s2_w2"
+  "passage_L2-P_s2_w2",
+  "syl_ki",
+  "syl_taa",
+  "syl_tu",
+  "syl_tuu"
 ]

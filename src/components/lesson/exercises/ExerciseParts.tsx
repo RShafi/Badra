@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ArabicText, CeramicButton, CustomGlyph, SurfacePlate, WordTile } from "@/components/ceramic";
 import { ROOTS, WORDS } from "@/data/mvpLexicon";
 import type { WordId } from "@/data/types";
+import { LESSON_UI } from "@/data/promptTemplates";
 import { useAudioStatus } from "@/hooks/useAudioStatus";
 import { cn } from "@/lib/cn";
 import type { ChoiceExercise, OptionState } from "./useChoiceExercise";
@@ -155,23 +156,40 @@ export function OptionGrid({ count, children }: { count: number; children: React
 }
 
 /**
- * Speaker button. When the browser blocked autoplay (iOS Safari before the first tap), it switches to
- * the Terracotta style and says "Tap to hear" so the learner knows the sound is waiting on them.
+ * Speaker button. Audio is tap-to-play (v0.1.8): before the first play a listening drill shows a
+ * prominent, centered "Play audio"; afterwards it reads "Play again". If the browser still blocks the
+ * sound (iOS Safari before any tap), it switches to the Terracotta style and says "Tap to hear".
  */
-export function ListenButton({ onClick, label = "Play again" }: { onClick: () => void; label?: string }) {
+export function ListenButton({
+  onClick,
+  played = true,
+  prominent = false,
+  label,
+}: {
+  onClick: () => void;
+  /** Whether the clip has played yet (`ex.played`). */
+  played?: boolean;
+  /** A listening drill: the button is the question, so it's large until the first play. */
+  prominent?: boolean;
+  label?: string;
+}) {
   const { blocked } = useAudioStatus();
+  const text = label ?? (played ? LESSON_UI.playAgain : LESSON_UI.playAudio);
+  const big = prominent && !played;
   return (
     <div className="flex flex-col items-center gap-1.5">
       <CeramicButton
-        variant={blocked ? "play" : "neutral"}
-        size="md"
+        variant={blocked ? "play" : big ? "learn" : "neutral"}
+        size={big ? "lg" : "md"}
         onClick={onClick}
-        className="self-center"
-        aria-label={blocked ? `Tap to hear: ${label}` : label}
+        className={cn("self-center", big && "min-w-56")}
+        aria-label={blocked ? `${LESSON_UI.tapToHear}: ${text}` : text}
         data-blocked={blocked ? "1" : undefined}
+        data-qa="listen"
+        data-played={played ? "1" : "0"}
       >
-        <CustomGlyph name="speaker" size={20} />
-        {blocked ? "Tap to hear" : label}
+        <CustomGlyph name="speaker" size={big ? 24 : 20} />
+        {blocked ? LESSON_UI.tapToHear : text}
         <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
           Space
         </span>
@@ -214,7 +232,7 @@ export function ExerciseFooter({
         >
           <p className="flex items-center gap-2 font-bold">
             {ex.correct ? <CustomGlyph name="check" size={18} /> : null}
-            {ex.correct ? "That's it." : "Not quite — the right answer is highlighted."}
+            {ex.correct ? LESSON_UI.correct : LESSON_UI.wrong}
           </p>
           {feedback ? <div className="text-ink-muted">{feedback}</div> : null}
         </SurfacePlate>

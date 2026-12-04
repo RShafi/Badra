@@ -158,8 +158,8 @@ export function migrateV1ToV2(persisted: unknown): GameState {
 /**
  * Normalizes any v2-shaped save on load: fills missing fields, maps lesson IDs saved under an older
  * lesson map (`curriculumVersion` absent = pre-v0.1.7 Chapter 1) onto the current one, drops unknown
- * words, and trims charms to the open slots. A save with any progress has already seen the intro.
- * Idempotent (the result always carries the current `curriculumVersion`).
+ * words, and trims charms to the open slots. Keys the app no longer uses (e.g. the v0.1.7
+ * `hasSeenIntro` flag, retired with the intro in v0.1.8) are dropped. Idempotent (the result always carries the current `curriculumVersion`).
  */
 export function normalizeState(raw: unknown): GameState {
   const base = createInitialState();
@@ -169,7 +169,6 @@ export function normalizeState(raw: unknown): GameState {
   const unlockedWords = cleanWords(s.unlockedWords);
   const savedLessons = Array.isArray(s.completedLessonIds) ? (s.completedLessonIds as unknown[]).filter((x): x is string => typeof x === "string") : [];
   const completedLessonIds = normalizeLessonIds(savedLessons, num(s.curriculumVersion, 1));
-  const hasProgress = savedLessons.length > 0 || Object.keys(unlockedWords).length > 0 || s.placementPassed === true;
   return {
     milestone,
     uiTierOverride: tierOrNull(s.uiTierOverride),
@@ -183,7 +182,7 @@ export function normalizeState(raw: unknown): GameState {
     highestVaultCleared: Math.max(0, Math.min(10, Math.floor(num(s.highestVaultCleared, 0)))),
     soundEnabled: s.soundEnabled !== false,
     devClockOffsetMs: num(s.devClockOffsetMs, 0),
-    hasSeenIntro: s.hasSeenIntro === true || hasProgress,
+    autoPlayDrills: s.autoPlayDrills === true,
     curriculumVersion: CURRICULUM_VERSION,
   };
 }

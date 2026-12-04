@@ -32,10 +32,11 @@ function Duel({ step, onComplete }: ExerciseProps<DuelStep>) {
     correctIndex: step.correctIndex,
     onComplete,
     audioKey: duelAudioKey(step.duelId, step.pair, step.playSide),
+    drill: true,
   });
   return (
     <div className="flex flex-col gap-5">
-      <ExercisePrompt eyebrow="Listening duel" title="Which sound did you hear?">
+      <ExercisePrompt eyebrow="Listening duel" title={promptTitle(step.copy, "Which sound did you hear?")}>
         <span className="flex items-center justify-center gap-2">
           Listen for
           <ArabicText variant="calligraphy" className="text-2xl text-ink">
@@ -47,7 +48,7 @@ function Duel({ step, onComplete }: ExerciseProps<DuelStep>) {
           </ArabicText>
         </span>
       </ExercisePrompt>
-      <ListenButton onClick={ex.replay} />
+      <ListenButton onClick={ex.replay} played={ex.played} prominent />
       <OptionGrid count={2}>
         {step.options.map((syllable, i) => (
           <OptionButton key={syllable} index={i} state={ex.optionState(i)} onPick={ex.pick} label={`Option ${i + 1}`}>
@@ -98,7 +99,7 @@ function Cousin({ step, onComplete }: ExerciseProps<CousinStep>) {
   const set = COUSIN_FOIL_SETS.find((s) => s.id === step.setId)!;
   const anchor = WORDS[step.anchorId];
   const root = ROOTS[step.rootId];
-  const ex = useChoiceExercise({ optionCount: step.options.length, correctIndex: step.correctIndex, onComplete, autoPlay: false });
+  const ex = useChoiceExercise({ optionCount: step.options.length, correctIndex: step.correctIndex, onComplete });
   return (
     <div className="flex flex-col gap-5">
       <ExercisePrompt eyebrow="True cousin or impostor?" title={promptTitle(step.copy, "Which word is a true cousin of this one?")}>
