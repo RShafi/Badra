@@ -5,12 +5,14 @@ import type { LessonStep } from "@/engine/lessonPlan";
 import { ExerciseFooter, ExercisePrompt, ListenButton, OptionGrid, WordOption } from "./ExerciseParts";
 import { guidedFeedback, promptTitle } from "../CopyText";
 import { useChoiceExercise, type ExerciseProps } from "./useChoiceExercise";
+import { VowelCalloutPlate } from "../VowelCallout";
 
 type WordStep = Extract<LessonStep, { kind: "blind_audio" }>;
 
 /**
  * Audio-first word check: the Deploy & Bloom blind check, Quick Review 1★ items, and the Placement
- * Gate. Hear a word, pick its tile from look-alikes; no English is shown until after the answer.
+ * Gate. Hear a word, pick its tile from look-alikes; no English is shown until after the answer. A step's
+ * vowel callout (if any) sits under the prompt.
  * (Letter-level `sound_dot_match` is the Dot-Placer, SPEC §10A.)
  */
 export function SoundDotMatch({ step, onComplete, instant, eyebrow }: ExerciseProps<WordStep> & { instant?: boolean; eyebrow?: string }) {
@@ -25,6 +27,7 @@ export function SoundDotMatch({ step, onComplete, instant, eyebrow }: ExercisePr
   return (
     <div className="flex flex-col gap-5">
       <ExercisePrompt eyebrow={eyebrow ?? "Listen first"} title={promptTitle(step.copy, "Which word did you hear?")} />
+      {step.callout ? <VowelCalloutPlate callout={step.callout} /> : null}
       <ListenButton onClick={ex.replay} played={ex.played} prominent />
       <OptionGrid count={step.options.length}>
         {step.options.map((wordId, i) => (

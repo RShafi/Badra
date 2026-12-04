@@ -477,13 +477,13 @@ Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milesto
 - **Manifests** (`src/data/lessons/{lessonId}.ts`, `LESSON_MANIFESTS` in `index.ts`): each lesson is an ordered list of `StepSpec`s (`types.ts`) that only reference entity IDs — teach specs (`teach_letter`, `teach_vowel_pair`, `teach_join`, `pattern_intro`, `root_reveal`, `phrase_read`, `passage_read` …) and practice specs (`dot_place`, `connect_break`, `letter_spot`, `audio_pick`, `vowel_contrast`, `word_build`, `analogy_mirror`, `root_spot`, `decode_word`, `guess`, `meaning_pick`, `phrase_fill`, `cousin_check`, `comprehension`, `payoff` …). A spec may add `note`, `hint`, `onCorrect` or `reveal` only where it adds something the template can't. A manifest also holds its `wrapUp` line.
 - **Shared copy** (`src/data/promptTemplates.ts`): `PROMPT_TEMPLATES` (one prompt per practice kind, `{{param}}` filled by `fillTemplate`), `TEACH_TEMPLATES` (eyebrow / title / body per teach card) and `LESSON_UI` (Play audio, Play again, feedback lines, retry). Copy tokens (`{word:x}`, `{letter:id}`, `{vowel:..}`, `{root:..}`, `{glue:..}`, `{article}`) resolve to vetted Arabic in `src/data/copy.ts` and render through `CopyText` → `ArabicText`.
 - **Compiler** (`compileManifest` / `compileLesson` in `lessonPlan.ts`): turns specs into `LessonStep`s, runs the `Teacher` (any missing teach card is auto-inserted and reported as `autoTaught`) and the pacing cap. `LessonRunner` never branches on a lesson ID; adding a lesson means adding a manifest.
-- **`npm run validate`** (`scripts/validate-content.ts`) checks entities (glyphs vetted, forms, dots, `connectsLeft` vs. non-connectors, slices), audio keys (well-formed, MP3 on disk, in `index.json`), every copy line (no typed Arabic, no unfilled `{{}}`, tokens resolve, no filler or metaphors, sentence case, ≤ 2 sentences and ≤ 32 words), every manifest (references exist, compiles, zero `autoTaught`, unique step IDs, pacing) and every step (one unambiguous correct option, answers match the entities), and that `LessonRunner` mentions no lesson ID. It exits non-zero on any error or warning.
+- **`npm run validate`** (`scripts/validate-content.ts`) checks entities (glyphs vetted, forms, dots, `connectsLeft` vs. non-connectors, slices), audio keys (well-formed, MP3 on disk, in `index.json`), every copy line (no typed Arabic, no unfilled `{{}}`, tokens resolve, no banned metaphors, sentence case; since the L1-1 gold-standard pass there is no length cap or filler list, §12G), every manifest (references exist, compiles, zero `autoTaught`, unique step IDs, pacing) and every step (one unambiguous correct option, answers match the entities), and that `LessonRunner` mentions no lesson ID. It exits non-zero on any error or warning.
 
 ### B. Lesson flow (intro removed)
 - The 3-step intro, `IntroFlow`, `/learn/intro` and `GameState.hasSeenIntro` are removed. `next.config.ts` redirects `/learn/intro` → `/learn/L1-1`; `normalizeState` drops `hasSeenIntro` from old saves, so every save goes straight to its next lesson. The Learn page's "Replay intro" link and the Dev drawer's intro button are gone.
-- **`L1-1`** opens with a one-sentence preview ("In this lesson you'll learn to read بَاب (door), كَتَبَ (he wrote) and كِتَاب (book).") and ends with (1) a **root reveal** of `ك-ت-ب` over `كَتَبَ` and `كِتَاب`, which also says that everyday words like `بَاب` are learned on sight, then (2) an **ungraded ear guess** on `مَكْتُوب` (one tap, never re-queued, no FSRS signal).
+- **`L1-1`** *(superseded by the 12-beat blueprint, §12G)* opened with a one-sentence preview ("In this lesson you'll learn to read بَاب (door), كَتَبَ (he wrote) and كِتَاب (book).") and ends with (1) a **root reveal** of `ك-ت-ب` over `كَتَبَ` and `كِتَاب`, which also says that everyday words like `بَاب` are learned on sight, then (2) an **ungraded ear guess** on `مَكْتُوب` (one tap, never re-queued, no FSRS signal).
 - The connect rule teaches `ا` with the vetted slices `بَا` (joined) vs. `اب` (a gap after alif).
-- Planner order: `L1-1` 17 steps, `L1-2` 12, `L1-3` 10, `L1-P` 4, `L2-1` 14, `L2-2` 11, `L2-3` 14, `L2-4` 21, `L2-P` 5 — all with zero auto-inserted teach cards.
+- Planner order: `L1-1` 17 steps (14 since §12G), `L1-2` 12, `L1-3` 10, `L1-P` 4, `L2-1` 14, `L2-2` 11, `L2-3` 14, `L2-4` 21, `L2-P` 5 — all with zero auto-inserted teach cards.
 
 ### C. Tap-to-play audio
 - No sound plays on mount. Audio plays only from a Speaker / Play button tap or `Space`. Listening drills (`audio_pick`, sound duels, `guess`, decode) show a prominent **Play audio** button that turns into **Play again** after the first play; the latency clock starts at the first play. `CursiveMorphStage` animates silently and has a **Hear it** button.
@@ -500,3 +500,32 @@ Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milesto
 
 ### F. UI copy
 - UI labels use sentence case except proper nouns (Vault, Boss Vault, Quick Review, Root Garden, Ink, Practice Vault, lock and vault names, lesson titles, nav tabs): e.g. `Start lesson`, `Next lesson`, `Word pattern`, `Idle reward`, `Recent roots`, `Auto-slot best charms`, `Root foundation`, `Raw clay`, `No redraw`, `Reset state`. Correct / wrong feedback is `That's it.` / `Not quite. The right answer is highlighted.`
+
+### G. Lesson 1-1: the 12-beat gold-standard lesson
+- **Copy is verbatim.** Every L1-1 line is the product owner's human-written copy, unchanged. Arabic inside it is written as copy tokens that resolve to the same vetted text. The joined `كـ` resolves to `ك` + ZWJ, the project's only start-form spelling. `test-sprint2-lessons.ts` compares each compiled line with the brief. The validator no longer caps sentences or words and no longer bans "filler" phrases; it still checks tokens, IDs, options and sentence case. `Badra` is an allowed proper noun.
+- **Beats** (14 compiled steps, zero auto-inserted teach cards):
+  1. Welcome & preview: tap-to-hear tiles `بَاب` / `كَتَبَ` / `كِتَاب`.
+  2. `ب` & `ت`: the bare base shape plus two tappable letter cards (`letter_ba`, `letter_ta`).
+  3. Dot check: `ب` (one dot below), then `ت` (two dots above).
+  4. `ا` and the gap rule (`بَا` vs. `اب`), then one connect-or-break check on `ا` + `ب`.
+  5. The a-pair vowel card: three cards side by side (`ـَ` "Short 'a'" `تَ` · `ا` "Vertical letter" `آ` · `ـَا` "Combined" `تَا` `بَاب`).
+  6. Build `بَاب`.
+  7. The `ك` / `كـ` spotlight, then tap `ك` in `كَتَبَ`.
+  8. Contrast `كَتَبَ` vs. `كِتَاب`, with a kasra callout (`كِ` · `ـِ` "A dash underneath is a short 'i'.").
+  9. Build `كَتَبَ`.
+  10. Blind payoff: `بَاب`, `كِتَاب`, `كَتَبَ`, Arabic-only tiles. This is the lesson's only FSRS signal.
+  11. Root reveal: `ك-ت-ب` in gold.
+  12. Teaser guess on `مَكْتُوب` (Written / Door / Key), with the root in gold. It is ungraded and never scheduled.
+- **Reusable features this added:**
+  - spec `prompt` (the instruction when `note` is a spotlight's intro);
+  - `callout` on `vowel_contrast` / `audio_pick` (`VowelCalloutPlate`), whose vowel counts as taught by that step;
+  - `fixedOrder` on fixed-option picks;
+  - `tone: "gold"` on `root_reveal`;
+  - `teach_letter` without `wordId` (no example word), with letters as tap-to-hear ceramic cards;
+  - an optional `label` on vowel-pair parts: a pair whose parts all have labels renders as three columns, so the u- and i-pairs keep their rows;
+  - the connect-rule card introduces its letter;
+  - the Dot-Placer speaker plays the letter's own clip, falling back to the word (fixes QA-21);
+  - the guess shows the known root in gold;
+  - the listening-contrast eyebrow is now "Sound contrast".
+- Every other lesson compiles to exactly the same plan as before this pass.
+

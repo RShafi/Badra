@@ -8,7 +8,7 @@ import { LESSONS_BY_ID } from "@/data/mvpCurriculum";
 import { ROOTS, WORDS } from "@/data/mvpLexicon";
 import { LESSON_UI } from "@/data/promptTemplates";
 import type { PatternId, RootId, WordId } from "@/data/types";
-import { letterClusters, letterForms, splitArabicTokens } from "@/engine/arabicUtils";
+import { getRootLetterMask, letterClusters, letterForms, splitArabicTokens } from "@/engine/arabicUtils";
 import { passageSentences, type LessonStep, type StoryDisplay } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
@@ -341,7 +341,7 @@ function ShapePair({ letter }: { letter: string }) {
 
 /** Two look-alike words: hear one, pick it. Same flow as the blind check, with the guided prompt. */
 export function ListenContrast({ step, onComplete }: ExerciseProps<Step<"listen_contrast">>) {
-  return <SoundDotMatch step={{ ...step, kind: "blind_audio" }} onComplete={onComplete} eyebrow="Listen closely" />;
+  return <SoundDotMatch step={{ ...step, kind: "blind_audio" }} onComplete={onComplete} eyebrow="Sound contrast" />;
 }
 
 /* ---------- Analogy Mirror ---------- */
@@ -420,16 +420,25 @@ export function AnalogyMirror({ step, onComplete }: ExerciseProps<Step<"analogy"
 
 /**
  * Hear a new word built from a known root + word pattern; pick its English meaning. Also renders the
- * ungraded 1-tap `guess` (the runner never re-queues or grades it).
+ * ungraded 1-tap `guess` (the runner never re-queues or grades it), which shows the known root letters in gold.
  */
 export function Decode({ step, onComplete }: ExerciseProps<Step<"decode"> | Step<"guess">>) {
   const ex = useChoiceExercise({ optionCount: step.options.length, correctIndex: step.correctIndex, onComplete, audioKey: wordAudioKey(step.wordId), drill: true });
   const word = WORDS[step.wordId];
+  const rootLetters = step.kind === "guess" && word.rootId ? ROOTS[word.rootId].letters : null;
   return (
     <div className="flex flex-col gap-5" data-qa={step.kind}>
       <ExercisePrompt eyebrow={step.kind === "guess" ? LESSON_UI.justAGuess : "Figure it out"} title={promptTitle(step.copy, "What do you think it means?")} />
       <div className="flex justify-center">
-        <ArabicText className="text-[56px] text-ink">{word.voweled}</ArabicText>
+        {rootLetters ? (
+          <ArabicSegments
+            tone="gold"
+            className="text-[56px] text-ink"
+            segments={getRootLetterMask(word.voweled, rootLetters).map((l) => ({ text: l.text, marked: l.isRoot }))}
+          />
+        ) : (
+          <ArabicText className="text-[56px] text-ink">{word.voweled}</ArabicText>
+        )}
       </div>
       <ListenButton onClick={ex.replay} played={ex.played} prominent />
       <OptionGrid count={step.options.length}>

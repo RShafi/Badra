@@ -1,7 +1,7 @@
 "use client";
 
 import { ArabicSegments, ArabicText, SurfacePlate } from "@/components/ceramic";
-import { wordAudioKey } from "@/data/audioManifest";
+import { letterAudioKey, wordAudioKey } from "@/data/audioManifest";
 import { DOT_FAMILIES, LETTER_NOTES, type DotConfig } from "@/data/mvpCurriculum";
 import { WORDS } from "@/data/mvpLexicon";
 import { segmentLetters } from "@/engine/arabicUtils";
@@ -44,7 +44,8 @@ function DotDiagram({ config, tone }: { config: DotConfig; tone: string }) {
 }
 
 /**
- * Dot-Placer (SPEC §10A, the `sound_dot_match` upgrade): hear the word, look at the bare base shape,
+ * Dot-Placer (SPEC §10A, the `sound_dot_match` upgrade): hear the letter (its own clip; the word's clip
+ * only for a letter without one), look at the bare base shape,
  * then pick where its dots go. Every choice is its own button — no dots, 1 / 2 / 3 dots above, or
  * 1 dot below — so “two dots above” (ت) is one direct tap. Check reveals the real letter.
  * Keys: `1`–`5` pick, `Space` replay, `Enter` check / continue.
@@ -59,7 +60,8 @@ export function DotPlacer({ step, onComplete }: ExerciseProps<Step>) {
     optionCount: step.options.length,
     correctIndex: step.correctIndex,
     onComplete,
-    audioKey: wordAudioKey(step.wordId),
+    // The prompt asks for a letter, so the speaker plays that letter, not the word it was taken from.
+    audioKey: letterAudioKey(step.letter) ?? wordAudioKey(step.wordId),
   });
 
   const current = ex.selected === null ? null : step.options[ex.selected];

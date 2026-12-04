@@ -94,7 +94,9 @@ export function exampleAudioKey(example: VowelExample): string | null {
 export interface VowelPart {
   glyph: string;
   name: string;
-  explanation: string;
+  /** Short card heading. When every part of a pair has one, the card shows its parts side by side. */
+  label?: string;
+  explanation?: string;
 }
 
 export interface VowelPair {
@@ -117,19 +119,21 @@ const PAIR_LIST: readonly VowelPair[] = [
     title: "Short “a”, alif, and long “ā”",
     shortMark: {
       markId: "fatha", glyph: MARK_DISPLAY.fatha, name: "fatha",
-      explanation: "A small dash on top of a letter is a short “a”.",
+      label: "Short 'a'",
       example: { kind: "letter", id: "ta" },
     },
     letterAlone: {
       letterId: "alif", glyph: LETTERS.alif.glyph, name: "alif",
-      explanation: "Inside a word, alif has no consonant sound of its own.",
+      label: "Vertical letter",
+      explanation: "No consonant sound of its own inside a word.",
       example: { kind: "letter", id: "alif" },
     },
     combinedLong: {
       glyph: LONG_DISPLAY.a, name: "long ā",
-      explanation: "Put them together and the “a” stretches into a long “ā”, as in “father”.",
+      label: "Combined",
+      explanation: "Stretches 'a' into a long 'ā'.",
       // تَا is clusters 1–3 of كِتَاب.
-      examples: [syllable("taa", { kind: "word", id: "kitab" }, 1, 3), { kind: "word", id: "bab" }, { kind: "word", id: "kitab" }],
+      examples: [syllable("taa", { kind: "word", id: "kitab" }, 1, 3), { kind: "word", id: "bab" }],
     },
   },
   {

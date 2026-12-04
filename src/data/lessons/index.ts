@@ -11,7 +11,7 @@ import { L2_4 } from "./L2-4";
 import { L2_P } from "./L2-P";
 import type { LessonManifest } from "./types";
 
-export type { LessonManifest, StepSpec, StepSpecKind, StepText } from "./types";
+export type { LessonManifest, StepSpec, StepSpecKind, StepText, VowelCalloutSpec } from "./types";
 
 export const LESSON_MANIFESTS: Readonly<Record<LessonId, LessonManifest>> = {
   "L1-1": L1_1,

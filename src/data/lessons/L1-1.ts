@@ -1,43 +1,82 @@
 import type { LessonManifest } from "./types";
 
-/** Lesson 1-1: three words, four letters, the a-pair, and the k-t-b root reveal at the end. */
+/**
+ * Lesson 1-1, the 12-beat gold-standard lesson: three words, four letters (ب ت ا ك), the a-pair, two
+ * builds, a blind payoff (the FSRS signal), the k-t-b root reveal, and an ungraded teaser for Lesson 1-2.
+ * Every line of copy is the human-written brief, verbatim (Arabic as `{kind:id}` tokens).
+ */
 export const L1_1: LessonManifest = {
   id: "L1-1",
   steps: [
-    { kind: "preview", words: ["bab", "kataba", "kitab"] },
+    // 1. Welcome & preview: tap-to-hear word tiles.
+    {
+      kind: "preview",
+      words: ["bab", "kataba", "kitab"],
+      note: "Welcome to Badra. In the next few minutes, you'll learn four letters and read your first three Arabic words. Tap any word to hear it, then let's jump in.",
+    },
+    // 2. ب and ت: one base shape, tap-to-hear letter cards.
     {
       kind: "teach_letter",
       letters: ["ba", "ta"],
-      wordId: "bab",
       dots: "beh",
-      note: "These two letters share one shape. One dot below makes “b”, and two dots above make “t”.",
+      note: "These two letters have the exact same shape. One dot underneath makes a 'b' sound, and two dots on top makes a 't' sound. Tap each letter to hear it.",
     },
-    { kind: "dot_place", wordId: "bab", letter: "ba" },
-    { kind: "dot_place", wordId: "kataba", letter: "ta" },
-    { kind: "teach_vowel_pair", pair: "a" },
-    { kind: "teach_join", letter: "alif", wordId: "bab" },
-    { kind: "connect_break", wordId: "bab", position: 0 },
+    // 3. Dot check, two rounds.
+    { kind: "dot_place", wordId: "bab", letter: "ba", note: "Put the dot in the right spot to make {letter:ba}." },
+    { kind: "dot_place", wordId: "kataba", letter: "ta", note: "Now place the dots to make {letter:ta}." },
+    // 4. ا and the gap rule, then one connect-or-break check on ا + ب.
+    {
+      kind: "teach_join",
+      letter: "alif",
+      wordId: "bab",
+      note: "Arabic reads from right to left. This straight line ({letter:alif}) connects to the letter before it, but never to the letter after it—that's why you'll see a small gap.",
+    },
     { kind: "connect_break", wordId: "bab", position: 1 },
-    { kind: "teach_shape_shifter", letter: "kaf", wordId: "kataba" },
-    { kind: "teach_vowels", marks: ["kasra"], wordId: "kitab" },
-    { kind: "audio_pick", wordId: "bab", options: ["bab", "kataba", "kitab"], hint: "Listen for the “b” sound at both the start and the end." },
-    { kind: "word_build", wordId: "kataba" },
-    { kind: "vowel_contrast", wordId: "kitab", options: ["kitab", "kataba"], note: "One of these has a long “ā” in the middle. Which one do you hear?" },
-    { kind: "audio_pick", wordId: "kataba", options: ["bab", "kataba", "kitab"] },
-    { kind: "payoff" },
+    // 5. The 3-part vowel card: ـَ / ا / ـَا.
+    {
+      kind: "teach_vowel_pair",
+      pair: "a",
+      note: "A small dash on top ({vowel:fatha}) is a short 'a'. Put {letter:alif} right after it, and they team up to stretch it into a long 'ā'. Tap each card to hear the difference.",
+    },
+    // 6. First word win: build بَاب.
+    { kind: "word_build", wordId: "bab", note: "You already know every letter in your first word. Tap them from right to left to spell {word:bab} (door)." },
+    // 7. Shape-shifter spotlight: ك vs. كـ, then tap it inside كَتَبَ.
+    {
+      kind: "teach_shape_shifter",
+      letter: "kaf",
+      wordId: "kataba",
+      note: "When {letter:kaf} (k) connects to the next letter, it flattens out into {start:kaf}. It looks different, but it's the exact same letter.",
+      prompt: "Tap the {start:kaf} at the start of {word:kataba} (he wrote).",
+    },
+    // 8. Contrast drill 1: كَتَبَ vs. كِتَاب, introducing ـِ in context.
+    {
+      kind: "vowel_contrast",
+      wordId: "kitab",
+      options: ["kataba", "kitab"],
+      fixedOrder: true,
+      note: "Listen closely—one of these starts with a short 'i' ({vowel:kasra}) and stretches a long 'ā' in the middle. Which word did you hear?",
+      callout: { vowel: "kasra", wordId: "kitab", text: "A dash underneath is a short 'i'." },
+    },
+    // 9. Contrast drill 2: build كَتَبَ.
+    { kind: "word_build", wordId: "kataba", note: "Now spell {word:kataba} (he wrote) from right to left." },
+    // 10. Blind payoff: all three words, no hints (the lesson's FSRS signal).
+    { kind: "payoff", words: ["bab", "kitab", "kataba"], note: "No hints this time. Tap play and pick the word you hear." },
+    // 11. Root reveal: ك-ت-ب in gold.
     {
       kind: "root_reveal",
       rootId: "ktb",
       wordIds: ["kataba", "kitab"],
-      note: "{word:kataba} and {word:kitab} share the letters {letter:kaf}, {letter:ta} and {letter:ba}: a 3-letter root about writing. Everyday words like {word:bab} (door) are simply learned on sight.",
+      tone: "gold",
+      note: "Look closely at {word:kataba} (wrote) and {word:kitab} (book). They share the exact same three letters: {letter:kaf}, {letter:ta}, and {letter:ba}. Arabic builds whole word families from three-letter roots like this—while short everyday words like {word:bab} (door) you just learn on sight.",
     },
+    // 12. Teaser guess for Lesson 1-2 (ungraded, never scheduled).
     {
       kind: "guess",
       wordId: "maktub",
       options: ["maktub", "bab", "miftah"],
-      note: "Just by ear: {word:maktub} uses the same root. What might it mean?",
-      onCorrect: "Yes, it means “written”. Spotting a root lets you guess words you haven't learned yet.",
-      hint: "It means “written”. Words that share a root share its meaning.",
+      fixedOrder: true,
+      note: "Quick guess before Lesson 2: listen to {word:maktub}. Since it uses those same three letters ({letter:kaf} - {letter:ta} - {letter:ba}), what do you think it means?",
+      onCorrect: "Right—it means written. In Lesson 2, you'll unlock the rest of this word family.",
     },
   ],
   wrapUp: "You can now read {word:bab}, {word:kataba} and {word:kitab} on your own.",

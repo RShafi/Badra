@@ -5,9 +5,10 @@
  *
  * IDs only: letters by `LetterId` (`ba`), words by `WordId`, roots, patterns, glue words, duels, cousin
  * sets, vowel pairs. Arabic is never typed here. `note` replaces the routine prompt (graded steps) or
- * the card's body (teach steps) only when a specific human remark adds value; `hint`, `onCorrect` and
- * `reveal` add feedback after Check. All of them are copy lines (`{word:bab}` tokens for Arabic) and are
- * checked by `scripts/validate-content.ts` for sentence case and brevity.
+ * the card's body (teach steps); `prompt` replaces the instruction on a step whose `note` is an intro;
+ * `hint`, `onCorrect` and `reveal` add feedback after Check. Human-written copy is used verbatim. All of
+ * them are copy lines (`{word:bab}` tokens for Arabic), checked by `scripts/validate-content.ts` for
+ * resolvable tokens and sentence case.
  */
 import type { CopyLine } from "../copy";
 import type { LetterId } from "../entities/letters";
@@ -17,8 +18,10 @@ import type { AcousticDuelId, GlueId, LessonId, PatternId, RootId, WordId } from
 
 /** Optional human copy a step can carry. */
 export interface StepText {
-  /** Replaces the routine prompt (graded) or the default body (teach). */
+  /** Replaces the routine prompt (graded) or the default body (teach); a shape-shifter spotlight's intro. */
   note?: CopyLine;
+  /** Replaces the routine instruction where `note` is shown as an intro (shape-shifter spotlight). */
+  prompt?: CopyLine;
   /** After a wrong answer. */
   hint?: CopyLine;
   /** After a right answer. */
@@ -27,13 +30,25 @@ export interface StepText {
   reveal?: CopyLine;
 }
 
+/** An inline vowel note shown with a listening step: the first letter of `wordId` that carries `vowel`, next to the mark on its own. */
+export interface VowelCalloutSpec {
+  vowel: ShortMarkId;
+  wordId: WordId;
+  text: CopyLine;
+}
+
+/** Options shown in the order listed (instead of shuffled) on a fixed-option pick. */
+interface FixedOrder {
+  fixedOrder?: boolean;
+}
+
 export type StepSpec = StepText &
   (
     /* ---------- Teach (ungraded) ---------- */
     /** One sentence naming what the lesson builds: its words, or its root. */
     | { kind: "preview"; words: readonly WordId[] }
     | { kind: "preview"; rootId: RootId }
-    /** Letter plates with tap-to-hear; `dots` adds the dot-family card's teaching (same base shape). */
+    /** Tap-to-hear letter cards; `dots` adds the shared base shape; `wordId` adds the letters marked in that word. */
     | { kind: "teach_letter"; letters: readonly LetterId[]; wordId?: WordId; dots?: DotFamilyId }
     /** A letter that changes shape when it joins: its own shape next to its start shape, then tap it in the word. */
     | { kind: "teach_shape_shifter"; letter: LetterId; wordId: WordId }
@@ -54,8 +69,8 @@ export type StepSpec = StepText &
     | { kind: "teach_sun_letter"; wordId: WordId }
     /** A word pattern: its template, example words with the root marked, the plain rule + English bridge. */
     | { kind: "pattern_intro"; pattern: PatternId; wordIds: readonly WordId[] }
-    /** Words side by side with the 3 root letters highlighted. */
-    | { kind: "root_reveal"; rootId: RootId; wordIds: readonly WordId[] }
+    /** Words side by side with the 3 root letters highlighted (`tone: "gold"` for the gold highlight). */
+    | { kind: "root_reveal"; rootId: RootId; wordIds: readonly WordId[]; tone?: "gold" }
     /** A vetted phrase to read aloud; tap any word. `introduces` glue words / الـ met here for the first time. */
     | { kind: "phrase_read"; wordId: WordId; introduces?: { glue?: readonly GlueId[]; article?: boolean } }
     /** The lesson's mini-passage, one sentence at a time. */
@@ -67,21 +82,21 @@ export type StepSpec = StepText &
     | { kind: "connect_break"; wordId: WordId; position: number }
     | { kind: "letter_spot"; wordId: WordId; letters: readonly LetterId[] }
     /** Hear a word, pick it. Without `options`, foils are drawn from words the learner has met. */
-    | { kind: "audio_pick"; wordId: WordId; options?: readonly WordId[] }
+    | ({ kind: "audio_pick"; wordId: WordId; options?: readonly WordId[]; callout?: VowelCalloutSpec } & FixedOrder)
     /** Two (or more) look-alike words: hear one, pick it. */
-    | { kind: "vowel_contrast"; wordId: WordId; options: readonly WordId[] }
+    | ({ kind: "vowel_contrast"; wordId: WordId; options: readonly WordId[]; callout?: VowelCalloutSpec } & FixedOrder)
     /** Spell a word from its letters (foundational), or forge it from its root (pattern words). */
     | { kind: "word_build"; wordId: WordId }
     /** Turn `from` into `wordId` by placing one letter (`insert`) in the right gap. */
     | { kind: "analogy_mirror"; from: WordId; wordId: WordId; insert: LetterId }
     | { kind: "root_spot"; wordId: WordId }
     /** Hear a new word from a known root + pattern; pick its meaning before being told. */
-    | { kind: "decode_word"; wordId: WordId; options: readonly WordId[] }
+    | ({ kind: "decode_word"; wordId: WordId; options: readonly WordId[] } & FixedOrder)
     /** Root + word-pattern clues → meaning (foils from the same root). */
     | { kind: "deduce_word"; wordId: WordId }
     /** An ungraded, 1-tap guess by ear (never re-queued). */
-    | { kind: "guess"; wordId: WordId; options: readonly WordId[] }
-    | { kind: "meaning_pick"; wordId: WordId; options: readonly WordId[] }
+    | ({ kind: "guess"; wordId: WordId; options: readonly WordId[] } & FixedOrder)
+    | ({ kind: "meaning_pick"; wordId: WordId; options: readonly WordId[] } & FixedOrder)
     /** The word's 1★ phrase with it blanked out; `currentStar` uses the learner's star form (passages). */
     | { kind: "phrase_fill"; wordId: WordId; currentStar?: boolean }
     | { kind: "sound_duel"; duel: AcousticDuelId }

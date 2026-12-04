@@ -5,7 +5,8 @@
 import assert from "node:assert/strict";
 import { AUDIO_CLIPS, AUDIO_KEY_PATTERN } from "../src/data/audioManifest";
 import { copyText } from "../src/data/copy";
-import { VOWEL_PAIRS, exampleText, sliceText, vowelSyllables } from "../src/data/entities/vowels";
+import { LETTERS } from "../src/data/entities/letters";
+import { VOWEL_PAIRS, exampleText, sliceText, vowelPairExamples, vowelSyllables } from "../src/data/entities/vowels";
 import { LESSON_MANIFESTS } from "../src/data/lessons";
 import { PROMPT_TEMPLATES } from "../src/data/promptTemplates";
 import { validateContent } from "./validate-content";
@@ -262,56 +263,73 @@ test("Every lesson is a manifest; the runner compiles it with zero auto-inserted
   }
 });
 
-test("L1-1: one-sentence preview → ب/ت + dots → a-pair card → ا joining rule → ك spotlight → practice → payoff → k-t-b reveal → maktub guess", () => {
+test("L1-1: the 12-beat blueprint, in order (preview → ب/ت → dots ×2 → ا gap rule + check → a-pair → build بَاب → ك spotlight → contrast + kasra callout → build كَتَبَ → payoff → gold k-t-b reveal → maktub teaser)", () => {
+  const compiled = compileLesson("L1-1");
+  assert.deepEqual(compiled.autoTaught, [], "the manifest teaches everything itself");
+  const steps = compiled.steps;
+  assert.deepEqual(
+    steps.map((s) => (s.kind === "teach" ? `teach:${s.card.topic}` : s.kind)),
+    ["story", "teach:letters", "dot_placer", "dot_placer", "teach:connect_rule", "join_or_break", "teach:vowel_pair", "word_build", "letter_spot", "listen_contrast", "word_build", "payoff_run", "root_reveal", "guess"],
+  );
+  const [preview, letters, dotB, dotT, connect, check, pair, buildBab, spot, contrast, buildKataba, payoff, reveal, guess] = steps;
+  assert.ok(preview.kind === "story" && preview.display.type === "words" && preview.display.wordIds.join() === "bab,kataba,kitab", "tap-to-hear word tiles");
+  assert.ok(letters.kind === "teach" && letters.card.topic === "letters" && letters.card.letters.join("") === "بت" && letters.card.dots === "beh" && !letters.card.wordId, "ب ت on one base shape, no example word");
+  assert.ok(dotB.kind === "dot_placer" && dotB.letter === "ب" && dotT.kind === "dot_placer" && dotT.letter === "ت");
+  if (dotT.kind === "dot_placer") assert.deepEqual(dotT.options[dotT.correctIndex], { zone: "above", count: 2 });
+  assert.ok(connect.kind === "teach" && connect.card.topic === "connect_rule" && connect.card.joined === "بَا" && connect.card.gapped === "اب");
+  assert.ok(check.kind === "join_or_break" && check.letters.join("") === "اب" && !check.joins, "ا + ب: breaks");
+  assert.ok(pair.kind === "teach" && pair.card.topic === "vowel_pair" && pair.card.pairId === "a");
+  assert.ok(buildBab.kind === "word_build" && buildBab.wordId === "bab" && buildKataba.kind === "word_build" && buildKataba.wordId === "kataba");
+  assert.ok(spot.kind === "letter_spot" && spot.spotlight === "ك" && spot.wordId === "kataba" && spot.targets.join() === "0");
+  assert.ok(contrast.kind === "listen_contrast" && contrast.wordId === "kitab");
+  if (contrast.kind === "listen_contrast") {
+    assert.deepEqual(contrast.options, ["kataba", "kitab"], "options as listed");
+    assert.deepEqual(contrast.callout && { vowel: contrast.callout.vowel, cluster: contrast.callout.cluster, mark: contrast.callout.mark }, { vowel: "kasra", cluster: "كِ", mark: "ـِ" });
+    assert.ok(stepConcepts(contrast).teaches.includes("vowel:kasra"), "the callout teaches kasra on the same screen");
+  }
+  assert.ok(payoff.kind === "payoff_run");
+  if (payoff.kind === "payoff_run") {
+    assert.deepEqual(payoff.rounds.map((r) => r.wordId), ["bab", "kitab", "kataba"]);
+    for (const r of payoff.rounds) assert.ok(r.options.length === 3 && r.options[r.correctIndex] === r.wordId);
+  }
+  assert.ok(reveal.kind === "root_reveal" && reveal.rootId === "ktb" && reveal.tone === "gold" && reveal.wordIds.join() === "kataba,kitab");
+  assert.ok(guess.kind === "guess" && !isGradedStep(guess), "the teaser is ungraded and never scheduled");
+  if (guess.kind === "guess") assert.deepEqual(guess.options.map((id) => WORDS[id].english.split(" / ")[0]), ["Written", "Door", "Key"]);
+  // FSRS: only the payoff checks feed scheduling (no other blind-audio step in the lesson).
+  assert.equal(steps.filter((s) => s.kind === "blind_audio").length, 0);
+  // Tap-to-play: every beat has something to tap; the vowel card's three parts each play.
+  assert.deepEqual(vowelPairExamples(VOWEL_PAIRS.a).map(exampleText), ["تَ", "آ", "تَا", "بَاب"]);
+});
+
+test("L1-1: every line of copy is the human brief, verbatim", () => {
   const steps = buildLessonPlan("L1-1").steps;
-  const preview = steps[0];
-  assert.ok(preview.kind === "story" && preview.display.type === "words", "opens straight on the preview");
-  if (preview.kind === "story" && preview.display.type === "words") {
-    assert.deepEqual(preview.display.wordIds, ["bab", "kataba", "kitab"]);
-    assert.equal(copyText(preview.copy).split(/[.!?](\s|$)/).filter((x) => x && x.trim()).length, 1, "one sentence");
-  }
-  inOrder([
-    0,
-    at(steps, isTeach("letters", (c) => (c.letters as string[]).join("") === "بت" && c.dots === "beh"), "teach ب ت + dots"),
-    at(steps, (s) => s.kind === "dot_placer" && s.letter === "ب", "dot ب"),
-    at(steps, (s) => s.kind === "dot_placer" && s.letter === "ت", "dot ت"),
-    at(steps, isTeach("vowel_pair", (c) => c.pairId === "a"), "a-pair card"),
-    at(steps, isTeach("connect_rule", (c) => c.letter === "ا"), "ا joining rule"),
-    at(steps, (s) => s.kind === "join_or_break" && s.joins, "ب connects to ا"),
-    at(steps, (s) => s.kind === "join_or_break" && !s.joins, "ا does not connect to ب"),
-    at(steps, (s) => s.kind === "letter_spot" && s.spotlight === "ك", "ك spotlight"),
-    at(steps, isTeach("vowels", (c) => (c.vowels as string[]).join() === "kasra"), "kasra"),
-    at(steps, (s) => s.kind === "blind_audio" && s.wordId === "bab", "pick bab"),
-    at(steps, (s) => s.kind === "word_build" && s.wordId === "kataba", "build kataba"),
-    at(steps, (s) => s.kind === "listen_contrast" && s.wordId === "kitab", "vowel contrast"),
-    at(steps, (s) => s.kind === "blind_audio" && s.wordId === "kataba", "pick kataba"),
-    at(steps, (s) => s.kind === "payoff_run", "payoff"),
-    at(steps, (s) => s.kind === "root_reveal" && s.rootId === "ktb", "k-t-b reveal"),
-    at(steps, (s) => s.kind === "guess" && s.wordId === "maktub", "maktub guess"),
-  ]);
-  assert.equal(steps[steps.length - 1].kind, "guess", "the ear guess is the bridge into L1-2");
-  const reveal = steps.find((s) => s.kind === "root_reveal");
-  assert.ok(reveal?.kind === "root_reveal");
-  if (reveal?.kind === "root_reveal") {
-    assert.deepEqual(reveal.wordIds, ["kataba", "kitab"]);
-    const body = copyText(reveal.text.body ?? "");
-    assert.ok(body.includes(WORDS.bab.voweled) && /on sight/.test(body), "everyday words like bāb are learned on sight");
-  }
-  const guess = steps.find((s) => s.kind === "guess");
-  assert.ok(guess?.kind === "guess" && !isGradedStep(guess), "the guess is ungraded");
-  const connect = steps.find(isTeach("connect_rule"));
-  assert.ok(connect?.kind === "teach" && connect.card.topic === "connect_rule");
-  if (connect?.kind === "teach" && connect.card.topic === "connect_rule") {
-    assert.equal(connect.card.joined, "بَا");
-    assert.equal(connect.card.gapped, "اب");
-  }
-  const payoff = steps.find((s) => s.kind === "payoff_run");
-  if (payoff?.kind === "payoff_run") {
-    assert.deepEqual(payoff.rounds.map((r) => r.wordId).sort(), ["bab", "kataba", "kitab"]);
-    for (const r of payoff.rounds) assert.equal(r.options[r.correctIndex], r.wordId);
-  }
-  const pickBab = steps.find((s) => s.kind === "blind_audio" && s.wordId === "bab");
-  assert.ok(pickBab?.kind === "blind_audio" && pickBab.copy?.prompt === PROMPT_TEMPLATES.audio_pick && /both the start and the end/.test(pickBab.copy?.wrongHint ?? ""));
+  const kafStart = (s: string) => s.replaceAll("كـ", LETTERS.kaf.initial);
+  const text = (line: string | undefined) => copyText(line ?? "");
+  const [preview, letters, dotB, dotT, connect, , pair, buildBab, spot, contrast, buildKataba, payoff, reveal, guess] = steps;
+  const lines: Array<[string, string]> = [
+    [preview.kind === "story" ? text(preview.copy) : "", "Welcome to Badra. In the next few minutes, you'll learn four letters and read your first three Arabic words. Tap any word to hear it, then let's jump in."],
+    [letters.kind === "teach" ? text(letters.text.body) : "", "These two letters have the exact same shape. One dot underneath makes a 'b' sound, and two dots on top makes a 't' sound. Tap each letter to hear it."],
+    [dotB.kind === "dot_placer" ? text(dotB.copy?.prompt) : "", "Put the dot in the right spot to make ب."],
+    [dotT.kind === "dot_placer" ? text(dotT.copy?.prompt) : "", "Now place the dots to make ت."],
+    [connect.kind === "teach" ? text(connect.text.body) : "", "Arabic reads from right to left. This straight line (ا) connects to the letter before it, but never to the letter after it—that's why you'll see a small gap."],
+    [pair.kind === "teach" ? text(pair.text.body) : "", "A small dash on top (ـَ) is a short 'a'. Put ا right after it, and they team up to stretch it into a long 'ā'. Tap each card to hear the difference."],
+    [buildBab.kind === "word_build" ? text(buildBab.copy?.prompt) : "", "You already know every letter in your first word. Tap them from right to left to spell بَاب (door)."],
+    [
+      spot.kind === "letter_spot" ? `${text(spot.copy?.intro)} ${text(spot.copy?.prompt)}` : "",
+      kafStart("When ك (k) connects to the next letter, it flattens out into كـ. It looks different, but it's the exact same letter. Tap the كـ at the start of كَتَبَ (he wrote)."),
+    ],
+    [contrast.kind === "listen_contrast" ? text(contrast.copy?.prompt) : "", "Listen closely—one of these starts with a short 'i' (ـِ) and stretches a long 'ā' in the middle. Which word did you hear?"],
+    [contrast.kind === "listen_contrast" ? text(contrast.callout?.text) : "", "A dash underneath is a short 'i'."],
+    [buildKataba.kind === "word_build" ? text(buildKataba.copy?.prompt) : "", "Now spell كَتَبَ (he wrote) from right to left."],
+    [payoff.kind === "payoff_run" ? text(payoff.copy?.prompt) : "", "No hints this time. Tap play and pick the word you hear."],
+    [
+      reveal.kind === "root_reveal" ? text(reveal.text.body) : "",
+      "Look closely at كَتَبَ (wrote) and كِتَاب (book). They share the exact same three letters: ك, ت, and ب. Arabic builds whole word families from three-letter roots like this—while short everyday words like بَاب (door) you just learn on sight.",
+    ],
+    [guess.kind === "guess" ? text(guess.copy?.prompt) : "", "Quick guess before Lesson 2: listen to مَكْتُوب. Since it uses those same three letters (ك - ت - ب), what do you think it means?"],
+    [guess.kind === "guess" ? text(guess.copy?.onCorrect) : "", "Right—it means written. In Lesson 2, you'll unlock the rest of this word family."],
+  ];
+  for (const [actual, brief] of lines) assert.equal(actual, brief);
 });
 
 test("L1-2: م spotlight → patterns → u-pair card right before مَكْتُوب → analogy → root spotter → meaning → i-pair before فِي → phrase", () => {
@@ -421,7 +439,7 @@ test("Shape-shifter spotlights: ك and م show the isolated letter and a differe
 test("Copy: every compiled step's text comes from the shared templates or its manifest", () => {
   const templates = new Set<string>([...Object.values(PROMPT_TEMPLATES)]);
   const manifestText = new Set<string>(
-    LESSON_IDS.flatMap((id) => LESSON_MANIFESTS[id].steps.flatMap((s) => [s.note, s.hint, s.onCorrect, s.reveal].filter((x): x is string => Boolean(x)))),
+    LESSON_IDS.flatMap((id) => LESSON_MANIFESTS[id].steps.flatMap((s) => [s.note, s.prompt, s.hint, s.onCorrect, s.reveal].filter((x): x is string => Boolean(x)))),
   );
   for (const id of LESSON_IDS) {
     for (const step of buildLessonPlan(id).steps) {
@@ -481,7 +499,7 @@ test("Dot-Placer ت: “two dots above” is an explicit option and the correct 
   assert.ok(step && step.kind === "dot_placer");
   if (step?.kind !== "dot_placer") return;
   assert.deepEqual(step.options[step.correctIndex], { zone: "above", count: 2 });
-  assert.equal(copyText(step.copy?.prompt ?? ""), "Place the dots to make ت (“t”).");
+  assert.equal(copyText(step.copy?.prompt ?? ""), "Now place the dots to make ت.");
   assert.equal(step.options.filter((o) => o.zone === "above" && o.count === 2).length, 1, "exactly one “2 above” tile");
   // Every family member is reachable as its own option.
   for (const f of DOT_FAMILIES) for (const m of f.members) assert.ok(DOT_OPTIONS.some((o) => o.zone === m.zone && o.count === m.count), m.letter);

@@ -1,16 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { ArabicText, CeramicButton, CustomGlyph, SurfacePlate, WordTile } from "@/components/ceramic";
+import { ArabicSegments, ArabicText, CeramicButton, CustomGlyph, SurfacePlate, WordTile } from "@/components/ceramic";
 import { passageAudioKey, passageTokenAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
 import { ROOT_ENTITIES } from "@/data/entities/roots";
 import { LESSONS_BY_ID } from "@/data/mvpCurriculum";
 import { ROOTS, WORDS } from "@/data/mvpLexicon";
 import type { LessonId } from "@/data/types";
-import { splitArabicTokens, splitSentences } from "@/engine/arabicUtils";
+import { getRootLetterMask, splitArabicTokens, splitSentences } from "@/engine/arabicUtils";
 import type { LessonStep, StepCopy } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
+import { cn } from "@/lib/cn";
 import { AcousticOrCousin } from "./exercises/AcousticOrCousin";
 import { DotPlacer } from "./exercises/DotPlacer";
 import { JoinOrBreak } from "./exercises/JoinOrBreak";
@@ -98,15 +99,19 @@ export function StepView({ step, onComplete, retry }: StepViewProps) {
 
 /* ---------- Teaching steps ---------- */
 
-/** The words of a root family side by side, the 3 root letters colored in each; tap a word to hear it. */
+/**
+ * The words of a root family side by side, the 3 root letters colored in each (color only, so the cursive
+ * joins hold); tap a word to hear it. `tone: "gold"` colors the root letters gold.
+ */
 function RootReveal({ step, onContinue }: { step: Extract<LessonStep, { kind: "root_reveal" }>; onContinue: () => void }) {
   const root = ROOTS[step.rootId];
+  const gold = step.tone === "gold";
   return (
     <TeachFrame
       eyebrow={step.text.eyebrow}
       title={
         <span className="flex flex-col items-center gap-1">
-          <ArabicText className="text-[64px] text-learn">{root.letters.join("-")}</ArabicText>
+          <ArabicText className={cn("text-[64px]", gold ? "text-gold-lip" : "text-learn")}>{root.letters.join("-")}</ArabicText>
           <span className="text-base font-bold text-ink-muted">
             {ROOT_ENTITIES[step.rootId].latin} · “{root.core.toLowerCase()}”
           </span>
@@ -115,9 +120,24 @@ function RootReveal({ step, onContinue }: { step: Extract<LessonStep, { kind: "r
       body={step.text.body ? <CopyText line={step.text.body} className="block text-[15px] leading-relaxed text-ink" /> : undefined}
       onContinue={onContinue}
     >
-      <div className="flex flex-wrap justify-center gap-3" data-qa="root-reveal-words">
+      <div className="flex flex-wrap justify-center gap-3" data-qa="root-reveal-words" data-tone={step.tone ?? "learn"}>
         {step.wordIds.map((id) => {
           const w = WORDS[id];
+          if (gold) {
+            return (
+              <CeramicButton
+                key={id}
+                variant="neutral"
+                onClick={() => void playAudio(wordAudioKey(id))}
+                aria-label={`Hear ${w.english}`}
+                data-qa="root-word"
+                className="h-auto min-w-36 flex-col gap-1 px-5 py-3"
+              >
+                <ArabicSegments tone="gold" className="text-[48px] text-ink" segments={getRootLetterMask(w.voweled, root.letters).map((l) => ({ text: l.text, marked: l.isRoot }))} />
+                <span className="text-sm font-semibold text-ink-muted">{w.english}</span>
+              </CeramicButton>
+            );
+          }
           return (
             <WordTile
               key={id}

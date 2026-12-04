@@ -117,13 +117,18 @@ function FormsStrip({ letter }: { letter: string }) {
   );
 }
 
-function LettersCard({ letters, wordId, dots, text, onContinue }: { letters: readonly string[]; wordId: WordId; dots?: DotFamilyId; text: TeachText; onContinue: () => void }) {
+/**
+ * Letters as tap-to-hear ceramic cards (each plays its letter clip). With `dots`, the family's bare base
+ * shape sits above them and each card says where its dots go; with `wordId`, the letters are marked in
+ * that word too. Nothing plays until a card is tapped.
+ */
+function LettersCard({ letters, wordId, dots, text, onContinue }: { letters: readonly string[]; wordId?: WordId; dots?: DotFamilyId; text: TeachText; onContinue: () => void }) {
   const family = dots ? DOT_FAMILIES.find((f) => f.id === dots) : undefined;
   return (
     <CardFrame text={text} onContinue={onContinue} qa="letters-card">
       {family ? (
         <div className="flex justify-center">
-          <SurfacePlate tone="elevated" padding="sm" className="flex flex-col items-center px-6" aria-label="Shared base shape">
+          <SurfacePlate tone="elevated" padding="sm" className="flex flex-col items-center px-6" aria-label="Shared base shape" data-qa="base-shape">
             <ArabicText variant="calligraphy" className="text-[56px] text-ink-muted">
               {family.base}
             </ArabicText>
@@ -131,45 +136,81 @@ function LettersCard({ letters, wordId, dots, text, onContinue }: { letters: rea
           </SurfacePlate>
         </div>
       ) : null}
-      <div className={cn("grid gap-3", letters.length > 1 && "sm:grid-cols-2")} aria-label="Letters">
-        {letters.map((l) => {
-          const entity = letterByGlyph(l);
-          const key = letterAudioKey(l);
-          return (
-            <SurfacePlate key={l} tone="elevated" padding="sm" className="flex flex-col gap-2 px-4" data-letter={l}>
-              <div className="flex items-center gap-4">
-                <ArabicText variant="calligraphy" className="w-14 shrink-0 text-center text-[48px] text-learn">
-                  {l}
-                </ArabicText>
-                <div className="min-w-0 flex-1 text-[15px]">
-                  <p className="font-extrabold text-ink">
-                    {entity?.name} · “{entity?.latin}”
-                  </p>
-                  <p className="text-ink">{entity?.sound}</p>
-                  {family && entity ? (
-                    <p className="text-sm font-semibold text-learn" data-qa="letter-dots">
-                      {describeDots({ zone: entity.dotPosition, count: entity.dotCount })}
-                    </p>
-                  ) : (
-                    <p className="text-sm text-ink-muted">{entity?.shapeNote}</p>
-                  )}
-                </div>
-                {key ? (
-                  <CeramicButton variant="neutral" size="sm" onClick={() => void playAudio(key)} aria-label={`Hear the letter ${entity?.name ?? ""}`} data-qa="letter-play">
-                    <CustomGlyph name="speaker" size={18} />
-                  </CeramicButton>
-                ) : null}
-              </div>
-              {entity?.isShapeShifter ? <FormsStrip letter={l} /> : null}
-            </SurfacePlate>
-          );
-        })}
+      <div className={cn("grid gap-3", letters.length > 1 && (family ? "grid-cols-2" : "sm:grid-cols-2"))} aria-label="Letters">
+        {letters.map((l) => (family ? <DotLetterCard key={l} letter={l} /> : <LetterPlate key={l} letter={l} />))}
       </div>
-      <div className="flex justify-center">
-        <MarkedWord wordId={wordId} mark={(base) => letters.includes(base)} />
-      </div>
-      <HearWord wordId={wordId} />
+      {wordId ? (
+        <>
+          <div className="flex justify-center">
+            <MarkedWord wordId={wordId} mark={(base) => letters.includes(base)} />
+          </div>
+          <HearWord wordId={wordId} />
+        </>
+      ) : null}
     </CardFrame>
+  );
+}
+
+/** The letter itself as a ceramic tap-to-hear button (its isolated clip), or plain when it has no clip. */
+function LetterButton({ letter, className }: { letter: string; className?: string }) {
+  const entity = letterByGlyph(letter);
+  const key = letterAudioKey(letter);
+  const glyph = (
+    <ArabicText variant="calligraphy" className="text-[48px] text-learn">
+      {letter}
+    </ArabicText>
+  );
+  if (!key) return <span className={cn("flex justify-center", className)}>{glyph}</span>;
+  return (
+    <CeramicButton
+      variant="neutral"
+      onClick={() => void playAudio(key)}
+      aria-label={`Hear the letter ${entity?.name ?? ""}`}
+      data-qa="letter-play"
+      data-letter={letter}
+      className={cn("h-auto flex-col gap-0 px-3 py-1", className)}
+    >
+      {glyph}
+      <CustomGlyph name="speaker" size={16} className="text-ink-muted" />
+    </CeramicButton>
+  );
+}
+
+/** A dot-family letter: the tappable letter, its name and sound, and where its dots go. */
+function DotLetterCard({ letter }: { letter: string }) {
+  const entity = letterByGlyph(letter);
+  return (
+    <SurfacePlate tone="elevated" padding="sm" className="flex flex-col items-center gap-2 px-3 text-center" data-letter={letter}>
+      <LetterButton letter={letter} className="w-full" />
+      <p className="text-[15px] font-extrabold text-ink">
+        {entity?.name} · “{entity?.latin}”
+      </p>
+      {entity ? (
+        <p className="text-sm font-semibold text-learn" data-qa="letter-dots">
+          {describeDots({ zone: entity.dotPosition, count: entity.dotCount })}
+        </p>
+      ) : null}
+    </SurfacePlate>
+  );
+}
+
+/** A letter with its name, sound and shape note (and its start / middle / end forms if it changes shape). */
+function LetterPlate({ letter }: { letter: string }) {
+  const entity = letterByGlyph(letter);
+  return (
+    <SurfacePlate tone="elevated" padding="sm" className="flex flex-col gap-2 px-4" data-letter={letter}>
+      <div className="flex items-center gap-4">
+        <LetterButton letter={letter} className="w-20 shrink-0" />
+        <div className="min-w-0 flex-1 text-[15px]">
+          <p className="font-extrabold text-ink">
+            {entity?.name} · “{entity?.latin}”
+          </p>
+          <p className="text-ink">{entity?.sound}</p>
+          <p className="text-sm text-ink-muted">{entity?.shapeNote}</p>
+        </div>
+      </div>
+      {entity?.isShapeShifter ? <FormsStrip letter={letter} /> : null}
+    </SurfacePlate>
   );
 }
 

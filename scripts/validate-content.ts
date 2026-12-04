@@ -12,7 +12,8 @@
  *    have valid, unambiguous options and a real answer that matches the entity data.
  *  - Copy: every English line (templates, entity notes, manifest notes, compiled steps) resolves its
  *    tokens, has no typed Arabic or unfilled `{{param}}`, is in sentence case (Title Case only for proper
- *    nouns), avoids filler lead-ins and banned metaphors, and stays within 2 sentences / 32 words.
+ *    nouns) and avoids the banned metaphors. There is no length / sentence cap and no style word list:
+ *    human-written lesson copy is used verbatim, so the validator only guards integrity and case.
  *  - Code: no lesson ID literal in LessonRunner or the lesson step components / compiler.
  */
 import assert from "node:assert/strict";
@@ -147,17 +148,14 @@ for (const clip of AUDIO_CLIPS) {
 /** Capitalized words allowed mid-sentence (proper nouns, product terms, keys). */
 const PROPER = new Set([
   "Arabic", "English", "French", "Scottish", "I", "Chapter", "Lesson", "Ink", "Vault", "Vaults", "Root", "Garden", "Learn", "Roots",
-  "Space", "Enter", "Settings", "Quick", "Review", "Boss", "Practice", "Mastery", "Check", "Everyday", "Words",
+  "Space", "Enter", "Settings", "Quick", "Review", "Boss", "Practice", "Mastery", "Check", "Everyday", "Words", "Badra",
 ]);
-const FILLER = [/one thing to watch out for/i, /now we're going to/i, /quick heads-up/i, /\blet's\b/i, /\btime for\b/i, /\bbasically\b/i, /\bsimply put\b/i];
 const METAPHORS = /\b(boat|hinge|stopper|mold|bridge|wall)s?\b/i;
-const MAX_SENTENCES = 2;
-const MAX_WORDS = 32;
 
 interface LineOptions {
   /** Skip the capital-first-letter rule (e.g. letter sound labels like `b, as in “bed”.`). */
   lowerStartOk?: boolean;
-  /** UI labels: case only (no sentence-count / length rule). */
+  /** UI labels (eyebrows, titles, card headings). */
   label?: boolean;
 }
 
@@ -180,7 +178,6 @@ function checkLine(where: string, line: CopyLine | undefined, opts: LineOptions 
     return;
   }
   if (text.trim() !== text) fail(where, `leading or trailing space: "${line}"`);
-  for (const re of FILLER) if (re.test(text)) fail(where, `filler phrase ${re}: "${line}"`);
   if (METAPHORS.test(text)) fail(where, `banned metaphor: "${line}"`);
   // Sentence case: the first letter is a capital (unless the line opens with Arabic or a quote / digit).
   const first = text.replace(/^[“"(‘'0-9\s]+/, "")[0];
@@ -195,11 +192,6 @@ function checkLine(where: string, line: CopyLine | undefined, opts: LineOptions 
       fail(where, `Title Case word "${w}" (use sentence case): "${line}"`);
     }
   }
-  if (opts.label) return;
-  const sentenceCount = text.split(/[.!?](?=\s|$)/).filter((s) => s.trim().length > 0).length;
-  if (sentenceCount > MAX_SENTENCES) fail(where, `${sentenceCount} sentences (max ${MAX_SENTENCES}): "${line}"`);
-  const wordCount = text.split(/\s+/).filter(Boolean).length;
-  if (wordCount > MAX_WORDS) fail(where, `${wordCount} words (max ${MAX_WORDS}): "${line}"`);
 }
 
 /** Template copy: check with every `{{param}}` swapped for a neutral stand-in. */
@@ -228,7 +220,10 @@ for (const id of PATTERN_IDS) {
 for (const id of VOWEL_PAIR_IDS) {
   const p = VOWEL_PAIRS[id];
   checkLine(`vowel pair ${id} title`, p.title, { label: true });
-  for (const part of [p.shortMark, p.letterAlone, p.combinedLong]) checkLine(`vowel pair ${id} ${part.name}`, part.explanation);
+  for (const part of [p.shortMark, p.letterAlone, p.combinedLong]) {
+    checkLine(`vowel pair ${id} ${part.name}`, part.explanation);
+    checkLine(`vowel pair ${id} ${part.name} label`, part.label, { label: true });
+  }
 }
 for (const [k, v] of Object.entries(VOWEL_SIGN_NOTES)) if (v.how) checkLine(`vowel note ${k}`, v.how);
 
@@ -268,7 +263,12 @@ function checkSpecRefs(where: string, spec: StepSpec) {
     check(opts.includes(s.wordId as WordId), where, "options must include the answer");
     check(new Set(opts).size === opts.length, where, "duplicate options");
   }
-  for (const k of ["note", "hint", "onCorrect", "reveal"] as const) checkLine(`${where} ${k}`, s[k] as string | undefined);
+  for (const k of ["note", "prompt", "hint", "onCorrect", "reveal"] as const) checkLine(`${where} ${k}`, s[k] as string | undefined);
+  const callout = s.callout as { wordId: string; text: string } | undefined;
+  if (callout) {
+    check(WORDS[callout.wordId as WordId], where, `unknown callout word "${callout.wordId}"`);
+    checkLine(`${where} callout`, callout.text);
+  }
 }
 
 /** Option texts that a learner could not tell apart once harakat are stripped. */
