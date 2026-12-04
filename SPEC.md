@@ -556,3 +556,42 @@ Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milesto
 - **Lesson Back button** (`LessonRunner` header, next to Exit): hidden on the first step and on the summary. It stops any sound and steps back one item, which remounts fresh. A step answered again keeps its first attempt for grading (`useStepQueue` never overwrites it) and never queues a second retry, so FSRS grades, completion and Ink are counted once.
 - **Dev reset** (`?dev=1` drawer): `Reset all progress` → `Confirm reset?` → `dev.reset()` (fresh `createInitialState()`, every `badra…` localStorage key removed) → drawer closes → `/`.
 
+
+### I. Glossary tooltips & the L1-1 / L1-2 vowel and pattern copy
+- **Glossary** (`src/data/entities/glossary.ts`): the single source for the nine terms the copy names: fatha, kasra, damma, sukun, alif, waw, ya, root, pattern. Each entry has `id`, `displayName`, `arabicSymbol?`, a one-sentence `shortDef` (the product owner's text, verbatim), an `example` and an optional `audioKey` that names an existing clip. Every Arabic string is read from vetted data: the marks (`MARK_DISPLAY`, `SUKUN_DISPLAY`), letter glyphs, the `ك-ت-ب` root letters, the `فَاعِل` template, vetted words, glue words and pure cluster slices.
+
+  | Term | Symbol | Example | Clip |
+  |---|---|---|---|
+  | fatha | `ـَ` | `تَ` (ta) | `letter_ta` |
+  | kasra | `ـِ` | `كِ` (ki) | `syl_ki` |
+  | damma | `ـُ` | `تُ` (tu) | `syl_tu` |
+  | sukun | `ـْ` | `كْ` in `مَكْتَب` (mak-tab) | `maktab` |
+  | alif | `ا` | `بَاب` (bāb) | `bab` |
+  | waw | `و` | `مَكْتُوب` (maktūb) | `maktub` |
+  | ya | `ي` | `فِي` (fī) | `glue_fi` |
+  | root | `ك - ت - ب` | `كَتَبَ`, `كِتَاب`, `كَاتِب` | none |
+  | pattern | `فَاعِل` | `كَاتِب` (writer) | `katib` |
+- **Copy tokens:** `{termId}` renders the entry's `displayName`, and `{termId|label}` renders a custom label (e.g. `{root|roots}`, `{pattern|patterns}`). A glossary token has no colon, so `{root}` is the term and `{root:ktb}` the root letters. `{{param}}` template slots never match.
+- **Rendering:** `CopyText` → `GlossaryText` renders each term as a `GlossaryTerm`:
+  - a `span role="button"` with a dotted underline (`underline decoration-dotted underline-offset-4`), green when open;
+  - **desktop:** opens on hover or focus, and closes on pointer leave (after 140 ms, kept open while the pointer is in the card), on blur, or on Escape;
+  - **click / tap:** toggles a pinned card, with `stopPropagation` so nothing behind it reacts;
+  - **one card at a time:** an outside tap or opening another term closes it;
+  - **Escape:** a capture-phase listener closes the card without opening the lesson's exit dialog.
+- **Card:** portaled to `<body>`, `fixed`, `z-30` (above lesson cards, below the `z-40` lesson overlays, exit dialog and drawers), `min(288px, 100vw - 16px)` wide, clamped 8 px from the edges, below the term or flipped above it.
+  - It's a flat elevated `SurfacePlate` with the name, the symbol (Scheherazade, via `ArabicText`), the definition and the example row.
+  - It never plays on open. The speaker button appears only when the entry has an `audioKey` and plays only on tap.
+- **Intro plates:** a manifest step given both `note` and `prompt` now compiles `copy.intro` (the note), shown on a flat plate above the exercise (any step except the shape-shifter spotlight, which places its own intro).
+- **Copy (verbatim):**
+  - **L1-1:**
+    - the a-pair card ("A {fatha} ({vowel:fatha}) is a short 'a'. Put an {alif} …");
+    - the sound contrast prompt and its kasra callout;
+    - `{root|roots}` in the root reveal.
+  - **L1-2:**
+    - the preview's `{root}` and the contrast hint ("…the {alif} comes right after the first letter…");
+    - the person, place and result pattern explanations, now intros above their exercises, which keep their prompts;
+    - the u-pair card ("A {damma} … a {waw} …");
+    - `{root}` / `{pattern|patterns}` in the wrap-up.
+  - The brief's joined shapes (`كـ`, `تِـ`, `مَـ`, `كْـ`, `تُـ`) are `{start:kaf}` / `{cluster:word:i}` tokens, joined with ZWJ.
+- **Validator:** it fails on an unknown `{termId}`, an empty or padded label, and an entry whose `audioKey` isn't in the audio manifest. It checks each definition like copy, and terms count as their labels in the sentence-case checks. There is still no length cap.
+- Only `L1-1` and `L1-2` compile differently; every other lesson's plan is unchanged.

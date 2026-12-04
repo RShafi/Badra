@@ -1,25 +1,16 @@
-import { Fragment, type ReactNode } from "react";
-import { ArabicText } from "@/components/ceramic";
-import { resolveCopy, type CopyLine } from "@/data/copy";
+import type { ReactNode } from "react";
+import { GlossaryText } from "@/components/ui/GlossaryText";
+import type { CopyLine } from "@/data/copy";
 import type { StepCopy } from "@/engine/lessonPlan";
-import { cn } from "@/lib/cn";
 
 /**
- * Renders a copy line (`src/data/copy.ts`): the English as plain text, each Arabic token (a vetted word, letter,
- * vowel mark or glue word) inline through ArabicText so it keeps its direction isolation and harakat room.
+ * Renders a copy line (`src/data/copy.ts`) through `GlossaryText`: plain English, each Arabic token inline
+ * through ArabicText (direction isolation, harakat room), each glossary term as a dotted-underline popover.
  */
 export function CopyText({ line, className, arClassName }: { line: CopyLine; className?: string; arClassName?: string }) {
   return (
     <span className={className} data-qa="copy">
-      {resolveCopy(line).map((part, i) =>
-        part.lang === "ar" ? (
-          <ArabicText key={i} className={cn("mx-0.5 align-middle text-[1.35em] text-ink", arClassName)}>
-            {part.text}
-          </ArabicText>
-        ) : (
-          <Fragment key={i}>{part.text}</Fragment>
-        ),
-      )}
+      <GlossaryText line={line} arClassName={arClassName} />
     </span>
   );
 }

@@ -754,9 +754,12 @@ function listJoin(items: readonly string[]): string {
 const gloss = (id: WordId) => glossInline(WORDS[id].english);
 const letterIdTok = (id: LetterId) => tok.letter(id);
 
-/** A step's copy: the template prompt (or the manifest's `note`) plus any feedback lines. */
+/**
+ * A step's copy: the template prompt (or the manifest's `note`) plus any feedback lines. A manifest that
+ * gives both a `note` and a `prompt` shows the note as an intro above the prompt (the instruction).
+ */
 function copyFor(spec: StepText, prompt: CopyLine, extra: Partial<StepCopy> = {}): StepCopy {
-  const copy: StepCopy = { ...extra, prompt: spec.prompt ?? spec.note ?? prompt };
+  const copy: StepCopy = { ...extra, ...(spec.note && spec.prompt ? { intro: spec.note } : {}), prompt: spec.prompt ?? spec.note ?? prompt };
   if (spec.hint) copy.wrongHint = spec.hint;
   if (spec.onCorrect) copy.onCorrect = spec.onCorrect;
   if (spec.reveal) copy.reveal = spec.reveal;

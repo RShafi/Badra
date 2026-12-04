@@ -13,7 +13,7 @@ export const L1_2: LessonManifest = {
     {
       kind: "preview",
       words: ["katib", "maktab", "maktub"],
-      note: "In this lesson, you'll add just one new letter ({letter:mim}) and use the {root:ktb} root you already know to read three new words. Tap each word to hear it.",
+      note: "In this lesson, you'll add just one new letter ({letter:mim}) and use the {root:ktb} {root} you already know to read three new words. Tap each word to hear it.",
     },
     // 2. Pattern 1, person: place the ا in كَتَبَ to make كَاتِب.
     {
@@ -22,7 +22,8 @@ export const L1_2: LessonManifest = {
       wordId: "katib",
       insert: "alif",
       teachesPattern: true,
-      note: "Stretch the first vowel with a long 'ā' and put a short 'i' after it, and a root usually names a person, a lot like adding '-er' in English. Place the {letter:alif} in {word:kataba} to turn 'wrote' into 'writer'.",
+      note: "Put an {alif} after the first {root} letter and a {kasra} under the second ({start:kaf} + {letter:alif} + {cluster:katib:2} + {letter:ba}). This {pattern} works like adding '-er' in English to name a person, so {word:kataba} (wrote) becomes {word:katib} (writer).",
+      prompt: "Place the {letter:alif} in {word:kataba} to turn 'wrote' into 'writer'.",
     },
     // 3. Sound contrast: كَاتِب vs. كِتَاب.
     {
@@ -31,7 +32,7 @@ export const L1_2: LessonManifest = {
       options: ["katib", "kitab"],
       fixedOrder: true,
       note: "These two look very close. Tap play and pick the one that means writer.",
-      hint: "In {word:katib} (writer), the long 'ā' comes right after the first letter, not in the middle.",
+      hint: "In {word:katib} (writer), the {alif} comes right after the first letter, not in the middle.",
     },
     // 4. Shape-shifter spotlight: م vs. مـ, then tap it inside مَكْتَب.
     {
@@ -46,20 +47,22 @@ export const L1_2: LessonManifest = {
       wordId: "maktab",
       tiles: "letters",
       teachesPattern: true,
-      note: "Put a 'ma-' sound ({cluster:maktab:0}) at the front of a root with short vowels, and you often get a place. Tap the letters from right to left to spell {word:maktab} (desk or office).",
+      note: "Put {cluster:maktab:0} (ma-) in front of the three {root} letters ({cluster:maktab:0} + {cluster:maktab:1} + {cluster:maktab:2} + {letter:ba}). This {pattern} turns a {root} into a place, so the writing root gives you {word:maktab} (desk or office).",
+      prompt: "Tap the letters from right to left to spell {word:maktab}.",
     },
     // 6. The 3-part vowel card: ـُ / و / ـُو.
     {
       kind: "teach_vowel_pair",
       pair: "u",
-      note: "A small loop on top ({vowel:damma}) is a short 'u'. Put {letter:waw} right after it, and they team up to stretch it into a long 'ū'. Tap each card to hear the difference.",
+      note: "A {damma} ({vowel:damma}) is a short 'u'. Put a {waw} ({letter:waw}) right after it, and they team up to stretch it into a long 'ū'. Tap each card to hear the difference.",
     },
     // 7. Pattern 3, result: tap the three root letters inside مَكْتُوب.
     {
       kind: "root_spot",
       wordId: "maktub",
       teachesPattern: true,
-      note: "Start with 'ma-' and add a long 'ū' near the end, and you get a result, like turning 'write' into 'written'. Tap the three root letters ({letter:kaf}, {letter:ta}, {letter:ba}) inside {word:maktub}.",
+      note: "Start with {cluster:maktub:0} (ma-) and put a {waw} before the last {root} letter ({cluster:maktub:0} + {cluster:maktub:1} + {cluster:maktub:2} + {letter:waw} + {letter:ba}). This {pattern} works like adding '-ed' or '-en' in English, turning 'write' into {word:maktub} (written).",
+      prompt: "Tap the three root letters ({letter:kaf}, {letter:ta}, {letter:ba}) inside {word:maktub}.",
       reveal: "The {start:mim} at the front and {letter:waw} near the end are the pattern. The {letter:kaf}, {letter:ta}, and {letter:ba} carry the meaning.",
     },
     // 8. Contrast drill 1: meaning match.
@@ -87,7 +90,7 @@ export const L1_2: LessonManifest = {
       rootId: "ktb",
       wordIds: ["kataba", "kitab", "katib", "maktab", "maktub"],
       tone: "gold",
-      note: "You can now read five different words from a single three-letter root. In Lesson 3, you'll use these exact same patterns to figure out a brand-new word family on your own.",
+      note: "You can now read five different words from a single three-letter {root}. In Lesson 3, you'll use these exact same {pattern|patterns} to figure out a brand-new word family on your own.",
     },
   ],
 };

@@ -1,0 +1,148 @@
+/**
+ * Glossary — the single source of truth for every Arabic term the app names in English copy (fatha,
+ * kasra, damma, sukun, alif, waw, ya, root, pattern). Copy lines name a term with a `{termId}` token
+ * (shows `displayName`) or `{termId|label}` (shows `label`, e.g. `{root|roots}`), and the lesson UI
+ * renders it as a dotted-underline term that opens this entry (`GlossaryTerm`).
+ *
+ * Every Arabic string here is read from vetted data (the vowel marks, letters, root letters, a word
+ * pattern template, vetted words / glue words and pure cluster slices of them); nothing is typed.
+ * `audioKey` only names clips that already exist (`scripts/validate-content.ts` checks the manifest).
+ */
+import { letterClusters } from "@/engine/arabicUtils";
+import { glueAudioKey, wordAudioKey } from "../audioKeys";
+import { GLUE_WORDS, ROOTS, WORDS } from "../mvpLexicon";
+import { LETTERS } from "./letters";
+import { PATTERN_ENTITIES } from "./patterns";
+import { MARK_DISPLAY, SUKUN_DISPLAY, VOWEL_PAIRS, exampleAudioKey, exampleText } from "./vowels";
+
+export const GLOSSARY_IDS = ["fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "root", "pattern"] as const;
+export type GlossaryId = (typeof GLOSSARY_IDS)[number];
+
+/** A concrete example: vetted Arabic, optionally inside a vetted word, with a transliteration or meaning. */
+export interface GlossaryExample {
+  /** One or more vetted Arabic strings (a syllable, a word, or a family of words). */
+  arabic: readonly string[];
+  /** The vetted word the example sits in (e.g. `كْ` in `مَكْتَب`). */
+  inWord?: string;
+  /** Transliteration or meaning, e.g. `ta`, `mak-tab`, `writer`. */
+  caption?: string;
+}
+
+export interface GlossaryEntry {
+  id: GlossaryId;
+  /** Default inline label (`{fatha}` → `fatha`). */
+  displayName: string;
+  /** The mark, letter, root or pattern itself, shown in Scheherazade New. */
+  arabicSymbol?: string;
+  /** One plain-English sentence. */
+  shortDef: string;
+  example: GlossaryExample;
+  /** An existing clip of the example (tap-to-play only). */
+  audioKey?: string;
+}
+
+/** Letter cluster `i` of a vetted word (a pure split). */
+const cluster = (word: string, i: number) => letterClusters(word)[i]?.text ?? "";
+const KTB = ROOTS.ktb.letters;
+
+const ENTRY_LIST: readonly GlossaryEntry[] = [
+  {
+    id: "fatha",
+    displayName: "fatha",
+    arabicSymbol: MARK_DISPLAY.fatha,
+    shortDef: "A small dash above a letter that makes a short 'a' sound.",
+    example: { arabic: [exampleText(VOWEL_PAIRS.a.shortMark.example)], caption: "ta" },
+    audioKey: exampleAudioKey(VOWEL_PAIRS.a.shortMark.example) ?? undefined,
+  },
+  {
+    id: "kasra",
+    displayName: "kasra",
+    arabicSymbol: MARK_DISPLAY.kasra,
+    shortDef: "A small dash underneath a letter that makes a short 'i' sound.",
+    example: { arabic: [exampleText(VOWEL_PAIRS.i.shortMark.example)], caption: "ki" },
+    audioKey: exampleAudioKey(VOWEL_PAIRS.i.shortMark.example) ?? undefined,
+  },
+  {
+    id: "damma",
+    displayName: "damma",
+    arabicSymbol: MARK_DISPLAY.damma,
+    shortDef: "A small loop above a letter that makes a short 'u' sound.",
+    example: { arabic: [exampleText(VOWEL_PAIRS.u.shortMark.example)], caption: "tu" },
+    audioKey: exampleAudioKey(VOWEL_PAIRS.u.shortMark.example) ?? undefined,
+  },
+  {
+    id: "sukun",
+    displayName: "sukun",
+    arabicSymbol: SUKUN_DISPLAY,
+    shortDef: "A small circle above a letter meaning no vowel follows it—just stop on the consonant.",
+    // كْ is cluster 1 of مَكْتَب.
+    example: { arabic: [cluster(WORDS.maktab.voweled, 1)], inWord: WORDS.maktab.voweled, caption: "mak-tab" },
+    audioKey: wordAudioKey("maktab"),
+  },
+  {
+    id: "alif",
+    displayName: "alif",
+    arabicSymbol: LETTERS.alif.glyph,
+    shortDef: "A straight vertical letter with no consonant sound of its own; after a fatha, it stretches 'a' into a long 'ā'.",
+    example: { arabic: [WORDS.bab.voweled], caption: "bāb" },
+    audioKey: wordAudioKey("bab"),
+  },
+  {
+    id: "waw",
+    displayName: "waw",
+    arabicSymbol: LETTERS.waw.glyph,
+    shortDef: "Makes a 'w' sound on its own; after a damma, it stretches 'u' into a long 'ū'.",
+    example: { arabic: [WORDS.maktub.voweled], caption: "maktūb" },
+    audioKey: wordAudioKey("maktub"),
+  },
+  {
+    id: "ya",
+    displayName: "ya",
+    arabicSymbol: LETTERS.ya.glyph,
+    shortDef: "Makes a 'y' sound on its own; after a kasra, it stretches 'i' into a long 'ī'.",
+    example: { arabic: [GLUE_WORDS.fi.text], caption: "fī" },
+    audioKey: glueAudioKey("fi"),
+  },
+  {
+    id: "root",
+    displayName: "root",
+    arabicSymbol: KTB.join(" - "),
+    shortDef: "The three core consonants that carry a word family's shared meaning.",
+    example: { arabic: [WORDS.kataba.voweled, WORDS.kitab.voweled, WORDS.katib.voweled] },
+  },
+  {
+    id: "pattern",
+    displayName: "pattern",
+    arabicSymbol: PATTERN_ENTITIES.faail.arabicTemplate,
+    shortDef: "The vowels and extra letters wrapped around a root to shape its meaning (like person, place, or result).",
+    example: { arabic: [WORDS.katib.voweled], caption: "writer" },
+    audioKey: wordAudioKey("katib"),
+  },
+];
+
+export const GLOSSARY: Readonly<Record<GlossaryId, GlossaryEntry>> = Object.fromEntries(ENTRY_LIST.map((e) => [e.id, e])) as Record<GlossaryId, GlossaryEntry>;
+
+export function isGlossaryId(id: string): id is GlossaryId {
+  return (GLOSSARY_IDS as readonly string[]).includes(id);
+}
+
+/**
+ * A glossary token: `{termId}` or `{termId|label}`. The `(?<!\{)` / `(?!\})` guards keep template
+ * `{{param}}` slots from matching. Copy tokens (`{word:x}`, `{article}`) are matched first in `copy.ts`.
+ */
+export const GLOSSARY_TOKEN_SOURCE = String.raw`([a-z]+)(?:\|([^{}|]+))?`;
+
+/** Problems with one entry (validator, tests): empty fields, or an `audioKey` with no clip in the manifest. */
+export function glossaryEntryErrors(entry: GlossaryEntry, hasClip: (key: string) => boolean): string[] {
+  const out: string[] = [];
+  if (!entry.displayName.trim()) out.push(`${entry.id}: empty displayName`);
+  if (!entry.shortDef.trim()) out.push(`${entry.id}: empty shortDef`);
+  if (entry.example.arabic.length === 0 || entry.example.arabic.some((t) => !t)) out.push(`${entry.id}: example has no Arabic`);
+  if (entry.audioKey !== undefined && !hasClip(entry.audioKey)) out.push(`${entry.id}: audioKey "${entry.audioKey}" is not in the audio manifest`);
+  return out;
+}
+
+/** What a glossary token renders: the custom label, else the entry's display name. */
+export function glossaryLabel(id: GlossaryId, label?: string): string {
+  return label ?? GLOSSARY[id].displayName;
+}

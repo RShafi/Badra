@@ -10,10 +10,14 @@
  *   {root:ktb}     → the root letters joined with “-”    (ك-ت-ب)
  *   {article}      → DEFINITE_PREFIX.text                (الـ)
  *   {cluster:maktab:0} → letter cluster 0 of WORDS.maktab, in its joined shape (مَ + ZWJ; a pure split)
+ * Glossary terms (`entities/glossary.ts`) are English, not Arabic tokens: `{fatha}` renders the entry's
+ * display name and `{root|roots}` a custom label; the UI underlines them and opens the entry. A glossary
+ * token has no colon, so `{root}` is the glossary term and `{root:ktb}` the root letters.
  * Templates (`promptTemplates.ts`) also carry `{{param}}` slots, filled by `fillTemplate()` before
  * resolving. `scripts/validate-content.ts` resolves every line and checks its tokens and case.
  */
 import { joinedCluster } from "@/engine/arabicUtils";
+import { GLOSSARY_TOKEN_SOURCE, glossaryLabel, isGlossaryId, type GlossaryId } from "./entities/glossary";
 import { LETTERS, isLetterId } from "./entities/letters";
 import { LONG_DISPLAY, MARK_DISPLAY } from "./entities/vowels";
 import { DEFINITE_PREFIX, GLUE_WORDS, ROOTS, WORDS } from "./mvpLexicon";
@@ -22,9 +26,24 @@ import type { GlueId, RootId, WordId } from "./types";
 /** A copy line: English with `{kind:id}` tokens for any Arabic. */
 export type CopyLine = string;
 
-export type CopyPart = { text: string; lang: "en" | "ar" };
+/** English text, vetted Arabic, or a glossary term (its English label + the entry it opens). */
+export type CopyPart = { text: string; lang: "en" | "ar" } | { text: string; lang: "term"; termId: GlossaryId };
 
-const TOKEN = /\{(word|letter|start|vowel|long|glue|root|article|cluster)(?::([A-Za-z_-]+(?::\d+)?))?\}/g;
+/**
+ * Groups: 1–2 an Arabic token `{kind:id}` · 3 `{article}` · 4–5 a glossary term `{termId}` / `{termId|label}`.
+ * The guards keep a template's `{{param}}` slot from matching.
+ */
+const TOKEN = new RegExp(
+  String.raw`(?<!\{)\{(?:(word|letter|start|vowel|long|glue|root|cluster):([A-Za-z_-]+(?::\d+)?)|(article)|${GLOSSARY_TOKEN_SOURCE})\}(?!\})`,
+  "g",
+);
+
+/** A glossary token's part. Throws on an unknown term or a padded / empty label. */
+function termPart(id: string, label: string | undefined): CopyPart {
+  if (!isGlossaryId(id)) throw new Error(`copy: unknown glossary term "{${id}}"`);
+  if (label !== undefined && (label.trim() !== label || label === "")) throw new Error(`copy: glossary label "${label}" has extra spaces`);
+  return { text: glossaryLabel(id, label), lang: "term", termId: id };
+}
 
 function letterToken(id: string | undefined) {
   if (!id || !isLetterId(id)) throw new Error(`copy: unknown letter token "${id}"`);
@@ -82,11 +101,33 @@ export function resolveCopy(line: CopyLine): CopyPart[] {
   let last = 0;
   for (const match of line.matchAll(TOKEN)) {
     if (match.index > last) parts.push({ text: line.slice(last, match.index), lang: "en" });
-    parts.push({ text: resolveToken(match[1], match[2]), lang: "ar" });
+    const [, kind, id, article, termId, label] = match;
+    if (kind) parts.push({ text: resolveToken(kind, id), lang: "ar" });
+    else if (article) parts.push({ text: resolveToken(article, undefined), lang: "ar" });
+    else parts.push(termPart(termId, label));
     last = match.index + match[0].length;
   }
   if (last < line.length) parts.push({ text: line.slice(last), lang: "en" });
   return parts;
+}
+
+/** Every glossary-shaped token in a line (`{x}` / `{x|label}`, not `{article}` or `{kind:id}`), well-formed or not. */
+const GLOSSARY_SHAPED = /(?<!\{)\{([a-z]+)(?:\|([^{}]*))?\}(?!\})/g;
+
+/** Every bad glossary token in a line — an unknown term or an empty / padded label — as messages (validator, tests). */
+export function glossaryTokenErrors(line: CopyLine): string[] {
+  const out: string[] = [];
+  for (const [token, id, label] of line.matchAll(GLOSSARY_SHAPED)) {
+    if (id === "article" && label === undefined) continue;
+    if (!isGlossaryId(id)) out.push(`unknown glossary term ${token}`);
+    else if (label !== undefined && (label === "" || label.trim() !== label || label.includes("|"))) out.push(`bad glossary label in ${token}`);
+  }
+  return out;
+}
+
+/** The glossary terms a line names, in order (validator, tests). Throws like `resolveCopy` on a bad token. */
+export function glossaryTerms(line: CopyLine): Array<{ termId: GlossaryId; label: string }> {
+  return resolveCopy(line).flatMap((p) => (p.lang === "term" ? [{ termId: p.termId, label: p.text }] : []));
 }
 
 /** The line as plain text (aria-labels, tests). */

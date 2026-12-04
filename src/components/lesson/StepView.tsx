@@ -36,9 +36,28 @@ type StepViewProps = {
 
 /**
  * Renders one planned lesson / review step. Every Arabic string comes from the step or the data files.
- * Generic over step kinds only: nothing here knows which lesson it is in.
+ * Generic over step kinds only: nothing here knows which lesson it is in. A step whose copy has an
+ * `intro` (a manifest `note` given with a `prompt`) shows it on a flat plate above the exercise; the
+ * shape-shifter spotlight places its own intro next to the letter shapes.
  */
-export function StepView({ step, onComplete, retry }: StepViewProps) {
+export function StepView(props: StepViewProps) {
+  const { step } = props;
+  const copy = step.kind !== "letter_spot" && "copy" in step && typeof step.copy === "object" ? step.copy : undefined;
+  const intro = copy?.intro;
+  if (!intro) return <StepBody {...props} />;
+  return (
+    <div className="flex flex-col gap-4">
+      <div data-qa="step-intro">
+        <SurfacePlate padding="md" className="text-[15px] leading-relaxed text-ink">
+          <CopyText line={intro} />
+        </SurfacePlate>
+      </div>
+      <StepBody {...props} />
+    </div>
+  );
+}
+
+function StepBody({ step, onComplete, retry }: StepViewProps) {
   switch (step.kind) {
     case "teach":
       return <TeachBeat card={step.card} text={step.text} onContinue={() => onComplete(null)} />;

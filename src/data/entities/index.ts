@@ -7,3 +7,4 @@ export * from "./vowels";
 export * from "./roots";
 export * from "./patterns";
 export * from "./lexicon";
+export * from "./glossary";

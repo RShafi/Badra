@@ -10,8 +10,11 @@
  *  - Manifests: one per lesson; every referenced ID exists; every lesson compiles with zero auto-inserted
  *    teach cards; step IDs are unique; the pacing cap holds; choice / dot / connect / spot / phrase steps
  *    have valid, unambiguous options and a real answer that matches the entity data.
+ *  - Glossary: every entry has a name, a definition (sentence case) and Arabic in its example, and its
+ *    optional `audioKey` is in the audio manifest.
  *  - Copy: every English line (templates, entity notes, manifest notes, compiled steps) resolves its
- *    tokens, has no typed Arabic or unfilled `{{param}}`, is in sentence case (Title Case only for proper
+ *    tokens (every `{termId}` / `{termId|label}` names a glossary entry; a term counts as its label for
+ *    the case checks), has no typed Arabic or unfilled `{{param}}`, is in sentence case (Title Case only for proper
  *    nouns) and avoids the banned metaphors. There is no length / sentence cap and no style word list:
  *    human-written lesson copy is used verbatim, so the validator only guards integrity and case.
  *  - Code: no lesson ID literal in LessonRunner or the lesson step components / compiler.
@@ -21,7 +24,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, wordAudioKey } from "../src/data/audioManifest";
-import { copyText, resolveCopy, type CopyLine } from "../src/data/copy";
+import { copyText, glossaryTokenErrors, resolveCopy, type CopyLine } from "../src/data/copy";
+import { GLOSSARY, GLOSSARY_IDS, glossaryEntryErrors } from "../src/data/entities/glossary";
 import { LETTERS, LETTER_IDS, letterByGlyph } from "../src/data/entities/letters";
 import { PATTERN_ENTITIES, PATTERN_IDS } from "../src/data/entities/patterns";
 import { ROOT_ENTITIES, ROOT_ENTITY_IDS } from "../src/data/entities/roots";
@@ -167,8 +171,13 @@ function checkLine(where: string, line: CopyLine | undefined, opts: LineOptions 
   checkedLines.add(key);
   if (ARABIC.test(line)) fail(where, `typed Arabic in an English line (use a {kind:id} token): "${line}"`);
   if (line.includes("{{") || line.includes("}}")) fail(where, `unfilled template param: "${line}"`);
+  // Every glossary token names a real entry (`{fatha}`, `{root|roots}`); reported one by one.
+  const termErrors = glossaryTokenErrors(line);
+  for (const msg of termErrors) fail(where, `${msg}: "${line}"`);
+  if (termErrors.length > 0) return;
   let text: string;
   try {
+    // Glossary terms count as their rendered label (English), so `{fatha|Fatha}` is checked as "Fatha".
     text = resolveCopy(line)
       .map((p) => (p.lang === "ar" ? "ARABIC" : p.text))
       .join("");
@@ -226,6 +235,17 @@ for (const id of VOWEL_PAIR_IDS) {
   }
 }
 for (const [k, v] of Object.entries(VOWEL_SIGN_NOTES)) if (v.how) checkLine(`vowel note ${k}`, v.how);
+
+/* ---------- Glossary ---------- */
+
+check(GLOSSARY_IDS.every((id) => GLOSSARY[id]?.id === id), "glossary", "every glossary id needs its entry");
+for (const id of GLOSSARY_IDS) {
+  const entry = GLOSSARY[id];
+  for (const msg of glossaryEntryErrors(entry, (key) => AUDIO_CLIPS_BY_KEY.has(key))) fail(`glossary ${id}`, msg);
+  checkLine(`glossary ${id} definition`, entry.shortDef);
+  check(!ARABIC.test(entry.displayName) && !ARABIC.test(entry.shortDef), `glossary ${id}`, "Arabic belongs in arabicSymbol / example, not the English");
+  check(entry.example.caption === undefined || !ARABIC.test(entry.example.caption), `glossary ${id}`, "the example caption is English / transliteration");
+}
 
 /* ---------- Manifests ---------- */
 

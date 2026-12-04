@@ -36,7 +36,7 @@ export const L1_1: LessonManifest = {
     {
       kind: "teach_vowel_pair",
       pair: "a",
-      note: "A small dash on top ({vowel:fatha}) is a short 'a'. Put {letter:alif} right after it, and they team up to stretch it into a long 'ā'. Tap each card to hear the difference.",
+      note: "A {fatha} ({vowel:fatha}) is a short 'a'. Put an {alif} ({letter:alif}) right after it, and they team up to stretch it into a long 'ā'. Tap each card to hear the difference.",
     },
     // 6. First word win: build بَاب.
     { kind: "word_build", wordId: "bab", note: "You already know every letter in your first word. Tap them from right to left to spell {word:bab} (door)." },
@@ -54,8 +54,8 @@ export const L1_1: LessonManifest = {
       wordId: "kitab",
       options: ["kataba", "kitab"],
       fixedOrder: true,
-      note: "Listen closely—one of these starts with a short 'i' ({vowel:kasra}) and stretches a long 'ā' in the middle. Which word did you hear?",
-      callout: { vowel: "kasra", wordId: "kitab", text: "A dash underneath is a short 'i'." },
+      note: "Listen closely—one of these starts with a {kasra} ({vowel:kasra}) and has an {alif} ({letter:alif}) in the middle. Which word did you hear?",
+      callout: { vowel: "kasra", wordId: "kitab", text: "A {kasra} ({vowel:kasra}) underneath makes a short 'i'." },
     },
     // 9. Contrast drill 2: build كَتَبَ.
     { kind: "word_build", wordId: "kataba", note: "Now spell {word:kataba} (he wrote) from right to left." },
@@ -67,7 +67,7 @@ export const L1_1: LessonManifest = {
       rootId: "ktb",
       wordIds: ["kataba", "kitab"],
       tone: "gold",
-      note: "Look closely at {word:kataba} (wrote) and {word:kitab} (book). They share the exact same three letters: {letter:kaf}, {letter:ta}, and {letter:ba}. Arabic builds whole word families from three-letter roots like this—while short everyday words like {word:bab} (door) you just learn on sight.",
+      note: "Look closely at {word:kataba} (wrote) and {word:kitab} (book). They share the exact same three letters: {letter:kaf}, {letter:ta}, and {letter:ba}. Arabic builds whole word families from three-letter {root|roots} like this—while short everyday words like {word:bab} (door) you just learn on sight.",
     },
     // 12. Teaser guess for Lesson 1-2 (ungraded, never scheduled).
     {
