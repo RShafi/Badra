@@ -1,9 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ArabicSegments, ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
+import { ArabicRoles, ArabicSegments, ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
 import { duelAudioKey, glueAudioKey, letterAudioKey, phraseAudioKey, wordAudioKey } from "@/data/audioManifest";
 import { letterByGlyph } from "@/data/entities/letters";
+import { wordLetterRoles } from "@/data/entities/patterns";
 import { VOWEL_SIGN_NOTES } from "@/data/entities/vowels";
 import { DOT_FAMILIES, type DotFamilyId } from "@/data/mvpCurriculum";
 import { ACOUSTIC_DUELS, DEFINITE_PREFIX, GLUE_WORDS, PATTERNS, ROOTS, WORDS } from "@/data/mvpLexicon";
@@ -341,7 +342,7 @@ function PatternCard({ pattern, wordId, text, onContinue }: { pattern: PatternId
       </div>
       {root ? (
         <SurfacePlate padding="sm" className="flex flex-wrap items-center justify-center gap-x-2 px-4 text-[15px] text-ink">
-          <ArabicText variant="calligraphy" className="text-2xl text-learn">
+          <ArabicText variant="calligraphy" className="text-2xl text-gold-lip">
             {root.letters.join("-")}
           </ArabicText>
           (“{root.core.toLowerCase()}”) in this pattern gives “{word.english.toLowerCase()}”.
@@ -390,10 +391,10 @@ function CousinsCard({ rootId, wordIds, lookAlikeId, text, onContinue }: { rootI
       <SurfacePlate padding="sm" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 text-[15px] text-ink">
         <span className="font-bold">Cousins</span>
         {wordIds.map((id) => (
-          <MarkedWord key={id} wordId={id} mark={(base) => root.letters.includes(base)} className="text-[36px]" />
+          <ArabicRoles key={id} roles={wordLetterRoles(id)} className="text-[36px] text-ink" />
         ))}
         <span className="text-ink-muted">share</span>
-        <ArabicText variant="calligraphy" className="text-2xl text-learn">
+        <ArabicText variant="calligraphy" className="text-2xl text-gold-lip">
           {root.letters.join("-")}
         </ArabicText>
       </SurfacePlate>

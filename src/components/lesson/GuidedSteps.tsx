@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArabicSegments, ArabicText, CeramicButton, CustomGlyph, SurfacePlate, WordTile } from "@/components/ceramic";
+import { ArabicRoles, ArabicSegments, ArabicText, CeramicButton, CustomGlyph, SurfacePlate, WordTile } from "@/components/ceramic";
 import { sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
 import { PATTERN_ENTITIES } from "@/data/entities/patterns";
 import { LESSONS_BY_ID } from "@/data/mvpCurriculum";
@@ -84,7 +84,50 @@ function StoryBody({ display }: { display: StoryDisplay }) {
       return <RootPlate rootId={display.rootId} />;
     case "phrase":
       return <PhrasePlate wordId={display.wordId} />;
+    case "families":
+      return <FamilyGrid families={display.families} />;
   }
+}
+
+/**
+ * Word families side by side: one column per root (the first family on the right, as Arabic reads), its
+ * words in matching rows so the shared patterns line up. Every word is a tap-to-hear tile colored by the
+ * shared role rule: root letters gold, pattern letters green. Nothing plays on its own.
+ */
+function FamilyGrid({ families }: { families: Extract<StoryDisplay, { type: "families" }>["families"] }) {
+  const rows = Math.max(...families.map((f) => f.wordIds.length));
+  return (
+    <div className="flex w-full flex-col items-center gap-2" data-qa="family-grid">
+      <div dir="rtl" className="grid w-full max-w-xl gap-2.5" style={{ gridTemplateColumns: `repeat(${families.length}, minmax(0, 1fr))` }}>
+        {families.map((f) => (
+          <ArabicText key={`root-${f.rootId}`} className="text-center text-[34px] text-gold-lip">
+            {ROOTS[f.rootId].letters.join("-")}
+          </ArabicText>
+        ))}
+        {Array.from({ length: rows }, (_, r) =>
+          families.map((f) => {
+            const id = f.wordIds[r];
+            if (!id) return <span key={`${f.rootId}-${r}`} aria-hidden />;
+            return (
+              <CeramicButton
+                key={id}
+                variant="neutral"
+                onClick={() => void playAudio(wordAudioKey(id))}
+                aria-label={`Hear ${WORDS[id].english}`}
+                data-qa="family-word"
+                data-word={id}
+                className="h-auto min-w-0 flex-col gap-0 px-2 py-2"
+              >
+                <ArabicRoles className="text-[34px] text-ink lg:text-[40px]" roles={wordLetterRoles(id)} show={["root", "pattern"]} />
+                <span className="text-xs font-semibold text-ink-muted">{firstGloss(id)}</span>
+              </CeramicButton>
+            );
+          }),
+        )}
+      </div>
+      <PatternLegend showRoot />
+    </div>
+  );
 }
 
 /** Word tiles with their meaning; tap one to hear it, or play them in order. Nothing plays on its own. */
@@ -142,7 +185,7 @@ function RootPlate({ rootId }: { rootId: RootId }) {
   const root = ROOTS[rootId];
   return (
     <SurfacePlate tone="elevated" padding="md" className="flex flex-col items-center gap-1 px-6">
-      <ArabicText className="text-[56px] text-learn">{root.letters.join("-")}</ArabicText>
+      <ArabicText className="text-[56px] text-gold-lip">{root.letters.join("-")}</ArabicText>
       <p className="text-[15px] font-semibold text-ink-muted">“{root.core.toLowerCase()}”</p>
     </SurfacePlate>
   );
@@ -471,29 +514,29 @@ export function AnalogyMirror({ step, onComplete }: ExerciseProps<Step<"analogy"
 /**
  * Hear a new word built from a known root + word pattern; pick its English meaning. Also renders the
  * ungraded 1-tap `guess` (the runner never re-queues, grades or schedules it): it shows the known root
- * letters in gold, or with `compareWith` a known word above the new one, the pattern letters of both
- * colored the same; `choices` are English answers instead of word meanings.
+ * letters in gold. With `compareWith` (either kind) a known word sits above the new one, both with root
+ * letters gold and pattern letters green; `choices` are English answers instead of word meanings.
  */
 export function Decode({ step, onComplete }: ExerciseProps<Step<"decode"> | Step<"guess">>) {
   const guess = step.kind === "guess" ? step : null;
-  const choices = guess?.choices;
+  const { choices, compareWith } = step;
   const ex = useChoiceExercise({ optionCount: choices?.length ?? step.options.length, correctIndex: step.correctIndex, onComplete, audioKey: wordAudioKey(step.wordId), drill: true });
   const word = WORDS[step.wordId];
-  const rootLetters = guess && !guess.compareWith && word.rootId ? ROOTS[word.rootId].letters : null;
+  const rootLetters = guess && !compareWith && word.rootId ? ROOTS[word.rootId].letters : null;
   return (
     <div className="flex flex-col gap-5" data-qa={step.kind}>
       <ExercisePrompt eyebrow={guess ? LESSON_UI.justAGuess : "Figure it out"} title={promptTitle(step.copy, "What do you think it means?")} />
-      {guess?.compareWith ? (
+      {compareWith ? (
         <div className="flex flex-col items-center gap-2" data-qa="pattern-compare">
-          <PatternWord wordId={guess.compareWith} caption={firstGloss(guess.compareWith)} />
+          <PatternWord wordId={compareWith} caption={firstGloss(compareWith)} showRoot />
           <CustomGlyph name="arrowRight" size={20} className="rotate-90 text-ink-muted" />
-          <PatternWord wordId={step.wordId} caption={LESSON_UI.newWord} />
-          <PatternLegend />
+          <PatternWord wordId={step.wordId} caption={LESSON_UI.newWord} showRoot />
+          <PatternLegend showRoot />
         </div>
       ) : (
         <div className="flex justify-center">
           {rootLetters ? (
-            <ArabicSegments tone="gold" className="text-[56px] text-ink" segments={wordLetterRoles(step.wordId).map((l) => ({ text: l.text, marked: l.role === "root" }))} />
+            <ArabicRoles className="text-[56px] text-ink" roles={wordLetterRoles(step.wordId)} />
           ) : (
             <ArabicText className="text-[56px] text-ink">{word.voweled}</ArabicText>
           )}

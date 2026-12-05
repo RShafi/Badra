@@ -629,3 +629,43 @@ Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milesto
     - English `choices` ("Opened", "Opener", "A place for opening"; the first is right, in fixed order).
   - The `maftuh` clip plays on tap only. It's never re-queued, graded or scheduled: `maftuh` and `root:fth` stay untaught until `L1-3`, and nothing about it is saved.
 - Only `L1-1` and `L1-2` compile differently; every other lesson's plan is unchanged.
+
+### K. One shared root-highlight rule, inline word popovers & the Lesson 1-3 blueprint
+- **Why `ك` didn't light up:** the vetted data and the role masks were always right. The Cursive Morph (every `word_build`) lit its letter chips and its word pulse gold by **dots** (`hasNuqat`), and the chips stayed gold after the run. So after building `كَتَبَ`, `مَكْتَب` or `كَاتِب`, `ت` and `ب` showed gold while the dotless `ك` (and `ح`, `م`) stayed plain. Root color was also split: gold in the root reveal and guess, green in tiles, the morph and the root spotter (the same green as pattern letters). `CousinsCard` matched root letters ad hoc, so it would also mark a pattern `م`.
+- **One shared rule:** `getWordClusterRoles(word, rootLetters, { template?, templates? })` in `src/engine/arabicUtils.ts` (pure).
+  - It works by base-letter cluster. A tatweel `U+0640` and the ZWJ / ZWNJ ride on the letter before them, so `مَـ` is one cluster.
+  - Letter variants are normalized before matching (`normalizeArabicLetter`: `ک ڪ` → `ك`, `ی ى` → `ي`, `ٱ` → `ا`).
+  - A leading `ال` is `prefix` and is never a root letter.
+  - A vetted template decides the roles only when both its ف / ع / ل slots (the root) and its own letters (`م`, `ا`, `و`) line up with the word, so the `مَـ` / `مِـ` prefixes are `pattern`. Otherwise the root letters are matched from the end of the word backwards.
+  - `letterRoles` and `getRootLetterMask` are thin wrappers. `wordLetterRoles(wordId)` tries the word's own template, then every vetted template. `wordClusterRoles(text, root)` (`patterns.ts`) is the version for text with no word id.
+  - It is unit-tested on the brief's 12 words, including `الكَاتِب`, `المَكْتَب` and `الكِتَاب` (phrase tokens).
+- **One color per role:** `ROLE_TONE` (`ArabicText.tsx`): root = `--gold-lip`, pattern = `--learn`.
+  - `ArabicRoles` renders a role list as color-only spans, so it stays Safari-safe.
+  - Every consumer uses it: `WordTile`, the morph, the root spotter (picks in gold; after Check, roots gold and pattern green), the root reveal, the guess / decode word, `PatternWord`, `CousinsCard`, and every "root" label.
+  - The morph's dot pulse is now only a transient bounce. When done, the word and its chips settle to their roles, so `ك` and `ح` light gold.
+  - `PatternWord showRoot` adds the gold root letters and a "Root letters" key. It is off on root-spotter intros, so the answer isn't shown.
+  - A kasra stays with its letter's cluster (atomic, Safari-safe), so in `فَاتِح` the kasra takes its root letter's gold.
+- **Inline word popovers:** `{wordref:id}`.
+  - `{word:id}` stays plain Arabic, because the locked `L1-1` / `L1-2` manifests use it on drill targets.
+  - The trigger is the whole word with a dotted underline. It uses the shared `InlinePopover`, the glossary's own interaction (hover / focus on desktop, tap on touch, viewport-clamped, `Escape` / outside tap closes, one open at a time, never auto-plays). `GlossaryTerm` now uses the same component.
+  - The card (`WordRef`, data from `src/data/entities/wordRef.ts`) shows:
+    1. the transliteration (built from the vetted harakat and `LETTERS[].latin`) — the meaning;
+    2. a tap-to-play speaker for the word's clip;
+    3. a right-to-left strip of its letters on their own with sound labels (`ā` / `ū` / `ī` for long vowels), root letters gold.
+  - Spoiler rule: popovers go on supporting words only. The validator (`wordRefSpoilers`) fails when a graded step or guess shows a popover for its target, an option or a payoff word. It also fails when a `{word:}` / `{wordref:}` token names an unknown word or a word with no clip. Popover tokens count as Arabic in the sentence-case checks.
+- **Glossary:** `fa` (`ف`, "Makes an 'f' sound. A small loop with one dot on top.") and `hha` (`ح`, shown as "ḥa", "Makes a crisp, breathy 'h' from deep in your throat. No dots."). Both use `فَتَحَ` (*fataḥa*) as the example and play `letter_fa` / `letter_hha`.
+- **`L1-3`: 12 beats, verbatim copy:**
+  1. preview tiles (`فَتَحَ فَاتِح مِفْتَاح مَفْتُوح`);
+  2. `ف` / `ح` letter cards;
+  3. `ف` next to `فـ`, then tap it in `فَتَحَ`;
+  4. spell `فَتَحَ` (new generic `teachesRoot`: teaches `ف-ت-ح`);
+  5. graded deduction `فَاتِح` under `{wordref:katib}`: `decode_word` gains `compareWith` and English `choices` (Opener / Opened / Key);
+  6. place `ا` in `{wordref:fataha}`;
+  7. root spotter on `مَفْتُوح` (popover only on `{wordref:maktub}`);
+  8. spell `مِفْتَاح`, which teaches the Tool pattern (`مِـ` and `ا` green, root gold);
+  9. `مِفْتَاح` vs `مَفْتُوح` by ear;
+  10. blind payoff of all four words (the FSRS signal);
+  11. phrase `البَاب مَفْتُوح`;
+  12. `family_compare` (new generic story): `ك-ت-ب` next to `ف-ت-ح` in matching pattern rows, every word tap-to-hear, roots gold and patterns green.
+
+  It has zero auto-taught cards. `L1-3` teaches the same concepts as before, and every other lesson compiles exactly as before.

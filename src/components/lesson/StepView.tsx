@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArabicSegments, ArabicText, CeramicButton, CustomGlyph, SurfacePlate, WordTile } from "@/components/ceramic";
+import { ArabicRoles, ArabicText, CeramicButton, CustomGlyph, SurfacePlate, WordTile } from "@/components/ceramic";
 import { passageAudioKey, passageTokenAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
 import { wordLetterRoles, wordTemplate } from "@/data/entities/patterns";
 import { ROOT_ENTITIES } from "@/data/entities/roots";
@@ -12,7 +12,6 @@ import { splitArabicTokens, splitSentences } from "@/engine/arabicUtils";
 import type { LessonStep, StepCopy } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
-import { cn } from "@/lib/cn";
 import { AcousticOrCousin } from "./exercises/AcousticOrCousin";
 import { DotPlacer } from "./exercises/DotPlacer";
 import { JoinOrBreak } from "./exercises/JoinOrBreak";
@@ -48,6 +47,8 @@ export function StepView(props: StepViewProps) {
   const intro = copy?.intro;
   if (!intro) return <StepBody {...props} />;
   const patternWord = "teachesPattern" in step && step.teachesPattern && "wordId" in step ? step.wordId : null;
+  // Root letters show in gold too, except where spotting them is the exercise.
+  const showRoot = step.kind !== "root_spotter";
   return (
     <div className="flex flex-col gap-4">
       <div data-qa="step-intro">
@@ -55,8 +56,8 @@ export function StepView(props: StepViewProps) {
           <CopyText line={intro} />
           {patternWord ? (
             <span className="flex flex-col items-center gap-1.5">
-              <PatternWord wordId={patternWord} size="text-[40px]" />
-              <PatternLegend />
+              <PatternWord wordId={patternWord} size="text-[40px]" showRoot={showRoot} />
+              <PatternLegend showRoot={showRoot} />
             </span>
           ) : null}
         </SurfacePlate>
@@ -141,7 +142,7 @@ function RootReveal({ step, onContinue }: { step: Extract<LessonStep, { kind: "r
       eyebrow={step.text.eyebrow}
       title={
         <span className="flex flex-col items-center gap-1">
-          <ArabicText className={cn("text-[64px]", gold ? "text-gold-lip" : "text-learn")}>{root.letters.join("-")}</ArabicText>
+          <ArabicText className="text-[64px] text-gold-lip">{root.letters.join("-")}</ArabicText>
           <span className="text-base font-bold text-ink-muted">
             {ROOT_ENTITIES[step.rootId].latin} · “{root.core.toLowerCase()}”
           </span>
@@ -163,7 +164,7 @@ function RootReveal({ step, onContinue }: { step: Extract<LessonStep, { kind: "r
                 data-qa="root-word"
                 className="h-auto min-w-36 flex-col gap-1 px-5 py-3"
               >
-                <ArabicSegments tone="gold" className="text-[48px] text-ink" segments={wordLetterRoles(id).map((l) => ({ text: l.text, marked: l.role === "root" }))} />
+                <ArabicRoles className="text-[48px] text-ink" roles={wordLetterRoles(id)} />
                 <span className="text-sm font-semibold text-ink-muted">{w.english}</span>
               </CeramicButton>
             );

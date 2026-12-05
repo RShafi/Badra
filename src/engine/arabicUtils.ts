@@ -81,13 +81,12 @@ export function segmentLetters(word: string): string[] {
 export type RootLetterSegment = { text: string; isRoot: boolean };
 
 /**
- * Identifies which letter clusters of `word` are its root letters, matching root letters in order
- * against each cluster's base letter (harakat ignored). E.g. `كَاتِب` + [ك,ت,ب] → [true,false,true,true].
- * Each returned segment keeps its harakat attached, so rendering segments as color-only spans inside
- * one ArabicText node never breaks cursive joining.
+ * Identifies which letter clusters of `word` are its root letters (a thin view of `getWordClusterRoles`).
+ * E.g. `كَاتِب` + [ك,ت,ب] → [true,false,true,true]. Each returned segment keeps its harakat attached, so
+ * rendering segments as color-only spans inside one ArabicText node never breaks cursive joining.
  */
 export function getRootLetterMask(word: string, rootLetters: readonly string[], template?: string): RootLetterSegment[] {
-  return letterRoles(word, rootLetters, template).map((c) => ({ text: c.text, isRoot: c.role === "root" }));
+  return getWordClusterRoles(word, rootLetters, { template }).map((c) => ({ text: c.text, isRoot: c.role === "root" }));
 }
 
 /* ---------- Semantic letter roles ---------- */
@@ -110,35 +109,120 @@ export interface RoleCluster {
 /** The three placeholder root letters of every vetted pattern template (فَاعِل, مَفْعَل, مَفْعُول, مِفْعَال). */
 const TEMPLATE_ROOT = ["ف", "ع", "ل"] as const;
 
+/** Tatweel and the invisible joiners: they stretch or join a letter but are never letters themselves. */
+const JOINERS: ReadonlySet<string> = new Set(["ـ", "‍", "‌"]);
+
+/** Letter variants folded to the one form the vetted roots use (keheh, Farsi yeh, alif maqsura, wasla). */
+const LETTER_VARIANTS: Readonly<Record<string, string>> = {
+  "ک": "ك", // ک keheh
+  "ڪ": "ك", // ڪ swash kaf
+  "ی": "ي", // ی Farsi yeh
+  "ى": "ي", // ى alif maqsura
+  "ٱ": "ا", // ٱ alif wasla
+};
+
+/** Folds one base letter to the form the vetted roots use (`ک` → `ك`); anything else is returned as is. */
+export function normalizeArabicLetter(letter: string): string {
+  return LETTER_VARIANTS[letter] ?? letter;
+}
+
 /**
- * Each base-letter cluster of a vetted word with its role. Indices are clusters, never UTF-16 units, so
- * harakat, shadda and sukun never shift a highlight. A leading `ال` is the `prefix`. With a vetted
- * pattern `template` whose clusters line up with the word's, the template's ف / ع / ل slots are the root
- * letters and everything else is the pattern; otherwise the root letters are matched in order.
+ * Base-letter clusters for highlighting: like `letterClusters`, but a tatweel or invisible joiner rides
+ * on the letter before it (so `مَـ` is one cluster) and each base is normalized for matching. `text`
+ * always keeps the exact original characters.
  */
-export function letterRoles(word: string, rootLetters: readonly string[] | null | undefined, template?: string): RoleCluster[] {
-  const { article } = splitDefiniteArticle(word);
-  const clusters = letterClusters(word);
-  const prefixCount = article ? 2 : 0;
-  const stem = clusters.slice(prefixCount);
-  const roles: LetterRole[] = stem.map(() => (rootLetters?.length ? "pattern" : "plain"));
-  if (rootLetters?.length) {
-    const slots = template ? letterClusters(template) : [];
-    const rootIdx = slots.flatMap((s, i) => (TEMPLATE_ROOT.includes(s.base as (typeof TEMPLATE_ROOT)[number]) ? [i] : []));
-    const fits = slots.length === stem.length && rootIdx.length === rootLetters.length && rootIdx.every((i, k) => stem[i].base === rootLetters[k]);
-    if (fits) {
-      for (const i of rootIdx) roles[i] = "root";
-    } else {
-      let next = 0;
-      stem.forEach((c, i) => {
-        if (next < rootLetters.length && c.base === rootLetters[next]) {
-          roles[i] = "root";
-          next += 1;
-        }
-      });
+function highlightClusters(word: string): { text: string; base: string; key: string }[] {
+  const out: { text: string; base: string; key: string }[] = [];
+  for (const c of letterClusters(word)) {
+    const last = out[out.length - 1];
+    if (JOINERS.has(c.base) && last) {
+      last.text += c.text;
+      continue;
+    }
+    out.push({ text: c.text, base: c.base, key: JOINERS.has(c.base) ? "" : normalizeArabicLetter(c.base) });
+  }
+  return out;
+}
+
+export interface ClusterRoleOptions {
+  /** The word's own vetted pattern template (`فَاعِل` for كَاتِب), tried first. */
+  template?: string;
+  /** Other vetted templates to try when the word's own is unknown (e.g. a phrase token). */
+  templates?: readonly string[];
+}
+
+/** Root-slot indices of a template when it lines up with `stem` letter for letter, else null. */
+function templateFit(stem: readonly { key: string }[], template: string, root: readonly string[]): number[] | null {
+  const slots = highlightClusters(template);
+  if (slots.length !== stem.length) return null;
+  const rootIdx: number[] = [];
+  for (let i = 0; i < slots.length; i += 1) {
+    const slot = slots[i].key;
+    if ((TEMPLATE_ROOT as readonly string[]).includes(slot)) {
+      if (stem[i].key !== root[rootIdx.length]) return null;
+      rootIdx.push(i);
+    } else if (stem[i].key !== slot) {
+      return null;
     }
   }
-  return clusters.map((c, index) => ({ index, text: c.text, base: c.base, role: index < prefixCount ? "prefix" : roles[index - prefixCount] }));
+  return rootIdx.length === root.length ? rootIdx : null;
+}
+
+/**
+ * THE shared highlighting rule: every base-letter cluster of a vetted word with its semantic role. Every
+ * root / pattern highlight in the app reads this one function (via `getRootLetterMask`, `letterRoles`,
+ * `wordLetterRoles` and `ArabicRoles`).
+ *
+ * - Clusters, never UTF-16 units: harakat, shadda, sukun, tatweel and joiners stay on their letter.
+ * - Letter variants are normalized before matching (`ک` = `ك`).
+ * - A leading `ال` is the `prefix` and is never a root letter.
+ * - A vetted template whose pattern letters (م, ا, و …) and ف/ع/ل slots both line up with the word decides
+ *   the roles exactly, so the مَـ / مِـ prefixes and the ا / و inside the word are `pattern`.
+ * - Otherwise the root letters are matched from the end of the word backwards (prefixes such as مَـ come
+ *   first, so a root letter repeated in a prefix is never taken).
+ * - A word with no root is all `plain`.
+ */
+export function getWordClusterRoles(
+  word: string,
+  rootLetters: readonly string[] | null | undefined,
+  options: ClusterRoleOptions = {},
+): RoleCluster[] {
+  const clusters = highlightClusters(word);
+  const hasArticle = clusters.length > 2 && clusters[0].key === ALIF && clusters[1].key === LAM;
+  const prefixCount = hasArticle ? 2 : 0;
+  const stem = clusters.slice(prefixCount);
+  const root = (rootLetters ?? []).map(normalizeArabicLetter);
+  const roles: LetterRole[] = stem.map(() => (root.length ? "pattern" : "plain"));
+  if (root.length) {
+    const candidates = [options.template, ...(options.templates ?? [])].filter((t): t is string => Boolean(t));
+    let rootIdx: number[] | null = null;
+    for (const t of candidates) {
+      rootIdx = templateFit(stem, t, root);
+      if (rootIdx) break;
+    }
+    if (!rootIdx) {
+      rootIdx = [];
+      let next = root.length - 1;
+      for (let i = stem.length - 1; i >= 0 && next >= 0; i -= 1) {
+        if (stem[i].key === root[next]) {
+          rootIdx.push(i);
+          next -= 1;
+        }
+      }
+    }
+    for (const i of rootIdx) roles[i] = "root";
+  }
+  return clusters.map((c, index) => ({
+    index,
+    text: c.text,
+    base: c.base,
+    role: index < prefixCount ? "prefix" : roles[index - prefixCount],
+  }));
+}
+
+/** `getWordClusterRoles` with a single template (kept for existing callers). */
+export function letterRoles(word: string, rootLetters: readonly string[] | null | undefined, template?: string): RoleCluster[] {
+  return getWordClusterRoles(word, rootLetters, { template });
 }
 
 /* ---------- Definite article (الـ) ---------- */

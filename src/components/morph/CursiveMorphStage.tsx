@@ -3,7 +3,8 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
-import { getRootLetterMask, hasNuqat, isNonConnector, segmentLetters } from "@/engine/arabicUtils";
+import { ROLE_TONE } from "@/components/ceramic/ArabicText";
+import { getWordClusterRoles, hasNuqat, isNonConnector, segmentLetters, type LetterRole } from "@/engine/arabicUtils";
 import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
 
@@ -14,6 +15,9 @@ import { cn } from "@/lib/cn";
  *   2. The joined word is revealed by a right-to-left baseline sweep with a golden ligature bridge.
  *   3. The *nuqat* pulse. Audio is tap-to-play (v0.1.8): the first run is silent; the Hear it button
  *      replays the morph with the word, strictly after the sweep, and the pulse fires on audio onset.
+ *   4. Done: the word and its letter chips settle to their semantic roles from the shared rule
+ *      (`getWordClusterRoles`): every root letter gold (dotted or not, so ك and ح light up like ت and ب),
+ *      pattern letters green. The dot pulse is transient and never decides the final colors.
  */
 type Phase = "tiles" | "sweep" | "nuqat" | "done";
 
@@ -22,7 +26,7 @@ type CursiveMorphStageProps = {
   word: string;
   /** Manifest audio key, played after the sweep of a run the learner started (Hear it). */
   audioKey?: string;
-  /** Colors the root letters in the final form. */
+  /** Colors the root (gold) and pattern (green) letters in the final form. */
   rootLetters?: readonly string[];
   /** The word's vetted pattern template, so the root letters come from its ف / ع / ل slots. */
   template?: string;
@@ -53,7 +57,11 @@ export function CursiveMorphStage({ word, audioKey, rootLetters, template, onDon
   });
 
   const clusters = segmentLetters(word);
-  const segments = rootLetters ? getRootLetterMask(word, rootLetters, template) : clusters.map((text) => ({ text, isRoot: false }));
+  const roles: LetterRole[] = rootLetters
+    ? getWordClusterRoles(word, rootLetters, { template }).map((c) => c.role)
+    : clusters.map(() => "plain");
+  const toneOf = (i: number) => ROLE_TONE[roles[i]];
+  const roleColor = (i: number) => (toneOf(i) === "gold" ? "var(--gold-lip)" : toneOf(i) === "learn" ? "var(--learn)" : "var(--ink)");
 
   // Phase 1 → 2: tiles slide together, then the joined word sweeps in.
   useEffect(() => {
@@ -151,20 +159,21 @@ export function CursiveMorphStage({ word, audioKey, rootLetters, template, onDon
               transition={{ duration: SWEEP_MS / 1000, ease: "easeInOut" }}
             >
               <ArabicText variant="calligraphy" className={cn(WORD_SIZE[size], "block px-2 text-ink")}>
-                {segments.map((seg, i) => {
-                  const dotted = phase !== "sweep" && hasNuqat(seg.text);
+                {clusters.map((text, i) => {
+                  const dotted = phase !== "sweep" && hasNuqat(text);
                   return (
                     <motion.span
                       key={i}
                       animate={
                         phase === "nuqat" && dotted
                           ? { color: ["var(--ink)", "var(--gold-lip)", "var(--ink)"] }
-                          : { color: seg.isRoot && phase === "done" ? "var(--learn)" : "var(--ink)" }
+                          : { color: phase === "done" ? roleColor(i) : "var(--ink)" }
                       }
                       transition={{ duration: phase === "nuqat" ? NUQAT_MS / 1000 : 0.3 }}
                       data-nuqat={dotted ? "1" : undefined}
+                      data-role={rootLetters ? roles[i] : undefined}
                     >
-                      {seg.text}
+                      {text}
                     </motion.span>
                   );
                 })}
@@ -180,12 +189,12 @@ export function CursiveMorphStage({ word, audioKey, rootLetters, template, onDon
               data-qa="golden-bridge"
             />
             </div>
-            {/* Stage 3 letter chips: after the sweep, the dotted letters' chips glow gold on audio onset,
-                tying each *nuqat* back to the finished word. Same Scheherazade New glyphs, no drawn paths. */}
+            {/* Letter chips: during the *nuqat* pulse the dotted letters' chips bounce; once done, every chip
+                settles to its role (root gold, pattern green), never to whether it has dots. */}
             <div dir="rtl" className="mt-1 flex justify-center gap-1.5" aria-hidden data-qa="nuqat-chips">
               {clusters.map((cluster, i) => {
                 const dotted = hasNuqat(cluster);
-                const lit = dotted && (phase === "nuqat" || phase === "done");
+                const tone = phase === "done" ? toneOf(i) : undefined;
                 return (
                   <motion.span
                     key={i}
@@ -194,11 +203,15 @@ export function CursiveMorphStage({ word, audioKey, rootLetters, template, onDon
                     transition={{ duration: NUQAT_MS / 1000, ease: "easeOut" }}
                     className={cn(
                       "flex h-11 w-9 items-center justify-center rounded-lg border transition-colors duration-300",
-                      lit ? "border-gold-lip bg-[color-mix(in_srgb,var(--gold)_24%,var(--surface-elevated))]" : "border-divider bg-surface",
+                      tone === "gold"
+                        ? "border-gold-lip bg-[color-mix(in_srgb,var(--gold)_24%,var(--surface-elevated))]"
+                        : tone === "learn"
+                          ? "border-learn bg-surface"
+                          : "border-divider bg-surface",
                     )}
-                    data-nuqat-chip={lit ? "lit" : dotted ? "dotted" : "plain"}
+                    data-chip-role={phase === "done" ? roles[i] : undefined}
                   >
-                    <ArabicText variant="calligraphy" className="text-[22px] text-ink">
+                    <ArabicText variant="calligraphy" className={cn("text-[22px]", tone === "learn" ? "text-learn" : "text-ink")}>
                       {cluster}
                     </ArabicText>
                   </motion.span>

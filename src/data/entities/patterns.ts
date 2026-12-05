@@ -3,7 +3,7 @@
  * The Arabic template comes from the vetted `PATTERNS` table; the rest is plain English for the
  * `pattern_intro` card (a lesson can still pass a `note` when a specific remark helps).
  */
-import { letterRoles, type RoleCluster } from "@/engine/arabicUtils";
+import { getWordClusterRoles, type RoleCluster } from "@/engine/arabicUtils";
 import { PATTERNS as VETTED_TEMPLATES, PATTERN_FOR_ROLE, ROOTS, WORD_IDS, WORDS } from "../mvpLexicon";
 import type { PatternId, PatternRole, WordId } from "../types";
 
@@ -74,7 +74,21 @@ export const PATTERN_ENTITIES: Readonly<Record<PatternId, PatternEntity>> = Obje
  */
 export function wordLetterRoles(wordId: WordId, text: string = WORDS[wordId].voweled): RoleCluster[] {
   const word = WORDS[wordId];
-  return letterRoles(text, word.rootId ? ROOTS[word.rootId].letters : null, word.pattern ? VETTED_TEMPLATES[word.pattern] : undefined);
+  return getWordClusterRoles(text, word.rootId ? ROOTS[word.rootId].letters : null, {
+    template: word.pattern ? VETTED_TEMPLATES[word.pattern] : undefined,
+    templates: ALL_TEMPLATES,
+  });
+}
+
+/** Every vetted pattern template, for text whose word is not known (a phrase token, a tile). */
+const ALL_TEMPLATES: readonly string[] = Object.values(VETTED_TEMPLATES);
+
+/**
+ * Roles for any vetted text and its root letters when the word id is unknown (e.g. a WordTile given only
+ * text): the shared rule, trying every vetted pattern template.
+ */
+export function wordClusterRoles(text: string, rootLetters: readonly string[] | null | undefined): RoleCluster[] {
+  return getWordClusterRoles(text, rootLetters, { templates: ALL_TEMPLATES });
 }
 
 /** The vetted pattern template of a word (`فَاعِل` for كَاتِب), if it has a word pattern. */

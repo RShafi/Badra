@@ -1,6 +1,6 @@
 /**
  * Glossary — the single source of truth for every Arabic term the app names in English copy (fatha,
- * kasra, damma, sukun, alif, waw, ya, the taught consonants ba, ta, kaf and mim, root, pattern). Copy lines name a term with a `{termId}` token
+ * kasra, damma, sukun, alif, waw, ya, the taught consonants ba, ta, kaf, mim, fa and ḥa, root, pattern). Copy lines name a term with a `{termId}` token
  * (shows `displayName`) or `{termId|label}` (shows `label`, e.g. `{root|roots}`), and the lesson UI
  * renders it as a dotted-underline term that opens this entry (`GlossaryTerm`).
  *
@@ -18,7 +18,7 @@ import { LETTERS } from "./letters";
 import { PATTERN_ENTITIES } from "./patterns";
 import { MARK_DISPLAY, SUKUN_DISPLAY, VOWEL_PAIRS, exampleAudioKey, exampleText } from "./vowels";
 
-export const GLOSSARY_IDS = ["fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "root", "pattern"] as const;
+export const GLOSSARY_IDS = ["fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "fa", "hha", "root", "pattern"] as const;
 export type GlossaryId = (typeof GLOSSARY_IDS)[number];
 
 /** A concrete example: vetted Arabic, optionally inside a vetted word, with a transliteration or meaning. */
@@ -142,6 +142,24 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     shortDef: "Makes an 'm' sound. Tucks into a small circle ({start:mim}) at the start or middle of a word.",
     example: { arabic: [WORDS.maktab.voweled], caption: "maktab" },
     audioKey: letterIdAudioKey("mim"),
+    audioOf: "letter",
+  },
+  {
+    id: "fa",
+    displayName: "fa",
+    arabicSymbol: LETTERS.fa.glyph,
+    shortDef: "Makes an 'f' sound. A small loop with one dot on top.",
+    example: { arabic: [WORDS.fataha.voweled], caption: "fataḥa" },
+    audioKey: letterIdAudioKey("fa"),
+    audioOf: "letter",
+  },
+  {
+    id: "hha",
+    displayName: "ḥa",
+    arabicSymbol: LETTERS.hha.glyph,
+    shortDef: "Makes a crisp, breathy 'h' from deep in your throat. No dots.",
+    example: { arabic: [WORDS.fataha.voweled], caption: "fataḥa" },
+    audioKey: letterIdAudioKey("hha"),
     audioOf: "letter",
   },
   {

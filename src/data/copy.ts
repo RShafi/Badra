@@ -2,6 +2,8 @@
  * Copy lines: plain English with `{kind:id}` tokens wherever Arabic appears. Arabic is never typed
  * into an English string — `resolveCopy()` swaps each token for the vetted text from the data files:
  *   {word:bab}     → WORDS.bab.voweled                  (بَاب)
+ *   {wordref:bab}  → the same word, rendered as a word popover (meaning, tap-to-play clip, letter strip).
+ *                    Opt-in, for supporting / reference words only: never a drill's target (spoiler rule).
  *   {letter:ba}    → LETTERS.ba.glyph                    (ب)
  *   {start:kaf}    → LETTERS.kaf.initial, the joined start shape (ZWJ only, no added letters)
  *   {vowel:fatha}  → MARK_DISPLAY.fatha, the mark on its own
@@ -26,15 +28,18 @@ import type { GlueId, RootId, WordId } from "./types";
 /** A copy line: English with `{kind:id}` tokens for any Arabic. */
 export type CopyLine = string;
 
-/** English text, vetted Arabic, or a glossary term (its English label + the entry it opens). */
-export type CopyPart = { text: string; lang: "en" | "ar" } | { text: string; lang: "term"; termId: GlossaryId };
+/**
+ * English text, vetted Arabic (with `wordRef` for a `{wordref:id}` word popover; plain renderers just show
+ * the Arabic), or a glossary term (its English label + the entry it opens).
+ */
+export type CopyPart = { text: string; lang: "en" } | { text: string; lang: "ar"; wordRef?: WordId } | { text: string; lang: "term"; termId: GlossaryId };
 
 /**
  * Groups: 1–2 an Arabic token `{kind:id}` · 3 `{article}` · 4–5 a glossary term `{termId}` / `{termId|label}`.
  * The guards keep a template's `{{param}}` slot from matching.
  */
 const TOKEN = new RegExp(
-  String.raw`(?<!\{)\{(?:(word|letter|start|vowel|long|glue|root|cluster):([A-Za-z_-]+(?::\d+)?)|(article)|${GLOSSARY_TOKEN_SOURCE})\}(?!\})`,
+  String.raw`(?<!\{)\{(?:(word|wordref|letter|start|vowel|long|glue|root|cluster):([A-Za-z_-]+(?::\d+)?)|(article)|${GLOSSARY_TOKEN_SOURCE})\}(?!\})`,
   "g",
 );
 
@@ -53,7 +58,8 @@ function letterToken(id: string | undefined) {
 /** The vetted Arabic a token stands for. Throws on an unknown token so a typo can't ship silently. */
 export function resolveToken(kind: string, id: string | undefined): string {
   switch (kind) {
-    case "word": {
+    case "word":
+    case "wordref": {
       const word = WORDS[id as WordId];
       if (!word) throw new Error(`copy: unknown word token "${id}"`);
       return word.voweled;
@@ -102,7 +108,8 @@ export function resolveCopy(line: CopyLine): CopyPart[] {
   for (const match of line.matchAll(TOKEN)) {
     if (match.index > last) parts.push({ text: line.slice(last, match.index), lang: "en" });
     const [, kind, id, article, termId, label] = match;
-    if (kind) parts.push({ text: resolveToken(kind, id), lang: "ar" });
+    if (kind === "wordref") parts.push({ text: resolveToken(kind, id), lang: "ar", wordRef: id as WordId });
+    else if (kind) parts.push({ text: resolveToken(kind, id), lang: "ar" });
     else if (article) parts.push({ text: resolveToken(article, undefined), lang: "ar" });
     else parts.push(termPart(termId, label));
     last = match.index + match[0].length;
@@ -149,6 +156,7 @@ export function fillTemplate(template: CopyLine, params: Readonly<Record<string,
 /** Copy tokens for template params. */
 export const tok = {
   word: (id: WordId) => `{word:${id}}`,
+  wordref: (id: WordId) => `{wordref:${id}}`,
   letter: (id: string) => `{letter:${id}}`,
   glue: (id: GlueId) => `{glue:${id}}`,
   root: (id: RootId) => `{root:${id}}`,
@@ -157,4 +165,28 @@ export const tok = {
 /** An English gloss as it reads mid-sentence: `Desk / Office` → `desk or office` (glosses hold no proper nouns). */
 export function glossInline(english: string): string {
   return english.replace(/\s*\/\s*/g, " or ").toLowerCase();
+}
+
+/** Every `{word:id}` / `{wordref:id}` token in a line, in order, with its kind. */
+const WORD_TOKEN = /(?<!\{)\{(word|wordref):([A-Za-z_-]+)\}(?!\})/g;
+export function wordTokens(line: CopyLine): Array<{ kind: "word" | "wordref"; wordId: string }> {
+  return [...line.matchAll(WORD_TOKEN)].map(([, kind, wordId]) => ({ kind: kind as "word" | "wordref", wordId }));
+}
+
+/**
+ * Problems with a line's word tokens (validator, tests): a `{word:id}` / `{wordref:id}` naming no vetted word,
+ * or a word with no clip (a word popover's speaker, and every word a line names, must be playable).
+ */
+export function wordTokenErrors(line: CopyLine, hasClip: (key: string) => boolean, clipOf: (id: WordId) => string): string[] {
+  const out: string[] = [];
+  for (const { kind, wordId } of wordTokens(line)) {
+    if (!WORDS[wordId as WordId]) out.push(`unknown word in {${kind}:${wordId}}`);
+    else if (!hasClip(clipOf(wordId as WordId))) out.push(`{${kind}:${wordId}} has no audio clip`);
+  }
+  return out;
+}
+
+/** The word ids a line shows as word popovers (`{wordref:id}`). */
+export function wordRefIds(line: CopyLine): string[] {
+  return wordTokens(line).flatMap((t) => (t.kind === "wordref" ? [t.wordId] : []));
 }

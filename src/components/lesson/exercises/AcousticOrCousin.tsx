@@ -82,7 +82,7 @@ function ImpostorNote({ option, reason }: { option: CousinOption; reason: Impost
       {text}
     </ArabicText>
   );
-  const rootPart = root ? <>, but its root is {ar(root.letters.join("-"), "text-learn")}</> : null;
+  const rootPart = root ? <>, but its root is {ar(root.letters.join("-"), "text-gold-lip")}</> : null;
   return (
     <li className="flex flex-wrap items-center gap-x-1.5">
       {ar(voweled)}
@@ -123,7 +123,7 @@ function Cousin({ step, onComplete }: ExerciseProps<CousinStep>) {
           guidedFeedback(step.copy, ex.correct) ?? <ul className="flex flex-col gap-1">
             <li className="flex flex-wrap items-center gap-x-1.5 font-semibold text-ink">
               The family root:
-              <ArabicText variant="calligraphy" className="text-xl text-learn">
+              <ArabicText variant="calligraphy" className="text-xl text-gold-lip">
                 {root.letters.join("-")}
               </ArabicText>
               (“{root.core}”)

@@ -24,7 +24,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, wordAudioKey } from "../src/data/audioManifest";
-import { copyText, glossaryTerms, glossaryTokenErrors, resolveCopy, type CopyLine } from "../src/data/copy";
+import { copyText, glossaryTerms, glossaryTokenErrors, resolveCopy, wordRefIds, wordTokenErrors, type CopyLine } from "../src/data/copy";
 import { GLOSSARY, GLOSSARY_IDS, glossaryEntryErrors } from "../src/data/entities/glossary";
 import { LETTERS, LETTER_IDS, letterByGlyph } from "../src/data/entities/letters";
 import { PATTERN_ENTITIES, PATTERN_IDS } from "../src/data/entities/patterns";
@@ -175,9 +175,14 @@ function checkLine(where: string, line: CopyLine | undefined, opts: LineOptions 
   const termErrors = glossaryTokenErrors(line);
   for (const msg of termErrors) fail(where, `${msg}: "${line}"`);
   if (termErrors.length > 0) return;
+  // Every {word:id} / {wordref:id} names a vetted word that has a clip.
+  const wordErrors = wordTokenErrors(line, (key) => AUDIO_CLIPS_BY_KEY.has(key), wordAudioKey);
+  for (const msg of wordErrors) fail(where, `${msg}: "${line}"`);
+  if (wordErrors.length > 0) return;
   let text: string;
   try {
-    // Glossary terms count as their rendered label (English), so `{fatha|Fatha}` is checked as "Fatha".
+    // Glossary terms count as their rendered label (English), so `{fatha|Fatha}` is checked as "Fatha";
+    // every Arabic token, a {wordref:id} popover included, counts as its rendered Arabic.
     text = resolveCopy(line)
       .map((p) => (p.lang === "ar" ? "ARABIC" : p.text))
       .join("");
@@ -259,6 +264,7 @@ function specIds(spec: StepSpec): { words: WordId[]; letters: string[] } {
   for (const k of ["words", "wordIds", "options"]) if (Array.isArray(s[k])) words.push(...(s[k] as WordId[]));
   const letters = ["letter", "insert"].map((k) => s[k]).filter((v): v is string => typeof v === "string");
   if (Array.isArray(s.letters)) letters.push(...(s.letters as string[]));
+  if (Array.isArray(s.families)) for (const f of s.families as Array<{ wordIds: WordId[] }>) words.push(...f.wordIds);
   return { words, letters };
 }
 
@@ -271,6 +277,13 @@ function checkSpecRefs(where: string, spec: StepSpec) {
   if (typeof s.pattern === "string") check(PATTERN_ENTITIES[s.pattern as keyof typeof PATTERN_ENTITIES], where, `unknown pattern "${s.pattern}"`);
   if (typeof s.pair === "string") check(VOWEL_PAIRS[s.pair as keyof typeof VOWEL_PAIRS], where, `unknown vowel pair "${s.pair}"`);
   if (typeof s.duel === "string") check(ACOUSTIC_DUELS[s.duel as keyof typeof ACOUSTIC_DUELS], where, `unknown duel "${s.duel}"`);
+  if (Array.isArray(s.families)) {
+    for (const f of s.families as Array<{ rootId: string; wordIds: WordId[] }>) {
+      check(ROOTS[f.rootId as keyof typeof ROOTS], where, `unknown root "${f.rootId}"`);
+      for (const w of f.wordIds) check(WORDS[w]?.rootId === f.rootId, where, `${w} is not in the ${f.rootId} family`);
+    }
+  }
+  if (Array.isArray(s.choices)) (s.choices as string[]).forEach((line, i) => checkLine(`${where} choice ${i + 1}`, line));
   if (typeof s.setId === "string") check(COUSIN_FOIL_SETS.some((c) => c.id === s.setId), where, `unknown cousin set "${s.setId}"`);
   if (typeof s.family === "string" || typeof s.dots === "string") {
     const fam = (s.family ?? s.dots) as string;
@@ -292,6 +305,21 @@ function checkSpecRefs(where: string, spec: StepSpec) {
   }
 }
 
+/**
+ * Spoiler rule: a word popover (`{wordref:id}`) never shows a word a drill asks for (its target, an option
+ * or a payoff round): popovers are for supporting / reference words only. Returns one message per leak.
+ */
+export function wordRefSpoilers(step: LessonStep): string[] {
+  if (!isGradedStep(step) && step.kind !== "guess") return [];
+  const drillWords = new Set<string>();
+  if ("wordId" in step) drillWords.add(step.wordId);
+  if ("options" in step && Array.isArray(step.options)) for (const o of step.options) if (typeof o === "string") drillWords.add(o);
+  if (step.kind === "payoff_run") for (const r of step.rounds) drillWords.add(r.wordId);
+  const copy = "copy" in step && typeof step.copy === "object" ? step.copy : undefined;
+  const lines = Object.values(copy ?? {}).filter((v): v is string => typeof v === "string");
+  return lines.flatMap((line) => wordRefIds(line).filter((id) => drillWords.has(id)).map((id) => `word popover {wordref:${id}} would give away the drill's answer`));
+}
+
 /** Option texts that a learner could not tell apart once harakat are stripped. */
 function ambiguous(texts: readonly string[]): boolean {
   return texts.some((a, i) => texts.some((b, j) => i < j && matchesUnvoweled(a, b)));
@@ -300,8 +328,8 @@ function ambiguous(texts: readonly string[]): boolean {
 function checkStep(where: string, step: LessonStep) {
   const s = step as Record<string, unknown>;
   if ("options" in step && "correctIndex" in step) {
-    // A guess with English `choices` answers from those instead of its (empty) word options.
-    const options = (step.kind === "guess" && step.choices ? step.choices : step.options) as readonly unknown[];
+    // A guess / decode with English `choices` answers from those instead of its (empty) word options.
+    const options = ((step.kind === "guess" || step.kind === "decode") && step.choices ? step.choices : step.options) as readonly unknown[];
     check(options.length >= 2, where, "needs at least 2 options");
     check(step.correctIndex >= 0 && step.correctIndex < options.length, where, "answer index out of range");
     check(new Set(options.map((o) => JSON.stringify(o))).size === options.length, where, "duplicate options");
@@ -313,13 +341,14 @@ function checkStep(where: string, step: LessonStep) {
     case "decode":
     case "guess":
     case "deduce":
-      if (step.kind === "guess" && step.choices) {
-        check(step.options.length === 0, where, "a guess has either word options or English choices, not both");
+      if ((step.kind === "guess" || step.kind === "decode") && step.compareWith) {
+        check(WORDS[step.compareWith].pattern !== undefined && WORDS[step.compareWith].pattern === WORDS[step.wordId].pattern, where, "compareWith must share the word's pattern");
+        if (step.kind === "guess") check(!step.newRoot || WORDS[step.compareWith].rootId !== WORDS[step.wordId].rootId, where, "newRoot: the compared word must come from another root");
+      }
+      if ((step.kind === "guess" || step.kind === "decode") && step.choices) {
+        check(step.options.length === 0, where, "a step has either word options or English choices, not both");
         step.choices.forEach((line, i) => checkLine(`${where} choice ${i + 1}`, line));
-        if (step.compareWith) {
-          check(WORDS[step.compareWith].pattern !== undefined && WORDS[step.compareWith].pattern === WORDS[step.wordId].pattern, where, "compareWith must share the guessed word's pattern");
-          check(!step.newRoot || WORDS[step.compareWith].rootId !== WORDS[step.wordId].rootId, where, "newRoot: the compared word must come from another root");
-        }
+        check(new Set(step.choices.map((l) => l.toLowerCase())).size === step.choices.length, where, "two choices say the same thing");
         break;
       }
       check(step.options[step.correctIndex] === step.wordId, where, "the answer is not the step's word");
@@ -394,6 +423,7 @@ function checkStep(where: string, step: LessonStep) {
     checkLine(`${where} title`, step.title, { label: true });
     checkLine(`${where} copy`, step.copy);
   }
+  for (const msg of wordRefSpoilers(step)) fail(where, msg);
   // Every audio clip the step's word plays exists.
   if ("wordId" in step) check(AUDIO_CLIPS_BY_KEY.has(wordAudioKey(step.wordId)), where, `no clip for ${step.wordId}`);
 }

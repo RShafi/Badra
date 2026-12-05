@@ -97,6 +97,8 @@ type WithCallout = { callout?: VowelCallout };
 
 /** The step's own copy explains this word pattern, so the step teaches it. */
 type WithPattern = { teachesPattern?: PatternId };
+/** The step's own copy names this root's letters, so the step teaches the root. */
+type WithRoot = { teachesRoot?: RootId };
 
 /**
  * What a guided card (`story`) shows under its copy. Every Arabic string is read from the data:
@@ -107,7 +109,9 @@ export type StoryDisplay =
   | { type: "words"; wordIds: readonly WordId[] }
   | { type: "root"; rootId: RootId }
   | { type: "phrase"; wordId: WordId }
-  | { type: "pattern"; pattern: PatternId; wordIds: readonly WordId[]; rootId: RootId | null };
+  | { type: "pattern"; pattern: PatternId; wordIds: readonly WordId[]; rootId: RootId | null }
+  /** Word families side by side: one column per root, words in matching rows (tap to hear). */
+  | { type: "families"; families: ReadonlyArray<{ rootId: RootId; wordIds: readonly WordId[] }> };
 
 export type LessonStep =
   | { kind: "teach"; id: string; card: TeachCard; text: TeachText }
@@ -118,7 +122,7 @@ export type LessonStep =
   | ({ kind: "dot_placer"; wordId: WordId; letter: string; position: number; familyId: DotFamilyId; options: readonly DotConfig[] } & ChoiceStep & WithCopy)
   | ({ kind: "join_or_break"; wordId: WordId; position: number; letters: readonly [string, string]; joins: boolean; options: readonly ["joins", "breaks"] } & ChoiceStep & WithCopy)
   /** `bare`: the tiles are the word's bare letters (no vowel marks); otherwise its letter + vowel clusters. */
-  | ({ kind: "word_build"; id: string; wordId: WordId; tiles: readonly string[]; bare?: true } & WithCopy & WithPattern)
+  | ({ kind: "word_build"; id: string; wordId: WordId; tiles: readonly string[]; bare?: true } & WithCopy & WithPattern & WithRoot)
   | ({ kind: "morph_craft"; id: string; wordId: WordId; tray: readonly string[] } & WithCopy)
   | ({ kind: "deduce"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy)
   | ({ kind: "root_spotter"; id: string; wordId: WordId } & WithCopy & WithPattern)
@@ -142,8 +146,12 @@ export type LessonStep =
    * where `insert` goes (gap g = after base cluster g − 1). Teaches the finished word.
    */
   | ({ kind: "analogy"; fromId: WordId; wordId: WordId; insert: string; base: readonly string[]; options: readonly number[] } & ChoiceStep & WithCopy & WithPattern)
-  /** Decode before being told: hear a new word made from a known pattern + root, pick its meaning. */
-  | ({ kind: "decode"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy)
+  /**
+   * Decode before being told: hear a new word made from a known pattern + root, pick its meaning. With
+   * `choices` (English answers), `options` is empty and `correctIndex` points into `choices`; `compareWith`
+   * shows a known word with the same pattern above it.
+   */
+  | ({ kind: "decode"; wordId: WordId; options: readonly WordId[]; choices?: readonly CopyLine[]; compareWith?: WordId } & ChoiceStep & WithCopy)
   /**
    * An ungraded 1-tap guess by ear (same screen as `decode`; never re-queued, never graded, never scheduled).
    * `choices`: English answers (copy lines) instead of word meanings; then `options` is empty and
@@ -221,6 +229,7 @@ export function stepConcepts(step: LessonStep): { teaches: string[]; requires: s
   const extra = [
     ...("callout" in step && step.callout ? [`vowel:${step.callout.vowel}`] : []),
     ...("teachesPattern" in step && step.teachesPattern ? [`pattern:${step.teachesPattern}`] : []),
+    ...("teachesRoot" in step && step.teachesRoot ? [`root:${step.teachesRoot}`] : []),
   ];
   if (extra.length === 0) return base;
   return { teaches: unique([...base.teaches, ...extra]), requires: base.requires.filter((c) => !extra.includes(c)) };
@@ -280,7 +289,7 @@ function ownConcepts(step: LessonStep): { teaches: string[]; requires: string[] 
       return { teaches: [`word:${step.wordId}`], requires: [`word:${step.fromId}`, "vowel:long_a"] };
     case "decode": {
       const w = WORDS[step.wordId];
-      return { teaches: [`word:${step.wordId}`], requires: [`root:${w.rootId}`, `pattern:${w.pattern}`] };
+      return { teaches: [`word:${step.wordId}`], requires: [`root:${w.rootId}`, `pattern:${w.pattern}`, ...(step.compareWith ? [`word:${step.compareWith}`] : [])] };
     }
     case "guess":
       // A guess on a brand-new root introduces it in its own copy (and teaches nothing: it is a teaser).
@@ -822,6 +831,8 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
   const callout = "callout" in spec && spec.callout ? { callout: vowelCallout(spec.callout) } : {};
   /** The word pattern a step teaches when its own copy explains it (`teachesPattern`). */
   const taughtPattern = "teachesPattern" in spec && spec.teachesPattern && "wordId" in spec ? { teachesPattern: need(WORDS[spec.wordId].pattern, `${spec.wordId} has no word pattern`) } : {};
+  /** The root a step teaches when its own copy names the root letters (`teachesRoot`). */
+  const taughtRoot = "teachesRoot" in spec && spec.teachesRoot && "wordId" in spec ? { teachesRoot: need(WORDS[spec.wordId].rootId, `${spec.wordId} has no root`) } : {};
   switch (spec.kind) {
     /* ----- Teach ----- */
     case "preview": {
@@ -913,6 +924,16 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         requires: phraseNeeds(spec.wordId).filter((x) => !teaches.includes(x)),
       });
     }
+    case "family_compare":
+      return t.add({
+        kind: "story",
+        id: `${seed}:families:${spec.families.map((f) => f.rootId).join("-")}`,
+        eyebrow: T.families.eyebrow,
+        copy: need(spec.note, "family_compare needs a note"),
+        display: { type: "families", families: spec.families },
+        teaches: [],
+        requires: unique(spec.families.flatMap((f) => [`root:${f.rootId}`, ...f.wordIds.map((id) => `word:${id}`)])),
+      });
     case "passage_read": {
       const passage = need(lesson.passage, `${lesson.id} has no passage`);
       return t.add({ kind: "passage", id: `${seed}:passage`, lessonId: lesson.id, text: passage.text, copy: copyFor(spec, P.passage_read) });
@@ -967,6 +988,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         ...wordBuildStep(spec.wordId, seed, spec.tiles === "letters"),
         copy: copyFor(spec, fillTemplate(P.word_build, { word: tok.word(spec.wordId), english: gloss(spec.wordId) })),
         ...taughtPattern,
+        ...taughtRoot,
       } as LessonStep);
     }
     case "analogy_mirror": {
@@ -991,8 +1013,17 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
     }
     case "root_spot":
       return t.add({ kind: "root_spotter", id: `${seed}:rootspot:${spec.wordId}`, wordId: spec.wordId, copy: copyFor(spec, fillTemplate(P.root_spot, { word: tok.word(spec.wordId) })), ...taughtPattern });
-    case "decode_word":
-      return t.add({ kind: "decode", id: `${seed}:decode:${spec.wordId}`, wordId: spec.wordId, ...pick(spec.wordId, spec.options, `decode:${spec.wordId}`), copy: copyFor(spec, fillTemplate(P.decode_word, { word: tok.word(spec.wordId) })) });
+    case "decode_word": {
+      const id = `${seed}:decode:${spec.wordId}`;
+      const copy = copyFor(spec, fillTemplate(P.decode_word, { word: tok.word(spec.wordId) }));
+      const compare = spec.compareWith ? { compareWith: spec.compareWith } : {};
+      if (spec.choices) {
+        // The first listed choice is the answer.
+        const choices = fixed ? [...spec.choices] : seededShuffle(spec.choices, `${seed}:decode-choices:${spec.wordId}`);
+        return t.add({ kind: "decode", id, wordId: spec.wordId, options: [], choices, correctIndex: choices.indexOf(spec.choices[0]), ...compare, copy });
+      }
+      return t.add({ kind: "decode", id, wordId: spec.wordId, ...pick(spec.wordId, spec.options, `decode:${spec.wordId}`), ...compare, copy });
+    }
     case "deduce_word":
       return t.add({ ...deduceStep(spec.wordId, seed), copy: copyFor(spec, fillTemplate(P.deduce_word, { word: tok.word(spec.wordId) })) } as LessonStep);
     case "guess": {

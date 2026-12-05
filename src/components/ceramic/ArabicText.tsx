@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { LetterRole, RoleCluster } from "@/engine/arabicUtils";
 import { cn } from "@/lib/cn";
 
 type ArabicTextProps = {
@@ -43,7 +44,16 @@ const MARK_COLOR = {
   error: "var(--error)",
 } as const;
 
-export type ArabicSegment = { text: string; marked?: boolean };
+type MarkTone = keyof typeof MARK_COLOR;
+
+/**
+ * The one semantic color per letter role, used everywhere a word shows its parts: root letters are gold,
+ * pattern letters are green. The الـ prefix and plain letters stay ink.
+ */
+export const ROLE_TONE: Readonly<Partial<Record<LetterRole, MarkTone>>> = { root: "gold", pattern: "learn" };
+
+/** A cluster, whether it is marked, an optional tone of its own, and its role (for QA hooks). */
+export type ArabicSegment = { text: string; marked?: boolean; tone?: MarkTone; role?: LetterRole };
 
 /**
  * One Arabic word (or phrase) rendered as letter clusters inside a single ArabicText node, with marked
@@ -58,7 +68,7 @@ export function ArabicSegments({
   className,
 }: {
   segments: readonly ArabicSegment[];
-  tone?: keyof typeof MARK_COLOR;
+  tone?: MarkTone;
   variant?: "calligraphy" | "body";
   className?: string;
 }) {
@@ -66,13 +76,38 @@ export function ArabicSegments({
     <ArabicText variant={variant} className={className}>
       {segments.map((seg, i) =>
         seg.marked ? (
-          <span key={i} style={{ color: MARK_COLOR[tone] }} data-mark="1">
+          <span key={i} style={{ color: MARK_COLOR[seg.tone ?? tone] }} data-mark="1" data-role={seg.role}>
             {seg.text}
           </span>
         ) : (
-          <span key={i}>{seg.text}</span>
+          <span key={i} data-role={seg.role}>
+            {seg.text}
+          </span>
         ),
       )}
     </ArabicText>
   );
+}
+
+/**
+ * A word colored by its semantic letter roles (from the shared `getWordClusterRoles` rule): root letters in
+ * gold, pattern letters in green (`ROLE_TONE`). `show` picks which roles are colored, so a drill can
+ * hide the answer (e.g. roots stay ink until a root spotter is checked). Color only, like ArabicSegments.
+ */
+export function ArabicRoles({
+  roles,
+  show = ["root"],
+  variant = "calligraphy",
+  className,
+}: {
+  roles: readonly RoleCluster[];
+  show?: readonly LetterRole[];
+  variant?: "calligraphy" | "body";
+  className?: string;
+}) {
+  const segments = roles.map((c) => {
+    const tone = show.includes(c.role) ? ROLE_TONE[c.role] : undefined;
+    return { text: c.text, marked: Boolean(tone), tone, role: c.role };
+  });
+  return <ArabicSegments segments={segments} variant={variant} className={className} />;
 }

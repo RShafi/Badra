@@ -88,6 +88,7 @@ export const TEACH_TEMPLATES = {
   },
   preview: { eyebrow: "Lesson preview" },
   phrase_read: { eyebrow: "Read a phrase" },
+  families: { eyebrow: "Word families" },
 } as const satisfies Record<string, { eyebrow: string; title?: CopyLine; body?: CopyLine }>;
 
 /** Small UI strings shared by lesson components. */
@@ -99,6 +100,7 @@ export const LESSON_UI = {
   tapToHear: "Tap to hear",
   justAGuess: "Just a guess",
   patternLetters: "Pattern letters",
+  rootLetters: "Root letters",
   newWord: "New word",
   correct: "That's it.",
   wrong: "Not quite. The right answer is highlighted.",

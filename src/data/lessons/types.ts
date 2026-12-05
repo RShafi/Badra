@@ -48,6 +48,17 @@ interface TeachesPattern {
   teachesPattern?: boolean;
 }
 
+/** The step's own copy names its word's 3 root letters (e.g. “tap the three root letters”), so the step teaches that root. */
+interface TeachesRoot {
+  teachesRoot?: boolean;
+}
+
+/** One word family for `family_compare`: a root and some of its words, in row order. */
+export interface FamilySpec {
+  rootId: RootId;
+  wordIds: readonly WordId[];
+}
+
 export type StepSpec = StepText &
   (
     /* ---------- Teach (ungraded) ---------- */
@@ -81,6 +92,11 @@ export type StepSpec = StepText &
     | { kind: "phrase_read"; wordId: WordId; introduces?: { glue?: readonly GlueId[]; article?: boolean } }
     /** The lesson's mini-passage, one sentence at a time. */
     | { kind: "passage_read" }
+    /**
+     * Word families side by side (one column per root, words in matching rows), every word a tap-to-hear
+     * tile with its root letters gold and its pattern letters green, so the shared patterns line up.
+     */
+    | { kind: "family_compare"; families: readonly FamilySpec[] }
 
     /* ---------- Graded ---------- */
     | { kind: "dot_place"; wordId: WordId; letter: LetterId }
@@ -95,12 +111,16 @@ export type StepSpec = StepText &
      * Spell a word from its letters (foundational), or forge it from its root (pattern words).
      * `tiles: "letters"` spells any word, pattern words included, from its bare letters (no vowel marks), right to left.
      */
-    | ({ kind: "word_build"; wordId: WordId; tiles?: "letters" } & TeachesPattern)
+    | ({ kind: "word_build"; wordId: WordId; tiles?: "letters" } & TeachesPattern & TeachesRoot)
     /** Turn `from` into `wordId` by placing one letter (`insert`) in the right gap. */
     | ({ kind: "analogy_mirror"; from: WordId; wordId: WordId; insert: LetterId } & TeachesPattern)
     | ({ kind: "root_spot"; wordId: WordId } & TeachesPattern)
-    /** Hear a new word from a known root + pattern; pick its meaning before being told. */
-    | ({ kind: "decode_word"; wordId: WordId; options: readonly WordId[] } & FixedOrder)
+    /**
+     * Hear a new word from a known root + pattern; pick its meaning before being told. Options are word
+     * meanings, or `choices`: English answers, the first one right. `compareWith` shows a known word with
+     * the same pattern above it (root letters gold, pattern letters green).
+     */
+    | ({ kind: "decode_word"; wordId: WordId; compareWith?: WordId } & ({ options: readonly WordId[]; choices?: never } | { choices: readonly CopyLine[]; options?: never }) & FixedOrder)
     /** Root + word-pattern clues → meaning (foils from the same root). */
     | { kind: "deduce_word"; wordId: WordId }
     /**

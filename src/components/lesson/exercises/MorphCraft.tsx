@@ -56,7 +56,7 @@ function Forge({ step, onComplete }: ExerciseProps<CraftStep>) {
         {step.copy?.prompt ? <CopyText line={step.copy.prompt} /> : <span className="flex flex-wrap items-center justify-center gap-x-1.5">
           Tap the
           <UiLabelText label={getLabel("root", tier)} />
-          <ArabicText variant="calligraphy" className="text-xl text-learn">
+          <ArabicText variant="calligraphy" className="text-xl text-gold-lip">
             {root.letters.join("-")}
           </ArabicText>
           <span>(“{root.core}”) into the word pattern, right to left.</span>
@@ -111,7 +111,7 @@ function Deduce({ step, onComplete }: ExerciseProps<DeduceStep>) {
       <SurfacePlate padding="sm" className="flex flex-col gap-1 px-4 text-[15px] text-ink">
         <p className="flex flex-wrap items-center gap-x-1.5">
           <UiLabelText label={getLabel("root", tier)} className="font-bold" />
-          <ArabicText variant="calligraphy" className="text-xl text-learn">
+          <ArabicText variant="calligraphy" className="text-xl text-gold-lip">
             {root.letters.join("-")}
           </ArabicText>
           = {root.core}

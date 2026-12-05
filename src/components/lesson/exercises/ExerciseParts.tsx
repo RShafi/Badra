@@ -116,7 +116,7 @@ export function TextTileOption({
           {rootLetters ? (
             <>
               root
-              <ArabicText variant="calligraphy" className="text-lg text-learn">
+              <ArabicText variant="calligraphy" className="text-lg text-gold-lip">
                 {rootLetters.join("-")}
               </ArabicText>
             </>

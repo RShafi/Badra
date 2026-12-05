@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArabicSegments, ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
-import { getRootLetterMask } from "@/engine/arabicUtils";
+import { ArabicSegments, ArabicText, CeramicButton, CustomGlyph, ROLE_TONE, SurfacePlate } from "@/components/ceramic";
+import { getWordClusterRoles } from "@/engine/arabicUtils";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
@@ -36,7 +36,8 @@ type RootSpotterProps = {
  * Keys: `1`–`9` toggle letters (right to left), `Enter` checks / continues.
  */
 export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spotter", title, reveal, continueLabel = "Continue", audioKey, template }: RootSpotterProps) {
-  const segments = getRootLetterMask(word, rootLetters, template);
+  // The shared role rule (root / pattern / الـ prefix); roots stay ink until the learner checks.
+  const segments = getWordClusterRoles(word, rootLetters, { template }).map((c) => ({ text: c.text, role: c.role, isRoot: c.role === "root" }));
   const rootIdx = segments.flatMap((s, i) => (s.isRoot ? [i] : []));
   const [picked, setPicked] = useState<number[]>([]);
   const [hinted, setHinted] = useState<number[]>([]);
@@ -86,7 +87,11 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
       {hear ? <ListenButton onClick={hear} label="Hear the word" /> : null}
 
       <div className="flex justify-center">
-        <ArabicSegments className="text-[60px] text-ink" segments={segments.map((s, i) => ({ text: s.text, marked: checked ? s.isRoot : selected.includes(i) }))} />
+        <ArabicSegments className="text-[60px] text-ink" segments={segments.map((s, i) => {
+            // Before checking: the learner's picks in the root color. After: every role in its own color.
+            const tone = checked ? ROLE_TONE[s.role] : selected.includes(i) ? ROLE_TONE.root : undefined;
+            return { text: s.text, marked: Boolean(tone), tone, role: checked ? s.role : undefined };
+          })} />
       </div>
 
       <div dir="rtl" className="flex flex-wrap justify-center gap-2" role="group" aria-label="Letters">
@@ -107,7 +112,7 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
                   state === "correct" && "bg-[color-mix(in_srgb,var(--learn)_14%,var(--surface-elevated))]",
                   state === "wrong" && "bg-[color-mix(in_srgb,var(--error)_14%,var(--surface-elevated))]",
                   state === "dim" && "opacity-55",
-                  hinted.includes(i) && !checked && "text-learn",
+                  hinted.includes(i) && !checked && "text-gold-lip",
                 )}
               >
                 <ArabicText variant="calligraphy" className="text-[32px]">
@@ -127,7 +132,7 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
           <span className="flex flex-wrap items-center gap-2">
             {correct ? <CustomGlyph name="check" size={18} /> : null}
             {correct ? "Root found:" : "Not quite. The root is"}
-            <ArabicText variant="calligraphy" className="text-xl text-learn">
+            <ArabicText variant="calligraphy" className="text-xl text-gold-lip">
               {rootLetters.join("-")}
             </ArabicText>
           </span>

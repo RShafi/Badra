@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
-import { getRootLetterMask } from "@/engine/arabicUtils";
+import { wordClusterRoles } from "@/data/entities/patterns";
 import { cn } from "@/lib/cn";
-import { ArabicSegments, ArabicText } from "./ArabicText";
+import { ArabicRoles, ArabicText } from "./ArabicText";
 import { ceramicPressClasses } from "./CeramicButton";
 import { CustomGlyph } from "./CustomGlyph";
 
@@ -68,10 +68,8 @@ function TileWord(props: WordTileProps) {
   const size = WORD_SIZE[props.size ?? "md"];
   if (props.stars === 1) {
     if (props.rootLetters) {
-      // Root letters recolor only (ArabicSegments): no weight / padding / background change, so the
-      // word stays one cursive run in WebKit.
-      const segments = getRootLetterMask(props.voweled, props.rootLetters).map((l) => ({ text: l.text, marked: l.isRoot }));
-      return <ArabicSegments segments={segments} className={cn(size, "text-ink")} />;
+      // Root letters in gold via the shared role rule; color only, so the word stays one cursive run in WebKit.
+      return <ArabicRoles roles={wordClusterRoles(props.voweled, props.rootLetters)} className={cn(size, "text-ink")} />;
     }
     return (
       <ArabicText variant="calligraphy" className={cn(size, "text-ink")}>
