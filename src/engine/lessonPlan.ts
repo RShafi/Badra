@@ -721,6 +721,29 @@ export function conceptsAfter(lessonId: LessonId): Set<string> {
   return known;
 }
 
+/**
+ * The words a drill asks for: its target, its word options and its payoff rounds. Popovers never show
+ * these (spoiler rule), whether as a word popover or inside a root popover's word row.
+ */
+export function stepDrillWords(step: LessonStep): Set<WordId> {
+  const words = new Set<WordId>();
+  if (!isGradedStep(step) && step.kind !== "guess") return words;
+  if ("wordId" in step) words.add(step.wordId);
+  if ("options" in step && Array.isArray(step.options)) for (const o of step.options) if (typeof o === "string") words.add(o as WordId);
+  if (step.kind === "payoff_run") for (const r of step.rounds) words.add(r.wordId);
+  return words;
+}
+
+/**
+ * The words taught before step `index` of a lesson's plan: everything earlier lessons taught plus the
+ * `word:` concepts of this lesson's earlier steps (the Teacher's own bookkeeping).
+ */
+export function wordsTaughtBefore(lessonId: LessonId, steps: readonly LessonStep[], index: number): Set<WordId> {
+  const concepts = conceptsBefore(lessonId);
+  for (const step of steps.slice(0, Math.max(index, 0))) for (const c of stepConcepts(step).teaches) concepts.add(c);
+  return new Set([...concepts].filter((c) => c.startsWith("word:")).map((c) => c.slice(5) as WordId));
+}
+
 /** Words the learner has met before `lessonId`. */
 function wordsBefore(lessonId: LessonId): WordId[] {
   const index = LESSONS.findIndex((l) => l.id === lessonId);

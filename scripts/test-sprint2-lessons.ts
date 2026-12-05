@@ -3,8 +3,24 @@
  * Run: npx tsx scripts/test-sprint2-lessons.ts — pure Node, no browser, exits non-zero on failure.
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { AUDIO_CLIPS, AUDIO_KEY_PATTERN } from "../src/data/audioManifest";
-import { copyText, glossaryTerms, glossaryTokenErrors, resolveCopy, wordRefIds, wordTokenErrors } from "../src/data/copy";
+import { copyText, glossaryTerms, glossaryTokenErrors, resolveCopy, rootTokenErrors, rootTokens, wordRefIds, wordTokenErrors } from "../src/data/copy";
+import { gameTermErrors, gerundRootErrors, parentheticalGlossErrors } from "../src/data/copyLint";
+import { rootRefInfo } from "../src/data/entities/rootRef";
+import { ROOT_ENTITIES } from "../src/data/entities/roots";
+import {
+  createStepQueue,
+  queueBack,
+  queueCanGoBack,
+  queueCanGoNext,
+  queueCommitsProgress,
+  queueComplete,
+  queueCurrent,
+  queueDone,
+  queueNext,
+  type StepQueueState,
+} from "../src/engine/stepQueue";
 import { GLOSSARY, GLOSSARY_IDS, glossaryEntryErrors } from "../src/data/entities/glossary";
 import { LETTERS } from "../src/data/entities/letters";
 import { wordClusterRoles, wordLetterRoles, wordTemplate } from "../src/data/entities/patterns";
@@ -57,6 +73,8 @@ import {
   phraseForStar,
   sameDots,
   stepConcepts,
+  stepDrillWords,
+  wordsTaughtBefore,
   type LessonStep,
 } from "../src/engine/lessonPlan";
 import { seededShuffle } from "../src/engine/random";
@@ -324,16 +342,16 @@ test("L1-1: every line of copy is the human brief, verbatim", () => {
     [dotT.kind === "dot_placer" ? text(dotT.copy?.prompt) : "", "Now place the dots to make ta (ت)."],
     [connect.kind === "teach" ? text(connect.text.body) : "", "Arabic reads from right to left. This straight line is alif (ا)—it connects to the letter before it, but never to the letter after it, which is why you'll see a small gap."],
     [pair.kind === "teach" ? text(pair.text.body) : "", "A fatha (ـَ) is a short 'a'. Put an alif (ا) right after it, and they team up to stretch it into a long 'ā'. Tap each card to hear the difference."],
-    [buildBab.kind === "word_build" ? text(buildBab.copy?.prompt) : "", "You already know every letter in your first word. Tap them from right to left to spell بَاب (door)."],
-    [spot.kind === "letter_spot" ? text(spot.copy?.prompt) : "", "This letter is kaf (ك), and it makes a 'k' sound. When it connects to the next letter, it flattens out into كـ. Tap the kaf (كـ) at the start of كَتَبَ (he wrote)."],
+    [buildBab.kind === "word_build" ? text(buildBab.copy?.prompt) : "", "You already know every letter in your first word. Tap them from right to left to spell بَاب."],
+    [spot.kind === "letter_spot" ? text(spot.copy?.prompt) : "", "This letter is kaf (ك), and it makes a 'k' sound. When it connects to the next letter, it flattens out into كـ. Tap the kaf (كـ) at the start of كَتَبَ."],
     [spot.kind === "letter_spot" ? String(spot.copy?.intro ?? "") : "x", ""],
     [contrast.kind === "listen_contrast" ? text(contrast.copy?.prompt) : "", "Listen closely—one of these starts with a kasra (ـِ) and has an alif (ا) in the middle. Which word did you hear?"],
     [contrast.kind === "listen_contrast" ? text(contrast.callout?.text) : "", "A kasra (ـِ) underneath makes a short 'i'."],
-    [buildKataba.kind === "word_build" ? text(buildKataba.copy?.prompt) : "", "Now spell كَتَبَ (he wrote) from right to left."],
+    [buildKataba.kind === "word_build" ? text(buildKataba.copy?.prompt) : "", "Now spell كَتَبَ from right to left."],
     [payoff.kind === "payoff_run" ? text(payoff.copy?.prompt) : "", "No hints this time. Tap play and pick the word you hear."],
     [
       reveal.kind === "root_reveal" ? text(reveal.text.body) : "",
-      "Look closely at كَتَبَ (wrote) and كِتَاب (book). They share the exact same three letters: ك, ت, and ب. Arabic builds whole word families from three-letter roots like this—while short everyday words like بَاب (door) you just learn on sight.",
+      "Look closely at كَتَبَ and كِتَاب. They share the exact same three letters: ك, ت, and ب. Arabic builds whole word families from three-letter roots like this—while short everyday words like بَاب you just learn on sight.",
     ],
     [guess.kind === "guess" ? text(guess.copy?.prompt) : "", "Quick guess before Lesson 2: listen to مَكْتُوب. Since it uses those same three letters (ك - ت - ب), what do you think it means?"],
     [guess.kind === "guess" ? text(guess.copy?.onCorrect) : "", "Right—it means written. In Lesson 2, you'll unlock the rest of this word family."],
@@ -351,6 +369,11 @@ test("L1-1: every line of copy is the human brief, verbatim", () => {
   assert.deepEqual(contrast.kind === "listen_contrast" ? terms(contrast.copy?.prompt) : [], ["kasra:kasra", "alif:alif"]);
   assert.deepEqual(contrast.kind === "listen_contrast" ? terms(contrast.callout?.text) : [], ["kasra:kasra"]);
   assert.deepEqual(reveal.kind === "root_reveal" ? terms(reveal.text.body) : [], ["root:roots"]);
+  // Meanings live in word popovers on supporting words (never a drill's own word), not in brackets.
+  const refs = steps.map((s) => ("copy" in s && typeof s.copy === "object" ? Object.values(s.copy ?? {}).flatMap((l) => (typeof l === "string" ? wordRefIds(l) : [])) : []));
+  assert.deepEqual(refs.flat(), [], "no graded or guess step carries a word popover");
+  assert.deepEqual(reveal.kind === "root_reveal" ? wordRefIds(reveal.text.body ?? "") : [], ["kataba", "kitab", "bab"]);
+  for (const step of steps) assert.deepEqual(wordRefSpoilers(step), [], step.id);
 });
 
 test("L1-2: the blueprint, in order (preview → كَاتِب analogy → كَاتِب/كِتَاب contrast → م spotlight → spell مَكْتَب → u-pair → root spotter مَكْتُوب → meaning match → spell كَاتِب → payoff → phrase → gold word family → مَفْتُوح deduction)", () => {
@@ -425,26 +448,26 @@ test("L1-2: every line of copy is the human brief, verbatim", () => {
     [preview.kind === "story" ? text(preview.copy) : "", "In this lesson, you'll add one new letter—mim (م)—and use the ك-ت-ب root you already know to read three new words. Tap each word to hear it."],
     [
       analogy.kind === "analogy" ? text(analogy.copy?.intro) : "",
-      "Put an alif after the first root letter and a kasra under the second. This pattern works like adding '-er' in English to name a person, so كَتَبَ (wrote) becomes كَاتِب (writer).",
+      "Notice the alif added right after the first letter? That turns كَتَبَ into كَاتِب—just like adding '-er' turns 'write' into 'writer'.",
     ],
     [analogy.kind === "analogy" ? text(analogy.copy?.prompt) : "", "Place the alif (ا) in كَتَبَ to turn 'wrote' into 'writer'."],
     [contrast.kind === "listen_contrast" ? text(contrast.copy?.prompt) : "", "These two look very close. Tap play and pick the one that means writer."],
-    [contrast.kind === "listen_contrast" ? text(contrast.copy?.wrongHint) : "", "In كَاتِب (writer), the alif comes right after the first letter, not in the middle."],
+    [contrast.kind === "listen_contrast" ? text(contrast.copy?.wrongHint) : "", "In كَاتِب, the alif comes right after the first letter, not in the middle."],
     [spot.kind === "letter_spot" ? text(spot.copy?.prompt) : "", "This letter is mim (م), and it makes an 'm' sound. By itself it hangs down with a tail, but at the start or middle of a word it tucks into a small circle (مـ). Tap the mim (مـ) at the start of مَكْتَب."],
     [
       buildMaktab.kind === "word_build" ? text(buildMaktab.copy?.intro) : "",
-      "Put mim with a fatha (مَـ, 'ma-') in front of the three root letters. This pattern turns a root into a place, so the writing root gives you مَكْتَب (desk or office).",
+      "Adding مَـ ('ma-') to the front of a root often names a place. With ك-ت-ب, that gives you مَكْتَب—a desk or office.",
     ],
     [buildMaktab.kind === "word_build" ? text(buildMaktab.copy?.prompt) : "", "Tap the letters from right to left to spell مَكْتَب."],
     [pair.kind === "teach" ? text(pair.text.body) : "", "A damma (ـُ) is a short 'u'. Put a waw (و) right after it, and they team up to stretch it into a long 'ū'. Tap each card to hear the difference."],
     [
       rootSpot.kind === "root_spotter" ? text(rootSpot.copy?.intro) : "",
-      "Start with مَـ ('ma-') and put a waw before the last root letter. Unlike كَتَبَ (he wrote), this pattern describes something that has already been done—like a written book (مَكْتُوب).",
+      "Adding مَـ ('ma-') at the front and waw near the end describes something that has already been done—like a written book (مَكْتُوب).",
     ],
     [rootSpot.kind === "root_spotter" ? text(rootSpot.copy?.prompt) : "", "Tap the three root letters (kaf, ta, ba) inside مَكْتُوب."],
     [rootSpot.kind === "root_spotter" ? text(rootSpot.copy?.reveal) : "", "The mim at the front and waw near the end are the pattern. The kaf, ta, and ba carry the meaning."],
     [meaning.kind === "meaning_pick" ? text(meaning.copy?.prompt) : "", "Which of these words means desk or office?"],
-    [buildKatib.kind === "word_build" ? text(buildKatib.copy?.prompt) : "", "Spell كَاتِب (writer) from right to left."],
+    [buildKatib.kind === "word_build" ? text(buildKatib.copy?.prompt) : "", "Spell كَاتِب from right to left."],
     [payoff.kind === "payoff_run" ? text(payoff.copy?.prompt) : "", "No hints this time. Tap play and pick the word you hear."],
     [phrase.kind === "story" ? text(phrase.copy) : "", "Try reading this short phrase on your own. الـ at the front of a word means 'the', and فِي means 'in'. Tap any word if you want to hear it."],
     [family.kind === "root_reveal" ? text(family.text.body) : "", "You can now read five different words from a single three-letter root. In Lesson 3, you'll use these exact same patterns to figure out a brand-new word family on your own."],
@@ -466,17 +489,25 @@ test("L1-2: every line of copy is the human brief, verbatim", () => {
   // Its vowel, root and pattern words are glossary terms.
   const terms = (line: string | undefined) => glossaryTerms(line ?? "").map((t) => `${t.termId}:${t.label}`);
   assert.deepEqual(preview.kind === "story" ? terms(preview.copy) : [], ["mim:mim", "root:root"]);
-  assert.deepEqual(analogy.kind === "analogy" ? terms(analogy.copy?.intro) : [], ["alif:alif", "root:root", "kasra:kasra", "pattern:pattern"]);
+  assert.deepEqual(analogy.kind === "analogy" ? terms(analogy.copy?.intro) : [], ["alif:alif"]);
   assert.deepEqual(analogy.kind === "analogy" ? terms(analogy.copy?.prompt) : [], ["alif:alif"]);
   assert.deepEqual(spot.kind === "letter_spot" ? terms(spot.copy?.prompt) : [], ["mim:mim", "mim:mim"]);
   assert.deepEqual(rootSpot.kind === "root_spotter" ? terms(rootSpot.copy?.prompt) : [], ["root:root", "kaf:kaf", "ta:ta", "ba:ba"]);
   assert.deepEqual(rootSpot.kind === "root_spotter" ? terms(rootSpot.copy?.reveal) : [], ["mim:mim", "waw:waw", "pattern:pattern", "kaf:kaf", "ta:ta", "ba:ba"]);
   assert.deepEqual(deduce.kind === "guess" ? [...terms(deduce.copy?.prompt), ...terms(deduce.copy?.onCorrect)] : [], ["root:root", "pattern:pattern", "root:root", "pattern:pattern"]);
   assert.deepEqual(contrast.kind === "listen_contrast" ? terms(contrast.copy?.wrongHint) : [], ["alif:alif"]);
-  assert.deepEqual(buildMaktab.kind === "word_build" ? terms(buildMaktab.copy?.intro) : [], ["mim:mim", "fatha:fatha", "root:root", "pattern:pattern", "root:root"]);
+  assert.deepEqual(buildMaktab.kind === "word_build" ? terms(buildMaktab.copy?.intro) : [], ["root:root"]);
   assert.deepEqual(pair.kind === "teach" ? terms(pair.text.body) : [], ["damma:damma", "waw:waw"]);
-  assert.deepEqual(rootSpot.kind === "root_spotter" ? terms(rootSpot.copy?.intro) : [], ["waw:waw", "root:root", "pattern:pattern"]);
+  assert.deepEqual(rootSpot.kind === "root_spotter" ? terms(rootSpot.copy?.intro) : [], ["waw:waw"]);
   assert.deepEqual(family.kind === "root_reveal" ? terms(family.text.body) : [], ["root:root", "pattern:patterns"]);
+  // Roots by their letters ({root:ktb} → a root popover), never by meaning (“the writing root”).
+  assert.deepEqual(rootTokens(LESSON_MANIFESTS["L1-2"].steps[4].note ?? ""), ["ktb"]);
+  const [rootPart] = resolveCopy("{root:ktb}");
+  assert.equal(rootPart.lang === "ar" ? rootPart.rootRef : undefined, "ktb");
+  // Word popovers on supporting words only: كَتَبَ in the analogy intro, مَكْتُوب in the deduction.
+  const refs = steps.map((s) => ("copy" in s && typeof s.copy === "object" ? Object.values(s.copy ?? {}).flatMap((l) => (typeof l === "string" ? wordRefIds(l) : [])) : []));
+  assert.deepEqual(refs, [[], ["kataba"], [], [], [], [], [], [], [], [], [], [], ["maktub"]]);
+  for (const step of steps) assert.deepEqual(wordRefSpoilers(step), [], step.id);
 });
 
 test("Glossary: 15 entries (marks, long-vowel letters, the taught consonants, root, pattern) with the brief's definitions, vetted Arabic and existing clips only", () => {
@@ -795,23 +826,23 @@ test("L1-3: every line of copy is the human brief, verbatim; word popovers only 
   const lines: Array<[string, string]> = [
     [preview.kind === "story" ? text(preview.copy) : "", "You already know most of the patterns in this lesson from Lesson 2. Now add two new letters—fa (ف) and ḥa (ح)—to unlock a whole new word family built around opening. Tap any word to hear it."],
     [letters.kind === "teach" ? text(letters.text.body) : "", "Fa (ف) is a small loop with one dot on top, and it makes an 'f' sound. Ḥa (ح) has no dots and makes a crisp, breathy 'h' from deep in your throat. Tap each letter to hear it."],
-    [spot.kind === "letter_spot" ? text(spot.copy?.prompt) : "", "When fa (ف) connects to the next letter, it drops its tail and stays a small loop with one dot on top (فـ). Tap the fa at the start of فَتَحَ (he opened)."],
-    [buildFataha.kind === "word_build" ? text(buildFataha.copy?.prompt) : "", "You already know ta (ت) from Lesson 1. Tap the three root letters from right to left to spell فَتَحَ (he opened)."],
-    [decode.kind === "decode" ? text(decode.copy?.prompt) : "", "Look at كَاتِب (writer) from Lesson 2, then look at فَاتِح. Same pattern, new root—what does فَاتِح mean?"],
+    [spot.kind === "letter_spot" ? text(spot.copy?.prompt) : "", "When fa (ف) connects to the next letter, it drops its tail and stays a small loop with one dot on top (فـ). Tap the fa at the start of فَتَحَ."],
+    [buildFataha.kind === "word_build" ? text(buildFataha.copy?.prompt) : "", "You already know ta (ت) from Lesson 1. Tap the three root letters from right to left to spell فَتَحَ."],
+    [decode.kind === "decode" ? text(decode.copy?.prompt) : "", "Look at كَاتِب from Lesson 2, then look at فَاتِح. Same pattern, new root—what does فَاتِح mean?"],
     [decode.kind === "decode" ? text(decode.copy?.onCorrect) : "", "Right—an opener. Just like adding '-er' in English turned 'write' into 'writer', it turns 'open' into 'opener'."],
     [decode.kind === "decode" ? (decode.choices ?? []).map(text).join(" | ") : "", "Opener | Opened | Key"],
-    [analogy.kind === "analogy" ? text(analogy.copy?.prompt) : "", "Place an alif (ا) after fa in فَتَحَ to turn 'he opened' into فَاتِح (opener)."],
+    [analogy.kind === "analogy" ? text(analogy.copy?.prompt) : "", "Place an alif (ا) after fa in فَتَحَ to turn 'he opened' into فَاتِح."],
     [
       rootSpot.kind === "root_spotter" ? text(rootSpot.copy?.prompt) : "",
-      "Remember مَفْتُوح (opened) from the end of Lesson 2? It uses the same مَـ and waw pattern as مَكْتُوب (written). Tap the three root letters (fa, ta, ḥa) inside مَفْتُوح.",
+      "Remember مَفْتُوح from the end of Lesson 2? It uses the same مَـ and waw pattern as مَكْتُوب. Tap the three root letters (fa, ta, ḥa) inside مَفْتُوح.",
     ],
     [rootSpot.kind === "root_spotter" ? text(rootSpot.copy?.reveal) : "", "The mim at the front and waw near the end are the pattern. The fa, ta, and ḥa carry the meaning of opening."],
     [
       buildMiftah.kind === "word_build" ? `${text(buildMiftah.copy?.intro)} ${text(buildMiftah.copy?.prompt)}` : "",
-      "Put mim with a kasra (مِـ, 'mi-') at the front and an alif before the last root letter. This pattern names a tool—so the tool for opening is مِفْتَاح (key). Tap the letters from right to left to spell مِفْتَاح.",
+      "Adding مِـ ('mi-') at the front and alif near the end names a tool. With ف-ت-ح, the tool for opening is مِفْتَاح—a key. Tap the letters from right to left to spell مِفْتَاح.",
     ],
     [contrast.kind === "listen_contrast" ? text(contrast.copy?.prompt) : "", "These two both start with mim, but one is a tool and one describes something already opened. Tap play and pick the word you hear."],
-    [contrast.kind === "listen_contrast" ? text(contrast.copy?.wrongHint) : "", "Listen for the alif near the end in مِفْتَاح (key) versus the waw in مَفْتُوح (opened)."],
+    [contrast.kind === "listen_contrast" ? text(contrast.copy?.wrongHint) : "", "Listen for the alif near the end in مِفْتَاح versus the waw in مَفْتُوح."],
     [payoff.kind === "payoff_run" ? text(payoff.copy?.prompt) : "", "No hints this time. Tap play and pick the word you hear."],
     [phrase.kind === "story" ? text(phrase.copy) : "", "Now put Lesson 1 and Lesson 3 together. Remember الـ means 'the'—and in Arabic, you don't need a separate word for 'is'. Tap any word or hear the whole phrase."],
     [families.kind === "story" ? text(families.copy) : "", "Look at both families side by side. Across two different roots, the exact same patterns keep repeating. Next up, you'll read your first full Arabic mini-passage in Lesson 1-P."],
@@ -895,6 +926,119 @@ test("Saves: the retired intro flag is dropped; autoPlayDrills defaults off and 
   assert.ok(!("hasSeenIntro" in fresh));
   assert.equal(normalizeState({ ...fresh, autoPlayDrills: true }).autoPlayDrills, true);
   assert.equal(createInitialState().autoPlayDrills, false);
+});
+
+test("Replay Mode: a completed lesson starts on step 0 with Back / Next unlocked, grades nothing and saves nothing", () => {
+  const steps = buildLessonPlan("L1-1").steps;
+  type O = { correct: boolean };
+  const wrong: O = { correct: false };
+  const firstGraded = steps.findIndex(isGradedStep);
+
+  // First run: no Next; Back from the second step on; a missed graded step is re-queued once and graded once.
+  let first: StepQueueState<O> = createStepQueue<O>(steps);
+  assert.ok(!queueCanGoNext(first) && !queueCanGoBack(first) && queueCommitsProgress(first));
+  for (let i = 0; i < firstGraded; i += 1) first = queueComplete(first, null);
+  first = queueComplete(first, wrong);
+  assert.equal(first.items.length, steps.length + 1, "the miss is re-queued at the end");
+  assert.deepEqual([...first.firstOutcomes.keys()], [steps[firstGraded].id]);
+  assert.equal(queueNext(first), first, "Next is replay-only");
+
+  // Replay: starts on the first step, Next on every step but the last, Back on every step but the first.
+  let q: StepQueueState<O> = createStepQueue<O>(steps, { replay: true });
+  assert.equal(q.index, 0);
+  assert.equal(queueCurrent(q)?.step.id, steps[0].id);
+  assert.ok(!queueCanGoBack(q) && queueCanGoNext(q));
+  for (let i = 1; i < steps.length; i += 1) {
+    q = queueNext(q);
+    assert.equal(q.index, i);
+    assert.ok(queueCanGoBack(q), `Back on step ${i}`);
+    assert.equal(queueCanGoNext(q), i < steps.length - 1, `Next on step ${i}`);
+  }
+  assert.equal(queueNext(q), q, "no Next past the final step");
+  for (let i = steps.length - 1; i > 0; i -= 1) q = queueBack(q);
+  assert.equal(q.index, 0, "Back walks all the way to the first step");
+  assert.equal(queueBack(q), q);
+  // Exercises stay playable, but a replay answer is never graded or re-queued.
+  for (let i = 0; i < firstGraded; i += 1) q = queueComplete(q, null);
+  q = queueComplete(q, wrong);
+  assert.equal(q.items.length, steps.length, "nothing re-queued");
+  assert.equal(q.firstOutcomes.size, 0, "nothing graded");
+  while (!queueDone(q)) q = queueComplete(q, { correct: true });
+  assert.equal(q.firstOutcomes.size, 0);
+  assert.ok(!queueCommitsProgress(q), "a replay commits nothing");
+
+  // Zero FSRS mutation: committing a replay would change the save (Ink, review log), so the runner never does.
+  const done = must(completeLesson(createInitialState(), "L1-1", T0, { bab: CLEAN, kitab: CLEAN, kataba: CLEAN }));
+  const later = T0 + 3 * 24 * 3600 * 1000;
+  assert.notDeepEqual(must(completeLesson(done, "L1-1", later, { bab: CLEAN })), done, "the guard matters");
+  const afterReplay = queueCommitsProgress(q) ? must(completeLesson(done, "L1-1", later, {})) : done;
+  assert.deepEqual(afterReplay, done, "word schedules, Ink and completion are untouched");
+  // The runner only reaches completeLesson outside a replay, and re-keys the route on every visit.
+  const runner = readFileSync(new URL("../src/components/lesson/LessonRunner.tsx", import.meta.url), "utf8");
+  assert.ok(runner.indexOf("if (start.isReplay)") > 0 && runner.indexOf("if (start.isReplay)") < runner.indexOf("store.completeLesson("), "replay returns before completeLesson");
+  assert.match(readFileSync(new URL("../src/components/lesson/LessonRoute.tsx", import.meta.url), "utf8"), /<LessonRunner key=\{visit\}/);
+});
+
+test("Root popovers ({root:id}): letters, core meaning and only the words taught so far (minus the drill's own)", () => {
+  const [part] = resolveCopy("{root:ktb}");
+  assert.deepEqual(part, { text: ROOTS.ktb.letters.join("-"), lang: "ar", rootRef: "ktb" });
+  assert.deepEqual(rootTokens("With {root:ktb} and {root:fth}, not {root} or {root|roots}."), ["ktb", "fth"]);
+  assert.deepEqual(rootTokenErrors("{root:ktb} {root:k-t-b}", (id) => id in ROOT_ENTITIES), ["unknown root in {root:k-t-b}"]);
+  assert.throws(() => resolveCopy("{root:xyz}"), /unknown root/);
+  assert.equal(copyText("With {root:ktb}, that"), `With ${ROOTS.ktb.letters.join("-")}, that`);
+  const ktb = rootRefInfo("ktb");
+  assert.deepEqual([ktb.letters, ktb.latin, ktb.coreMeaning], [ROOTS.ktb.letters.join("-"), "K-T-B", ROOTS.ktb.core.toLowerCase()]);
+  assert.deepEqual(ktb.wordIds, ["kataba", "kitab", "katib", "maktab", "maktub"], "outside a lesson: every word of the root");
+  // In a lesson, the row lists what the Teacher has taught before the step, never the drill's target.
+  const scoped = (lessonId: LessonId, find: (s: LessonStep) => boolean, rootId: "ktb" | "fth") => {
+    const plan = buildLessonPlan(lessonId).steps;
+    const i = plan.findIndex(find);
+    assert.ok(i >= 0);
+    return rootRefInfo(rootId, { known: wordsTaughtBefore(lessonId, plan, i), hidden: stepDrillWords(plan[i]) }).wordIds;
+  };
+  assert.deepEqual(scoped("L1-2", (s) => s.kind === "story", "ktb"), ["kataba", "kitab"], "L1-2 preview: the L1-1 words");
+  // The preview tiles introduce L1-2's three words, so by beat 5 مَكْتُوب is met; مَكْتَب, being spelled, is hidden.
+  assert.deepEqual(scoped("L1-2", (s) => s.kind === "word_build" && s.wordId === "maktab", "ktb"), ["kataba", "kitab", "katib", "maktub"], "spelling مَكْتَب: not in its own popover");
+  const miftah = scoped("L1-3", (s) => s.kind === "word_build" && s.wordId === "miftah", "fth");
+  assert.ok(!miftah.includes("miftah") && miftah.includes("fataha") && miftah.includes("fatih"), miftah.join());
+  // The pattern copy names its roots by their letters, as popovers.
+  assert.deepEqual(rootTokens(LESSON_MANIFESTS["L1-3"].steps[7].note ?? ""), ["fth"]);
+});
+
+test("Validator guardrails: leaked game terms, bracketed English glosses after Arabic, roots named by meaning", () => {
+  assert.deepEqual(gameTermErrors("Glazed to 1★ and planted in your Root Garden. +10 Ink. Crack a Vault, forge a tile."), [
+    'game term "Glazed"',
+    'game term "planted"',
+    'game term "Garden"',
+    'game term "Ink"',
+    'game term "Vault"',
+    'game term "forge"',
+  ]);
+  assert.deepEqual(gameTermErrors("Think, link, blink and thinking are fine; so is a planter."), []);
+  assert.equal(parentheticalGlossErrors("Spell {word:katib} (writer) from right to left.").length, 1);
+  assert.equal(parentheticalGlossErrors("Look at {wordref:katib} (writer).").length, 1);
+  assert.equal(parentheticalGlossErrors("Tap the {kaf} ({start:kaf}) at the start of {word:kataba} (he wrote).").length, 1);
+  for (const ok of [
+    "Spell {word:katib} from right to left.",
+    "Adding {cluster:maktab:0} ('ma-') to the front of a {root} often names a place.",
+    "This is {letter:kaf} (k).",
+    "A {fatha} ({vowel:fatha}) is a short 'a'.",
+    "Like a written book ({word:maktub}).",
+    "With {root:fth}, the tool for opening is {word:miftah}—a key.",
+  ])
+    assert.deepEqual(parentheticalGlossErrors(ok), [], ok);
+  assert.equal(gerundRootErrors("So the writing root gives you {word:maktab}.").length, 1);
+  assert.equal(gerundRootErrors("The opening roots repeat.").length, 1);
+  assert.deepEqual(gerundRootErrors("Tap the three {root} letters. The {root:ktb} {root} you already know."), []);
+  // The live L1-1 to L1-3 manifests are clean.
+  for (const id of ["L1-1", "L1-2", "L1-3"] as const) {
+    for (const spec of LESSON_MANIFESTS[id].steps) {
+      const s = spec as unknown as Record<string, unknown>;
+      for (const line of ["note", "prompt", "hint", "onCorrect", "reveal"].map((k) => s[k]).filter((v): v is string => typeof v === "string")) {
+        assert.deepEqual([...gameTermErrors(line), ...gerundRootErrors(line), ...parentheticalGlossErrors(line)], [], `${id}: ${line}`);
+      }
+    }
+  }
 });
 
 test("validate-content: zero errors and zero warnings", () => {

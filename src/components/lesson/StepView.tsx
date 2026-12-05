@@ -47,6 +47,8 @@ export function StepView(props: StepViewProps) {
   const intro = copy?.intro;
   if (!intro) return <StepBody {...props} />;
   const patternWord = "teachesPattern" in step && step.teachesPattern && "wordId" in step ? step.wordId : null;
+  // An analogy shows the word it starts from above the new one, so the added pattern letters stand out.
+  const fromWord = patternWord && step.kind === "analogy" ? step.fromId : null;
   // Root letters show in gold too, except where spotting them is the exercise.
   const showRoot = step.kind !== "root_spotter";
   return (
@@ -56,6 +58,12 @@ export function StepView(props: StepViewProps) {
           <CopyText line={intro} />
           {patternWord ? (
             <span className="flex flex-col items-center gap-1.5">
+              {fromWord ? (
+                <>
+                  <PatternWord wordId={fromWord} size="text-[34px]" showRoot={showRoot} />
+                  <CustomGlyph name="arrowRight" size={20} className="rotate-90 text-ink-muted" />
+                </>
+              ) : null}
               <PatternWord wordId={patternWord} size="text-[40px]" showRoot={showRoot} />
               <PatternLegend showRoot={showRoot} />
             </span>

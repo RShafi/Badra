@@ -6,6 +6,7 @@ import { LESSONS_BY_ID, lessonLabel } from "@/data/mvpCurriculum";
 import { WORDS } from "@/data/mvpLexicon";
 import type { HeroState } from "@/engine/heroState";
 import type { UiTier } from "@/engine/gameTypes";
+import { VAULTS_PARKED } from "@/lib/featureFlags";
 import { getLabel, UI_TEXT } from "@/lib/uiLabels";
 import type { ReactNode } from "react";
 
@@ -78,7 +79,7 @@ export function SmartHeroCard({
           tone="learn"
           eyebrow={`${hero.dueCount} word${hero.dueCount === 1 ? "" : "s"} ready`}
           title={<UiLabelText label={getLabel("review", tier)} />}
-          body="A short, calm review. Finishing doubles your Idle Ink for 12 hours."
+          body={VAULTS_PARKED ? "A short, calm review of the words that are due today." : "A short, calm review. Finishing doubles your Idle Ink for 12 hours."}
         >
           <CeramicButton variant="learn" size="lg" onClick={onStartReview}>
             Start review
@@ -135,9 +136,9 @@ export function SmartHeroCard({
 
     case "all_complete":
       return (
-        <HeroFrame glyph="star" tone="gold" title="Every lesson complete" body="Keep your tiles glazed with reviews and grow your roots.">
+        <HeroFrame glyph="star" tone="gold" title="Every lesson complete" body="Keep your words fresh with short reviews, or replay any lesson from Learn.">
           <CeramicButton href="/roots" variant="learn" size="lg">
-            Visit your Root Garden
+            See your roots and words
           </CeramicButton>
         </HeroFrame>
       );

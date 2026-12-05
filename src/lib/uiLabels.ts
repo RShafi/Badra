@@ -6,6 +6,7 @@
 import { PATTERNS, PATTERN_FOR_ROLE, TERMS } from "@/data/mvpLexicon";
 import type { PatternId, PatternRole } from "@/data/types";
 import type { UiTier } from "@/engine/gameTypes";
+import { VAULTS_PARKED } from "./featureFlags";
 
 export type { UiTier } from "@/engine/gameTypes";
 
@@ -24,7 +25,9 @@ const PATTERN_ENGLISH: Readonly<Record<PatternId, { tier1: string; short: string
   mafool: { tier1: "State (Ward Charm)", short: "State" },
 };
 
-const REVIEW_ENGLISH = "Quick Review (2× boost)";
+/** The 2× boost doubles Idle Ink, so it is only mentioned while the Vault game is live. */
+const REVIEW_BOOST = VAULTS_PARKED ? "" : " (2× boost)";
+const REVIEW_ENGLISH = `Quick Review${REVIEW_BOOST}`;
 
 /** Resolves a concept label for the active UI tier (SPEC §4 terminology table). */
 export function getLabel(concept: LabelConcept, tier: UiTier): UiLabel {
@@ -38,7 +41,7 @@ export function getLabel(concept: LabelConcept, tier: UiTier): UiLabel {
       if (tier === 2) return { parts: [en("Pattern ("), ar(TERMS.pattern), en(")")] };
       return { parts: [ar(TERMS.pattern)], hover: "Pattern" };
     case "review":
-      if (tier === 3) return { parts: [ar(TERMS.review), en(" (2× boost)")] };
+      if (tier === 3) return { parts: REVIEW_BOOST ? [ar(TERMS.review), en(REVIEW_BOOST)] : [ar(TERMS.review)], hover: "Quick Review" };
       return { parts: [en(REVIEW_ENGLISH)] };
     default: {
       const english = PATTERN_ENGLISH[concept];

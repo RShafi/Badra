@@ -15,8 +15,14 @@
  *  - Copy: every English line (templates, entity notes, manifest notes, compiled steps) resolves its
  *    tokens (every `{termId}` / `{termId|label}` names a glossary entry; a term counts as its label for
  *    the case checks), has no typed Arabic or unfilled `{{param}}`, is in sentence case (Title Case only for proper
- *    nouns) and avoids the banned metaphors. There is no length / sentence cap and no style word list:
- *    human-written lesson copy is used verbatim, so the validator only guards integrity and case.
+ *    nouns) and avoids the banned metaphors. Every `{root:id}` names a vetted root (it reads as its letters
+ *    for the case checks). There is no length / sentence cap and no style word list: human-written lesson
+ *    copy is used verbatim, so the validator only guards integrity and case.
+ *  - Guardrails (`src/data/copyLint.ts`): no leaked game terms (garden, planted, forge, vault, ink, glaze) in
+ *    active lesson manifests, prompt / teach templates or lesson UI lines; no root named by its meaning
+ *    (“the writing root”: use `{root:id}`); and no English gloss in brackets right after an Arabic word in
+ *    manifest copy (`كَاتِب (writer)`: use a `{wordref:id}` popover; letter-sound glosses like `(k)` or
+ *    `('ma-')` are fine).
  *  - Code: no lesson ID literal in LessonRunner or the lesson step components / compiler.
  */
 import assert from "node:assert/strict";
@@ -24,7 +30,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, wordAudioKey } from "../src/data/audioManifest";
-import { copyText, glossaryTerms, glossaryTokenErrors, resolveCopy, wordRefIds, wordTokenErrors, type CopyLine } from "../src/data/copy";
+import { copyText, glossaryTerms, glossaryTokenErrors, resolveCopy, rootTokenErrors, wordRefIds, wordTokenErrors, type CopyLine } from "../src/data/copy";
+import { gameTermErrors, gerundRootErrors, parentheticalGlossErrors } from "../src/data/copyLint";
 import { GLOSSARY, GLOSSARY_IDS, glossaryEntryErrors } from "../src/data/entities/glossary";
 import { LETTERS, LETTER_IDS, letterByGlyph } from "../src/data/entities/letters";
 import { PATTERN_ENTITIES, PATTERN_IDS } from "../src/data/entities/patterns";
@@ -36,7 +43,7 @@ import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, GLUE_IDS, GLUE_WORDS, ROOTS, WORD_IDS
 import { LESSON_UI, PROMPT_TEMPLATES, TEACH_TEMPLATES } from "../src/data/promptTemplates";
 import type { WordId } from "../src/data/types";
 import { NON_CONNECTORS, letterClusters, matchesUnvoweled, stripHarakat } from "../src/engine/arabicUtils";
-import { DOT_OPTIONS, MAX_SAME_MECHANIC_RUN, compileLesson, isGradedStep, sameDots, type LessonStep } from "../src/engine/lessonPlan";
+import { DOT_OPTIONS, MAX_SAME_MECHANIC_RUN, compileLesson, isGradedStep, sameDots, stepDrillWords, type LessonStep } from "../src/engine/lessonPlan";
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const errors: string[] = [];
@@ -179,6 +186,10 @@ function checkLine(where: string, line: CopyLine | undefined, opts: LineOptions 
   const wordErrors = wordTokenErrors(line, (key) => AUDIO_CLIPS_BY_KEY.has(key), wordAudioKey);
   for (const msg of wordErrors) fail(where, `${msg}: "${line}"`);
   if (wordErrors.length > 0) return;
+  // Every {root:id} names a vetted root (a root popover reads its letters, meaning and words from it).
+  const rootErrors = rootTokenErrors(line, (id) => id in ROOT_ENTITIES);
+  for (const msg of rootErrors) fail(where, `${msg}: "${line}"`);
+  if (rootErrors.length > 0) return;
   let text: string;
   try {
     // Glossary terms count as their rendered label (English), so `{fatha|Fatha}` is checked as "Fatha";
@@ -199,7 +210,8 @@ function checkLine(where: string, line: CopyLine | undefined, opts: LineOptions 
   // No Title Case: after a sentence's first word, a capitalized word must be a proper noun or a K-T-B spelling.
   const sentences = text.split(/(?<=[.!?])\s+/);
   for (const sentence of sentences) {
-    const words = sentence.replace(/[“”"‘’()[\],;:!?.]/g, " ").split(/\s+/).filter(Boolean);
+    // Dashes split words too, so “{word:x}—a key” reads as Arabic, then “a”.
+    const words = sentence.replace(/[“”"‘’()[\],;:!?.—–]/g, " ").split(/\s+/).filter(Boolean);
     for (const w of words.slice(1)) {
       if (w === "ARABIC" || !/^[A-Z]/.test(w)) continue;
       if (PROPER.has(w) || /^[A-ZĀĪŪḤẒʿ]+(-[A-ZĀĪŪḤẒʿ]+)+$/u.test(w) || /^[A-Z]$/.test(w)) continue;
@@ -208,20 +220,38 @@ function checkLine(where: string, line: CopyLine | undefined, opts: LineOptions 
   }
 }
 
+/**
+ * The copy guardrails for active lesson copy: leaked game terms and roots named by meaning everywhere;
+ * English glosses after Arabic words in manifest (human-written) copy, where `glosses` is set.
+ */
+function lintLine(where: string, line: CopyLine | undefined, opts: { glosses?: boolean } = {}) {
+  if (line === undefined) return;
+  for (const msg of gameTermErrors(line)) fail(where, `${msg}: "${line}"`);
+  for (const msg of gerundRootErrors(line)) fail(where, `${msg}: "${line}"`);
+  if (opts.glosses) for (const msg of parentheticalGlossErrors(line)) fail(where, `${msg}: "${line}"`);
+}
+
 /** Template copy: check with every `{{param}}` swapped for a neutral stand-in. */
 function checkTemplate(where: string, template: CopyLine | undefined) {
   if (template === undefined) return;
   checkLine(where, template.replace(/\{\{\w+\}\}/g, "{article}"));
 }
 
-for (const [k, t] of Object.entries(PROMPT_TEMPLATES)) checkTemplate(`template ${k}`, t);
+for (const [k, t] of Object.entries(PROMPT_TEMPLATES)) {
+  checkTemplate(`template ${k}`, t);
+  lintLine(`template ${k}`, t);
+}
 for (const [k, t] of Object.entries(TEACH_TEMPLATES)) {
   const tpl = t as { eyebrow: string; title?: string; body?: string };
   checkLine(`teach ${k} eyebrow`, tpl.eyebrow, { label: true });
   checkTemplate(`teach ${k} title`, tpl.title);
   checkTemplate(`teach ${k} body`, tpl.body);
+  for (const part of [tpl.eyebrow, tpl.title, tpl.body]) lintLine(`teach ${k}`, part);
 }
-for (const [k, t] of Object.entries(LESSON_UI)) checkLine(`ui ${k}`, t, { label: !/[.!?]$/.test(t) });
+for (const [k, t] of Object.entries(LESSON_UI)) {
+  checkLine(`ui ${k}`, t, { label: !/[.!?]$/.test(t) });
+  lintLine(`ui ${k}`, t);
+}
 for (const id of LETTER_IDS) {
   checkLine(`letter ${id} sound`, LETTERS[id].sound, { lowerStartOk: true });
   checkLine(`letter ${id} shape`, LETTERS[id].shapeNote.replace(/[؀-ۿ]/g, "").replace(/\s+/g, " ").trim());
@@ -283,7 +313,11 @@ function checkSpecRefs(where: string, spec: StepSpec) {
       for (const w of f.wordIds) check(WORDS[w]?.rootId === f.rootId, where, `${w} is not in the ${f.rootId} family`);
     }
   }
-  if (Array.isArray(s.choices)) (s.choices as string[]).forEach((line, i) => checkLine(`${where} choice ${i + 1}`, line));
+  if (Array.isArray(s.choices))
+    (s.choices as string[]).forEach((line, i) => {
+      checkLine(`${where} choice ${i + 1}`, line);
+      lintLine(`${where} choice ${i + 1}`, line, { glosses: true });
+    });
   if (typeof s.setId === "string") check(COUSIN_FOIL_SETS.some((c) => c.id === s.setId), where, `unknown cousin set "${s.setId}"`);
   if (typeof s.family === "string" || typeof s.dots === "string") {
     const fam = (s.family ?? s.dots) as string;
@@ -297,11 +331,15 @@ function checkSpecRefs(where: string, spec: StepSpec) {
     check(opts.includes(s.wordId as WordId), where, "options must include the answer");
     check(new Set(opts).size === opts.length, where, "duplicate options");
   }
-  for (const k of ["note", "prompt", "hint", "onCorrect", "reveal"] as const) checkLine(`${where} ${k}`, s[k] as string | undefined);
+  for (const k of ["note", "prompt", "hint", "onCorrect", "reveal"] as const) {
+    checkLine(`${where} ${k}`, s[k] as string | undefined);
+    lintLine(`${where} ${k}`, s[k] as string | undefined, { glosses: true });
+  }
   const callout = s.callout as { wordId: string; text: string } | undefined;
   if (callout) {
     check(WORDS[callout.wordId as WordId], where, `unknown callout word "${callout.wordId}"`);
     checkLine(`${where} callout`, callout.text);
+    lintLine(`${where} callout`, callout.text, { glosses: true });
   }
 }
 
@@ -310,11 +348,8 @@ function checkSpecRefs(where: string, spec: StepSpec) {
  * or a payoff round): popovers are for supporting / reference words only. Returns one message per leak.
  */
 export function wordRefSpoilers(step: LessonStep): string[] {
-  if (!isGradedStep(step) && step.kind !== "guess") return [];
-  const drillWords = new Set<string>();
-  if ("wordId" in step) drillWords.add(step.wordId);
-  if ("options" in step && Array.isArray(step.options)) for (const o of step.options) if (typeof o === "string") drillWords.add(o);
-  if (step.kind === "payoff_run") for (const r of step.rounds) drillWords.add(r.wordId);
+  const drillWords: ReadonlySet<string> = stepDrillWords(step);
+  if (drillWords.size === 0) return [];
   const copy = "copy" in step && typeof step.copy === "object" ? step.copy : undefined;
   const lines = Object.values(copy ?? {}).filter((v): v is string => typeof v === "string");
   return lines.flatMap((line) => wordRefIds(line).filter((id) => drillWords.has(id)).map((id) => `word popover {wordref:${id}} would give away the drill's answer`));
@@ -433,6 +468,7 @@ for (const lessonId of LESSON_IDS) {
   if (!manifest) continue;
   manifest.steps.forEach((spec, i) => checkSpecRefs(`${lessonId} spec ${i + 1} (${spec.kind})`, spec));
   checkLine(`${lessonId} wrapUp`, manifest.wrapUp);
+  lintLine(`${lessonId} wrapUp`, manifest.wrapUp, { glosses: true });
   let compiled;
   try {
     compiled = compileLesson(lessonId);

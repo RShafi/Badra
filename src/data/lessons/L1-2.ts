@@ -5,7 +5,8 @@ import type { LessonManifest } from "./types";
  * written; the u-pair card; two builds; a blind payoff (the FSRS signal for the three new words); the
  * first real phrase; the whole word family in gold; then an ungraded deduction of the unseen word
  * مَفْتُوح from the مَكْتُوب pattern (never scheduled). Every line of copy is the human-written brief,
- * verbatim (Arabic as `{kind:id}` tokens).
+ * verbatim (Arabic as `{kind:id}` tokens; supporting words as `{wordref:id}` popovers instead of bracketed English
+ * glosses, never on a drill's own word; roots by their letters, `{root:ktb}`).
  */
 export const L1_2: LessonManifest = {
   id: "L1-2",
@@ -23,7 +24,7 @@ export const L1_2: LessonManifest = {
       wordId: "katib",
       insert: "alif",
       teachesPattern: true,
-      note: "Put an {alif} after the first {root} letter and a {kasra} under the second. This {pattern} works like adding '-er' in English to name a person, so {word:kataba} (wrote) becomes {word:katib} (writer).",
+      note: "Notice the {alif} added right after the first letter? That turns {wordref:kataba} into {word:katib}—just like adding '-er' turns 'write' into 'writer'.",
       prompt: "Place the {alif} ({letter:alif}) in {word:kataba} to turn 'wrote' into 'writer'.",
     },
     // 3. Sound contrast: كَاتِب vs. كِتَاب.
@@ -33,7 +34,7 @@ export const L1_2: LessonManifest = {
       options: ["katib", "kitab"],
       fixedOrder: true,
       note: "These two look very close. Tap play and pick the one that means writer.",
-      hint: "In {word:katib} (writer), the {alif} comes right after the first letter, not in the middle.",
+      hint: "In {word:katib}, the {alif} comes right after the first letter, not in the middle.",
     },
     // 4. Shape-shifter spotlight: م vs. مـ, then tap it inside مَكْتَب.
     {
@@ -48,7 +49,7 @@ export const L1_2: LessonManifest = {
       wordId: "maktab",
       tiles: "letters",
       teachesPattern: true,
-      note: "Put {mim} with a {fatha} ({cluster:maktab:0}, 'ma-') in front of the three {root} letters. This {pattern} turns a {root} into a place, so the writing root gives you {word:maktab} (desk or office).",
+      note: "Adding {cluster:maktab:0} ('ma-') to the front of a {root} often names a place. With {root:ktb}, that gives you {word:maktab}—a desk or office.",
       prompt: "Tap the letters from right to left to spell {word:maktab}.",
     },
     // 6. The 3-part vowel card: ـُ / و / ـُو.
@@ -62,7 +63,7 @@ export const L1_2: LessonManifest = {
       kind: "root_spot",
       wordId: "maktub",
       teachesPattern: true,
-      note: "Start with {cluster:maktub:0} ('ma-') and put a {waw} before the last {root} letter. Unlike {word:kataba} (he wrote), this {pattern} describes something that has already been done—like a written book ({word:maktub}).",
+      note: "Adding {cluster:maktub:0} ('ma-') at the front and {waw} near the end describes something that has already been done—like a written book ({word:maktub}).",
       prompt: "Tap the three {root} letters ({kaf}, {ta}, {ba}) inside {word:maktub}.",
       reveal: "The {mim} at the front and {waw} near the end are the {pattern}. The {kaf}, {ta}, and {ba} carry the meaning.",
     },
@@ -75,7 +76,7 @@ export const L1_2: LessonManifest = {
       note: "Which of these words means desk or office?",
     },
     // 9. Contrast drill 2: spell كَاتِب from its letters.
-    { kind: "word_build", wordId: "katib", tiles: "letters", note: "Spell {word:katib} (writer) from right to left." },
+    { kind: "word_build", wordId: "katib", tiles: "letters", note: "Spell {word:katib} from right to left." },
     // 10. Blind payoff: the three new words, no hints (the lesson's FSRS signal).
     { kind: "payoff", words: ["maktab", "katib", "maktub"], inOrder: true, note: "No hints this time. Tap play and pick the word you hear." },
     // 11. Phrase payoff: the first real Arabic phrase.
@@ -101,7 +102,7 @@ export const L1_2: LessonManifest = {
       newRoot: true,
       choices: ["Opened", "Opener", "A place for opening"],
       fixedOrder: true,
-      note: "Here's a brand-new {root} you haven't learned yet: {letter:fa} - {letter:ta} - {letter:hha} means opening. Looking at the {pattern} you just learned from {word:maktub}, what does {word:maftuh} mean?",
+      note: "Here's a brand-new {root} you haven't learned yet: {letter:fa} - {letter:ta} - {letter:hha} means opening. Looking at the {pattern} you just learned from {wordref:maktub}, what does {word:maftuh} mean?",
       onCorrect: "Exactly—you just decoded a brand-new Arabic word using its {root} and {pattern}. In Lesson 3, you'll unlock the rest of the {letter:fa} - {letter:ta} - {letter:hha} family.",
     },
   ],

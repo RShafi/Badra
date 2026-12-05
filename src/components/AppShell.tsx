@@ -6,6 +6,7 @@ import { NavShell } from "@/components/nav/NavShell";
 import { SettingsDrawer } from "@/components/nav/SettingsDrawer";
 import { useNow } from "@/hooks/useNow";
 import { setAudioEnabled } from "@/lib/audio";
+import { VAULTS_PARKED } from "@/lib/featureFlags";
 import { selectWordCount, useBadraStore } from "@/store/useBadraStore";
 
 /** Client root: loads persisted state, keeps time-based milestones fresh, and wires the nav. */
@@ -38,7 +39,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <NavShell
         milestone={hydrated ? milestone : 0}
         words={hydrated ? words : null}
-        ink={hydrated ? ink : null}
+        // Ink only buys things in the Vault game, so its counter is parked with it.
+        ink={VAULTS_PARKED ? undefined : hydrated ? ink : null}
         onOpenSettings={hydrated ? () => setSettingsOpen(true) : undefined}
       >
         {children}

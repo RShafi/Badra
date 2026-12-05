@@ -39,7 +39,8 @@ export function HomeLaunchpad() {
   const state: GameState = store;
   const m = state.milestone;
   const showWorkbench = !VAULTS_PARKED && isFeatureUnlocked("workbenchStrip", m);
-  const showIdle = isFeatureUnlocked("idleInk", m);
+  // Idle Ink only buys things in the Vault game, so it is parked with it.
+  const showIdle = !VAULTS_PARKED && isFeatureUnlocked("idleInk", m);
   // Vaults were visible from M0 (Practice Vault card until Lesson 1-2, then the Next Boss Vault);
   // while the game is parked (v0.1.7) Home shows no Vault cards or Workbench Strip.
   const vaults = !VAULTS_PARKED;

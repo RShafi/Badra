@@ -9,7 +9,8 @@
  *   {vowel:fatha}  → MARK_DISPLAY.fatha, the mark on its own
  *   {long:a}       → LONG_DISPLAY.a, short vowel + long-vowel letter
  *   {glue:fi}      → GLUE_WORDS.fi.text                  (فِي)
- *   {root:ktb}     → the root letters joined with “-”    (ك-ت-ب)
+ *   {root:ktb}     → the root letters joined with “-”    (ك-ت-ب), rendered as a root popover (letters,
+ *                    core meaning, the root's words taught so far)
  *   {article}      → DEFINITE_PREFIX.text                (الـ)
  *   {cluster:maktab:0} → letter cluster 0 of WORDS.maktab, in its joined shape (مَ + ZWJ; a pure split)
  * Glossary terms (`entities/glossary.ts`) are English, not Arabic tokens: `{fatha}` renders the entry's
@@ -29,10 +30,13 @@ import type { GlueId, RootId, WordId } from "./types";
 export type CopyLine = string;
 
 /**
- * English text, vetted Arabic (with `wordRef` for a `{wordref:id}` word popover; plain renderers just show
- * the Arabic), or a glossary term (its English label + the entry it opens).
+ * English text, vetted Arabic (with `wordRef` for a `{wordref:id}` word popover and `rootRef` for a
+ * `{root:id}` root popover; plain renderers just show the Arabic), or a glossary term (its English label + the entry it opens).
  */
-export type CopyPart = { text: string; lang: "en" } | { text: string; lang: "ar"; wordRef?: WordId } | { text: string; lang: "term"; termId: GlossaryId };
+export type CopyPart =
+  | { text: string; lang: "en" }
+  | { text: string; lang: "ar"; wordRef?: WordId; rootRef?: RootId }
+  | { text: string; lang: "term"; termId: GlossaryId };
 
 /**
  * Groups: 1–2 an Arabic token `{kind:id}` · 3 `{article}` · 4–5 a glossary term `{termId}` / `{termId|label}`.
@@ -109,6 +113,7 @@ export function resolveCopy(line: CopyLine): CopyPart[] {
     if (match.index > last) parts.push({ text: line.slice(last, match.index), lang: "en" });
     const [, kind, id, article, termId, label] = match;
     if (kind === "wordref") parts.push({ text: resolveToken(kind, id), lang: "ar", wordRef: id as WordId });
+    else if (kind === "root") parts.push({ text: resolveToken(kind, id), lang: "ar", rootRef: id as RootId });
     else if (kind) parts.push({ text: resolveToken(kind, id), lang: "ar" });
     else if (article) parts.push({ text: resolveToken(article, undefined), lang: "ar" });
     else parts.push(termPart(termId, label));
@@ -189,4 +194,15 @@ export function wordTokenErrors(line: CopyLine, hasClip: (key: string) => boolea
 /** The word ids a line shows as word popovers (`{wordref:id}`). */
 export function wordRefIds(line: CopyLine): string[] {
   return wordTokens(line).flatMap((t) => (t.kind === "wordref" ? [t.wordId] : []));
+}
+
+/** Every `{root:id}` token in a line, in order. */
+const ROOT_TOKEN = /(?<!\{)\{root:([A-Za-z_-]+)\}(?!\})/g;
+export function rootTokens(line: CopyLine): string[] {
+  return [...line.matchAll(ROOT_TOKEN)].map(([, rootId]) => rootId);
+}
+
+/** Problems with a line's root tokens (validator, tests): a `{root:id}` naming no vetted root. */
+export function rootTokenErrors(line: CopyLine, isRoot: (id: string) => boolean): string[] {
+  return rootTokens(line).flatMap((id) => (isRoot(id) ? [] : [`unknown root in {root:${id}}`]));
 }

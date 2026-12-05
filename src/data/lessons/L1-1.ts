@@ -3,7 +3,8 @@ import type { LessonManifest } from "./types";
 /**
  * Lesson 1-1, the 12-beat gold-standard lesson: three words, four letters (ب ت ا ك), the a-pair, two
  * builds, a blind payoff (the FSRS signal), the k-t-b root reveal, and an ungraded teaser for Lesson 1-2.
- * Every line of copy is the human-written brief, verbatim (Arabic as `{kind:id}` tokens).
+ * Every line of copy is the human-written brief, verbatim (Arabic as `{kind:id}` tokens; supporting words as
+ * `{wordref:id}` popovers instead of bracketed English glosses, never on a drill's own word).
  */
 export const L1_1: LessonManifest = {
   id: "L1-1",
@@ -39,13 +40,13 @@ export const L1_1: LessonManifest = {
       note: "A {fatha} ({vowel:fatha}) is a short 'a'. Put an {alif} ({letter:alif}) right after it, and they team up to stretch it into a long 'ā'. Tap each card to hear the difference.",
     },
     // 6. First word win: build بَاب.
-    { kind: "word_build", wordId: "bab", note: "You already know every letter in your first word. Tap them from right to left to spell {word:bab} (door)." },
+    { kind: "word_build", wordId: "bab", note: "You already know every letter in your first word. Tap them from right to left to spell {word:bab}." },
     // 7. Shape-shifter spotlight: ك vs. كـ, then tap it inside كَتَبَ.
     {
       kind: "teach_shape_shifter",
       letter: "kaf",
       wordId: "kataba",
-      prompt: "This letter is {kaf} ({letter:kaf}), and it makes a 'k' sound. When it connects to the next letter, it flattens out into {start:kaf}. Tap the {kaf} ({start:kaf}) at the start of {word:kataba} (he wrote).",
+      prompt: "This letter is {kaf} ({letter:kaf}), and it makes a 'k' sound. When it connects to the next letter, it flattens out into {start:kaf}. Tap the {kaf} ({start:kaf}) at the start of {word:kataba}.",
     },
     // 8. Contrast drill 1: كَتَبَ vs. كِتَاب, introducing ـِ in context.
     {
@@ -57,7 +58,7 @@ export const L1_1: LessonManifest = {
       callout: { vowel: "kasra", wordId: "kitab", text: "A {kasra} ({vowel:kasra}) underneath makes a short 'i'." },
     },
     // 9. Contrast drill 2: build كَتَبَ.
-    { kind: "word_build", wordId: "kataba", note: "Now spell {word:kataba} (he wrote) from right to left." },
+    { kind: "word_build", wordId: "kataba", note: "Now spell {word:kataba} from right to left." },
     // 10. Blind payoff: all three words, no hints (the lesson's FSRS signal).
     { kind: "payoff", words: ["bab", "kitab", "kataba"], note: "No hints this time. Tap play and pick the word you hear." },
     // 11. Root reveal: ك-ت-ب in gold.
@@ -66,7 +67,7 @@ export const L1_1: LessonManifest = {
       rootId: "ktb",
       wordIds: ["kataba", "kitab"],
       tone: "gold",
-      note: "Look closely at {word:kataba} (wrote) and {word:kitab} (book). They share the exact same three letters: {letter:kaf}, {letter:ta}, and {letter:ba}. Arabic builds whole word families from three-letter {root|roots} like this—while short everyday words like {word:bab} (door) you just learn on sight.",
+      note: "Look closely at {wordref:kataba} and {wordref:kitab}. They share the exact same three letters: {letter:kaf}, {letter:ta}, and {letter:ba}. Arabic builds whole word families from three-letter {root|roots} like this—while short everyday words like {wordref:bab} you just learn on sight.",
     },
     // 12. Teaser guess for Lesson 1-2 (ungraded, never scheduled).
     {

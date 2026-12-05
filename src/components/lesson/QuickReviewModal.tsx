@@ -10,6 +10,7 @@ import { quickReviewQueue } from "@/engine/heroState";
 import { BOOST_DURATION_MS, HOUR_MS, QUICK_REVIEW_INK } from "@/engine/idleEconomy";
 import { buildReviewSteps } from "@/engine/lessonPlan";
 import { stopAudio } from "@/lib/audio";
+import { VAULTS_PARKED } from "@/lib/featureFlags";
 import { getLabel } from "@/lib/uiLabels";
 import { useBadraStore, useUiTier } from "@/store/useBadraStore";
 import { FullScreenOverlay } from "./FullScreenOverlay";
@@ -79,7 +80,7 @@ export function QuickReviewModal({ onClose }: { onClose: () => void }) {
       {session.steps.length === 0 ? (
         <SurfacePlate tone="elevated" padding="lg" className="flex flex-col gap-4">
           <h1 className="text-2xl font-extrabold text-ink">Nothing is due right now</h1>
-          <p className="text-[15px] text-ink-muted">Your tiles are freshly glazed. Check back later.</p>
+          <p className="text-[15px] text-ink-muted">Your words are all up to date. Check back later.</p>
           <CeramicButton variant="learn" onClick={onClose}>
             Back home
           </CeramicButton>
@@ -112,17 +113,20 @@ function ReviewSummary({ result, onClose }: { result: Result; onClose: () => voi
     <SurfacePlate tone="elevated" padding="lg" className="flex flex-col gap-5" data-qa="review-summary">
       <div>
         <p className="text-sm font-semibold text-learn">Review complete</p>
-        <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-ink">Tiles freshly glazed</h1>
+        <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-ink">Your words are up to date</h1>
       </div>
-      <ul className="flex flex-col gap-2 text-[15px] text-ink">
-        <li className="flex items-center gap-2">
-          <CustomGlyph name="ink" size={18} className="text-gold-lip" />+{QUICK_REVIEW_INK} Ink
-        </li>
-        <li className="flex items-center gap-2" data-qa="boost-active">
-          <CustomGlyph name="bolt" size={18} className="text-learn" />
-          2× Idle Ink Boost active for {BOOST_DURATION_MS / HOUR_MS} hours
-        </li>
-      </ul>
+      {/* Ink and its boost belong to the Vault game, so they are parked with it. */}
+      {!VAULTS_PARKED ? (
+        <ul className="flex flex-col gap-2 text-[15px] text-ink">
+          <li className="flex items-center gap-2">
+            <CustomGlyph name="ink" size={18} className="text-gold-lip" />+{QUICK_REVIEW_INK} Ink
+          </li>
+          <li className="flex items-center gap-2" data-qa="boost-active">
+            <CustomGlyph name="bolt" size={18} className="text-learn" />
+            2× Idle Ink Boost active for {BOOST_DURATION_MS / HOUR_MS} hours
+          </li>
+        </ul>
+      ) : null}
       {result.promotions.length > 0 ? (
         <section className="flex flex-col gap-2" aria-label="Promotions">
           <h2 className="text-sm font-bold text-ink">Promoted</h2>

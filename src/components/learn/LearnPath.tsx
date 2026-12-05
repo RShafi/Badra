@@ -9,6 +9,7 @@ import type { LessonId } from "@/data/types";
 import { isLessonUnlocked, nextLessonId } from "@/engine/gameState";
 import { PC_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/cn";
+import { VAULTS_PARKED } from "@/lib/featureFlags";
 import { useBadraStore } from "@/store/useBadraStore";
 
 type NodeStatus = "done" | "next" | "locked";
@@ -181,10 +182,15 @@ function LessonPreview({ lesson, status }: { lesson: LessonNode; status: NodeSta
         <p className="text-sm text-ink-muted">A short reading passage with {lesson.passage.phraseTaps} phrase taps.</p>
       ) : null}
 
-      <p className="flex items-center gap-1.5 text-sm font-semibold text-gold-lip">
-        <CustomGlyph name="ink" size={16} />
-        {status === "done" ? `+${LESSON_REPLAY_INK} Ink for a replay` : `+${lesson.inkReward} Ink on first completion`}
-      </p>
+      {/* Ink only buys things in the Vault game, so it is parked with it. */}
+      {!VAULTS_PARKED ? (
+        <p className="flex items-center gap-1.5 text-sm font-semibold text-gold-lip">
+          <CustomGlyph name="ink" size={16} />
+          {status === "done" ? `+${LESSON_REPLAY_INK} Ink for a replay` : `+${lesson.inkReward} Ink on first completion`}
+        </p>
+      ) : status === "done" ? (
+        <p className="text-sm text-ink-muted">Done. Replay it any time to practice; it won&apos;t change your progress.</p>
+      ) : null}
 
       {status === "locked" ? (
         <CeramicButton variant="neutral" fullWidth disabled>

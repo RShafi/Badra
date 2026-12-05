@@ -1,56 +1,46 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { isGradedStep, type LessonStep } from "@/engine/lessonPlan";
+import type { LessonStep } from "@/engine/lessonPlan";
+import {
+  createStepQueue,
+  queueBack,
+  queueCanGoBack,
+  queueCanGoNext,
+  queueComplete,
+  queueCurrent,
+  queueDone,
+  queueNext,
+  type QueueItem,
+  type StepQueueState,
+} from "@/engine/stepQueue";
 import type { ExerciseOutcome } from "./exercises/useChoiceExercise";
 
-export interface QueueItem {
-  step: LessonStep;
-  /** A gentle second try at the end of the sprint (SPEC §5: missed items re-queue softly). */
-  retry: boolean;
-  /** Unique render key (a re-queued step remounts fresh). */
-  key: string;
-}
+export type { QueueItem };
 
 /**
- * Runs steps in order. A missed graded step is re-queued once at the end; only the FIRST attempt of
- * each step is kept for grading, so the retry never inflates FSRS.
- *
- * `back()` steps to the previous item, which remounts fresh (its render key changes). Answering a step
- * again after stepping back never overwrites its first attempt and never queues a second retry, so
- * FSRS grades and completion are counted once.
+ * React wrapper around the pure step queue (`src/engine/stepQueue.ts`). First run: a missed graded step
+ * is re-queued once and only the first attempt of each step is kept, so FSRS is never inflated. Replay:
+ * free Back / Next, nothing graded or re-queued. A step reached again by Back or Next remounts fresh.
  */
-export function useStepQueue(steps: readonly LessonStep[]) {
-  const [queue, setQueue] = useState<QueueItem[]>(() => steps.map((step) => ({ step, retry: false, key: step.id })));
-  const [index, setIndex] = useState(0);
-  const [firstOutcomes, setFirstOutcomes] = useState<ReadonlyMap<string, ExerciseOutcome>>(() => new Map());
+export function useStepQueue(steps: readonly LessonStep[], options: { replay?: boolean } = {}) {
+  const [state, setState] = useState<StepQueueState<ExerciseOutcome>>(() => createStepQueue<ExerciseOutcome>(steps, options));
 
-  const current = queue[index] ?? null;
-
-  const complete = useCallback(
-    (outcome: ExerciseOutcome | null) => {
-      const item = queue[index];
-      if (!item) return;
-      if (outcome && !item.retry) setFirstOutcomes((m) => (m.has(item.step.id) ? m : new Map(m).set(item.step.id, outcome)));
-      const retryKey = `${item.step.id}:retry`;
-      if (outcome && !outcome.correct && !item.retry && isGradedStep(item.step) && !queue.some((q) => q.key === retryKey)) {
-        setQueue((q) => [...q, { step: item.step, retry: true, key: retryKey }]);
-      }
-      setIndex((i) => i + 1);
-    },
-    [queue, index],
-  );
-
-  const back = useCallback(() => setIndex((i) => Math.max(0, i - 1)), []);
+  const complete = useCallback((outcome: ExerciseOutcome | null) => setState((q) => queueComplete(q, outcome)), []);
+  const back = useCallback(() => setState((q) => queueBack(q)), []);
+  const next = useCallback(() => setState((q) => queueNext(q)), []);
 
   return {
-    current,
-    index,
-    total: queue.length,
-    done: index >= queue.length,
-    firstOutcomes,
+    current: queueCurrent(state),
+    index: state.index,
+    total: state.items.length,
+    done: queueDone(state),
+    replay: state.replay,
+    firstOutcomes: state.firstOutcomes,
     complete,
     back,
-    canGoBack: index > 0 && index < queue.length,
+    next,
+    canGoBack: queueCanGoBack(state),
+    canGoNext: queueCanGoNext(state),
   };
 }

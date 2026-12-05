@@ -6,7 +6,7 @@ import type { LessonManifest } from "./types";
  * pattern مِفْتَاح, tells the tool from the result by ear, then a blind payoff (the FSRS signal for the
  * four words), a phrase, and both word families side by side. Every line of copy is the human-written
  * brief, verbatim (Arabic as `{kind:id}` tokens; `{wordref:id}` word popovers only on supporting words,
- * never on a drill's target).
+ * never on a drill's target; no bracketed English glosses; roots by their letters, `{root:fth}`).
  */
 export const L1_3: LessonManifest = {
   id: "L1-3",
@@ -28,7 +28,7 @@ export const L1_3: LessonManifest = {
       kind: "teach_shape_shifter",
       letter: "fa",
       wordId: "fataha",
-      prompt: "When {fa} ({letter:fa}) connects to the next letter, it drops its tail and stays a small loop with one dot on top ({start:fa}). Tap the {fa} at the start of {word:fataha} (he opened).",
+      prompt: "When {fa} ({letter:fa}) connects to the next letter, it drops its tail and stays a small loop with one dot on top ({start:fa}). Tap the {fa} at the start of {word:fataha}.",
     },
     // 4. Build فَتَحَ from its three root letters, right to left (names the root, so it teaches ف-ت-ح).
     {
@@ -36,7 +36,7 @@ export const L1_3: LessonManifest = {
       wordId: "fataha",
       tiles: "letters",
       teachesRoot: true,
-      note: "You already know {ta} ({letter:ta}) from Lesson 1. Tap the three {root} letters from right to left to spell {word:fataha} (he opened).",
+      note: "You already know {ta} ({letter:ta}) from Lesson 1. Tap the three {root} letters from right to left to spell {word:fataha}.",
     },
     // 5. Deduction 1: كَاتِب above فَاتِح, same pattern, new root.
     {
@@ -45,7 +45,7 @@ export const L1_3: LessonManifest = {
       compareWith: "katib",
       choices: ["Opener", "Opened", "Key"],
       fixedOrder: true,
-      note: "Look at {wordref:katib} (writer) from Lesson 2, then look at {word:fatih}. Same {pattern}, new {root}—what does {word:fatih} mean?",
+      note: "Look at {wordref:katib} from Lesson 2, then look at {word:fatih}. Same {pattern}, new {root}—what does {word:fatih} mean?",
       onCorrect: "Right—an opener. Just like adding '-er' in English turned 'write' into 'writer', it turns 'open' into 'opener'.",
     },
     // 6. Analogy Mirror: place the ا in فَتَحَ to make فَاتِح.
@@ -54,13 +54,13 @@ export const L1_3: LessonManifest = {
       from: "fataha",
       wordId: "fatih",
       insert: "alif",
-      note: "Place an {alif} ({letter:alif}) after {fa} in {wordref:fataha} to turn 'he opened' into {word:fatih} (opener).",
+      note: "Place an {alif} ({letter:alif}) after {fa} in {wordref:fataha} to turn 'he opened' into {word:fatih}.",
     },
     // 7. Root spotter: the three root letters inside مَفْتُوح (no popover on the target).
     {
       kind: "root_spot",
       wordId: "maftuh",
-      prompt: "Remember {word:maftuh} (opened) from the end of Lesson 2? It uses the same {cluster:maftuh:0} and {waw} {pattern} as {wordref:maktub} (written). Tap the three {root} letters ({fa}, {ta}, {hha}) inside {word:maftuh}.",
+      prompt: "Remember {word:maftuh} from the end of Lesson 2? It uses the same {cluster:maftuh:0} and {waw} {pattern} as {wordref:maktub}. Tap the three {root} letters ({fa}, {ta}, {hha}) inside {word:maftuh}.",
       reveal: "The {mim} at the front and {waw} near the end are the {pattern}. The {fa}, {ta}, and {hha} carry the meaning of opening.",
     },
     // 8. New tool pattern: spell مِفْتَاح from its letters, right to left.
@@ -69,7 +69,7 @@ export const L1_3: LessonManifest = {
       wordId: "miftah",
       tiles: "letters",
       teachesPattern: true,
-      note: "Put {mim} with a {kasra} ({cluster:miftah:0}, 'mi-') at the front and an {alif} before the last {root} letter. This {pattern} names a tool—so the tool for opening is {word:miftah} (key).",
+      note: "Adding {cluster:miftah:0} ('mi-') at the front and {alif} near the end names a tool. With {root:fth}, the tool for opening is {word:miftah}—a key.",
       prompt: "Tap the letters from right to left to spell {word:miftah}.",
     },
     // 9. Sound contrast: مِفْتَاح vs. مَفْتُوح (no popovers).
@@ -79,7 +79,7 @@ export const L1_3: LessonManifest = {
       options: ["miftah", "maftuh"],
       fixedOrder: true,
       note: "These two both start with {mim}, but one is a tool and one describes something already opened. Tap play and pick the word you hear.",
-      hint: "Listen for the {alif} near the end in {word:miftah} (key) versus the {waw} in {word:maftuh} (opened).",
+      hint: "Listen for the {alif} near the end in {word:miftah} versus the {waw} in {word:maftuh}.",
     },
     // 10. Blind payoff: all four words, no hints (the lesson's FSRS signal).
     { kind: "payoff", words: ["fatih", "maftuh", "fataha", "miftah"], inOrder: true, note: "No hints this time. Tap play and pick the word you hear." },

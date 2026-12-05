@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CeramicButton, CustomGlyph, ProgressBar, SurfacePlate, WordTile } from "@/components/ceramic";
 import { LESSON_UI } from "@/data/promptTemplates";
 import { GUIDED_FIRST_CHARMS, LESSONS_BY_ID, lessonLabel } from "@/data/mvpCurriculum";
@@ -12,7 +12,8 @@ import type { AttemptSignal } from "@/engine/fsrsEngine";
 import { nextLessonId } from "@/engine/gameState";
 import type { Milestone } from "@/engine/gameTypes";
 import { lessonCompletionInk } from "@/engine/idleEconomy";
-import { buildLessonPlan, lessonWrapUp } from "@/engine/lessonPlan";
+import { buildLessonPlan, lessonWrapUp, stepDrillWords, wordsTaughtBefore } from "@/engine/lessonPlan";
+import { CopyScopeProvider } from "@/components/ui/CopyScope";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { stopAudio } from "@/lib/audio";
 import { VAULTS_PARKED } from "@/lib/featureFlags";
@@ -39,8 +40,21 @@ interface Summary {
  * and shows its wrap-up. It never branches on which lesson it is. Grading is implicit — a word's first
  * payoff-run pick (else its first blind-audio pick) is the FSRS signal; already-unlocked words run as a
  * Mastery Check.
+ *
+ * A completed lesson opens in Replay Mode (“Reviewing”): it always starts on the first step, Back and Next
+ * move freely, exercises stay playable, and finishing saves nothing (no completion, Ink or FSRS review).
+ * “Replay lesson” on the wrap-up starts a fresh session, again on the first step.
  */
 export function LessonRunner({ lessonId }: { lessonId: LessonId }) {
+  const [session, setSession] = useState(0);
+  const replay = () => {
+    stopAudio();
+    setSession((n) => n + 1);
+  };
+  return <LessonSession key={session} lessonId={lessonId} onReplay={replay} />;
+}
+
+function LessonSession({ lessonId, onReplay }: { lessonId: LessonId; onReplay: () => void }) {
   const router = useRouter();
   const lesson = LESSONS_BY_ID[lessonId];
   const [start] = useState(() => {
@@ -52,17 +66,39 @@ export function LessonRunner({ lessonId }: { lessonId: LessonId }) {
       plan: buildLessonPlan(lessonId, { starOf: (id) => s.unlockedWords[id]?.starTier }),
     };
   });
-  const queue = useStepQueue(start.plan.steps);
+  const queue = useStepQueue(start.plan.steps, { replay: start.isReplay });
   const [summary, setSummary] = useState<Summary | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
   const finished = useRef(false);
 
   useEffect(() => () => stopAudio(), []);
 
-  // Deploy & Bloom: commit the lesson once every step (and gentle retry) is done.
+  // Popovers that list words see what was taught before this step, never the step's own drill words.
+  const currentStep = queue.current?.step ?? null;
+  const copyScope = useMemo(() => {
+    if (!currentStep) return {};
+    const index = start.plan.steps.findIndex((s) => s.id === currentStep.id);
+    return { known: wordsTaughtBefore(lessonId, start.plan.steps, index), hidden: stepDrillWords(currentStep) };
+  }, [currentStep, lessonId, start.plan.steps]);
+
+  // Deploy & Bloom: commit the lesson once every step (and gentle retry) is done. A replay commits nothing.
   useEffect(() => {
     if (!queue.done || finished.current) return;
     finished.current = true;
+    if (start.isReplay) {
+      queueMicrotask(() =>
+        setSummary({
+          ink: 0,
+          isReplay: true,
+          milestoneBefore: start.milestone,
+          milestoneAfter: start.milestone,
+          newWords: [],
+          masteryChecks: [],
+          next: nextLessonId(useBadraStore.getState()),
+        }),
+      );
+      return;
+    }
     const attempts: Partial<Record<WordId, AttemptSignal>> = {};
     // The payoff run (every word, no hints) is the cleanest signal, so it goes first.
     for (const step of start.plan.steps) {
@@ -95,26 +131,35 @@ export function LessonRunner({ lessonId }: { lessonId: LessonId }) {
 
   useLessonKeys({ onEscape: () => (summary ? router.push("/learn") : setConfirmExit(true)) });
 
-  // Back to the previous step: stop any sound first, so nothing plays into it; it remounts fresh.
+  // Back / Next (Next: replay only): stop any sound first, so nothing plays into the step; it remounts fresh.
   const goBack = () => {
     if (!queue.canGoBack) return;
     stopAudio();
     queue.back();
   };
+  const goNext = () => {
+    if (!queue.canGoNext) return;
+    stopAudio();
+    queue.next();
+  };
   const canGoBack = !summary && queue.canGoBack;
+  const canGoNext = !summary && queue.canGoNext;
+  const replay = start.isReplay;
 
   const progress = summary ? queue.total : queue.index;
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-canvas">
-      <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-divider bg-canvas px-4 lg:px-8">
+    <div className="flex min-h-[100dvh] flex-col bg-canvas" data-replay={replay ? "1" : undefined}>
+      <header className={cn("sticky top-0 z-20 flex h-14 items-center border-b border-divider bg-canvas px-4 lg:px-8", replay ? "gap-2 sm:gap-3" : "gap-3")}>
         <button
           type="button"
           onClick={() => (summary ? router.push("/learn") : setConfirmExit(true))}
-          className="flex min-h-11 items-center gap-2 rounded-xl px-2 text-[15px] font-bold text-ink-muted hover:text-ink"
+          aria-label="Exit lesson"
+          className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl px-2 text-[15px] font-bold text-ink-muted hover:text-ink"
         >
           <CustomGlyph name="arrowRight" size={20} className="rotate-180" />
-          Exit
+          {/* In a replay the header also holds the Reviewing pill and Next, so on a phone Exit is its icon. */}
+          <span className={replay ? "hidden sm:inline" : undefined}>Exit</span>
           <span aria-hidden className="hidden text-xs font-semibold lg:inline">
             Esc
           </span>
@@ -134,19 +179,47 @@ export function LessonRunner({ lessonId }: { lessonId: LessonId }) {
         >
           Back
         </button>
-        <ProgressBar value={progress} max={queue.total} label="Lesson progress" size="sm" className="flex-1" />
+        <ProgressBar value={progress} max={queue.total} label="Lesson progress" size="sm" className="min-w-8 flex-1" />
+        {replay ? (
+          <span
+            className="flex h-7 shrink-0 items-center rounded-full border border-divider bg-surface px-2.5 text-xs font-bold text-learn"
+            title="You've finished this lesson, so you can move freely. Nothing here changes your progress."
+            data-qa="replay-pill"
+          >
+            Reviewing
+          </span>
+        ) : null}
         <span className="hidden text-sm font-semibold text-ink-muted sm:inline">Lesson {lessonLabel(lessonId)}</span>
+        {replay ? (
+          <button
+            type="button"
+            onClick={goNext}
+            disabled={!canGoNext}
+            aria-hidden={!canGoNext}
+            tabIndex={canGoNext ? undefined : -1}
+            aria-label="Skip to the next step"
+            data-qa="lesson-next"
+            className={cn(
+              "flex min-h-11 items-center rounded-xl border border-divider px-3 text-[15px] font-bold text-ink-muted hover:text-ink",
+              !canGoNext && "invisible",
+            )}
+          >
+            Next
+          </button>
+        ) : null}
       </header>
 
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] lg:py-10" data-lesson={lessonId}>
         {summary ? (
-          <LessonSummary lessonId={lessonId} summary={summary} />
+          <LessonSummary lessonId={lessonId} summary={summary} onReplay={onReplay} />
         ) : queue.current ? (
-          <div key={queue.current.key} data-step={queue.current.step.kind}>
+          <div key={queue.current.key} data-step={queue.current.step.kind} data-step-index={queue.index}>
             {queue.current.retry ? (
               <p className="mb-3 text-center text-sm font-semibold text-learn">{LESSON_UI.retry}</p>
             ) : null}
-            <StepView step={queue.current.step} retry={queue.current.retry} onComplete={queue.complete} />
+            <CopyScopeProvider value={copyScope}>
+              <StepView step={queue.current.step} retry={queue.current.retry} onComplete={queue.complete} />
+            </CopyScopeProvider>
           </div>
         ) : null}
       </main>
@@ -180,7 +253,10 @@ function ExitDialog({ onStay, onLeave }: { onStay: () => void; onLeave: () => vo
   );
 }
 
-function LessonSummary({ lessonId, summary }: { lessonId: LessonId; summary: Summary }) {
+/** “3 new words added to your library”. */
+const newWordsLine = (n: number) => `${n} new word${n === 1 ? "" : "s"} added to your library`;
+
+function LessonSummary({ lessonId, summary, onReplay }: { lessonId: LessonId; summary: Summary; onReplay: () => void }) {
   const tier = useUiTier();
   const router = useRouter();
   const unlockedWords = useBadraStore((s) => s.unlockedWords);
@@ -189,6 +265,8 @@ function LessonSummary({ lessonId, summary }: { lessonId: LessonId; summary: Sum
   const wrapUp = lessonWrapUp(lessonId);
   const primaryHref = vaultsUnlocked ? "/battle" : summary.next ? `/learn/${summary.next}` : "/learn";
   const primaryLabel = vaultsUnlocked ? "Crack your first Vault" : summary.next ? `Next: Lesson ${lessonLabel(summary.next)}` : "Back to Learn";
+  // Ink belongs to the Vault game: while it is parked, the wrap-up is about the words only.
+  const showInk = !VAULTS_PARKED && !summary.isReplay;
 
   useLessonKeys({ onEnter: () => router.push(primaryHref) });
 
@@ -205,13 +283,17 @@ function LessonSummary({ lessonId, summary }: { lessonId: LessonId; summary: Sum
   }
 
   return (
-    <div className="flex flex-col gap-5" data-qa="lesson-summary">
+    <div className="flex flex-col gap-5" data-qa="lesson-summary" data-replay={summary.isReplay ? "1" : undefined}>
       <div className="text-center">
-        <p className="text-sm font-semibold text-ink-muted">Lesson {lessonLabel(lessonId)} complete</p>
-        <h1 className="text-[28px] font-extrabold tracking-[-0.02em] text-ink">{lesson.title}</h1>
-        <p className="mt-2 inline-flex items-center gap-1.5 text-lg font-extrabold text-gold-lip" data-qa="lesson-ink">
-          <CustomGlyph name="ink" size={20} />+{summary.ink} Ink{summary.isReplay ? " (replay)" : ""}
+        <p className="text-sm font-semibold text-ink-muted" data-qa="lesson-complete">
+          {summary.isReplay ? `Lesson ${lessonLabel(lessonId)} reviewed` : `Lesson ${lessonLabel(lessonId)} complete`}
         </p>
+        <h1 className="text-[28px] font-extrabold tracking-[-0.02em] text-ink">{lesson.title}</h1>
+        {showInk ? (
+          <p className="mt-2 inline-flex items-center gap-1.5 text-lg font-extrabold text-gold-lip" data-qa="lesson-ink">
+            <CustomGlyph name="ink" size={20} />+{summary.ink} Ink
+          </p>
+        ) : null}
       </div>
 
       {wrapUp ? (
@@ -220,9 +302,17 @@ function LessonSummary({ lessonId, summary }: { lessonId: LessonId; summary: Sum
         </SurfacePlate>
       ) : null}
 
+      {summary.isReplay ? (
+        <p className="text-center text-[15px] text-ink-muted" data-qa="replay-note">
+          Replays are for practice: your progress and review schedule stay as they were.
+        </p>
+      ) : null}
+
       {summary.newWords.length > 0 ? (
         <section className="flex flex-col gap-2" aria-label="New words">
-          <h2 className="text-center text-sm font-bold text-ink">Glazed to 1★ and planted in your Root Garden</h2>
+          <h2 className="text-center text-sm font-bold text-ink" data-qa="new-words">
+            {newWordsLine(summary.newWords.length)}
+          </h2>
           <div className="flex flex-wrap justify-center gap-3">
             {summary.newWords.map((id) => {
               const w = WORDS[id];
@@ -258,14 +348,21 @@ function LessonSummary({ lessonId, summary }: { lessonId: LessonId; summary: Sum
         </SurfacePlate>
       ) : null}
 
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-col gap-2">
         <CeramicButton href={primaryHref} variant={vaultsUnlocked ? "play" : "learn"} size="lg" fullWidth>
           {primaryLabel}
           <CustomGlyph name="arrowRight" size={20} />
         </CeramicButton>
-        <CeramicButton href="/learn" variant="neutral" size="lg" fullWidth>
-          Back to Learn
-        </CeramicButton>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <CeramicButton variant="neutral" size="lg" fullWidth onClick={onReplay} data-qa="replay-lesson">
+            Replay lesson
+          </CeramicButton>
+          {primaryHref !== "/learn" ? (
+            <CeramicButton href="/learn" variant="neutral" size="lg" fullWidth>
+              Back to Learn
+            </CeramicButton>
+          ) : null}
+        </div>
       </div>
       <Link href="/" className="self-center text-sm font-semibold text-ink-muted underline underline-offset-4 hover:text-ink">
         Home

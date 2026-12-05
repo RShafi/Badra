@@ -51,6 +51,7 @@ import {
 } from "../src/engine/idleEconomy";
 import { resolveUiTier } from "../src/engine/milestones";
 import { getLabel, labelText } from "../src/lib/uiLabels";
+import { VAULTS_PARKED } from "../src/lib/featureFlags";
 
 let passed = 0;
 const failures: string[] = [];
@@ -465,8 +466,10 @@ test("Labels per tier follow SPEC §4", () => {
   assert.equal(labelText(getLabel("mafal", 1)), "Place (Charm)");
   assert.equal(labelText(getLabel("mifaal", 2)), "مِفْعَال · Tool");
   assert.equal(labelText(getLabel("mafool", 3)), "مَفْعُول");
-  assert.equal(labelText(getLabel("review", 2)), "Quick Review (2× boost)");
-  assert.equal(labelText(getLabel("review", 3)), "مُرَاجَعَة (2× boost)");
+  // The 2× boost doubles Idle Ink, so the label names it only while the Vault game is live.
+  const boost = VAULTS_PARKED ? "" : " (2× boost)";
+  assert.equal(labelText(getLabel("review", 2)), `Quick Review${boost}`);
+  assert.equal(labelText(getLabel("review", 3)), `مُرَاجَعَة${boost}`);
 });
 
 /* ======================= Report ======================= */

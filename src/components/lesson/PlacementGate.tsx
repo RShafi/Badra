@@ -6,6 +6,7 @@ import { LESSONS_BY_ID, PLACEMENT_GATE, lessonLabel } from "@/data/mvpCurriculum
 import { WORDS } from "@/data/mvpLexicon";
 import { buildPlacementSteps } from "@/engine/lessonPlan";
 import { stopAudio } from "@/lib/audio";
+import { VAULTS_PARKED } from "@/lib/featureFlags";
 import { useBadraStore } from "@/store/useBadraStore";
 import { SoundDotMatch } from "./exercises/SoundDotMatch";
 import type { ExerciseOutcome } from "./exercises/useChoiceExercise";
@@ -129,13 +130,18 @@ export function PlacementGate({ onClose }: { onClose: () => void }) {
               <CustomGlyph name="check" size={18} className="text-learn" />
               Lessons {PLACEMENT_GATE.completesLessonIds.map(lessonLabel).join(" and ")} marked complete
             </li>
-            <li className="flex items-center gap-2">
-              <CustomGlyph name="ink" size={18} className="text-gold-lip" />+{PLACEMENT_GATE.inkReward} Ink
-            </li>
-            <li className="flex items-center gap-2">
-              <CustomGlyph name="vault" size={18} className="text-play" />
-              {PLACEMENT_GATE.autoCharms.map((id) => WORDS[id].english).join(" and ")} slotted as Workbench Charms
-            </li>
+            {/* Ink and Workbench Charms belong to the Vault game, so they are parked with it. */}
+            {!VAULTS_PARKED ? (
+              <>
+                <li className="flex items-center gap-2">
+                  <CustomGlyph name="ink" size={18} className="text-gold-lip" />+{PLACEMENT_GATE.inkReward} Ink
+                </li>
+                <li className="flex items-center gap-2">
+                  <CustomGlyph name="vault" size={18} className="text-play" />
+                  {PLACEMENT_GATE.autoCharms.map((id) => WORDS[id].english).join(" and ")} slotted as Workbench Charms
+                </li>
+              </>
+            ) : null}
           </ul>
           <CeramicButton variant="learn" size="lg" onClick={onClose}>
             Continue

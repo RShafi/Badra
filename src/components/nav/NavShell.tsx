@@ -49,21 +49,27 @@ function Wordmark({ className }: { className?: string }) {
 
 const show = (value: number | null) => (value === null ? "–" : formatCount.format(value));
 
-function Counters({ words, ink, layout }: { words: number | null; ink: number | null; layout: "inline" | "stacked" }) {
+/** `ink` undefined: the Ink counter is hidden (the Vault game is parked). */
+function Counters({ words, ink, layout }: { words: number | null; ink?: number | null; layout: "inline" | "stacked" }) {
+  const hasInk = ink !== undefined;
   if (layout === "inline") {
     return (
-      <p className="flex items-center gap-2 text-sm font-semibold text-ink tabular-nums" aria-label={`${show(words)} words, ${show(ink)} ink`}>
+      <p className="flex items-center gap-2 text-sm font-semibold text-ink tabular-nums" aria-label={hasInk ? `${show(words)} words, ${show(ink ?? null)} ink` : `${show(words)} words`}>
         <span className="flex items-center gap-1">
           <CustomGlyph name="seed" size={16} className="text-learn" />
           {show(words)} Words
         </span>
-        <span className="text-divider" aria-hidden>
-          ·
-        </span>
-        <span className="flex items-center gap-1">
-          <CustomGlyph name="ink" size={16} className="text-gold-lip" />
-          {show(ink)} Ink
-        </span>
+        {hasInk ? (
+          <>
+            <span className="text-divider" aria-hidden>
+              ·
+            </span>
+            <span className="flex items-center gap-1">
+              <CustomGlyph name="ink" size={16} className="text-gold-lip" />
+              {show(ink ?? null)} Ink
+            </span>
+          </>
+        ) : null}
       </p>
     );
   }
@@ -76,13 +82,15 @@ function Counters({ words, ink, layout }: { words: number | null; ink: number | 
         </span>
         <span className="text-ink tabular-nums">{show(words)}</span>
       </span>
-      <span className="flex items-center justify-between">
-        <span className="flex items-center gap-2 text-ink-muted">
-          <CustomGlyph name="ink" size={18} className="text-gold-lip" />
-          Ink
+      {hasInk ? (
+        <span className="flex items-center justify-between">
+          <span className="flex items-center gap-2 text-ink-muted">
+            <CustomGlyph name="ink" size={18} className="text-gold-lip" />
+            Ink
+          </span>
+          <span className="text-ink tabular-nums">{show(ink ?? null)}</span>
         </span>
-        <span className="text-ink tabular-nums">{show(ink)}</span>
-      </span>
+      ) : null}
     </SurfacePlate>
   );
 }
@@ -92,7 +100,8 @@ type NavShellProps = {
   milestone: Milestone;
   /** null until the store has hydrated. */
   words: number | null;
-  ink: number | null;
+  /** null until hydrated; undefined hides the Ink counter (Vault game parked). */
+  ink?: number | null;
   /** Opens the Settings drawer (mobile top bar + PC rail). */
   onOpenSettings?: () => void;
 };
