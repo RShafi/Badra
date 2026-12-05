@@ -16,6 +16,11 @@ export interface PatternEntity {
   /** The compact tag under a patterned word's popover letter strip (`Pattern: Person`). */
   tagLabel: string;
   role: PatternRole;
+  /**
+   * The short cue under the tag label on a word-family comparison row: the letters the pattern adds, as
+   * a copy line (Arabic only as `{kind:id}` tokens).
+   */
+  rowCue: string;
   /** What the pattern does, in one plain sentence. */
   plainRule: string;
   /** The nearest English habit, in one sentence. */
@@ -44,6 +49,7 @@ const PATTERN_LIST: readonly PatternEntity[] = [
     id: "faail",
     categoryLabel: "Doer",
     tagLabel: "Person",
+    rowCue: "{letter:alif} after the 1st root letter",
     plainRule: "A long “ā” after the first root letter and an “i” after the second names the person who does it.",
     englishBridge: "It works a lot like adding “-er” in English.",
   }),
@@ -51,6 +57,7 @@ const PATTERN_LIST: readonly PatternEntity[] = [
     id: "mafal",
     categoryLabel: "Place",
     tagLabel: "Place",
+    rowCue: "{cluster:maktab:0}",
     plainRule: "Putting “ma-” in front of the three root letters names the place where it happens.",
     englishBridge: "Think of the way “-ery” turns bake into bakery.",
   }),
@@ -58,6 +65,7 @@ const PATTERN_LIST: readonly PatternEntity[] = [
     id: "mafool",
     categoryLabel: "State",
     tagLabel: "Already done",
+    rowCue: "{cluster:maktub:0} + {letter:waw}",
     plainRule: "Starting with “ma-” and adding a long “ū” before the last root letter describes what it was done to.",
     englishBridge: "It works a lot like “-ed” or “-en” in English.",
   }),
@@ -65,6 +73,7 @@ const PATTERN_LIST: readonly PatternEntity[] = [
     id: "mifaal",
     categoryLabel: "Tool",
     tagLabel: "Tool",
+    rowCue: "{cluster:miftah:0} + {letter:alif}",
     plainRule: "Starting with “mi-” and adding a long “ā” before the last root letter names a tool for the action.",
     englishBridge: "Think of an object named after its job.",
   }),
@@ -95,6 +104,33 @@ const ALL_TEMPLATES: readonly string[] = Object.values(VETTED_TEMPLATES);
  */
 export function wordClusterRoles(text: string, rootLetters: readonly string[] | null | undefined): RoleCluster[] {
   return getWordClusterRoles(text, rootLetters, { templates: ALL_TEMPLATES });
+}
+
+/** One row of a word-family comparison: a word pattern, every verb (`verb`), or a word with no taught pattern (`other`). */
+export type FamilyRowKey = PatternId | "verb" | "other";
+
+export interface FamilyRow {
+  key: FamilyRowKey;
+  /** One cell per family, in family order: the family's word for this row, or `null` (an empty slot). */
+  cells: ReadonlyArray<WordId | null>;
+}
+
+const familyRowKey = (id: WordId): FamilyRowKey => WORDS[id].pattern ?? (WORDS[id].role === "verb" ? "verb" : "other");
+
+/**
+ * Word families side by side, aligned strictly by pattern: one row per pattern (verbs share one row), in
+ * the order the families first use them, so a row never pairs two different patterns. A family with no
+ * word for a row gets an empty slot. Words with no taught pattern (e.g. كِتَاب) come last, one row each.
+ */
+export function familyPatternRows(families: ReadonlyArray<{ wordIds: readonly WordId[] }>): FamilyRow[] {
+  const order: FamilyRowKey[] = [];
+  for (const family of families) for (const id of family.wordIds) if (!order.includes(familyRowKey(id))) order.push(familyRowKey(id));
+  order.sort((a, b) => Number(a === "other") - Number(b === "other"));
+  return order.flatMap((key) => {
+    const columns = families.map((f) => f.wordIds.filter((id) => familyRowKey(id) === key));
+    const depth = Math.max(...columns.map((c) => c.length));
+    return Array.from({ length: depth }, (_, i) => ({ key, cells: columns.map((c) => c[i] ?? null) }));
+  });
 }
 
 /** The vetted pattern template of a word (`فَاعِل` for كَاتِب), if it has a word pattern. */

@@ -8,6 +8,7 @@
  *   word      `{wordId}`               → ttsOverride
  *   phrase    `{wordId}_phrase`        → phraseVoweled (1★)
  *   glue      `glue_{glueId}`          → glue word text
+ *   article   `al`                     → the article prefix الـ on its own (`DEFINITE_PREFIX.tts`)
  *   duel      `{duelId}_{pair}_{side}` → acoustic-duel syllable
  *   passage   `passage_{lessonId}`     → mini-passage text
  *   sentence  `passage_{lessonId}_s{n}` → one passage sentence (verbatim, with its full stop)
@@ -20,12 +21,13 @@
  * or glue word; only the `الـ` forms and other unmatched tokens get their own clip.
  */
 import { stripPunctuation, splitArabicTokens } from "@/engine/arabicUtils";
-import { duelAudioKey, glueAudioKey, phraseAudioKey, syllableAudioKey, wordAudioKey } from "./audioKeys";
+import { ARTICLE_AUDIO_KEY, duelAudioKey, glueAudioKey, phraseAudioKey, syllableAudioKey, wordAudioKey } from "./audioKeys";
 import { LETTERS_WITH_CLIPS, letterByGlyph } from "./entities/letters";
-import { ACOUSTIC_DUELS, GLUE_IDS, GLUE_WORDS, PASSAGES, STORIES, WORD_IDS, WORDS } from "./entities/lexicon";
+import { ACOUSTIC_DUELS, DEFINITE_PREFIX, GLUE_IDS, GLUE_WORDS, PASSAGES, STORIES, WORD_IDS, WORDS } from "./entities/lexicon";
 import { sliceText, vowelSyllables } from "./entities/vowels";
 
 export {
+  ARTICLE_AUDIO_KEY,
   AUDIO_KEY_PATTERN,
   duelAudioKey,
   glueAudioKey,
@@ -36,7 +38,7 @@ export {
   wordAudioKey,
 } from "./audioKeys";
 
-export type AudioClipKind = "word" | "phrase" | "glue" | "duel" | "passage" | "sentence" | "token" | "letter" | "syllable";
+export type AudioClipKind = "word" | "phrase" | "glue" | "article" | "duel" | "passage" | "sentence" | "token" | "letter" | "syllable";
 
 export interface AudioClip {
   key: string;
@@ -81,7 +83,7 @@ const PASSAGE_TOKEN_KEYS: ReadonlyMap<string, string> = (() => {
  * `/api/tts`, then the device voice, until `scripts/generate-audio.ts` voices them. The validator
  * accepts a missing MP3 only for these, and fails once one exists, so the entry is dropped then.
  */
-export const CLIPS_AWAITING_VOICE: ReadonlySet<string> = new Set(["story_L1-P_s3_w1"]);
+export const CLIPS_AWAITING_VOICE: ReadonlySet<string> = new Set<string>();
 
 /** The clip to play for one tapped passage or phrase word. */
 export function passageTokenAudioKey(token: string): string | null {
@@ -97,6 +99,7 @@ function buildClips(): AudioClip[] {
     clips.push({ key: phraseAudioKey(id), kind: "phrase", text: w.phraseVoweled });
   }
   for (const id of GLUE_IDS) clips.push({ key: glueAudioKey(id), kind: "glue", text: GLUE_WORDS[id].text });
+  clips.push({ key: ARTICLE_AUDIO_KEY, kind: "article", text: DEFINITE_PREFIX.tts });
   for (const duel of Object.values(ACOUSTIC_DUELS)) {
     duel.pairs.forEach((pair, i) => {
       clips.push({ key: duelAudioKey(duel.id, i, 0), kind: "duel", text: pair[0] });

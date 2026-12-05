@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArabicRoles, ArabicSegments, ArabicText, CeramicButton, CustomGlyph, SurfacePlate, WordTile } from "@/components/ceramic";
-import { glueAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
-import { PATTERN_ENTITIES } from "@/data/entities/patterns";
+import { ARTICLE_AUDIO_KEY, glueAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
+import { PATTERN_ENTITIES, familyPatternRows, type FamilyRowKey } from "@/data/entities/patterns";
 import { LESSONS_BY_ID } from "@/data/mvpCurriculum";
 import { DEFINITE_PREFIX, GLUE_WORDS, ROOTS, WORDS } from "@/data/mvpLexicon";
 import { LESSON_UI } from "@/data/promptTemplates";
@@ -83,40 +83,68 @@ function StoryBody({ display }: { display: StoryDisplay }) {
   }
 }
 
+/** A family-comparison row's label: the pattern's tag and its cue, or the verb / no-pattern row label. */
+function FamilyRowLabel({ rowKey }: { rowKey: FamilyRowKey }) {
+  const pattern = rowKey === "verb" || rowKey === "other" ? null : PATTERN_ENTITIES[rowKey];
+  const title = pattern ? pattern.tagLabel : rowKey === "verb" ? LESSON_UI.familyRowVerb : LESSON_UI.familyRowOther;
+  return (
+    <div dir="ltr" className="flex min-w-0 flex-col items-center justify-center gap-0.5 text-center" data-qa="family-row-label" data-row={rowKey}>
+      <span className="text-xs leading-tight font-bold text-ink lg:text-sm">{title}</span>
+      {pattern ? <CopyText line={pattern.rowCue} className="text-[11px] leading-tight text-ink-muted lg:text-xs" arClassName="text-[2em]! text-learn!" /> : null}
+    </div>
+  );
+}
+
 /**
  * Word families side by side: one column per root (the first family on the right, as Arabic reads), its
- * words in matching rows so the shared patterns line up. Every word is a tap-to-hear tile colored by the
- * shared role rule: root letters gold, pattern letters green. Nothing plays on its own.
+ * words aligned strictly by pattern (`familyPatternRows`): each row is one pattern, labeled in the middle,
+ * and a family with no word for it shows an empty slot, so two different patterns never share a row.
+ * Every word is a tap-to-hear tile colored by the shared role rule: root letters gold, pattern letters
+ * green. Nothing plays on its own.
  */
 function FamilyGrid({ families, extras }: Pick<Extract<StoryDisplay, { type: "families" }>, "families" | "extras">) {
-  const rows = Math.max(...families.map((f) => f.wordIds.length));
+  const rows = familyPatternRows(families);
+  // Two families: the label sits between them. Otherwise it heads its row.
+  const between = families.length === 2;
+  const columns = between ? "minmax(0, 1fr) minmax(4.75rem, 7.5rem) minmax(0, 1fr)" : `repeat(${families.length}, minmax(0, 1fr))`;
+  const cell = (id: WordId | null, rowKey: FamilyRowKey, slot: string) =>
+    id ? (
+      <CeramicButton
+        key={id}
+        variant="neutral"
+        onClick={() => void playAudio(wordAudioKey(id))}
+        aria-label={`Hear ${WORDS[id].english}`}
+        data-qa="family-word"
+        data-word={id}
+        data-row={rowKey}
+        className="h-auto min-w-0 flex-col gap-0 px-1.5! py-2 lg:px-2!"
+      >
+        <ArabicRoles className="text-[30px] text-ink lg:text-[40px]" roles={wordLetterRoles(id)} show={["root", "pattern"]} />
+        <span className="text-xs font-semibold text-ink-muted">{firstGloss(id)}</span>
+      </CeramicButton>
+    ) : (
+      <span key={slot} aria-hidden className="flex min-h-16 items-center justify-center rounded-xl border border-dashed border-divider text-ink-muted" data-qa="family-empty" data-row={rowKey}>
+        —
+      </span>
+    );
   return (
     <div className="flex w-full flex-col items-center gap-2" data-qa="family-grid">
-      <div dir="rtl" className="grid w-full max-w-xl gap-2.5" style={{ gridTemplateColumns: `repeat(${families.length}, minmax(0, 1fr))` }}>
-        {families.map((f) => (
-          <ArabicText key={`root-${f.rootId}`} className="text-center text-[34px] text-gold-lip">
+      <div dir="rtl" className="grid w-full max-w-xl items-stretch gap-x-2 gap-y-2.5 lg:gap-x-3" style={{ gridTemplateColumns: columns }}>
+        {families.map((f, i) => [
+          <ArabicText key={`root-${f.rootId}`} className="text-center text-[30px] text-gold-lip lg:text-[34px]">
             {ROOTS[f.rootId].letters.join("-")}
-          </ArabicText>
-        ))}
-        {Array.from({ length: rows }, (_, r) =>
-          families.map((f) => {
-            const id = f.wordIds[r];
-            if (!id) return <span key={`${f.rootId}-${r}`} aria-hidden />;
-            return (
-              <CeramicButton
-                key={id}
-                variant="neutral"
-                onClick={() => void playAudio(wordAudioKey(id))}
-                aria-label={`Hear ${WORDS[id].english}`}
-                data-qa="family-word"
-                data-word={id}
-                className="h-auto min-w-0 flex-col gap-0 px-2 py-2"
-              >
-                <ArabicRoles className="text-[34px] text-ink lg:text-[40px]" roles={wordLetterRoles(id)} show={["root", "pattern"]} />
-                <span className="text-xs font-semibold text-ink-muted">{firstGloss(id)}</span>
-              </CeramicButton>
-            );
-          }),
+          </ArabicText>,
+          between && i === 0 ? <span key="root-gap" aria-hidden /> : null,
+        ])}
+        {rows.map((row, r) =>
+          between
+            ? [cell(row.cells[0], row.key, `${r}-0`), <FamilyRowLabel key={`label-${r}`} rowKey={row.key} />, cell(row.cells[1], row.key, `${r}-1`)]
+            : [
+                <div key={`label-${r}`} className="col-span-full">
+                  <FamilyRowLabel rowKey={row.key} />
+                </div>,
+                ...row.cells.map((id, c) => cell(id, row.key, `${r}-${c}`)),
+              ],
         )}
       </div>
       <PatternLegend showRoot />
@@ -127,7 +155,7 @@ function FamilyGrid({ families, extras }: Pick<Extract<StoryDisplay, { type: "fa
 
 /**
  * Words outside the root families (e.g. بَاب), then `الـ`, then glue words: plain tiles with their meaning,
- * tap to hear. `الـ` has no clip of its own, so its tile is a flat plate, not a button.
+ * tap to hear (`الـ` plays its own clip, `al`).
  */
 function EverydayWords({ extras }: { extras: NonNullable<Extract<StoryDisplay, { type: "families" }>["extras"]> }) {
   const tile = "h-auto min-w-20 flex-col gap-0 px-3 py-2";
@@ -149,10 +177,10 @@ function EverydayWords({ extras }: { extras: NonNullable<Extract<StoryDisplay, {
       <div dir="rtl" className="flex flex-wrap justify-center gap-2.5">
         {(extras.words ?? []).map(word)}
         {extras.article ? (
-          <SurfacePlate tone="elevated" padding="sm" className="flex min-w-20 flex-col items-center px-3 py-2" data-qa="extra-word" data-article="1">
+          <CeramicButton variant="neutral" onClick={() => void playAudio(ARTICLE_AUDIO_KEY)} aria-label={`Hear ${DEFINITE_PREFIX.english}`} data-qa="extra-word" data-article="1" className={tile}>
             <ArabicText className="text-[34px] text-ink lg:text-[40px]">{DEFINITE_PREFIX.text}</ArabicText>
             <span className="text-xs font-semibold text-ink-muted">{DEFINITE_PREFIX.english}</span>
-          </SurfacePlate>
+          </CeramicButton>
         ) : null}
         {(extras.glue ?? []).map(glue)}
       </div>

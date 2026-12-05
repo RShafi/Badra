@@ -268,8 +268,12 @@ export const GLUE_WORDS: Readonly<Record<GlueId, GlueWord>> = {
 
 export const GLUE_IDS: readonly GlueId[] = ["fi", "min", "ala", "hatha", "wa"];
 
-/** The definite-article prefix (introduced in L1-2). Not a standalone Everyday Words chip. */
-export const DEFINITE_PREFIX = { text: "الـ", english: "the", lessonId: "L1-2" } as const;
+/**
+ * The definite-article prefix (introduced in L1-2). Not a standalone Everyday Words chip. `tts` is the
+ * clean spoken form for its own clip (`al`, owner-supplied with the v7 audio pass); it is sent to TTS
+ * only and never displayed (the UI always shows `text`).
+ */
+export const DEFINITE_PREFIX = { text: "الـ", english: "the", lessonId: "L1-2", tts: "أَلْ" } as const;
 
 /* ---------- §7C: Acoustic Duels ---------- */
 
@@ -298,8 +302,10 @@ export const ACOUSTIC_DUELS: Readonly<Record<AcousticDuelId, AcousticDuel>> = {
 
 /**
  * Vetted carrier text for isolated-word clips (v0.1.7 brief, signed off by the product owner). A lone
- * word sent to TTS tends to drop or drag its final consonant; surrounding it with a natural sentence
- * makes the voice say it as it would mid-sentence. Never displayed, never combined with other Arabic.
+ * word sent to TTS tends to drop or drag its final consonant; framing it with a natural sentence gives
+ * it finished prosody. `scripts/generate-audio.ts` sends every isolated noun in its pausal form (a final
+ * sukun plus a full stop), so `next` starts a new sentence after it and never pulls a case ending
+ * (“al-bābi”) onto the word. Never displayed, never combined with other Arabic.
  *  - `previous` / `next`: ElevenLabs `previous_text` / `next_text` (prosody only, not voiced).
  *  - `carrierBefore` + word + `carrierAfter`: the voiced carrier sentence for `--slice` mode; the word
  *    is then cut out of the audio by its character timestamps.

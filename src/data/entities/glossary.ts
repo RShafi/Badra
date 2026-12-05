@@ -13,7 +13,7 @@
  * `audioKey` only names clips that already exist (`scripts/validate-content.ts` checks the manifest).
  */
 import { letterClusters, splitArabicTokens } from "@/engine/arabicUtils";
-import { glueAudioKey, letterIdAudioKey, wordAudioKey } from "../audioKeys";
+import { ARTICLE_AUDIO_KEY, glueAudioKey, letterIdAudioKey, wordAudioKey } from "../audioKeys";
 import { LESSONS_BY_ID } from "../mvpCurriculum";
 import { DEFINITE_PREFIX, GLUE_WORDS, ROOTS, WORDS } from "../mvpLexicon";
 import type { WordId } from "../types";
@@ -200,6 +200,9 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     shortDef: "Attached to the front of a noun to mean 'the'.",
     // البَاب is the first word of مَفْتُوح's vetted phrase.
     example: { arabic: [phraseSlice("maftuh", 0, 0)], caption: "the door" },
+    // The prefix on its own (its vetted spoken form, DEFINITE_PREFIX.tts).
+    audioKey: ARTICLE_AUDIO_KEY,
+    audioOf: "letter",
   },
   {
     id: "fi",

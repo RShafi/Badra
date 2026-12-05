@@ -29,7 +29,7 @@ export const L1_P: LessonManifest = {
       target: { glue: "fi" },
       options: [{ glue: "fi" }, { word: "fatih" }],
       prompt: "Both words start with {fa}, but one uses {ya} to make a long 'ī' sound. Tap play and pick the word you hear.",
-      hint: "Listen for the long 'ī' in {fi} versus the {alif} ('ā') at the start of {word:fatih}.",
+      hint: "Listen for the long 'ī' in {fi} versus the {alif} ('ā') at the start of {wordref:fatih}.",
       onCorrect: "Exactly—{kasra} plus {ya} stretches the vowel into 'fī'.",
     },
     // 4. Pattern transfer: كَاتِب and فَاتِح side by side, root gold, pattern green.
@@ -47,9 +47,9 @@ export const L1_P: LessonManifest = {
       target: { glue: "hatha" },
       options: [{ glue: "hatha" }, { glue: "fi" }],
       introduces: ["hatha"],
-      note: "Before we read the story, meet one last everyday glue word: {hatha} means 'this'. You'll learn its letters later—for now, learn it on sight just like {word:bab}. Tap to hear it.",
+      note: "Before we read the story, meet one last everyday glue word: {hatha} means 'this'. You'll learn its letters later—for now, learn it on sight just like {wordref:bab}. Tap to hear it.",
       prompt: "Tap play and pick the word that means 'this'",
-      hint: "That's {fi} ('in'). Listen for 'hādhā' and pick {glue:hatha}.",
+      hint: "That's {fi} ('in'). Listen for 'hādhā' and pick {hatha}.",
       onCorrect: "Got it!",
     },
     // 6. Sentence 1: فَتَحَ الكَاتِب البَاب.
@@ -58,8 +58,8 @@ export const L1_P: LessonManifest = {
       show: { sentence: 0 },
       choices: ["The writer opened the door", "The door is written", "The opener wrote a book"],
       prompt: "Read this first sentence from right to left. Remember {al} means 'the'. Tap any word if you want to hear it, then pick what it means.",
-      hint: "Start on the right with {word:fataha}, then check who did it ({word:katib}) and what they opened ({word:bab}).",
-      onCorrect: "Spot on—Arabic puts the action ({word:fataha}) first, followed by who did it ({word:katib}).",
+      hint: "Start on the right with {wordref:fataha}, then check who did it ({wordref:katib}) and what they opened ({wordref:bab}).",
+      onCorrect: "Spot on—Arabic puts the action ({wordref:fataha}) first, followed by who did it ({wordref:katib}).",
     },
     // 7. Sentence 2: هٰذَا البَاب مَفْتُوح.
     {
@@ -67,8 +67,8 @@ export const L1_P: LessonManifest = {
       show: { sentence: 1 },
       choices: ["This door is open", "The door has a key", "The writer is at the door"],
       prompt: "Now read the next sentence. Remember Arabic doesn't need a separate word for 'is'. Tap any word or listen to the whole sentence.",
-      hint: "Look at the {pattern} in {word:maftuh}—starting with {cluster:maftuh:0} and {waw} describes a state that's already done.",
-      onCorrect: "Nice! Putting {hatha} before {word:bab} gives you 'This door is open'.",
+      hint: "Look at the {pattern} in {wordref:maftuh}—starting with {cluster:maftuh:0} and {waw} describes a state that's already done.",
+      onCorrect: "Nice! Putting {hatha} before {wordref:bab} gives you 'This door is open'.",
     },
     // 8. Sentence 3: الكَاتِب فِي المَكْتَب.
     {
@@ -76,8 +76,8 @@ export const L1_P: LessonManifest = {
       show: { sentence: 2 },
       choices: ["In the office", "At the door", "Holding a key"],
       prompt: "Read sentence three from right to left—where is the writer? Tap any word or play the whole sentence.",
-      hint: "Check the word after {fi}—the {cluster:maktab:0} prefix on {word:maktab} marks a place.",
-      onCorrect: "Right—{word:katib} is {fi} {word:maktab}—the writer is in the office.",
+      hint: "Check the word after {fi}—the {cluster:maktab:0} prefix on {wordref:maktab} marks a place.",
+      onCorrect: "Right—{wordref:katib} is {fi} {wordref:maktab}—the writer is in the office.",
     },
     // 9. Sentence 4: الكِتَاب المَكْتُوب فِي المَكْتَب.
     {
@@ -85,8 +85,8 @@ export const L1_P: LessonManifest = {
       show: { sentence: 3 },
       choices: ["The written book", "The open key", "The writer's door"],
       prompt: "Last sentence of the story. Look closely at the first two words—what is in the office? Tap any word or listen to the whole sentence.",
-      hint: "{word:maktub} describes something already written, and it follows {word:kitab} to tell you which book.",
-      onCorrect: "Exactly—in Arabic, describing words like {word:maktub} come right after the noun they describe.",
+      hint: "{wordref:maktub} describes something already written, and it follows {wordref:kitab} to tell you which book.",
+      onCorrect: "Exactly—in Arabic, describing words like {wordref:maktub} come right after the noun they describe.",
     },
     // 10. The whole story: every sentence with its own Play, every word tap-to-hear, Show / Hide English.
     {

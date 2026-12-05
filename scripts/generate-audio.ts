@@ -8,11 +8,21 @@
  * - `--model=` overrides the ElevenLabs model (default `eleven_v4`).
  * - `--slice` (opt-in, needs `--keys`; off by default since the v0.1.8 audio pass): carrier mode for the
  *   `--keys` clips. The word is voiced inside `الكلمة هي {word}، والآن نكمل.` via `/with-timestamps`, its
- *   span is found in the character alignment, and ffmpeg cuts it out (30 ms head pad, 60 ms tail pad,
- *   20 ms fade-out). Harakat throw the character alignment off, so slices can cut mid-syllable: every
- *   clip is voiced on its own (context mode) unless you ask for this. Without ffmpeg (`FFMPEG_PATH` →
- *   `ffmpeg-static` → `PATH`) those clips fall back to context mode with a warning.
- * - `--dry-run` lists what would be generated without calling the API.
+ *   span is found in the character alignment, and ffmpeg cuts it out (30 ms head pad, 150 ms tail pad
+ *   clamped to the source length, 25 ms fade-out). Harakat throw the character alignment off, so slices
+ *   can cut mid-syllable: every clip is voiced on its own (context mode) unless you ask for this.
+ * - `--dry-run` lists what would be generated (key, mode and the exact TTS text) without calling the API.
+ *
+ * TTS text (v7): every isolated noun, adjective, `الـ` form and passage / story word is sent in its pausal
+ * form (*waqf*): an explicit sukun on a final bare consonant plus a full stop (`بَابْ.`, `البَابْ.`), so the
+ * voice stops cleanly on the consonant instead of adding a formal case vowel (“al-bābi”). Past-tense
+ * verbs keep their final fatha (`كَتَبَ.`), and vowel-final words (`فِي.`, `هٰذَا.`) only get the full stop.
+ * The pausal marks live here only, in the text sent to ElevenLabs: the vetted data and every displayed
+ * string are untouched, and the clip manifest still holds the verbatim `ttsOverride` / glue / token text.
+ *
+ * Every exported MP3 goes through ffmpeg (`FFMPEG_PATH` → the `ffmpeg-static` devDependency → `PATH`):
+ * no silence trimming, and 100 ms of clean trailing silence (`apad`) so desktop browsers and iOS Safari
+ * never swallow the last milliseconds of a short clip's final consonant release.
  *
  * Every request sends `language_code: "ar"` and voice settings 0.70 / 0.75 / 0.0. Isolated words and
  * syllables also send `previous_text` / `next_text` from TTS_CONTEXT (context mode). Letter clips send
@@ -23,11 +33,11 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, type AudioClip } from "../src/data/audioManifest";
+import { join, resolve } from "node:path";
+import { ARTICLE_AUDIO_KEY, AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, type AudioClip } from "../src/data/audioManifest";
 import { LETTERS_WITH_CLIPS } from "../src/data/entities/letters";
 import { LESSONS } from "../src/data/mvpCurriculum";
-import { WORD_IDS, WORDS } from "../src/data/mvpLexicon";
+import { DEFINITE_PREFIX, WORD_IDS, WORDS } from "../src/data/mvpLexicon";
 import {
   ELEVENLABS_MODEL_ID,
   carrierText,
@@ -43,9 +53,14 @@ const ROOT = join(__dirname, "..");
 const AUDIO_DIR = join(ROOT, "public", "audio");
 const INDEX_FILE = join(AUDIO_DIR, "index.json");
 
+/** Slice mode: audio kept before the word's first character. */
 const HEAD_PAD_S = 0.03;
-const TAIL_PAD_S = 0.06;
-const FADE_OUT_S = 0.02;
+/** Slice mode: audio kept past the last character's end timestamp, so a final consonant release survives. */
+const TAIL_PAD_S = 0.15;
+/** Slice mode: a short fade over the end of the tail pad (no click where the cut lands). */
+const FADE_OUT_S = 0.025;
+/** Every clip: clean silence appended to the end of the exported MP3. */
+const END_SILENCE_S = 0.1;
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -60,17 +75,58 @@ function loadEnv() {
   if (existsSync(file)) process.loadEnvFile(file);
 }
 
-/** Guard: the manifest must still be a verbatim view of the data files. */
+/* ---------- Pausal TTS text (sent to ElevenLabs only) ---------- */
+
+const SUKUN = "ْ";
+const KASRA = "ِ";
+const DAMMA = "ُ";
+/** Arabic base letters (hamza … yāʼ, alif wasla). */
+const BASE_LETTER = /^[ء-يٱ]$/;
+
+/**
+ * A word's pausal form: a final bare consonant gets an explicit sukun. A word that already ends in a
+ * mark (كَتَبَ, مِنْ, أَلْ) or a long vowel (هٰذَا, عَلَى, فِي after a kasra, و after a damma) is returned as is.
+ */
+export function pausalForm(text: string): string {
+  const chars = [...text];
+  const last = chars.at(-1);
+  if (!last || !BASE_LETTER.test(last)) return text;
+  if (last === "ا" || last === "ى") return text;
+  const before = chars.at(-2);
+  if ((last === "ي" && before === KASRA) || (last === "و" && before === DAMMA)) return text;
+  return `${text}${SUKUN}`;
+}
+
+/** Kinds voiced as one stand-alone word in its pausal form. */
+const PAUSAL_KINDS: ReadonlySet<AudioClip["kind"]> = new Set(["word", "glue", "article", "token"]);
+
+/** The exact text sent to ElevenLabs for a clip (without the full stop when it sits inside a carrier). */
+export function ttsText(clip: AudioClip, { inCarrier = false }: { inCarrier?: boolean } = {}): string {
+  if (PAUSAL_KINDS.has(clip.kind)) return inCarrier ? pausalForm(clip.text) : `${pausalForm(clip.text)}.`;
+  if (clip.kind === "letter") return inCarrier ? clip.text : `${clip.text}.`;
+  return clip.text;
+}
+
+/** Guard: the manifest must still be a verbatim view of the data files, and TTS text only adds marks. */
 function assertVerbatim() {
   for (const id of WORD_IDS) {
     if (AUDIO_CLIPS_BY_KEY.get(id)?.text !== WORDS[id].ttsOverride) throw new Error(`Clip ${id} drifted from ttsOverride.`);
+    // Verbs keep their final fatha: the pausal rule must never touch them.
+    if (WORDS[id].role === "verb" && pausalForm(WORDS[id].ttsOverride) !== WORDS[id].ttsOverride) throw new Error(`Verb ${id} must keep its final vowel.`);
   }
+  if (AUDIO_CLIPS_BY_KEY.get(ARTICLE_AUDIO_KEY)?.text !== DEFINITE_PREFIX.tts) throw new Error(`Clip ${ARTICLE_AUDIO_KEY} drifted from DEFINITE_PREFIX.tts.`);
   // Letter clips: one open syllable (letter + fatha; alif = آ). A bare consonant makes the voice guess a
   // vowel, and anything longer is a word, not a letter.
   for (const letter of LETTERS_WITH_CLIPS) {
     const clip = AUDIO_CLIPS_BY_KEY.get(letter.audioKey ?? "");
     const want = letter.id === "alif" ? "آ" : `${letter.glyph}َ`;
     if (!clip || clip.kind !== "letter" || clip.text !== letter.tts || clip.text !== want) throw new Error(`Letter clip ${letter.audioKey} must send "${want}", got "${clip?.text}".`);
+  }
+  // The TTS text is the vetted text plus, at most, a final sukun and a full stop.
+  for (const clip of AUDIO_CLIPS) {
+    const sent = ttsText(clip);
+    const extra = sent.slice(clip.text.length);
+    if (!sent.startsWith(clip.text) || !/^ْ?\.?$/.test(extra)) throw new Error(`TTS text for ${clip.key} changes the vetted text: "${sent}".`);
   }
   const passages = LESSONS.filter((l) => l.passage).length;
   if (AUDIO_CLIPS.filter((c) => c.kind === "passage").length !== passages) throw new Error("Passage clips are missing.");
@@ -86,17 +142,19 @@ function writeIndex() {
   return keys.length;
 }
 
-/** Whether `bin` runs and can encode MP3 with an `afade` filter. */
+/* ---------- ffmpeg ---------- */
+
+/** Whether `bin` runs and can encode MP3 with the `afade` and `apad` filters. */
 function ffmpegWorks(bin: string): boolean {
   const run = spawnSync(bin, ["-hide_banner", "-encoders"], { encoding: "utf8" });
   if (run.error || run.status !== 0 || !/libmp3lame/.test(run.stdout)) return false;
   const filters = spawnSync(bin, ["-hide_banner", "-filters"], { encoding: "utf8" });
-  return /\bafade\b/.test(filters.stdout ?? "");
+  return /\bafade\b/.test(filters.stdout ?? "") && /\bapad\b/.test(filters.stdout ?? "");
 }
 
 /**
  * The first working ffmpeg, in order: `FFMPEG_PATH`, the portable binary from the `ffmpeg-static`
- * devDependency (so slicing works on a fresh clone with no system install), then `ffmpeg` on PATH.
+ * devDependency (so a fresh clone needs no system install), then `ffmpeg` on PATH.
  */
 async function findFfmpeg(): Promise<string | null> {
   const ffmpegStatic = await import("ffmpeg-static").then((m) => m.default as unknown as string | null).catch(() => null);
@@ -104,30 +162,61 @@ async function findFfmpeg(): Promise<string | null> {
   return candidates.find(ffmpegWorks) ?? null;
 }
 
-/** Voices the word inside the carrier sentence, then cuts its own span out with ffmpeg. */
-async function sliceClip(config: ElevenLabsConfig, clip: AudioClip, ffmpeg: string): Promise<Buffer> {
-  const { audio, alignment } = await synthesizeWithTimestamps(config, carrierText(clip.text), { modelId });
-  const span = wordSpan(alignment, clip.text);
-  if (!span) throw new Error(`could not find "${clip.key}" in the carrier alignment`);
-  const start = Math.max(0, span.start - HEAD_PAD_S);
-  const duration = span.end + TAIL_PAD_S - start;
-  const dir = mkdtempSync(join(tmpdir(), "badra-slice-"));
+/** A file's duration in seconds, read from ffmpeg's own banner (`Duration: 00:00:01.23`). */
+function probeDuration(ffmpeg: string, file: string): number | null {
+  const run = spawnSync(ffmpeg, ["-hide_banner", "-i", file], { encoding: "utf8" });
+  const m = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(run.stderr ?? "");
+  return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : null;
+}
+
+interface Cut {
+  start: number;
+  duration: number;
+}
+
+/**
+ * Re-encodes MP3 bytes through ffmpeg: an optional cut (with a fade over its tail), then 100 ms of
+ * trailing silence. Nothing is trimmed. Returns the new bytes and their duration.
+ */
+function finishClip(ffmpeg: string, input: Uint8Array, cut?: Cut): { bytes: Buffer; seconds: number | null; source: number | null } {
+  const dir = mkdtempSync(join(tmpdir(), "badra-clip-"));
   try {
-    const full = join(dir, "carrier.mp3");
-    const out = join(dir, "word.mp3");
-    writeFileSync(full, audio);
-    const fade = `afade=t=out:st=${(duration - FADE_OUT_S).toFixed(3)}:d=${FADE_OUT_S}`;
-    const cut = spawnSync(
+    const src = join(dir, "source.mp3");
+    const out = join(dir, "clip.mp3");
+    writeFileSync(src, input);
+    const source = probeDuration(ffmpeg, src);
+    let seek: string[] = [];
+    const filters: string[] = [];
+    if (cut) {
+      const start = Math.max(0, cut.start);
+      const end = source === null ? cut.start + cut.duration : Math.min(source, cut.start + cut.duration);
+      const duration = Math.max(FADE_OUT_S * 2, end - start);
+      seek = ["-ss", start.toFixed(3), "-t", duration.toFixed(3)];
+      filters.push(`afade=t=out:st=${(duration - FADE_OUT_S).toFixed(3)}:d=${FADE_OUT_S}`);
+    }
+    filters.push(`apad=pad_dur=${END_SILENCE_S}`);
+    const run = spawnSync(
       ffmpeg,
-      ["-hide_banner", "-loglevel", "error", "-y", "-ss", start.toFixed(3), "-t", duration.toFixed(3), "-i", full, "-af", fade, "-c:a", "libmp3lame", "-b:a", "128k", "-ar", "44100", out],
+      ["-hide_banner", "-loglevel", "error", "-y", ...seek, "-i", src, "-af", filters.join(","), "-c:a", "libmp3lame", "-b:a", "128k", "-ar", "44100", out],
       { encoding: "utf8" },
     );
-    if (cut.status !== 0) throw new Error(`ffmpeg failed: ${(cut.stderr ?? "").trim().slice(0, 200)}`);
-    console.log(`    sliced ${clip.key}: ${start.toFixed(3)}s → ${(start + duration).toFixed(3)}s`);
-    return readFileSync(out);
+    if (run.status !== 0) throw new Error(`ffmpeg failed: ${(run.stderr ?? "").trim().slice(0, 200)}`);
+    const bytes = readFileSync(out);
+    if (bytes.length === 0) throw new Error("ffmpeg wrote an empty file");
+    return { bytes, seconds: probeDuration(ffmpeg, out), source };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+}
+
+/** Voices the word inside the carrier sentence, then cuts its own span out (head pad, tail pad, fade). */
+async function sliceClip(config: ElevenLabsConfig, clip: AudioClip, ffmpeg: string) {
+  const word = ttsText(clip, { inCarrier: true });
+  const { audio, alignment } = await synthesizeWithTimestamps(config, carrierText(word), { modelId });
+  const span = wordSpan(alignment, word);
+  if (!span) throw new Error(`could not find "${clip.key}" in the carrier alignment`);
+  const start = Math.max(0, span.start - HEAD_PAD_S);
+  return finishClip(ffmpeg, audio, { start, duration: span.end + TAIL_PAD_S - start });
 }
 
 async function main() {
@@ -156,7 +245,7 @@ async function main() {
   if (dryRun) {
     for (const c of pending) {
       const mode = sliceKeys.has(c.key) ? "slice" : contextFor(c.kind) ? "context" : "plain";
-      console.log(`  ${c.kind.padEnd(8)} ${mode.padEnd(7)} ${c.key.padEnd(18)} ${c.text}`);
+      console.log(`  ${c.kind.padEnd(8)} ${mode.padEnd(7)} ${c.key.padEnd(18)} ${ttsText(c, { inCarrier: mode === "slice" })}`);
     }
     console.log(`index.json lists ${writeIndex()} clips.`);
     return;
@@ -169,27 +258,29 @@ async function main() {
     process.exitCode = 1;
     return;
   }
-
-  const ffmpeg = wantSlice.length > 0 ? await findFfmpeg() : null;
-  if (wantSlice.length > 0 && !ffmpeg) {
-    console.warn(`WARNING: ffmpeg not found (install it or set FFMPEG_PATH) — ${wantSlice.length} slice clip(s) fall back to previous_text/next_text context mode.`);
+  const ffmpeg = pending.length > 0 ? await findFfmpeg() : null;
+  if (pending.length > 0 && !ffmpeg) {
+    console.error("ffmpeg not found (run npm install for ffmpeg-static, or set FFMPEG_PATH): every clip needs its trailing silence.");
+    process.exitCode = 1;
+    return;
   }
 
   let failures = 0;
   const report = { sliced: [] as string[], context: [] as string[], plain: [] as string[] };
   for (const clip of pending) {
     try {
-      let bytes: Buffer;
-      if (ffmpeg && sliceKeys.has(clip.key)) {
-        bytes = await sliceClip(config, clip, ffmpeg);
+      let done: ReturnType<typeof finishClip>;
+      if (sliceKeys.has(clip.key)) {
+        done = await sliceClip(config, clip, ffmpeg!);
         report.sliced.push(clip.key);
       } else {
         const context = contextFor(clip.kind);
-        bytes = Buffer.from(await synthesizeSpeech(config, clip.text, { modelId, context }));
+        done = finishClip(ffmpeg!, new Uint8Array(await synthesizeSpeech(config, ttsText(clip), { modelId, context })));
         (context ? report.context : report.plain).push(clip.key);
       }
-      writeFileSync(join(AUDIO_DIR, `${clip.key}.mp3`), bytes);
-      console.log(`  wrote ${clip.key}.mp3`);
+      writeFileSync(join(AUDIO_DIR, `${clip.key}.mp3`), done.bytes);
+      const secs = (n: number | null) => (n === null ? "?" : `${n.toFixed(3)}s`);
+      console.log(`  wrote ${clip.key}.mp3 · ${ttsText(clip)} · ${done.bytes.length} bytes · ${secs(done.source)} → ${secs(done.seconds)}`);
     } catch (error) {
       failures += 1;
       console.error(`  FAILED ${clip.key}: ${error instanceof Error ? error.message : String(error)}`);
@@ -202,4 +293,5 @@ async function main() {
   if (failures > 0) process.exitCode = 1;
 }
 
-void main();
+// Run only as a script (the tests import `pausalForm` / `ttsText`).
+if (process.argv[1] && resolve(process.argv[1]) === resolve(__filename)) void main();

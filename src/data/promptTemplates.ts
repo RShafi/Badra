@@ -106,6 +106,9 @@ export const LESSON_UI = {
   rootLetters: "Root letters",
   newWord: "New word",
   everydayWords: "Everyday words",
+  /** Word-family comparison row labels (a row with a word pattern shows the pattern's tag label instead). */
+  familyRowVerb: "Action (verb)",
+  familyRowOther: "More words",
   hearSentence: "Hear the whole sentence",
   correct: "That's it.",
   wrong: "Not quite. The right answer is highlighted.",

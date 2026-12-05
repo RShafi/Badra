@@ -5,12 +5,14 @@ import { LETTERS } from "@/data/entities/letters";
 import { VOWEL_PAIRS, exampleAudioKey, exampleText, type VowelExample, type VowelPart, type VowelPairId } from "@/data/entities/vowels";
 import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
+import { CopyText } from "./CopyText";
 
 /**
  * The 3-part vowel card (SPEC §12): a short-vowel mark · its long-vowel letter on its own · the two
  * together as a long vowel. Every example is a vetted letter, a cluster slice of a vetted word, a word
  * or a glue word (`entities/vowels.ts`), and each plays only when tapped. A pair whose parts all carry a
- * short `label` shows them side by side as three cards; otherwise each part is a full-width row.
+ * short `label` shows them side by side as three cards; otherwise each part is a full-width row. Labels and
+ * explanations are copy lines (`CopyText`), so any Arabic in them is a token with its popover.
  */
 export function VowelPairCard({ pairId }: { pairId: VowelPairId }) {
   const pair = VOWEL_PAIRS[pairId];
@@ -29,9 +31,9 @@ export function VowelPairCard({ pairId }: { pairId: VowelPairId }) {
           <li key={key} className="flex">
             <SurfacePlate padding="sm" className="flex w-full flex-col items-center gap-1.5 px-1.5 py-3 text-center lg:px-3" data-part={key}>
               <ArabicText className="text-[40px] text-learn lg:text-[48px]">{part.glyph}</ArabicText>
-              <p className="text-[13px] leading-tight font-extrabold text-ink lg:text-[15px]">{part.label}</p>
+              {part.label ? <CopyText line={part.label} className="block text-[13px] leading-tight font-extrabold text-ink lg:text-[15px]" /> : null}
               {badge ? <Badge text={badge} compact /> : null}
-              {part.explanation ? <p className="text-xs leading-snug text-ink-muted lg:text-sm">{part.explanation}</p> : null}
+              {part.explanation ? <CopyText line={part.explanation} className="block text-xs leading-snug text-ink-muted lg:text-sm" /> : null}
               <div dir="rtl" className="mt-auto flex flex-wrap justify-center gap-1.5 pt-1">
                 {examples.map((example, j) => (
                   <ExampleButton key={j} example={example} />
@@ -51,7 +53,7 @@ export function VowelPairCard({ pairId }: { pairId: VowelPairId }) {
                   {caption} · {part.name}
                   {badge ? <Badge text={badge} /> : null}
                 </p>
-                {part.explanation ? <p className="text-[15px] leading-snug text-ink">{part.explanation}</p> : null}
+                {part.explanation ? <CopyText line={part.explanation} className="block text-[15px] leading-snug text-ink" /> : null}
                 <div dir="rtl" className="flex flex-wrap justify-end gap-1.5">
                   {examples.map((example, j) => (
                     <ExampleButton key={j} example={example} />

@@ -4,7 +4,9 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { AUDIO_CLIPS, AUDIO_KEY_PATTERN, CLIPS_AWAITING_VOICE } from "../src/data/audioManifest";
+import { ARTICLE_AUDIO_KEY, AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, CLIPS_AWAITING_VOICE } from "../src/data/audioManifest";
+import { AUDIO_VERSION, staticClipUrl } from "../src/lib/audio";
+import { pausalForm, ttsText } from "./generate-audio";
 import { copyText, glossaryTerms, glossaryTokenErrors, resolveCopy, rootTokenErrors, rootTokens, wordRefIds, wordTokenErrors } from "../src/data/copy";
 import { gameTermErrors, gerundRootErrors, parentheticalGlossErrors } from "../src/data/copyLint";
 import { STORIES, lexText } from "../src/data/entities/lexicon";
@@ -25,13 +27,13 @@ import {
 } from "../src/engine/stepQueue";
 import { GLOSSARY, GLOSSARY_IDS, glossaryEntryErrors } from "../src/data/entities/glossary";
 import { LETTERS } from "../src/data/entities/letters";
-import { wordClusterRoles, wordLetterRoles, wordTemplate } from "../src/data/entities/patterns";
+import { PATTERN_ENTITIES, familyPatternRows, wordClusterRoles, wordLetterRoles, wordTemplate } from "../src/data/entities/patterns";
 import { wordRefInfo, wordTransliteration } from "../src/data/entities/wordRef";
 import { ROLE_TONE } from "../src/components/ceramic/ArabicText";
 import { VOWEL_PAIRS, exampleAudioKey, exampleText, sliceText, vowelPairExamples, vowelSyllables } from "../src/data/entities/vowels";
 import { LESSON_MANIFESTS } from "../src/data/lessons";
 import { PROMPT_TEMPLATES } from "../src/data/promptTemplates";
-import { validateContent, wordRefSpoilers } from "./validate-content";
+import { checkCopyStrings, validateContent, wordRefSpoilers } from "./validate-content";
 import { CURRICULUM_VERSION, DOT_FAMILIES, LESSONS, LESSON_IDS, LETTER_NOTES, PLACEMENT_GATE, normalizeLessonIds } from "../src/data/mvpCurriculum";
 import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, GLUE_WORDS, PATTERNS, ROOTS, WORDS, WORD_IDS } from "../src/data/mvpLexicon";
 import type { CousinOption, LessonId, WordId } from "../src/data/types";
@@ -126,6 +128,8 @@ for (const g of Object.values(GLUE_WORDS)) corpus.push(g.text, ...(g.variants ??
 for (const d of Object.values(ACOUSTIC_DUELS)) corpus.push(...d.contrast, ...d.pairs.flat());
 for (const r of Object.values(ROOTS)) corpus.push(r.letters.join(""), ...r.letters);
 for (const l of LESSONS) corpus.push(...(l.focusLetters ?? []), l.passage?.text ?? "", ...(l.story?.sentences.map((x) => x.text) ?? []));
+// The article on its own: its display text and its owner-supplied spoken form (the `al` clip).
+corpus.push(DEFINITE_PREFIX.text, DEFINITE_PREFIX.tts);
 corpus.push(...Object.values(PATTERNS), ...DOT_FAMILIES.flatMap((f) => [f.base, ...f.members.map((m) => m.letter)]), ...Object.keys(LETTER_NOTES), ...Object.values(LETTER_NOTES).flatMap((n) => (n.tts ? [n.tts] : [])), [...NON_CONNECTORS].join(" "));
 const corpusStripped = corpus.map(stripHarakat);
 const ARABIC = /[؀-ۿ]/;
@@ -574,7 +578,7 @@ test("Glossary: 18 entries (marks, long-vowel letters, the taught consonants, ro
   assert.deepEqual([GLOSSARY.al.englishName, GLOSSARY.fi.englishName, GLOSSARY.hatha.englishName], ["al-", "fi", "hatha"]);
   assert.deepEqual([GLOSSARY.hatha.audioKey, GLOSSARY.hatha.audioOf], ["glue_hatha", "letter"], "هٰذَا uses its existing glue-word clip");
   assert.equal(GLOSSARY.hatha.example.arabic[0], splitArabicTokens(STORIES["L1-P"]!.sentences[1].text).slice(0, 2).join(" "), "a pure split of the story's second sentence");
-  assert.equal(GLOSSARY.al.audioKey, undefined, "no clip of الـ on its own exists, so none is named");
+  assert.deepEqual([GLOSSARY.al.audioKey, GLOSSARY.al.audioOf], ["al", "letter"], "الـ plays its own clip (v7)");
   assert.equal(GLOSSARY.fi.audioKey, "glue_fi", "فِي uses its existing glue-word clip");
   assert.deepEqual(glossaryTerms("Remember {al} means 'the'."), [{ termId: "al", label: DEFINITE_PREFIX.text }]);
   assert.deepEqual((["ba", "ta", "kaf", "mim", "fa", "hha"] as const).map((id) => [GLOSSARY[id].audioKey, GLOSSARY[id].audioOf]), [
@@ -1068,7 +1072,7 @@ test("L1-P: the 12-beat blueprint, every locked line verbatim (Arabic as tokens)
   for (const st of steps) assert.deepEqual(wordRefSpoilers(st), [], st.id);
 });
 
-test("L1-P story: every word plays its own clip in logical reading order; only المَكْتُوب is a new (TTS-fallback) clip", async () => {
+test("L1-P story: every word plays its own clip in logical reading order; only المَكْتُوب needed a new clip", async () => {
   const story = STORIES["L1-P"]!.sentences;
   const expected = [
     ["fataha", "passage_L1-P_s1_w0", "passage_L2-P_s0_w2"],
@@ -1117,8 +1121,8 @@ test("L1-P story: every word plays its own clip in logical reading order; only �
   assert.deepEqual(phraseWords(story[1].text).map((w) => w.token), [GLUE_WORDS.hatha.text, "البَاب", WORDS.maftuh.voweled]);
   const storyClips = AUDIO_CLIPS.filter((c) => c.key.startsWith("story_"));
   assert.deepEqual(storyClips.map((c) => [c.key, c.text]), [["story_L1-P_s3_w1", "المَكْتُوب"]]);
-  assert.deepEqual([...CLIPS_AWAITING_VOICE], ["story_L1-P_s3_w1"]);
-  assert.equal(AUDIO_CLIPS.length, 90, "one clip more than the 89 in public/audio");
+  assert.deepEqual([...CLIPS_AWAITING_VOICE], [], "voiced in the v7 audio pass");
+  assert.equal(AUDIO_CLIPS.length, 91, "the story clip and the article clip (al) since v7");
 });
 
 test("Shape-shifter spotlights: ك and م show the isolated letter and a different joined start shape (ZWJ only)", () => {
@@ -1733,6 +1737,109 @@ test("Mastery Test (/roots): clean pass promotes one star now; a miss changes no
   const three = must(passMasteryTest(two, "katib", [CLEAN, CLEAN], T0 + 3000));
   assert.equal(three.unlockedWords.katib!.starTier, 3);
   assert.equal(masteryTestTarget(three, "katib"), null);
+});
+
+/* ---------- v7 audio pass, the al clip, pattern rows, every copy slot ---------- */
+
+test("audio v7: cache-busted URLs, an al clip for الـ, and every clip on disk", () => {
+  assert.equal(AUDIO_VERSION, 7, "bumped after the pausal re-voice (v6 was already live)");
+  assert.equal(staticClipUrl("bab"), "/audio/bab.mp3?v=7");
+  const al = AUDIO_CLIPS_BY_KEY.get(ARTICLE_AUDIO_KEY);
+  assert.deepEqual([ARTICLE_AUDIO_KEY, al?.kind, al?.text], ["al", "article", DEFINITE_PREFIX.tts]);
+  assert.equal(contextFor("article")?.previous, TTS_CONTEXT.previous, "voiced like any isolated word");
+  const onDisk: string[] = JSON.parse(readFileSync(new URL("../public/audio/index.json", import.meta.url), "utf8"));
+  assert.ok(onDisk.includes("al") && onDisk.includes("story_L1-P_s3_w1"));
+  assert.deepEqual([...onDisk].sort(), AUDIO_CLIPS.map((c) => c.key).sort(), "every manifest clip is voiced, and nothing else is listed");
+  // The Beat 12 الـ tile and the L1-2 glue card both play it.
+  for (const file of ["lesson/GuidedSteps.tsx", "lesson/TeachBeat.tsx"]) {
+    assert.match(readFileSync(new URL(`../src/components/${file}`, import.meta.url), "utf8"), /playAudio\(ARTICLE_AUDIO_KEY\)/, file);
+  }
+});
+
+test("TTS text: pausal endings (sukun + full stop) on nouns and الـ forms; verbs and vowel endings untouched; nothing displayed changes", () => {
+  const SUKUN = "ْ";
+  const sent = (key: string) => ttsText(AUDIO_CLIPS_BY_KEY.get(key)!);
+  for (const id of ["bab", "kitab", "katib", "maktab", "maktub", "fatih", "miftah", "maftuh"] as const) assert.equal(sent(id), `${WORDS[id].ttsOverride}${SUKUN}.`, id);
+  for (const id of ["kataba", "fataha"] as const) assert.equal(sent(id), `${WORDS[id].ttsOverride}.`, `${id} keeps its final fatha`);
+  assert.equal(sent("glue_fi"), `${GLUE_WORDS.fi.text}.`);
+  assert.equal(sent("glue_hatha"), `${GLUE_WORDS.hatha.text}.`);
+  assert.equal(sent("al"), `${DEFINITE_PREFIX.tts}.`, "أَلْ already ends in a sukun");
+  for (const key of ["passage_L2-P_s0_w2", "passage_L1-P_s1_w0", "passage_L1-P_s0_w2", "passage_L1-P_s2_w0", "story_L1-P_s3_w1"]) {
+    const clip = AUDIO_CLIPS_BY_KEY.get(key)!;
+    assert.ok(clip.text.startsWith("ال"), key);
+    assert.equal(sent(key), `${clip.text}${SUKUN}.`, key);
+  }
+  assert.equal(sent("letter_ba"), `${LETTERS.ba.tts}.`, "letters stay letter + fatha");
+  assert.equal(pausalForm(GLUE_WORDS.ala.text), GLUE_WORDS.ala.text);
+  assert.equal(pausalForm(GLUE_WORDS.min.text), GLUE_WORDS.min.text);
+  // Inside a slice carrier the word has no full stop of its own.
+  assert.equal(ttsText(AUDIO_CLIPS_BY_KEY.get("bab")!, { inCarrier: true }), `${WORDS.bab.ttsOverride}${SUKUN}`);
+  // The manifest (and so every displayed string) keeps the verbatim vetted text.
+  for (const id of WORD_IDS) assert.equal(AUDIO_CLIPS_BY_KEY.get(id)?.text, WORDS[id].ttsOverride);
+  const gen = readFileSync(new URL("./generate-audio.ts", import.meta.url), "utf8");
+  for (const constant of [/TAIL_PAD_S = 0\.15;/, /FADE_OUT_S = 0\.025;/, /END_SILENCE_S = 0\.1;/, /apad=pad_dur=/]) assert.match(gen, constant);
+});
+
+test("L1-P Beat 12: the families line up strictly by pattern, one pattern per row, empty slots where a root has no word", () => {
+  const beat12 = LESSON_MANIFESTS["L1-P"]!.steps[11];
+  assert.ok(beat12.kind === "family_compare");
+  const rowKey = (id: WordId) => WORDS[id].pattern ?? (WORDS[id].role === "verb" ? "verb" : "other");
+  assert.deepEqual(
+    familyPatternRows(beat12.families).map((r) => [r.key, ...r.cells]),
+    [
+      ["verb", "kataba", "fataha"],
+      ["faail", "katib", "fatih"],
+      ["mafool", "maktub", "maftuh"],
+      ["mafal", "maktab", null],
+      ["mifaal", null, "miftah"],
+      ["other", "kitab", null],
+    ],
+  );
+  // مَكْتَب (Place) and مِفْتَاح (Tool) never share a row: every cell belongs to its row's pattern.
+  for (const row of familyPatternRows(beat12.families)) for (const id of row.cells) if (id) assert.equal(rowKey(id), row.key, id);
+  // L1-3's comparison follows the same rule (its manifest is untouched): مِفْتَاح gets its own Tool row.
+  const l13 = LESSON_MANIFESTS["L1-3"]!.steps.find((s) => s.kind === "family_compare");
+  assert.ok(l13?.kind === "family_compare");
+  assert.deepEqual(
+    familyPatternRows(l13.families).map((r) => [r.key, ...r.cells]),
+    [
+      ["verb", "kataba", "fataha"],
+      ["faail", "katib", "fatih"],
+      ["mafool", "maktub", "maftuh"],
+      ["mifaal", null, "miftah"],
+    ],
+  );
+  // Row labels: the pattern's tag and its cue (copy tokens: the letters the pattern adds).
+  const start = (id: WordId) => `${letterClusters(WORDS[id].voweled)[0].text}\u200d`;
+  assert.deepEqual(
+    (["faail", "mafool", "mafal", "mifaal"] as const).map((p) => [PATTERN_ENTITIES[p].tagLabel, copyText(PATTERN_ENTITIES[p].rowCue)]),
+    [
+      ["Person", `${LETTERS.alif.glyph} after the 1st root letter`],
+      ["Already done", `${start("maktub")} + ${LETTERS.waw.glyph}`],
+      ["Place", start("maktab")],
+      ["Tool", `${start("miftah")} + ${LETTERS.alif.glyph}`],
+    ],
+  );
+  assert.deepEqual(beat12.extras, { words: ["bab"], article: true, glue: ["fi", "hatha"] });
+});
+
+test("every copy slot: L1-P names its words with popovers, and the validator walks every string in a step", () => {
+  const manifest = JSON.stringify(LESSON_MANIFESTS["L1-P"]);
+  assert.ok(!manifest.includes("{word:"), "L1-P names every word with a {wordref:id} popover");
+  assert.ok(!manifest.includes("{glue:"), "L1-P names هٰذَا and فِي with their glossary terms");
+  assert.deepEqual(validateContent().errors, []);
+  const before = validateContent().errors.length;
+  // Secondary slots a step could gain later (a footnote, a caption, a subtext) are checked like any line;
+  // ID fields and a clean callout pass.
+  checkCopyStrings("probe", { kind: "story_read", footnote: `See ${WORDS.kitab.voweled} here.` });
+  checkCopyStrings("probe", { kind: "story_read", extra: { caption: "A {wordref:katib} (writer) works here." } });
+  checkCopyStrings("probe", { kind: "story_read", subtext: "Plant it in the garden." });
+  checkCopyStrings("probe", { kind: "story_read", wordIds: ["katib"], callout: { wordId: "kitab", vowel: "kasra", text: "A clean {word:kitab} line." } });
+  const found = validateContent().errors.slice(before);
+  assert.equal(found.length, 3, found.join("\n"));
+  assert.match(found[0], /probe footnote: typed Arabic/);
+  assert.match(found[1], /probe extra\.caption: English gloss "\(writer\)"/);
+  assert.match(found[2], /probe subtext: game term "garden"/);
 });
 
 /* ---------- Report ---------- */

@@ -70,7 +70,7 @@ export type { LexRef };
 export interface FamilyExtras {
   words?: readonly WordId[];
   glue?: readonly GlueId[];
-  /** Adds the `الـ` prefix as a tile (it has no clip of its own, so it is not tappable). */
+  /** Adds the `الـ` prefix as a tap-to-hear tile (its own clip, `al`). */
   article?: boolean;
 }
 

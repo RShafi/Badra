@@ -267,6 +267,8 @@ for (const id of PATTERN_IDS) {
   checkLine(`pattern ${id} rule`, PATTERN_ENTITIES[id].plainRule);
   checkLine(`pattern ${id} bridge`, PATTERN_ENTITIES[id].englishBridge);
   checkLine(`pattern ${id} rule + bridge`, `${PATTERN_ENTITIES[id].plainRule} ${PATTERN_ENTITIES[id].englishBridge}`);
+  checkLine(`pattern ${id} row cue`, PATTERN_ENTITIES[id].rowCue, { label: true });
+  lintLine(`pattern ${id} row cue`, PATTERN_ENTITIES[id].rowCue);
 }
 for (const id of VOWEL_PAIR_IDS) {
   const p = VOWEL_PAIRS[id];
@@ -329,11 +331,7 @@ function checkSpecRefs(where: string, spec: StepSpec) {
       for (const w of f.wordIds) check(WORDS[w]?.rootId === f.rootId, where, `${w} is not in the ${f.rootId} family`);
     }
   }
-  if (Array.isArray(s.choices))
-    (s.choices as string[]).forEach((line, i) => {
-      checkLine(`${where} choice ${i + 1}`, line);
-      lintLine(`${where} choice ${i + 1}`, line, { glosses: true });
-    });
+  checkCopyStrings(where, spec);
   if (typeof s.setId === "string") check(COUSIN_FOIL_SETS.some((c) => c.id === s.setId), where, `unknown cousin set "${s.setId}"`);
   if (typeof s.family === "string" || typeof s.dots === "string") {
     const fam = (s.family ?? s.dots) as string;
@@ -356,15 +354,43 @@ function checkSpecRefs(where: string, spec: StepSpec) {
     check(opts.includes(s.wordId as WordId), where, "options must include the answer");
     check(new Set(opts).size === opts.length, where, "duplicate options");
   }
-  for (const k of ["note", "prompt", "hint", "onCorrect", "reveal"] as const) {
-    checkLine(`${where} ${k}`, s[k] as string | undefined);
-    lintLine(`${where} ${k}`, s[k] as string | undefined, { glosses: true });
-  }
   const callout = s.callout as { wordId: string; text: string } | undefined;
-  if (callout) {
-    check(WORDS[callout.wordId as WordId], where, `unknown callout word "${callout.wordId}"`);
-    checkLine(`${where} callout`, callout.text);
-    lintLine(`${where} callout`, callout.text, { glosses: true });
+  if (callout) check(WORDS[callout.wordId as WordId], where, `unknown callout word "${callout.wordId}"`);
+}
+
+/**
+ * Keys whose strings are IDs or enum values, at any depth (and every string under them): checked by the
+ * reference checks above, and here only for typed Arabic. Every other string in a step is copy.
+ */
+const ID_KEYS: ReadonlySet<string> = new Set([
+  "kind", "wordId", "from", "lookAlikeId", "compareWith", "words", "wordIds", "options", "target", "show", "pair",
+  "letter", "insert", "letters", "marks", "rootId", "pattern", "duel", "setId", "family", "dots", "glue", "introduces",
+  "extras", "families", "vowel", "tiles", "tone",
+]);
+
+/**
+ * Every copy string in a manifest step, recursively and by default: `note`, `prompt`, `hint`, `onCorrect`,
+ * `reveal`, a callout's `text`, read-check `choices`, and any secondary slot a step gains later (a footnote,
+ * a caption, a subtext). Each gets the full line check (tokens, glossary terms, sentence case, no typed
+ * Arabic) and the guardrails (game terms, roots named by meaning, `Arabic (English)` glosses), so no slot
+ * can slip past the validator. A new ID field fails the sentence-case check until it is listed in ID_KEYS.
+ */
+export function checkCopyStrings(where: string, value: unknown, path = "", copy = true, glosses = true) {
+  if (typeof value === "string") {
+    if (!copy) {
+      check(!ARABIC.test(value), `${where} ${path}`, `typed Arabic in an ID field: "${value}"`);
+      return;
+    }
+    checkLine(`${where} ${path}`, value);
+    lintLine(`${where} ${path}`, value, { glosses });
+    return;
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item, i) => checkCopyStrings(where, item, `${path}[${i}]`, copy, glosses));
+    return;
+  }
+  if (value && typeof value === "object") {
+    for (const [key, item] of Object.entries(value)) checkCopyStrings(where, item, path ? `${path}.${key}` : key, copy && !ID_KEYS.has(key), glosses);
   }
 }
 
@@ -394,6 +420,9 @@ function ambiguous(texts: readonly string[]): boolean {
 
 function checkStep(where: string, step: LessonStep) {
   const s = step as Record<string, unknown>;
+  // The compiled copy (manifest lines plus the filled shared templates), every field at any depth. The
+  // gloss rule stays on the manifest lines (above): the vetted templates fill `{{word}} ({{english}})`.
+  if ("copy" in step && step.copy && typeof step.copy === "object") checkCopyStrings(where, step.copy, "copy", true, false);
   if ("options" in step && "correctIndex" in step) {
     // A guess / decode with English `choices` answers from those instead of its (empty) word options.
     const options = ((step.kind === "guess" || step.kind === "decode") && step.choices ? step.choices : step.options) as readonly unknown[];

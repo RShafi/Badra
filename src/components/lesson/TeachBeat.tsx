@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ArabicRoles, ArabicSegments, ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
-import { duelAudioKey, glueAudioKey, letterAudioKey, phraseAudioKey, wordAudioKey } from "@/data/audioManifest";
+import { ARTICLE_AUDIO_KEY, duelAudioKey, glueAudioKey, letterAudioKey, phraseAudioKey, wordAudioKey } from "@/data/audioManifest";
 import { letterByGlyph } from "@/data/entities/letters";
 import { wordLetterRoles } from "@/data/entities/patterns";
 import { VOWEL_SIGN_NOTES } from "@/data/entities/vowels";
@@ -427,12 +427,12 @@ function GlueCard({ glueIds, article, text, onContinue }: { glueIds: readonly Gl
           </CeramicButton>
         ))}
         {article ? (
-          <SurfacePlate tone="elevated" padding="sm" className="flex items-center gap-2 px-4">
-            <ArabicText variant="calligraphy" className="text-[30px] text-ink">
+          <CeramicButton variant="neutral" size="lg" onClick={() => void playAudio(ARTICLE_AUDIO_KEY)} aria-label={`Hear “${DEFINITE_PREFIX.english}”`} data-article="1">
+            <ArabicText variant="calligraphy" className="text-[30px]">
               {DEFINITE_PREFIX.text}
             </ArabicText>
             <span className="text-sm text-ink-muted">“{DEFINITE_PREFIX.english}”, joined to the front of a word</span>
-          </SurfacePlate>
+          </CeramicButton>
         ) : null}
       </div>
     </CardFrame>
