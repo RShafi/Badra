@@ -1,6 +1,7 @@
 "use client";
 
 import { ArabicRoles, SurfacePlate } from "@/components/ceramic";
+import { RoleKey } from "@/components/ui/RoleKey";
 import { wordLetterRoles } from "@/data/entities/patterns";
 import { WORDS } from "@/data/mvpLexicon";
 import { LESSON_UI } from "@/data/promptTemplates";
@@ -23,16 +24,14 @@ export function PatternWord({ wordId, caption, size = "text-[48px]", showRoot = 
   );
 }
 
-/** The key under pattern-colored words (and root-colored ones, with `showRoot`). */
+/**
+ * The key under pattern-colored words: the shared “● Root ● Pattern” micro-key when root letters are gold
+ * too (`showRoot`), else the pattern color alone (where finding the root is the exercise).
+ */
 export function PatternLegend({ showRoot = false }: { showRoot?: boolean }) {
+  if (showRoot) return <RoleKey />;
   return (
     <span className="flex items-center justify-center gap-4 text-xs font-semibold text-ink-muted" data-qa="pattern-legend">
-      {showRoot ? (
-        <span className="flex items-center gap-2">
-          <span aria-hidden className="size-2.5 rounded-full bg-gold-lip" />
-          {LESSON_UI.rootLetters}
-        </span>
-      ) : null}
       <span className="flex items-center gap-2">
         <span aria-hidden className="size-2.5 rounded-full bg-learn" />
         {LESSON_UI.patternLetters}

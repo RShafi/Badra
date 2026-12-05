@@ -21,11 +21,24 @@ export function promptTitle(copy: StepCopy | undefined, fallback: ReactNode): Re
 }
 
 /**
- * Guided feedback after Check: `onCorrect` when right, `wrongHint` when wrong, then `reveal` either way.
- * Returns `undefined` when the step has none, so the component's own explanation shows.
+ * Asymmetric feedback: a short `onCorrect` (“Nice!”, “Spot on!”, at most 3 words) is a punchy headline that
+ * replaces the generic one on a mechanical drill; a longer one is a one-line “why” under the headline.
+ */
+export const isPunchyLine = (line: CopyLine) => line.trim().split(/\s+/).length <= 3;
+
+/** The punchy `onCorrect` headline after a right answer, if the step has one. */
+export function guidedHeadline(copy: StepCopy | undefined, correct: boolean): ReactNode | undefined {
+  return correct && copy?.onCorrect && isPunchyLine(copy.onCorrect) ? <CopyText line={copy.onCorrect} /> : undefined;
+}
+
+/**
+ * Guided feedback after Check: the “why” `onCorrect` when right (a punchy one is the headline instead,
+ * `guidedHeadline`), `wrongHint` when wrong, then `reveal` either way. Returns `undefined` when the step
+ * has none, so the component's own explanation shows.
  */
 export function guidedFeedback(copy: StepCopy | undefined, correct: boolean): ReactNode | undefined {
-  const lines = [correct ? copy?.onCorrect : copy?.wrongHint, copy?.reveal].filter((l): l is CopyLine => Boolean(l));
+  const why = copy?.onCorrect && !isPunchyLine(copy.onCorrect) ? copy.onCorrect : undefined;
+  const lines = [correct ? why : copy?.wrongHint, copy?.reveal].filter((l): l is CopyLine => Boolean(l));
   if (lines.length === 0) return undefined;
   return (
     <span className="flex flex-col gap-1" data-qa="guided-feedback">

@@ -16,6 +16,7 @@ import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
 import { CopyText } from "./CopyText";
 import { SlotRow } from "./exercises/BuildParts";
+import { FooterAction } from "./LessonFooter";
 import { describeDots } from "./exercises/DotPlacer";
 import { VowelPairCard } from "./VowelPairCard";
 
@@ -44,12 +45,14 @@ export function TeachFrame({
         {body ? <div className="mt-1 text-[15px] text-ink-muted">{body}</div> : null}
       </div>
       {children}
-      <CeramicButton variant="learn" size="lg" fullWidth onClick={onContinue} data-qa="teach-continue">
-        {continueLabel}
-        <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
-          Enter
-        </span>
-      </CeramicButton>
+      <FooterAction>
+        <CeramicButton variant="learn" size="lg" fullWidth onClick={onContinue} data-qa="teach-continue">
+          {continueLabel}
+          <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
+            Enter
+          </span>
+        </CeramicButton>
+      </FooterAction>
     </div>
   );
 }

@@ -21,6 +21,7 @@ import { cn } from "@/lib/cn";
 import { labelText, roleLabel } from "@/lib/uiLabels";
 import { useBadraStore, useUiTier } from "@/store/useBadraStore";
 import { CopyText } from "./CopyText";
+import { LessonFooterSlotProvider } from "./LessonFooter";
 import { StepView } from "./StepView";
 import { useStepQueue } from "./useStepQueue";
 
@@ -69,6 +70,7 @@ function LessonSession({ lessonId, onReplay }: { lessonId: LessonId; onReplay: (
   const queue = useStepQueue(start.plan.steps, { replay: start.isReplay });
   const [summary, setSummary] = useState<Summary | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
+  const [footerSlot, setFooterSlot] = useState<HTMLDivElement | null>(null);
   const finished = useRef(false);
 
   useEffect(() => () => stopAudio(), []);
@@ -147,69 +149,37 @@ function LessonSession({ lessonId, onReplay }: { lessonId: LessonId; onReplay: (
   const replay = start.isReplay;
 
   const progress = summary ? queue.total : queue.index;
+  const finishLabel = queue.onLastStep ? "Finish" : "Next";
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-canvas" data-replay={replay ? "1" : undefined}>
-      <header className={cn("sticky top-0 z-20 flex h-14 items-center border-b border-divider bg-canvas px-4 lg:px-8", replay ? "gap-2 sm:gap-3" : "gap-3")}>
-        <button
-          type="button"
-          onClick={() => (summary ? router.push("/learn") : setConfirmExit(true))}
-          aria-label="Exit lesson"
-          className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl px-2 text-[15px] font-bold text-ink-muted hover:text-ink"
-        >
-          <CustomGlyph name="arrowRight" size={20} className="rotate-180" />
-          {/* In a replay the header also holds the Reviewing pill and Next, so on a phone Exit is its icon. */}
-          <span className={replay ? "hidden sm:inline" : undefined}>Exit</span>
-          <span aria-hidden className="hidden text-xs font-semibold lg:inline">
-            Esc
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={goBack}
-          disabled={!canGoBack}
-          aria-hidden={!canGoBack}
-          tabIndex={canGoBack ? undefined : -1}
-          aria-label="Back to the previous step"
-          data-qa="lesson-back"
-          className={cn(
-            "flex min-h-11 items-center rounded-xl border border-divider px-3 text-[15px] font-bold text-ink-muted hover:text-ink",
-            !canGoBack && "invisible",
-          )}
-        >
-          Back
-        </button>
-        <ProgressBar value={progress} max={queue.total} label="Lesson progress" size="sm" className="min-w-8 flex-1" />
-        {replay ? (
-          <span
-            className="flex h-7 shrink-0 items-center rounded-full border border-divider bg-surface px-2.5 text-xs font-bold text-learn"
-            title="You've finished this lesson, so you can move freely. Nothing here changes your progress."
-            data-qa="replay-pill"
-          >
-            Reviewing
-          </span>
-        ) : null}
-        <span className="hidden text-sm font-semibold text-ink-muted sm:inline">Lesson {lessonLabel(lessonId)}</span>
-        {replay ? (
+      {/* Header and footer share the lesson card's centered column, so on desktop they line up with it. */}
+      <header className="sticky top-0 z-20 border-b border-divider bg-canvas">
+        <div className="mx-auto flex h-14 w-full max-w-2xl items-center gap-3 px-4" data-qa="lesson-header">
           <button
             type="button"
-            onClick={goNext}
-            disabled={!canGoNext}
-            aria-hidden={!canGoNext}
-            tabIndex={canGoNext ? undefined : -1}
-            aria-label="Skip to the next step"
-            data-qa="lesson-next"
-            className={cn(
-              "flex min-h-11 items-center rounded-xl border border-divider px-3 text-[15px] font-bold text-ink-muted hover:text-ink",
-              !canGoNext && "invisible",
-            )}
+            onClick={() => (summary ? router.push("/learn") : setConfirmExit(true))}
+            aria-label="Exit lesson"
+            title="Exit lesson (Esc)"
+            data-qa="lesson-exit"
+            className="-ml-2 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-ink-muted hover:text-ink"
           >
-            Next
+            <CustomGlyph name="close" size={22} />
           </button>
-        ) : null}
+          <ProgressBar value={progress} max={queue.total} label={`Lesson ${lessonLabel(lessonId)} progress`} size="sm" className="min-w-8 flex-1" />
+          {replay ? (
+            <span
+              className="flex h-7 shrink-0 items-center rounded-full border border-divider bg-surface px-2.5 text-xs font-bold text-learn"
+              title="You've finished this lesson, so you can move freely. Nothing here changes your progress."
+              data-qa="replay-pill"
+            >
+              Reviewing
+            </span>
+          ) : null}
+        </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] lg:py-10" data-lesson={lessonId}>
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-6 lg:py-10" data-lesson={lessonId}>
         {summary ? (
           <LessonSummary lessonId={lessonId} summary={summary} onReplay={onReplay} />
         ) : queue.current ? (
@@ -218,11 +188,48 @@ function LessonSession({ lessonId, onReplay }: { lessonId: LessonId; onReplay: (
               <p className="mb-3 text-center text-sm font-semibold text-learn">{LESSON_UI.retry}</p>
             ) : null}
             <CopyScopeProvider value={copyScope}>
-              <StepView step={queue.current.step} retry={queue.current.retry} onComplete={queue.complete} />
+              <LessonFooterSlotProvider slot={footerSlot}>
+                <StepView step={queue.current.step} retry={queue.current.retry} onComplete={queue.complete} />
+              </LessonFooterSlotProvider>
             </CopyScopeProvider>
           </div>
         ) : null}
       </main>
+
+      {summary ? null : (
+        <footer className="sticky bottom-0 z-20 border-t border-divider bg-canvas pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="mx-auto flex w-full max-w-2xl items-center gap-3 px-4" data-qa="lesson-footer">
+            <CeramicButton
+              variant="neutral"
+              size="lg"
+              onClick={goBack}
+              disabled={!canGoBack}
+              aria-hidden={!canGoBack}
+              tabIndex={canGoBack ? undefined : -1}
+              aria-label="Back to the previous step"
+              data-qa="lesson-back"
+              className={cn("shrink-0 px-4", !canGoBack && "invisible")}
+            >
+              Back
+            </CeramicButton>
+            {/* The step's own Check / Continue lands here (FooterAction). */}
+            <div ref={setFooterSlot} className="flex min-w-0 flex-1 justify-end gap-3 [&>*]:flex-1" data-qa="lesson-primary" />
+            {replay ? (
+              <CeramicButton
+                variant="neutral"
+                size="lg"
+                onClick={goNext}
+                disabled={!canGoNext}
+                aria-label={queue.onLastStep ? "Finish the review" : "Skip to the next step"}
+                data-qa="lesson-next"
+                className="shrink-0 px-4"
+              >
+                {finishLabel}
+              </CeramicButton>
+            ) : null}
+          </div>
+        </footer>
+      )}
 
       {confirmExit ? <ExitDialog onStay={() => setConfirmExit(false)} onLeave={() => router.push("/learn")} /> : null}
     </div>

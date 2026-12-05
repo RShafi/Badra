@@ -9,7 +9,8 @@ import { segmentLetters } from "@/engine/arabicUtils";
 import { baseLetters, type LessonStep } from "@/engine/lessonPlan";
 import { BuildDone, BuildHelpers, SlotRow, TileTray } from "./BuildParts";
 import { ExercisePrompt } from "./ExerciseParts";
-import { promptTitle } from "../CopyText";
+import { guidedFeedback, guidedHeadline, promptTitle } from "../CopyText";
+import { VowelCalloutPlate } from "../VowelCallout";
 import type { ExerciseProps } from "./useChoiceExercise";
 import { useTapSequence } from "./useTapSequence";
 
@@ -32,6 +33,7 @@ export function WordBuilder({ step, onComplete }: ExerciseProps<Step>) {
       <ExercisePrompt eyebrow="Build" title={promptTitle(step.copy, `Build “${word.english}”`)}>
         {step.copy?.prompt ? null : "Tap the letters right to left — the first letter goes on the right."}
       </ExercisePrompt>
+      {step.callout ? <VowelCalloutPlate callout={step.callout} /> : null}
 
       {seq.done ? (
         <CursiveMorphStage word={word.voweled} audioKey={audioKey} rootLetters={word.rootId ? ROOTS[word.rootId].letters : undefined} template={wordTemplate(step.wordId)} />
@@ -50,7 +52,8 @@ export function WordBuilder({ step, onComplete }: ExerciseProps<Step>) {
       )}
 
       {seq.done ? (
-        <BuildDone mistakes={seq.mistakes} hints={seq.hints} onContinue={seq.proceed}>
+        <BuildDone mistakes={seq.mistakes} hints={seq.hints} onContinue={seq.proceed} headline={guidedHeadline(step.copy, seq.mistakes === 0)}>
+          {guidedFeedback(step.copy, seq.mistakes === 0) ? <div className="text-center text-[15px] text-ink-muted">{guidedFeedback(step.copy, seq.mistakes === 0)}</div> : null}
           <p className="text-center text-[15px] text-ink-muted">
             <ArabicText variant="calligraphy" className="text-2xl text-ink">
               {word.voweled}

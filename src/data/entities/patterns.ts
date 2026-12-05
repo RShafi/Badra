@@ -13,6 +13,8 @@ export interface PatternEntity {
   arabicTemplate: string;
   /** Tier 1 category, e.g. `Doer`. */
   categoryLabel: string;
+  /** The compact tag under a patterned word's popover letter strip (`Pattern: Person`). */
+  tagLabel: string;
   role: PatternRole;
   /** What the pattern does, in one plain sentence. */
   plainRule: string;
@@ -41,24 +43,28 @@ const PATTERN_LIST: readonly PatternEntity[] = [
   definePattern({
     id: "faail",
     categoryLabel: "Doer",
+    tagLabel: "Person",
     plainRule: "A long “ā” after the first root letter and an “i” after the second names the person who does it.",
     englishBridge: "It works a lot like adding “-er” in English.",
   }),
   definePattern({
     id: "mafal",
     categoryLabel: "Place",
+    tagLabel: "Place",
     plainRule: "Putting “ma-” in front of the three root letters names the place where it happens.",
     englishBridge: "Think of the way “-ery” turns bake into bakery.",
   }),
   definePattern({
     id: "mafool",
     categoryLabel: "State",
+    tagLabel: "Already done",
     plainRule: "Starting with “ma-” and adding a long “ū” before the last root letter describes what it was done to.",
     englishBridge: "It works a lot like “-ed” or “-en” in English.",
   }),
   definePattern({
     id: "mifaal",
     categoryLabel: "Tool",
+    tagLabel: "Tool",
     plainRule: "Starting with “mi-” and adding a long “ā” before the last root letter names a tool for the action.",
     englishBridge: "Think of an object named after its job.",
   }),

@@ -6,7 +6,7 @@
  * Back can inflate FSRS.
  *
  * Replay (a lesson already completed): navigation is free. Back works from the second step on, Next
- * works on every step but the last, and exercises stay fully playable, but nothing is graded: no
+ * works on every step (on the last it reads “Finish” and ends the replay), and exercises stay fully playable, but nothing is graded: no
  * outcome is kept, nothing is re-queued, and the runner commits nothing when the replay ends (no
  * completion, no Ink, no FSRS review).
  */
@@ -43,8 +43,11 @@ export const queueCurrent = (q: StepQueueState<QueueOutcome>): QueueItem | null 
 /** Back: any step after the first, until the lesson ends. */
 export const queueCanGoBack = (q: StepQueueState<QueueOutcome>) => q.index > 0 && !queueDone(q);
 
-/** Next without answering: replay only, on every step before the last. */
-export const queueCanGoNext = (q: StepQueueState<QueueOutcome>) => q.replay && q.index < q.items.length - 1;
+/** Next without answering: replay only, on every step. On the last step it reads “Finish” and ends the replay. */
+export const queueCanGoNext = (q: StepQueueState<QueueOutcome>) => q.replay && q.index < q.items.length;
+
+/** The current step is the last one, so Next finishes the run. */
+export const queueOnLastStep = (q: StepQueueState<QueueOutcome>) => q.items.length > 0 && q.index === q.items.length - 1;
 
 /** The current step is finished (`outcome` null for a teach step or the ungraded guess). */
 export function queueComplete<O extends QueueOutcome>(q: StepQueueState<O>, outcome: O | null): StepQueueState<O> {

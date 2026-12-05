@@ -28,7 +28,9 @@ export const L1_3: LessonManifest = {
       kind: "teach_shape_shifter",
       letter: "fa",
       wordId: "fataha",
-      prompt: "When {fa} ({letter:fa}) connects to the next letter, it drops its tail and stays a small loop with one dot on top ({start:fa}). Tap the {fa} at the start of {word:fataha}.",
+      prompt: "When {fa} ({letter:fa}) connects to the next letter, it drops its tail and stays a small loop with one dot on top ({start:fa}). Tap the {fa} at the start of {wordref:fataha}.",
+      onCorrect: "Spot on!",
+      hint: "At the start of a word, {fa} keeps its small loop and single dot. Look on the far right.",
     },
     // 4. Build فَتَحَ from its three root letters, right to left (names the root, so it teaches ف-ت-ح).
     {
@@ -37,6 +39,8 @@ export const L1_3: LessonManifest = {
       tiles: "letters",
       teachesRoot: true,
       note: "You already know {ta} ({letter:ta}) from Lesson 1. Tap the three {root} letters from right to left to spell {word:fataha}.",
+      onCorrect: "Nice!",
+      hint: "Start with {fa} on the far right, then {ta}, then {hha}.",
     },
     // 5. Deduction 1: كَاتِب above فَاتِح, same pattern, new root.
     {
@@ -47,6 +51,7 @@ export const L1_3: LessonManifest = {
       fixedOrder: true,
       note: "Look at {wordref:katib} from Lesson 2, then look at {word:fatih}. Same {pattern}, new {root}—what does {word:fatih} mean?",
       onCorrect: "Right—an opener. Just like adding '-er' in English turned 'write' into 'writer', it turns 'open' into 'opener'.",
+      hint: "It has the same {pattern} as {wordref:katib}, so it names the one who does the action: an opener.",
     },
     // 6. Analogy Mirror: place the ا in فَتَحَ to make فَاتِح.
     {
@@ -54,7 +59,9 @@ export const L1_3: LessonManifest = {
       from: "fataha",
       wordId: "fatih",
       insert: "alif",
-      note: "Place an {alif} ({letter:alif}) after {fa} in {wordref:fataha} to turn 'he opened' into {word:fatih}.",
+      note: "Place an {alif} ({letter:alif}) after {fa} in {wordref:fataha} to turn 'he opened' into {wordref:fatih}.",
+      onCorrect: "Got it!",
+      hint: "The {alif} goes right after the first letter, {fa}, just like in {wordref:katib}.",
     },
     // 7. Root spotter: the three root letters inside مَفْتُوح (no popover on the target).
     {
@@ -62,6 +69,7 @@ export const L1_3: LessonManifest = {
       wordId: "maftuh",
       prompt: "Remember {word:maftuh} from the end of Lesson 2? It uses the same {cluster:maftuh:0} and {waw} {pattern} as {wordref:maktub}. Tap the three {root} letters ({fa}, {ta}, {hha}) inside {word:maftuh}.",
       reveal: "The {mim} at the front and {waw} near the end are the {pattern}. The {fa}, {ta}, and {hha} carry the meaning of opening.",
+      hint: "Skip the {mim} and the {waw} that the {pattern} adds, and look for {fa}, {ta}, and {hha}.",
     },
     // 8. New tool pattern: spell مِفْتَاح from its letters, right to left.
     {
@@ -71,6 +79,8 @@ export const L1_3: LessonManifest = {
       teachesPattern: true,
       note: "Adding {cluster:miftah:0} ('mi-') at the front and {alif} near the end names a tool. With {root:fth}, the tool for opening is {word:miftah}—a key.",
       prompt: "Tap the letters from right to left to spell {word:miftah}.",
+      onCorrect: "Nice!",
+      hint: "Start with the {mim} on the far right, and remember the {alif} near the end.",
     },
     // 9. Sound contrast: مِفْتَاح vs. مَفْتُوح (no popovers).
     {
@@ -79,15 +89,23 @@ export const L1_3: LessonManifest = {
       options: ["miftah", "maftuh"],
       fixedOrder: true,
       note: "These two both start with {mim}, but one is a tool and one describes something already opened. Tap play and pick the word you hear.",
-      hint: "Listen for the {alif} near the end in {word:miftah} versus the {waw} in {word:maftuh}.",
+      hint: "Listen for the {alif} near the end in {wordref:miftah} versus the {waw} in {wordref:maftuh}.",
+      onCorrect: "Right—the {alif} near the end makes {wordref:miftah} a tool, while the {waw} in {wordref:maftuh} marks something already opened.",
     },
     // 10. Blind payoff: all four words, no hints (the lesson's FSRS signal).
-    { kind: "payoff", words: ["fatih", "maftuh", "fataha", "miftah"], inOrder: true, note: "No hints this time. Tap play and pick the word you hear." },
+    {
+      kind: "payoff",
+      words: ["fatih", "maftuh", "fataha", "miftah"],
+      inOrder: true,
+      note: "No hints this time. Tap play and pick the word you hear.",
+      onCorrect: "Spot on!",
+      hint: "Listen to how each word starts, then for a long 'ā' or 'ū' near the end.",
+    },
     // 11. Phrase payoff: البَاب مَفْتُوح.
     {
       kind: "phrase_read",
       wordId: "maftuh",
-      note: "Now put Lesson 1 and Lesson 3 together. Remember {article} means 'the'—and in Arabic, you don't need a separate word for 'is'. Tap any word or hear the whole phrase.",
+      note: "Now put Lesson 1 and Lesson 3 together. Remember {al} means 'the'—and in Arabic, you don't need a separate word for 'is'. Tap any word or hear the whole phrase.",
     },
     // 12. Cross-root wrap-up: ك-ت-ب next to ف-ت-ح, the same patterns in matching rows.
     {

@@ -14,6 +14,7 @@ import {
   queueBack,
   queueCanGoBack,
   queueCanGoNext,
+  queueOnLastStep,
   queueCommitsProgress,
   queueComplete,
   queueCurrent,
@@ -31,7 +32,7 @@ import { LESSON_MANIFESTS } from "../src/data/lessons";
 import { PROMPT_TEMPLATES } from "../src/data/promptTemplates";
 import { validateContent, wordRefSpoilers } from "./validate-content";
 import { CURRICULUM_VERSION, DOT_FAMILIES, LESSONS, LESSON_IDS, LETTER_NOTES, PLACEMENT_GATE, normalizeLessonIds } from "../src/data/mvpCurriculum";
-import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, GLUE_WORDS, PATTERNS, ROOTS, WORDS, WORD_IDS } from "../src/data/mvpLexicon";
+import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, GLUE_WORDS, PATTERNS, ROOTS, WORDS, WORD_IDS } from "../src/data/mvpLexicon";
 import type { CousinOption, LessonId, WordId } from "../src/data/types";
 import {
   NON_CONNECTORS,
@@ -369,10 +370,12 @@ test("L1-1: every line of copy is the human brief, verbatim", () => {
   assert.deepEqual(contrast.kind === "listen_contrast" ? terms(contrast.copy?.prompt) : [], ["kasra:kasra", "alif:alif"]);
   assert.deepEqual(contrast.kind === "listen_contrast" ? terms(contrast.callout?.text) : [], ["kasra:kasra"]);
   assert.deepEqual(reveal.kind === "root_reveal" ? terms(reveal.text.body) : [], ["root:roots"]);
-  // Meanings live in word popovers on supporting words (never a drill's own word), not in brackets.
+  // Meanings live in word popovers, not in brackets: every non-spoiler word is one (the ك spotlight's word,
+  // the feedback after Check), while spelling targets, blind listening targets and the teaser word stay plain.
   const refs = steps.map((s) => ("copy" in s && typeof s.copy === "object" ? Object.values(s.copy ?? {}).flatMap((l) => (typeof l === "string" ? wordRefIds(l) : [])) : []));
-  assert.deepEqual(refs.flat(), [], "no graded or guess step carries a word popover");
+  assert.deepEqual(refs, [[], [], [], [], [], [], [], [], ["kataba"], ["kitab", "kataba"], [], [], [], ["kataba"]]);
   assert.deepEqual(reveal.kind === "root_reveal" ? wordRefIds(reveal.text.body ?? "") : [], ["kataba", "kitab", "bab"]);
+  assert.deepEqual(wordRefIds(LESSON_MANIFESTS["L1-1"].wrapUp ?? ""), ["bab", "kataba", "kitab"], "the wrap-up's words are popovers");
   for (const step of steps) assert.deepEqual(wordRefSpoilers(step), [], step.id);
 });
 
@@ -504,14 +507,28 @@ test("L1-2: every line of copy is the human brief, verbatim", () => {
   assert.deepEqual(rootTokens(LESSON_MANIFESTS["L1-2"].steps[4].note ?? ""), ["ktb"]);
   const [rootPart] = resolveCopy("{root:ktb}");
   assert.equal(rootPart.lang === "ar" ? rootPart.rootRef : undefined, "ktb");
-  // Word popovers on supporting words only: كَتَبَ in the analogy intro, مَكْتُوب in the deduction.
+  // Word popovers on every non-spoiler word: كَتَبَ and كَاتِب in the analogy (its answer is a gap, not a word),
+  // مَكْتَب in the م spotlight, words in the feedback after Check, مَكْتُوب in the deduction. Spelling targets,
+  // the Root Spotter word and the unseen مَفْتُوح stay plain before the learner answers.
   const refs = steps.map((s) => ("copy" in s && typeof s.copy === "object" ? Object.values(s.copy ?? {}).flatMap((l) => (typeof l === "string" ? wordRefIds(l) : [])) : []));
-  assert.deepEqual(refs, [[], ["kataba"], [], [], [], [], [], [], [], [], [], [], ["maktub"]]);
+  assert.deepEqual(refs, [[], ["kataba", "katib", "kataba"], ["katib", "katib", "kitab"], ["maktab"], [], [], [], ["maktab"], [], [], [], [], ["maktub", "maktub"]]);
+  assert.deepEqual(analogy.kind === "analogy" ? wordRefIds(analogy.copy?.intro ?? "") : [], ["kataba", "katib"], "Beat 2: كَاتِب is a popover");
+  // Beat 5: the sukun callout sits under the spelling prompt and teaches the sukun on the same screen.
+  assert.ok(buildMaktab.kind === "word_build" && buildMaktab.callout, "Beat 5 has a sukun callout");
+  if (buildMaktab.kind === "word_build" && buildMaktab.callout) {
+    assert.deepEqual({ vowel: buildMaktab.callout.vowel, cluster: buildMaktab.callout.cluster, mark: buildMaktab.callout.mark }, { vowel: "sukun", cluster: "كْ", mark: "ـْ" });
+    assert.equal(
+      text(buildMaktab.callout.text),
+      "See the small circle (ـْ) over كْـ? That's a sukun—it means no vowel follows that letter, so you stop right on the 'k' sound (mak-tab). Long-vowel letters (ا, و, ي) and the last letter of a word usually stay blank.",
+    );
+    assert.deepEqual(terms(buildMaktab.callout.text), ["sukun:sukun"]);
+    assert.ok(stepConcepts(buildMaktab).teaches.includes("vowel:sukun"), "the callout teaches the sukun");
+  }
   for (const step of steps) assert.deepEqual(wordRefSpoilers(step), [], step.id);
 });
 
-test("Glossary: 15 entries (marks, long-vowel letters, the taught consonants, root, pattern) with the brief's definitions, vetted Arabic and existing clips only", () => {
-  assert.deepEqual([...GLOSSARY_IDS], ["fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "fa", "hha", "root", "pattern"]);
+test("Glossary: 17 entries (marks, long-vowel letters, the taught consonants, root, pattern, الـ, فِي) with the brief's definitions, vetted Arabic and existing clips only", () => {
+  assert.deepEqual([...GLOSSARY_IDS], ["fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "fa", "hha", "root", "pattern", "al", "fi"]);
   const want: Record<string, [string, string, string]> = {
     fatha: ["ـَ", "A small dash above a letter that makes a short 'a' sound.", "تَ"],
     kasra: ["ـِ", "A small dash underneath a letter that makes a short 'i' sound.", "كِ"],
@@ -528,11 +545,15 @@ test("Glossary: 15 entries (marks, long-vowel letters, the taught consonants, ro
     hha: ["ح", "Makes a crisp, breathy 'h' from deep in your throat. No dots.", "فَتَحَ"],
     root: ["ك - ت - ب", "The three core consonants that carry a word family's shared meaning.", "كَتَبَ"],
     pattern: ["فَاعِل", "The vowels and extra letters wrapped around a root to shape its meaning (like person, place, or result).", "كَاتِب"],
+    al: ["الـ", "Attached to the front of a noun to mean 'the'.", "البَاب"],
+    fi: ["فِي", "A common glue word meaning 'in'.", "فِي المَكْتَب"],
   };
+  // Arabic-named terms: the name is the vetted text itself (= the symbol), with an English name for screen readers.
+  const displayName = (id: string) => (id === "hha" ? "ḥa" : id === "al" ? DEFINITE_PREFIX.text : id === "fi" ? GLUE_WORDS.fi.text : id);
   for (const id of GLOSSARY_IDS) {
     const e = GLOSSARY[id];
     assert.equal(e.id, id);
-    assert.equal(e.displayName, id === "hha" ? "ḥa" : id, `${id} display name`);
+    assert.equal(e.displayName, displayName(id), `${id} display name`);
     // A definition is a copy line: its joined shapes are tokens (ZWJ), read here as the brief's tatweel.
     assert.deepEqual([e.arabicSymbol, copyText(e.shortDef).replaceAll("\u200D", "ـ"), e.example.arabic[0]], want[id], id);
     assert.deepEqual(glossaryTerms(e.shortDef), [], `${id}: a definition names no other term`);
@@ -543,7 +564,11 @@ test("Glossary: 15 entries (marks, long-vowel letters, the taught consonants, ro
   }
   assert.deepEqual(GLOSSARY.root.example.arabic, [WORDS.kataba.voweled, WORDS.kitab.voweled, WORDS.katib.voweled]);
   assert.equal(GLOSSARY.sukun.example.inWord, WORDS.maktab.voweled, "كْ in مَكْتَب");
-  assert.deepEqual(GLOSSARY_IDS.map((id) => GLOSSARY[id].example.caption ?? ""), ["ta", "ki", "tu", "mak-tab", "bāb", "maktūb", "fī", "bāb", "kataba", "kitāb", "maktab", "fataḥa", "fataḥa", "", "writer"]);
+  assert.deepEqual(GLOSSARY_IDS.map((id) => GLOSSARY[id].example.caption ?? ""), ["ta", "ki", "tu", "mak-tab", "bāb", "maktūb", "fī", "bāb", "kataba", "kitāb", "maktab", "fataḥa", "fataḥa", "", "writer", "the door", "in the office"]);
+  assert.deepEqual([GLOSSARY.al.englishName, GLOSSARY.fi.englishName], ["al-", "fi"]);
+  assert.equal(GLOSSARY.al.audioKey, undefined, "no clip of الـ on its own exists, so none is named");
+  assert.equal(GLOSSARY.fi.audioKey, "glue_fi", "فِي uses its existing glue-word clip");
+  assert.deepEqual(glossaryTerms("Remember {al} means 'the'."), [{ termId: "al", label: DEFINITE_PREFIX.text }]);
   assert.deepEqual((["ba", "ta", "kaf", "mim", "fa", "hha"] as const).map((id) => [GLOSSARY[id].audioKey, GLOSSARY[id].audioOf]), [
     ["letter_ba", "letter"],
     ["letter_ta", "letter"],
@@ -723,7 +748,74 @@ test("Word popovers ({wordref:id}): whole-word token, transliteration + meaning,
     assert.equal(info.letters.map((l) => l.glyph).join(""), stripHarakat(WORDS[id].voweled), `${id}: the strip is the word's own letters`);
     assert.ok(AUDIO_CLIPS.some((c) => c.key === info.audioKey), `${id}: clip`);
   }
+  // A patterned word gets a compact tag under its strip; a sight word (بَاب) or a plain root word gets none.
+  assert.deepEqual(
+    (["katib", "maktab", "maktub", "miftah", "fatih", "maftuh", "bab", "kataba", "kitab", "fataha"] as const).map((id) => wordRefInfo(id).patternTag ?? null),
+    ["Pattern: Person", "Pattern: Place", "Pattern: Already done", "Pattern: Tool", "Pattern: Person", "Pattern: Already done", null, null, null, null],
+  );
+  // Strip colors come from the shared role rule: root letters gold, pattern letters green, never swapped.
+  assert.deepEqual(katib.letters.map((l) => ROLE_TONE[l.role] ?? "ink"), ["gold", "learn", "gold", "gold"]);
+  assert.deepEqual(wordRefInfo("maktab").letters.map((l) => ROLE_TONE[l.role] ?? "ink"), ["learn", "gold", "gold", "gold"]);
+  const card = readFileSync(new URL("../src/components/ui/WordRef.tsx", import.meta.url), "utf8");
+  assert.match(card, /gold: "text-gold-lip", learn: "text-learn"/, "the strip maps gold → root color, learn → pattern color");
+  assert.match(card, /info\.patternTag \? \([\s\S]*<RoleKey \/>/, "the micro-key shows only with a pattern tag (both colors)");
 });
+
+test("Root and pattern colors: gold = root, green = pattern in every glossary and root popover", () => {
+  const glossary = readFileSync(new URL("../src/components/ui/GlossaryTerm.tsx", import.meta.url), "utf8");
+  assert.match(glossary, /termId === "root" \? "text-gold-lip" : termId === "pattern" \? "text-learn" : "text-ink"/);
+  assert.doesNotMatch(glossary, /text-\[30px\] text-learn/, "the symbol is no longer green for every term");
+  assert.deepEqual(GLOSSARY.root.example.wordIds, ["kataba", "kitab", "katib"], "root examples are drawn with their root letters gold");
+  const rootRef = readFileSync(new URL("../src/components/ui/RootRef.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(rootRef, /text-learn/, "a root popover never draws root letters green");
+  assert.match(rootRef, /text-gold-lip/);
+  // The micro-key appears only where both colors show.
+  const key = readFileSync(new URL("../src/components/ui/RoleKey.tsx", import.meta.url), "utf8");
+  assert.match(key, /bg-gold-lip[\s\S]*Root[\s\S]*bg-learn[\s\S]*Pattern/);
+  const uses = ["lesson/GuidedSteps.tsx", "lesson/exercises/RootSpotter.tsx", "lesson/StepView.tsx", "lesson/PatternWord.tsx", "ui/WordRef.tsx", "ui/GlossaryTerm.tsx"];
+  for (const file of uses) assert.match(readFileSync(new URL(`../src/components/${file}`, import.meta.url), "utf8"), /<RoleKey/, file);
+  for (const file of ["lesson/TeachBeat.tsx", "lesson/VowelCallout.tsx", "lesson/exercises/DotPlacer.tsx"]) {
+    assert.doesNotMatch(readFileSync(new URL(`../src/components/${file}`, import.meta.url), "utf8"), /RoleKey/, `${file}: no key on letter / vowel slides`);
+  }
+});
+
+test("Asymmetric feedback (L1-1 to L1-3): every quiz explains a wrong answer; mechanical drills cheer, concept steps say why", () => {
+  // Mechanical: dot placing, letter spotters, spelling, joining, the blind payoff, the analogy gap.
+  const MECHANICAL = new Set(["dot_placer", "join_or_break", "letter_spot", "word_build", "payoff_run", "analogy"]);
+  // Conceptual: contrasts, the meaning match and every deduction / teaser.
+  const CONCEPTUAL = new Set(["listen_contrast", "meaning_pick", "decode", "guess"]);
+  let checked = 0;
+  for (const lessonId of ["L1-1", "L1-2", "L1-3"] as const) {
+    for (const step of buildLessonPlan(lessonId).steps) {
+      if (!isGradedStep(step) && step.kind !== "guess") continue;
+      const copy = "copy" in step ? step.copy : undefined;
+      const where = `${lessonId} ${step.id}`;
+      checked += 1;
+      // Wrong: a one-line plain-English explanation, never a bare “Try again”.
+      assert.ok(copy?.wrongHint, `${where}: a wrong answer gets an explanation`);
+      assert.doesNotMatch(copyText(copy!.wrongHint!), /^try again\.?$/i, where);
+      assert.equal(splitSentenceCount(copy!.wrongHint!) <= 2, true, `${where}: the hint is short`);
+      if (step.kind === "root_spotter") {
+        assert.ok(copy?.reveal, `${where}: the root spotter explains its pattern letters after Check`);
+        continue;
+      }
+      assert.ok(copy?.onCorrect, `${where}: a right answer gets a line`);
+      const words = copyText(copy!.onCorrect!).trim().split(/\s+/).length;
+      if (MECHANICAL.has(step.kind)) assert.ok(["Nice!", "Got it!", "Spot on!"].includes(copy!.onCorrect!), `${where}: punchy`);
+      else if (CONCEPTUAL.has(step.kind)) assert.ok(words > 3, `${where}: a one-line why`);
+      else assert.fail(`${where}: unclassified graded step ${step.kind}`);
+    }
+  }
+  assert.equal(checked, 26, "covers every graded and guess step: 9 in L1-1, 9 in L1-2, 8 in L1-3");
+  // The renderer: a punchy line replaces the generic headline; a “why” sits under it.
+  const parts = readFileSync(new URL("../src/components/lesson/CopyText.tsx", import.meta.url), "utf8");
+  assert.match(parts, /isPunchyLine = \(line: CopyLine\) => line\.trim\(\)\.split\(\/\\s\+\/\)\.length <= 3/);
+});
+
+/** Sentences in a copy line (rough: terminal punctuation), for the “short hint” check. */
+function splitSentenceCount(line: string): number {
+  return copyText(line).split(/[.!?](?:\s|$)/).filter((s) => s.trim()).length;
+}
 
 test("Validator: word tokens need a vetted word with a clip; a word popover never names a drill's answer", () => {
   const has = (key: string) => AUDIO_CLIPS.some((c) => c.key === key);
@@ -736,6 +828,21 @@ test("Validator: word tokens need a vetted word with a clip; a word popover neve
   assert.deepEqual(wordRefSpoilers(rootSpot), []);
   const leaky = { ...rootSpot, copy: { prompt: "Tap the three {root} letters inside {wordref:maftuh}." } };
   assert.deepEqual(wordRefSpoilers(leaky), ["word popover {wordref:maftuh} would give away the drill's answer"]);
+  // Only lines shown BEFORE Check count: feedback after Check may name the answer as a popover.
+  assert.deepEqual(wordRefSpoilers({ ...rootSpot, copy: { prompt: "Tap the root letters.", wrongHint: "Look inside {wordref:maftuh}.", onCorrect: "{wordref:maftuh} it is." } }), []);
+  const steps2 = buildLessonPlan("L1-2").steps;
+  // A spelling target, a blind listening option and an unseen deduction word stay plain before answering…
+  const build = steps2.find((s) => s.kind === "word_build" && s.wordId === "maktab")!;
+  assert.equal(wordRefSpoilers({ ...build, copy: { prompt: "Spell {wordref:maktab}." } } as LessonStep).length, 1, "spelling target");
+  const contrast = steps2.find((s) => s.kind === "listen_contrast")!;
+  assert.equal(wordRefSpoilers({ ...contrast, copy: { prompt: "Is it {wordref:kitab}?" } } as LessonStep).length, 1, "blind listening option");
+  const guess = steps2.find((s) => s.kind === "guess")!;
+  assert.equal(wordRefSpoilers({ ...guess, copy: { prompt: "What does {wordref:maftuh} mean?" } } as LessonStep).length, 1, "unseen deduction word");
+  // …while an analogy's own words (its answer is a gap) and a letter spot's word are fine as popovers.
+  for (const kind of ["analogy", "letter_spot"] as const) {
+    const s = steps2.find((x) => x.kind === kind)!;
+    assert.deepEqual(wordRefSpoilers({ ...s, copy: { prompt: `{wordref:${"wordId" in s ? s.wordId : "katib"}}` } } as LessonStep), [], kind);
+  }
   // Sentence case reads a popover as its Arabic: a line may open with one.
   assert.equal(resolveCopy("{wordref:katib} means writer.")[0].lang, "ar");
 });
@@ -853,9 +960,14 @@ test("L1-3: every line of copy is the human brief, verbatim; word popovers only 
   assert.deepEqual(preview.kind === "story" ? terms(preview.copy) : [], ["pattern:patterns", "fa:fa", "hha:ḥa"]);
   assert.deepEqual(letters.kind === "teach" ? terms(letters.text.body) : [], ["fa:Fa", "hha:Ḥa"]);
   assert.deepEqual(rootSpot.kind === "root_spotter" ? terms(rootSpot.copy?.prompt) : [], ["waw:waw", "pattern:pattern", "root:root", "fa:fa", "ta:ta", "hha:ḥa"]);
-  // Word popovers: كَاتِب (beat 5), فَتَحَ (beat 6), مَكْتُوب (beat 7), and never on a drill's own words.
+  // Beat 11 names الـ with the glossary term {al} (a popover); الـ and فِي stay plain in L1-2 Beat 11.
+  assert.deepEqual(phrase.kind === "story" ? terms(phrase.copy) : [], ["al:الـ"]);
+  // Word popovers on every non-spoiler word: فَتَحَ in the ف spotlight, كَاتِب (beat 5), فَتَحَ and فَاتِح in the
+  // analogy (its answer is a gap), مَكْتُوب (beat 7) and words in the feedback after Check. Spelling targets,
+  // the Root Spotter word and the unseen فَاتِح stay plain before the learner answers.
   const refs = steps.map((s) => ("copy" in s && typeof s.copy === "object" ? Object.values(s.copy ?? {}).flatMap((l) => (typeof l === "string" ? wordRefIds(l) : [])) : []));
-  assert.deepEqual(refs, [[], [], [], [], ["katib"], ["fataha"], ["maktub"], [], [], [], [], []]);
+  assert.deepEqual(refs, [[], [], ["fataha"], [], ["katib", "katib"], ["fataha", "fatih", "katib"], ["maktub"], [], ["miftah", "maftuh", "miftah", "maftuh"], [], [], []]);
+  assert.deepEqual(analogy.kind === "analogy" ? wordRefIds(analogy.copy?.prompt ?? "") : [], ["fataha", "fatih"], "Beat 6: فَاتِح is a popover");
   for (const step of steps) assert.deepEqual(wordRefSpoilers(step), [], step.id);
   for (const id of ["katib", "fataha", "maktub"]) assert.ok(AUDIO_CLIPS.some((c) => c.key === id), `${id}: popover clip`);
 });
@@ -943,18 +1055,18 @@ test("Replay Mode: a completed lesson starts on step 0 with Back / Next unlocked
   assert.deepEqual([...first.firstOutcomes.keys()], [steps[firstGraded].id]);
   assert.equal(queueNext(first), first, "Next is replay-only");
 
-  // Replay: starts on the first step, Next on every step but the last, Back on every step but the first.
+  // Replay: starts on the first step, Next on EVERY step (the last one reads “Finish”), Back on every step but the first.
   let q: StepQueueState<O> = createStepQueue<O>(steps, { replay: true });
   assert.equal(q.index, 0);
   assert.equal(queueCurrent(q)?.step.id, steps[0].id);
-  assert.ok(!queueCanGoBack(q) && queueCanGoNext(q));
+  assert.ok(!queueCanGoBack(q) && queueCanGoNext(q) && !queueOnLastStep(q));
   for (let i = 1; i < steps.length; i += 1) {
     q = queueNext(q);
     assert.equal(q.index, i);
     assert.ok(queueCanGoBack(q), `Back on step ${i}`);
-    assert.equal(queueCanGoNext(q), i < steps.length - 1, `Next on step ${i}`);
+    assert.ok(queueCanGoNext(q), `Next stays enabled on step ${i}`);
+    assert.equal(queueOnLastStep(q), i === steps.length - 1, `“Finish” only on the final slide (step ${i})`);
   }
-  assert.equal(queueNext(q), q, "no Next past the final step");
   for (let i = steps.length - 1; i > 0; i -= 1) q = queueBack(q);
   assert.equal(q.index, 0, "Back walks all the way to the first step");
   assert.equal(queueBack(q), q);
@@ -966,6 +1078,23 @@ test("Replay Mode: a completed lesson starts on step 0 with Back / Next unlocked
   while (!queueDone(q)) q = queueComplete(q, { correct: true });
   assert.equal(q.firstOutcomes.size, 0);
   assert.ok(!queueCommitsProgress(q), "a replay commits nothing");
+
+  // Finish: Next from step 0 through the final slide reaches the completion screen without solving anything.
+  let skim: StepQueueState<O> = createStepQueue<O>(steps, { replay: true });
+  for (let i = 0; i < steps.length; i += 1) {
+    assert.ok(!queueDone(skim) && queueCanGoNext(skim), `Next on slide ${i}`);
+    skim = queueNext(skim);
+  }
+  assert.ok(queueDone(skim), "Finish on the final slide ends the replay (the runner shows the completion screen)");
+  assert.equal(queueCurrent(skim), null);
+  assert.ok(!queueCanGoNext(skim) && !queueCanGoBack(skim), "nothing to move to once finished");
+  assert.equal(queueNext(skim), skim);
+  assert.equal(skim.firstOutcomes.size, 0, "no exercise was answered or graded");
+  assert.ok(!queueCommitsProgress(skim), "finishing a replay commits nothing");
+  // A first run never gets Next, so it can't skip to the end.
+  let fresh: StepQueueState<O> = createStepQueue<O>(steps);
+  for (let i = 0; i < steps.length; i += 1) fresh = queueNext(fresh);
+  assert.equal(fresh.index, 0, "first run: Next is a no-op");
 
   // Zero FSRS mutation: committing a replay would change the save (Ink, review log), so the runner never does.
   const done = must(completeLesson(createInitialState(), "L1-1", T0, { bab: CLEAN, kitab: CLEAN, kataba: CLEAN }));

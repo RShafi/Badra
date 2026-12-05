@@ -13,7 +13,7 @@ import { wordAudioKey } from "../audioKeys";
 import { WORDS } from "../mvpLexicon";
 import type { WordId } from "../types";
 import { letterByGlyph } from "./letters";
-import { wordLetterRoles } from "./patterns";
+import { PATTERN_ENTITIES, wordLetterRoles } from "./patterns";
 
 const FATHA = "َ";
 const DAMMA = "ُ";
@@ -86,6 +86,8 @@ export interface WordRefInfo {
   meaning: string;
   audioKey: string;
   letters: StripLetter[];
+  /** `Pattern: Place` for a patterned word; none for a sight word like `bab` or a plain root word. */
+  patternTag?: string;
 }
 
 /** Everything a word popover shows. */
@@ -98,5 +100,6 @@ export function wordRefInfo(wordId: WordId): WordRefInfo {
     meaning: word.english.split(" / ")[0].toLowerCase(),
     audioKey: wordAudioKey(wordId),
     letters: wordLetterStrip(wordId),
+    ...(word.pattern ? { patternTag: `Pattern: ${PATTERN_ENTITIES[word.pattern].tagLabel}` } : {}),
   };
 }

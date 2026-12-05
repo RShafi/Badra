@@ -31,9 +31,12 @@ export interface StepText {
   reveal?: CopyLine;
 }
 
-/** An inline vowel note shown with a listening step: the first letter of `wordId` that carries `vowel`, next to the mark on its own. */
+/**
+ * An inline vowel note shown under a step's prompt (a listening step, or a spelling step): the first letter
+ * of `wordId` that carries `vowel` (a short vowel or the sukun), next to the mark on its own.
+ */
 export interface VowelCalloutSpec {
-  vowel: ShortMarkId;
+  vowel: ShortMarkId | "sukun";
   wordId: WordId;
   text: CopyLine;
 }
@@ -111,7 +114,7 @@ export type StepSpec = StepText &
      * Spell a word from its letters (foundational), or forge it from its root (pattern words).
      * `tiles: "letters"` spells any word, pattern words included, from its bare letters (no vowel marks), right to left.
      */
-    | ({ kind: "word_build"; wordId: WordId; tiles?: "letters" } & TeachesPattern & TeachesRoot)
+    | ({ kind: "word_build"; wordId: WordId; tiles?: "letters"; callout?: VowelCalloutSpec } & TeachesPattern & TeachesRoot)
     /** Turn `from` into `wordId` by placing one letter (`insert`) in the right gap. */
     | ({ kind: "analogy_mirror"; from: WordId; wordId: WordId; insert: LetterId } & TeachesPattern)
     | ({ kind: "root_spot"; wordId: WordId } & TeachesPattern)

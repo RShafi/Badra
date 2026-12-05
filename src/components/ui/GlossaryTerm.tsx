@@ -1,10 +1,15 @@
 "use client";
 
-import { ArabicText, CustomGlyph, SurfacePlate } from "@/components/ceramic";
+import { ArabicRoles, ArabicText, CustomGlyph, SurfacePlate } from "@/components/ceramic";
 import { resolveCopy } from "@/data/copy";
 import { GLOSSARY, type GlossaryId } from "@/data/entities/glossary";
+import { wordLetterRoles } from "@/data/entities/patterns";
 import { playAudio } from "@/lib/audio";
+import { cn } from "@/lib/cn";
 import { InlinePopover } from "./InlinePopover";
+import { RoleKey } from "./RoleKey";
+
+const ARABIC = /[؀-ۿ]/;
 
 /**
  * An inline glossary term (`{fatha}` in a copy line): its label with a dotted underline. It opens a small
@@ -13,11 +18,15 @@ import { InlinePopover } from "./InlinePopover";
  * open at a time). Opening never plays audio; an entry with a clip shows a tap-to-play speaker.
  */
 export function GlossaryTerm({ termId, label }: { termId: GlossaryId; label: string }) {
+  const entry = GLOSSARY[termId];
+  // A term named by its own Arabic (الـ, فِي) renders through ArabicText; screen readers get its English name.
+  const arabic = ARABIC.test(label);
+  const name = arabic ? (entry.englishName ?? label) : label;
   return (
     <InlinePopover
-      trigger={label}
-      triggerLabel={`${label}: what it means`}
-      popoverLabel={GLOSSARY[termId].displayName}
+      trigger={arabic ? <ArabicText className="mx-0.5 align-middle text-[1.35em] text-ink">{label}</ArabicText> : label}
+      triggerLabel={`${name}: what it means`}
+      popoverLabel={entry.englishName ?? entry.displayName}
       triggerQa="glossary-term"
       popoverQa="glossary-popover"
       data={{ "data-term": termId }}
@@ -32,13 +41,22 @@ export function GlossaryTerm({ termId, label }: { termId: GlossaryId; label: str
 function GlossaryCard({ termId }: { termId: GlossaryId }) {
   const entry = GLOSSARY[termId];
   const { example, audioKey } = entry;
+  const arabicName = ARABIC.test(entry.displayName);
+  // Gold = root and green = pattern everywhere; every other symbol is ink.
+  const symbolTone = termId === "root" ? "text-gold-lip" : termId === "pattern" ? "text-learn" : "text-ink";
+  // Example words of the root / pattern cards show their letters in the same colors.
+  const roleShow: readonly ("root" | "pattern")[] | null = termId === "root" ? ["root"] : termId === "pattern" ? ["root", "pattern"] : null;
   return (
     <SurfacePlate tone="elevated" padding="sm" className="flex flex-col gap-1.5 text-sm leading-snug font-normal text-ink normal-case">
       <span className="flex items-center justify-between gap-3">
-        <span className="text-[15px] font-extrabold first-letter:uppercase">{entry.displayName}</span>
+        {arabicName ? (
+          <span className="text-[15px] font-extrabold">{entry.englishName}</span>
+        ) : (
+          <span className="text-[15px] font-extrabold first-letter:uppercase">{entry.displayName}</span>
+        )}
         {entry.arabicSymbol ? (
-          <span data-qa="glossary-symbol">
-            <ArabicText className="text-[30px] text-learn">{entry.arabicSymbol}</ArabicText>
+          <span data-qa="glossary-symbol" data-tone={symbolTone}>
+            <ArabicText className={cn("text-[30px]", symbolTone)}>{entry.arabicSymbol}</ArabicText>
           </span>
         ) : null}
       </span>
@@ -55,11 +73,18 @@ function GlossaryCard({ termId }: { termId: GlossaryId }) {
       </span>
       <span className="flex flex-wrap items-center gap-x-2 border-t border-divider pt-1.5 text-ink-muted" data-qa="glossary-example">
         <span className="text-xs font-bold">Example</span>
-        {example.arabic.map((text, i) => (
-          <ArabicText key={i} className="text-[24px] text-ink">
-            {text}
-          </ArabicText>
-        ))}
+        {example.arabic.map((text, i) => {
+          const wordId = example.wordIds?.[i];
+          return roleShow && wordId ? (
+            <span key={i} data-qa="glossary-example-word" data-word={wordId}>
+              <ArabicRoles className="text-[24px] text-ink" roles={wordLetterRoles(wordId)} show={roleShow} />
+            </span>
+          ) : (
+            <ArabicText key={i} className="text-[24px] text-ink">
+              {text}
+            </ArabicText>
+          );
+        })}
         {example.inWord ? (
           <span className="flex items-center gap-1">
             in
@@ -74,7 +99,7 @@ function GlossaryCard({ termId }: { termId: GlossaryId }) {
               e.stopPropagation();
               void playAudio(audioKey);
             }}
-            aria-label={entry.audioOf === "letter" ? `Hear ${entry.displayName}` : "Hear the example"}
+            aria-label={entry.audioOf === "letter" ? `Hear ${entry.englishName ?? entry.displayName}` : "Hear the example"}
             data-qa="glossary-play"
             className="ml-auto flex size-9 items-center justify-center rounded-full border border-divider text-ink hover:bg-surface"
           >
@@ -82,6 +107,7 @@ function GlossaryCard({ termId }: { termId: GlossaryId }) {
           </button>
         ) : null}
       </span>
+      {termId === "pattern" ? <RoleKey className="justify-start" /> : null}
     </SurfacePlate>
   );
 }

@@ -3,7 +3,7 @@
 import { wordAudioKey } from "@/data/audioManifest";
 import type { LessonStep } from "@/engine/lessonPlan";
 import { ExerciseFooter, ExercisePrompt, ListenButton, OptionGrid, WordOption } from "./ExerciseParts";
-import { guidedFeedback, promptTitle } from "../CopyText";
+import { guidedFeedback, guidedHeadline, promptTitle } from "../CopyText";
 import { useChoiceExercise, type ExerciseProps } from "./useChoiceExercise";
 import { VowelCalloutPlate } from "../VowelCallout";
 
@@ -34,7 +34,7 @@ export function SoundDotMatch({ step, onComplete, instant, eyebrow }: ExercisePr
           <WordOption key={wordId} index={i} wordId={wordId} state={ex.optionState(i)} onPick={ex.pick} reveal={ex.checked && !instant} />
         ))}
       </OptionGrid>
-      <ExerciseFooter ex={ex} feedback={ex.checked ? guidedFeedback(step.copy, ex.correct) : undefined} />
+      <ExerciseFooter ex={ex} headline={guidedHeadline(step.copy, ex.correct)} feedback={ex.checked ? guidedFeedback(step.copy, ex.correct) : undefined} />
     </div>
   );
 }

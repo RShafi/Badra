@@ -11,6 +11,7 @@ import {
   queueCurrent,
   queueDone,
   queueNext,
+  queueOnLastStep,
   type QueueItem,
   type StepQueueState,
 } from "@/engine/stepQueue";
@@ -42,5 +43,6 @@ export function useStepQueue(steps: readonly LessonStep[], options: { replay?: b
     next,
     canGoBack: queueCanGoBack(state),
     canGoNext: queueCanGoNext(state),
+    onLastStep: queueOnLastStep(state),
   };
 }

@@ -23,8 +23,9 @@ import type { ExerciseOutcome } from "./exercises/useChoiceExercise";
 import { WordBuilder } from "./exercises/WordBuilder";
 import { ReadMeaning } from "./exercises/ReadMeaning";
 import { TeachBeat, TeachFrame } from "./TeachBeat";
-import { CopyText, promptTitle } from "./CopyText";
+import { CopyText, guidedFeedback, promptTitle } from "./CopyText";
 import { PatternLegend, PatternWord } from "./PatternWord";
+import { RoleKey } from "@/components/ui/RoleKey";
 import { AnalogyMirror, Comprehension, Decode, EnglishToggle, LetterSpot, ListenContrast, MeaningPick, PayoffRun, StoryCard } from "./GuidedSteps";
 
 type StepViewProps = {
@@ -122,7 +123,7 @@ function StepBody({ step, onComplete, retry }: StepViewProps) {
           audioKey={wordAudioKey(step.wordId)}
           onComplete={onComplete}
           title={promptTitle(step.copy, retry ? "Try again: tap the 3 root letters" : "Tap the 3 root letters")}
-          reveal={step.copy?.reveal ? <CopyText line={step.copy.reveal} /> : undefined}
+          feedback={(correct) => guidedFeedback(step.copy, correct)}
         />
       );
     }
@@ -140,11 +141,14 @@ function StepBody({ step, onComplete, retry }: StepViewProps) {
 
 /**
  * The words of a root family side by side, the 3 root letters colored in each (color only, so the cursive
- * joins hold); tap a word to hear it. `tone: "gold"` colors the root letters gold.
+ * joins hold); tap a word to hear it. `tone: "gold"` colors the root letters gold (and, when the family has
+ * patterned words, their pattern letters green with the “● Root ● Pattern” micro-key).
  */
 function RootReveal({ step, onContinue }: { step: Extract<LessonStep, { kind: "root_reveal" }>; onContinue: () => void }) {
   const root = ROOTS[step.rootId];
   const gold = step.tone === "gold";
+  // A gold family wrap-up with patterned words colors their pattern letters green too, with the micro-key.
+  const withPattern = gold && step.wordIds.some((id) => WORDS[id].pattern);
   return (
     <TeachFrame
       eyebrow={step.text.eyebrow}
@@ -172,7 +176,7 @@ function RootReveal({ step, onContinue }: { step: Extract<LessonStep, { kind: "r
                 data-qa="root-word"
                 className="h-auto min-w-36 flex-col gap-1 px-5 py-3"
               >
-                <ArabicRoles className="text-[48px] text-ink" roles={wordLetterRoles(id)} />
+                <ArabicRoles className="text-[48px] text-ink" roles={wordLetterRoles(id)} show={withPattern ? ["root", "pattern"] : ["root"]} />
                 <span className="text-sm font-semibold text-ink-muted">{w.english}</span>
               </CeramicButton>
             );
@@ -192,6 +196,7 @@ function RootReveal({ step, onContinue }: { step: Extract<LessonStep, { kind: "r
           );
         })}
       </div>
+      {withPattern ? <RoleKey /> : null}
     </TeachFrame>
   );
 }

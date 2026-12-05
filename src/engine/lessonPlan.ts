@@ -15,7 +15,7 @@ import { fillTemplate, glossInline, tok, type CopyLine } from "@/data/copy";
 import { LETTERS, letterByGlyph, type LetterId } from "@/data/entities/letters";
 import { PATTERN_ENTITIES } from "@/data/entities/patterns";
 import { ROOT_ENTITIES } from "@/data/entities/roots";
-import { MARK_DISPLAY, VOWEL_PAIRS, vowelPairConcepts, type ShortMarkId, type VowelPairId } from "@/data/entities/vowels";
+import { MARK_DISPLAY, SUKUN_DISPLAY, VOWEL_PAIRS, vowelPairConcepts, type ShortMarkId, type VowelPairId } from "@/data/entities/vowels";
 import { LESSON_MANIFESTS, type LessonManifest, type StepSpec, type StepText, type VowelCalloutSpec } from "@/data/lessons";
 import { LESSONS, LESSONS_BY_ID, PLACEMENT_GATE, dotFamilyOf, type DotConfig, type DotFamilyId, type LessonNode } from "@/data/mvpCurriculum";
 import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, GLUE_IDS, GLUE_WORDS, PATTERNS, ROOTS, WORD_IDS, WORDS, isPatternRole } from "@/data/mvpLexicon";
@@ -88,7 +88,7 @@ type WithCopy = { copy?: StepCopy };
  * to `mark` (the vowel mark on its own) with a one-line explanation. The step teaches `vowel`.
  */
 export interface VowelCallout {
-  vowel: ShortMarkId;
+  vowel: ShortMarkId | "sukun";
   cluster: string;
   mark: string;
   text: CopyLine;
@@ -122,7 +122,7 @@ export type LessonStep =
   | ({ kind: "dot_placer"; wordId: WordId; letter: string; position: number; familyId: DotFamilyId; options: readonly DotConfig[] } & ChoiceStep & WithCopy)
   | ({ kind: "join_or_break"; wordId: WordId; position: number; letters: readonly [string, string]; joins: boolean; options: readonly ["joins", "breaks"] } & ChoiceStep & WithCopy)
   /** `bare`: the tiles are the word's bare letters (no vowel marks); otherwise its letter + vowel clusters. */
-  | ({ kind: "word_build"; id: string; wordId: WordId; tiles: readonly string[]; bare?: true } & WithCopy & WithPattern & WithRoot)
+  | ({ kind: "word_build"; id: string; wordId: WordId; tiles: readonly string[]; bare?: true } & WithCopy & WithPattern & WithRoot & WithCallout)
   | ({ kind: "morph_craft"; id: string; wordId: WordId; tray: readonly string[] } & WithCopy)
   | ({ kind: "deduce"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy)
   | ({ kind: "root_spotter"; id: string; wordId: WordId } & WithCopy & WithPattern)
@@ -734,6 +734,19 @@ export function stepDrillWords(step: LessonStep): Set<WordId> {
   return words;
 }
 
+/** Steps whose answer is a position or a letter, not a word: naming their word gives nothing away. */
+const NON_WORD_ANSWER_KINDS: ReadonlySet<LessonStepKind> = new Set<LessonStepKind>(["analogy", "letter_spot", "dot_placer", "join_or_break"]);
+
+/**
+ * The words a word popover must not show before the learner answers (spoiler rule): unanswered blind
+ * listening targets and options, a spelling builder's target, a Root Spotter's word, an unseen word to
+ * deduce, a meaning pick's options. An analogy, a letter spot, a dot or a joining drill has none (its
+ * word is the material, not the answer). Lines shown after Check may use popovers freely.
+ */
+export function stepSpoilerWords(step: LessonStep): Set<WordId> {
+  return NON_WORD_ANSWER_KINDS.has(step.kind) ? new Set() : stepDrillWords(step);
+}
+
 /**
  * The words taught before step `index` of a lesson's plan: everything earlier lessons taught plus the
  * `word:` concepts of this lesson's earlier steps (the Teacher's own bookkeeping).
@@ -826,7 +839,7 @@ function connectSlices(wordId: WordId, glyph: string): { joined?: string; gapped
 function vowelCallout(spec: VowelCalloutSpec): VowelCallout {
   const clusters = segmentLetters(WORDS[spec.wordId].voweled);
   const cluster = need(clusters.find((cl, i) => vowelSign(cl, clusters[i - 1]) === spec.vowel), `${spec.wordId} has no ${spec.vowel}`);
-  return { vowel: spec.vowel, cluster, mark: MARK_DISPLAY[spec.vowel], text: spec.text };
+  return { vowel: spec.vowel, cluster, mark: spec.vowel === "sukun" ? SUKUN_DISPLAY : MARK_DISPLAY[spec.vowel], text: spec.text };
 }
 
 interface CompileContext {
@@ -893,6 +906,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
           ...(spec.note || !spec.prompt ? { intro: spec.note ?? fillTemplate(P.shape_shifter, { letter: letterIdTok(spec.letter), start: `{start:${spec.letter}}` }) } : {}),
           prompt: spec.prompt ?? fillTemplate(P.letter_spot, { letters: letterIdTok(spec.letter), word: tok.word(spec.wordId), english: gloss(spec.wordId) }),
           ...(spec.hint ? { wrongHint: spec.hint } : {}),
+          ...(spec.onCorrect ? { onCorrect: spec.onCorrect } : {}),
           ...(spec.reveal ? { reveal: spec.reveal } : {}),
         },
       });
@@ -1012,6 +1026,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         copy: copyFor(spec, fillTemplate(P.word_build, { word: tok.word(spec.wordId), english: gloss(spec.wordId) })),
         ...taughtPattern,
         ...taughtRoot,
+        ...callout,
       } as LessonStep);
     }
     case "analogy_mirror": {

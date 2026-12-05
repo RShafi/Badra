@@ -6,6 +6,8 @@ import { getWordClusterRoles } from "@/engine/arabicUtils";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
+import { RoleKey } from "@/components/ui/RoleKey";
+import { FooterAction } from "../LessonFooter";
 import { ListenButton } from "./ExerciseParts";
 import type { ExerciseOutcome } from "./useChoiceExercise";
 
@@ -22,6 +24,8 @@ type RootSpotterProps = {
   title?: ReactNode;
   /** Shown under the result after checking (guided lessons). */
   reveal?: ReactNode;
+  /** Guided feedback after checking, right or wrong (replaces `reveal`; lessons pass `guidedFeedback`). */
+  feedback?: (correct: boolean) => ReactNode;
   /** Label for the final button (e.g. "Break the Seal" in BossSealModal). */
   continueLabel?: string;
   /** The word's clip: adds a tap-to-hear button (`Space` plays it too). Nothing plays on its own. */
@@ -35,7 +39,7 @@ type RootSpotterProps = {
  * BossSealModal, so it takes a plain word + root letters rather than a lesson step.
  * Keys: `1`–`9` toggle letters (right to left), `Enter` checks / continues.
  */
-export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spotter", title, reveal, continueLabel = "Continue", audioKey, template }: RootSpotterProps) {
+export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spotter", title, reveal, feedback, continueLabel = "Continue", audioKey, template }: RootSpotterProps) {
   // The shared role rule (root / pattern / الـ prefix); roots stay ink until the learner checks.
   const segments = getWordClusterRoles(word, rootLetters, { template }).map((c) => ({ text: c.text, role: c.role, isRoot: c.role === "root" }));
   const rootIdx = segments.flatMap((s, i) => (s.isRoot ? [i] : []));
@@ -93,6 +97,8 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
             return { text: s.text, marked: Boolean(tone), tone, role: checked ? s.role : undefined };
           })} />
       </div>
+      {/* After Check the word shows both colors (root gold, pattern green), so the micro-key explains them. */}
+      {checked && segments.some((s) => s.role === "pattern") ? <RoleKey /> : null}
 
       <div dir="rtl" className="flex flex-wrap justify-center gap-2" role="group" aria-label="Letters">
         {segments.map((s, i) => {
@@ -136,20 +142,22 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
               {rootLetters.join("-")}
             </ArabicText>
           </span>
-          {reveal ? <span className="mt-1 block font-normal text-ink-muted">{reveal}</span> : null}
+          {(feedback ? feedback(correct) : reveal) ? <span className="mt-1 block font-normal text-ink-muted">{feedback ? feedback(correct) : reveal}</span> : null}
         </SurfacePlate>
       ) : null}
 
-      <div className="flex gap-3">
-        {!checked ? (
-          <CeramicButton variant="neutral" size="lg" onClick={hint} disabled={hinted.length >= rootLetters.length - 1}>
+      {!checked ? (
+        <div className="flex justify-center">
+          <CeramicButton variant="neutral" size="md" onClick={hint} disabled={hinted.length >= rootLetters.length - 1}>
             Hint
           </CeramicButton>
-        ) : null}
-        <CeramicButton variant="learn" size="lg" fullWidth disabled={!checked && !ready} onClick={checked ? proceed : check}>
+        </div>
+      ) : null}
+      <FooterAction>
+        <CeramicButton variant="learn" size="lg" fullWidth disabled={!checked && !ready} onClick={checked ? proceed : check} data-qa="root-spot-check">
           {checked ? continueLabel : `Check (${selected.length}/${rootLetters.length})`}
         </CeramicButton>
-      </div>
+      </FooterAction>
     </div>
   );
 }

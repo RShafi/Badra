@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { ArabicText, CeramicButton, CustomGlyph } from "@/components/ceramic";
 import { isNonConnector } from "@/engine/arabicUtils";
 import { cn } from "@/lib/cn";
+import { FooterAction } from "../LessonFooter";
 
 /**
  * Right-to-left slot row: the first slot sits on the right. Filled slots show their tile with the
@@ -131,21 +132,24 @@ export function BuildHelpers({ onHint, onReplay, children }: { onHint: () => voi
 }
 
 /** Built / forged feedback + Continue. */
-export function BuildDone({ mistakes, hints, onContinue, children }: { mistakes: number; hints: number; onContinue: () => void; children?: ReactNode }) {
+/** `headline` replaces the clean-build line (a punchy guided `onCorrect`). */
+export function BuildDone({ mistakes, hints, onContinue, headline, children }: { mistakes: number; hints: number; onContinue: () => void; headline?: ReactNode; children?: ReactNode }) {
   const clean = mistakes === 0;
   return (
     <div className="flex flex-col gap-3" aria-live="polite">
       <p className={cn("flex items-center justify-center gap-2 text-center text-[15px] font-bold", clean ? "text-learn-lip" : "text-ink")}>
         {clean ? <CustomGlyph name="check" size={18} /> : null}
-        {clean ? (hints > 0 ? "Built — with a little help." : "Built in one go.") : `Built — ${mistakes} tile${mistakes === 1 ? "" : "s"} bounced. It comes back once more at the end.`}
+        {clean ? (headline ?? (hints > 0 ? "Built — with a little help." : "Built in one go.")) : `Built — ${mistakes} tile${mistakes === 1 ? "" : "s"} bounced. It comes back once more at the end.`}
       </p>
       {children}
-      <CeramicButton variant="learn" size="lg" fullWidth onClick={onContinue}>
-        Continue
-        <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
-          Enter
-        </span>
-      </CeramicButton>
+      <FooterAction>
+        <CeramicButton variant="learn" size="lg" fullWidth onClick={onContinue} data-qa="build-continue">
+          Continue
+          <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
+            Enter
+          </span>
+        </CeramicButton>
+      </FooterAction>
     </div>
   );
 }

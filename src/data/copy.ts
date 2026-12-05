@@ -6,7 +6,7 @@
  *                    Opt-in, for supporting / reference words only: never a drill's target (spoiler rule).
  *   {letter:ba}    → LETTERS.ba.glyph                    (ب)
  *   {start:kaf}    → LETTERS.kaf.initial, the joined start shape (ZWJ only, no added letters)
- *   {vowel:fatha}  → MARK_DISPLAY.fatha, the mark on its own
+ *   {vowel:fatha}  → MARK_DISPLAY.fatha, the mark on its own ({vowel:sukun} → SUKUN_DISPLAY)
  *   {long:a}       → LONG_DISPLAY.a, short vowel + long-vowel letter
  *   {glue:fi}      → GLUE_WORDS.fi.text                  (فِي)
  *   {root:ktb}     → the root letters joined with “-”    (ك-ت-ب), rendered as a root popover (letters,
@@ -22,7 +22,7 @@
 import { joinedCluster } from "@/engine/arabicUtils";
 import { GLOSSARY_TOKEN_SOURCE, glossaryLabel, isGlossaryId, type GlossaryId } from "./entities/glossary";
 import { LETTERS, isLetterId } from "./entities/letters";
-import { LONG_DISPLAY, MARK_DISPLAY } from "./entities/vowels";
+import { LONG_DISPLAY, MARK_DISPLAY, SUKUN_DISPLAY } from "./entities/vowels";
 import { DEFINITE_PREFIX, GLUE_WORDS, ROOTS, WORDS } from "./mvpLexicon";
 import type { GlueId, RootId, WordId } from "./types";
 
@@ -73,7 +73,7 @@ export function resolveToken(kind: string, id: string | undefined): string {
     case "start":
       return letterToken(id).initial;
     case "vowel": {
-      const mark = MARK_DISPLAY[id as keyof typeof MARK_DISPLAY];
+      const mark = id === "sukun" ? SUKUN_DISPLAY : MARK_DISPLAY[id as keyof typeof MARK_DISPLAY];
       if (!mark) throw new Error(`copy: unknown vowel token "${id}"`);
       return mark;
     }

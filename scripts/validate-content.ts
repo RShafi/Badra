@@ -43,7 +43,7 @@ import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, GLUE_IDS, GLUE_WORDS, ROOTS, WORD_IDS
 import { LESSON_UI, PROMPT_TEMPLATES, TEACH_TEMPLATES } from "../src/data/promptTemplates";
 import type { WordId } from "../src/data/types";
 import { NON_CONNECTORS, letterClusters, matchesUnvoweled, stripHarakat } from "../src/engine/arabicUtils";
-import { DOT_OPTIONS, MAX_SAME_MECHANIC_RUN, compileLesson, isGradedStep, sameDots, stepDrillWords, type LessonStep } from "../src/engine/lessonPlan";
+import { DOT_OPTIONS, MAX_SAME_MECHANIC_RUN, compileLesson, isGradedStep, sameDots, stepSpoilerWords, type LessonStep } from "../src/engine/lessonPlan";
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const errors: string[] = [];
@@ -279,7 +279,10 @@ for (const id of GLOSSARY_IDS) {
   for (const msg of glossaryEntryErrors(entry, (key) => AUDIO_CLIPS_BY_KEY.has(key))) fail(`glossary ${id}`, msg);
   checkLine(`glossary ${id} definition`, entry.shortDef);
   check(glossaryTerms(entry.shortDef).length === 0, `glossary ${id}`, "a definition can't name another glossary term (a card never opens a card)");
-  check(!ARABIC.test(entry.displayName) && !ARABIC.test(entry.shortDef), `glossary ${id}`, "Arabic belongs in arabicSymbol / example, not the English");
+  // An Arabic-named term (الـ, فِي) is named by its own vetted text, the same as its symbol, plus an English name.
+  const arabicName = ARABIC.test(entry.displayName);
+  check(!arabicName || (entry.displayName === entry.arabicSymbol && Boolean(entry.englishName)), `glossary ${id}`, "an Arabic name must equal its arabicSymbol and come with an englishName");
+  check(!ARABIC.test(entry.shortDef) && !ARABIC.test(entry.englishName ?? ""), `glossary ${id}`, "Arabic belongs in arabicSymbol / example, not the English");
   check(entry.example.caption === undefined || !ARABIC.test(entry.example.caption), `glossary ${id}`, "the example caption is English / transliteration");
 }
 
@@ -344,14 +347,21 @@ function checkSpecRefs(where: string, spec: StepSpec) {
 }
 
 /**
- * Spoiler rule: a word popover (`{wordref:id}`) never shows a word a drill asks for (its target, an option
- * or a payoff round): popovers are for supporting / reference words only. Returns one message per leak.
+ * Spoiler rule: before the learner answers, a word popover (`{wordref:id}`) never shows a word the drill
+ * asks for (`stepSpoilerWords`: a blind listening target or option, a spelling target, a Root Spotter word,
+ * an unseen word to deduce). Only the lines shown before Check count (intro, prompt, vowel callout,
+ * answer choices); feedback after Check may use popovers. Returns one message per leak.
  */
 export function wordRefSpoilers(step: LessonStep): string[] {
-  const drillWords: ReadonlySet<string> = stepDrillWords(step);
+  const drillWords: ReadonlySet<string> = stepSpoilerWords(step);
   if (drillWords.size === 0) return [];
   const copy = "copy" in step && typeof step.copy === "object" ? step.copy : undefined;
-  const lines = Object.values(copy ?? {}).filter((v): v is string => typeof v === "string");
+  const lines = [
+    copy?.intro,
+    copy?.prompt,
+    "callout" in step ? step.callout?.text : undefined,
+    ...("choices" in step && step.choices ? step.choices : []),
+  ].filter((v): v is string => typeof v === "string");
   return lines.flatMap((line) => wordRefIds(line).filter((id) => drillWords.has(id)).map((id) => `word popover {wordref:${id}} would give away the drill's answer`));
 }
 

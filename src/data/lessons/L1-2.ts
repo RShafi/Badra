@@ -24,8 +24,10 @@ export const L1_2: LessonManifest = {
       wordId: "katib",
       insert: "alif",
       teachesPattern: true,
-      note: "Notice the {alif} added right after the first letter? That turns {wordref:kataba} into {word:katib}—just like adding '-er' turns 'write' into 'writer'.",
-      prompt: "Place the {alif} ({letter:alif}) in {word:kataba} to turn 'wrote' into 'writer'.",
+      note: "Notice the {alif} added right after the first letter? That turns {wordref:kataba} into {wordref:katib}—just like adding '-er' turns 'write' into 'writer'.",
+      prompt: "Place the {alif} ({letter:alif}) in {wordref:kataba} to turn 'wrote' into 'writer'.",
+      onCorrect: "Spot on!",
+      hint: "The {alif} goes right after the first letter, {kaf}.",
     },
     // 3. Sound contrast: كَاتِب vs. كِتَاب.
     {
@@ -34,14 +36,17 @@ export const L1_2: LessonManifest = {
       options: ["katib", "kitab"],
       fixedOrder: true,
       note: "These two look very close. Tap play and pick the one that means writer.",
-      hint: "In {word:katib}, the {alif} comes right after the first letter, not in the middle.",
+      hint: "In {wordref:katib}, the {alif} comes right after the first letter, not in the middle.",
+      onCorrect: "Right—{wordref:katib} has its {alif} right after the first letter, while {wordref:kitab} has it in the middle.",
     },
     // 4. Shape-shifter spotlight: م vs. مـ, then tap it inside مَكْتَب.
     {
       kind: "teach_shape_shifter",
       letter: "mim",
       wordId: "maktab",
-      prompt: "This letter is {mim} ({letter:mim}), and it makes an 'm' sound. By itself it hangs down with a tail, but at the start or middle of a word it tucks into a small circle ({start:mim}). Tap the {mim} ({start:mim}) at the start of {word:maktab}.",
+      prompt: "This letter is {mim} ({letter:mim}), and it makes an 'm' sound. By itself it hangs down with a tail, but at the start or middle of a word it tucks into a small circle ({start:mim}). Tap the {mim} ({start:mim}) at the start of {wordref:maktab}.",
+      onCorrect: "Nice!",
+      hint: "At the start of a word, {mim} tucks into a small circle ({start:mim}). Look on the far right.",
     },
     // 5. Pattern 2, place: spell مَكْتَب from its letters, right to left.
     {
@@ -51,6 +56,13 @@ export const L1_2: LessonManifest = {
       teachesPattern: true,
       note: "Adding {cluster:maktab:0} ('ma-') to the front of a {root} often names a place. With {root:ktb}, that gives you {word:maktab}—a desk or office.",
       prompt: "Tap the letters from right to left to spell {word:maktab}.",
+      onCorrect: "Got it!",
+      hint: "Start with the {mim} on the far right, then follow the letters leftward.",
+      callout: {
+        vowel: "sukun",
+        wordId: "maktab",
+        text: "See the small circle ({vowel:sukun}) over {cluster:maktab:1}? That's a {sukun}—it means no vowel follows that letter, so you stop right on the 'k' sound (mak-tab). Long-vowel letters ({letter:alif}, {letter:waw}, {letter:ya}) and the last letter of a word usually stay blank.",
+      },
     },
     // 6. The 3-part vowel card: ـُ / و / ـُو.
     {
@@ -66,6 +78,7 @@ export const L1_2: LessonManifest = {
       note: "Adding {cluster:maktub:0} ('ma-') at the front and {waw} near the end describes something that has already been done—like a written book ({word:maktub}).",
       prompt: "Tap the three {root} letters ({kaf}, {ta}, {ba}) inside {word:maktub}.",
       reveal: "The {mim} at the front and {waw} near the end are the {pattern}. The {kaf}, {ta}, and {ba} carry the meaning.",
+      hint: "Skip the letters the {pattern} adds and look for the three you met in Lesson 1.",
     },
     // 8. Contrast drill 1: meaning match.
     {
@@ -74,11 +87,27 @@ export const L1_2: LessonManifest = {
       options: ["katib", "maktab", "maktub"],
       fixedOrder: true,
       note: "Which of these words means desk or office?",
+      onCorrect: "Right—{cluster:maktab:0} at the front often names a place, so {wordref:maktab} is a desk or office.",
+      hint: "Look for the word that starts with {cluster:maktab:0}, the {pattern} that names a place.",
     },
     // 9. Contrast drill 2: spell كَاتِب from its letters.
-    { kind: "word_build", wordId: "katib", tiles: "letters", note: "Spell {word:katib} from right to left." },
+    {
+      kind: "word_build",
+      wordId: "katib",
+      tiles: "letters",
+      note: "Spell {word:katib} from right to left.",
+      onCorrect: "Nice!",
+      hint: "Remember the {alif} comes right after the first letter, {kaf}.",
+    },
     // 10. Blind payoff: the three new words, no hints (the lesson's FSRS signal).
-    { kind: "payoff", words: ["maktab", "katib", "maktub"], inOrder: true, note: "No hints this time. Tap play and pick the word you hear." },
+    {
+      kind: "payoff",
+      words: ["maktab", "katib", "maktub"],
+      inOrder: true,
+      note: "No hints this time. Tap play and pick the word you hear.",
+      onCorrect: "Got it!",
+      hint: "Listen to how each word starts: 'ma-' or 'kā-'. Then listen for a long 'ū' near the end.",
+    },
     // 11. Phrase payoff: the first real Arabic phrase.
     {
       kind: "phrase_read",
@@ -104,6 +133,7 @@ export const L1_2: LessonManifest = {
       fixedOrder: true,
       note: "Here's a brand-new {root} you haven't learned yet: {letter:fa} - {letter:ta} - {letter:hha} means opening. Looking at the {pattern} you just learned from {wordref:maktub}, what does {word:maftuh} mean?",
       onCorrect: "Exactly—you just decoded a brand-new Arabic word using its {root} and {pattern}. In Lesson 3, you'll unlock the rest of the {letter:fa} - {letter:ta} - {letter:hha} family.",
+      hint: "It means opened: it has the same {pattern} as {wordref:maktub}, which describes something already done.",
     },
   ],
 };

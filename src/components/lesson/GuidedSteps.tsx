@@ -16,11 +16,13 @@ import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
 import { phraseWords, playPhrase } from "@/lib/phrasePlayback";
 import { cn } from "@/lib/cn";
-import { CopyText, guidedFeedback, promptTitle } from "./CopyText";
+import { CopyText, guidedFeedback, guidedHeadline, promptTitle } from "./CopyText";
 import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton, OptionGrid, WordOption } from "./exercises/ExerciseParts";
 import { SoundDotMatch } from "./exercises/SoundDotMatch";
 import { useChoiceExercise, type ExerciseOutcome, type ExerciseProps } from "./exercises/useChoiceExercise";
 import { PatternLegend, PatternWord, firstGloss } from "./PatternWord";
+import { RoleKey } from "@/components/ui/RoleKey";
+import { FooterAction } from "./LessonFooter";
 import { TeachFrame } from "./TeachBeat";
 
 type Step<K extends LessonStep["kind"]> = Extract<LessonStep, { kind: K }>;
@@ -387,18 +389,20 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
         <SurfacePlate padding="sm" className={cn("flex flex-col gap-1 px-4 text-[15px]", correct ? "text-learn-lip" : "text-error-lip")} aria-live="polite">
           <p className="flex items-center gap-2 font-bold">
             {correct ? <CustomGlyph name="check" size={18} /> : null}
-            {correct ? LESSON_UI.correct : LESSON_UI.wrong}
+            {correct ? (guidedHeadline(step.copy, correct) ?? LESSON_UI.correct) : LESSON_UI.wrong}
           </p>
           {guidedFeedback(step.copy, correct) ? <div className="text-ink-muted">{guidedFeedback(step.copy, correct)}</div> : null}
         </SurfacePlate>
       ) : null}
 
-      <CeramicButton variant="learn" size="lg" fullWidth disabled={!checked && !ready} onClick={checked ? proceed : check}>
-        {checked ? "Continue" : "Check"}
-        <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
-          Enter
-        </span>
-      </CeramicButton>
+      <FooterAction>
+        <CeramicButton variant="learn" size="lg" fullWidth disabled={!checked && !ready} onClick={checked ? proceed : check} data-qa={checked ? "exercise-continue" : "exercise-check"}>
+          {checked ? "Continue" : "Check"}
+          <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
+            Enter
+          </span>
+        </CeramicButton>
+      </FooterAction>
     </div>
   );
 }
@@ -500,11 +504,21 @@ export function AnalogyMirror({ step, onComplete }: ExerciseProps<Step<"analogy"
         ))}
       </div>
       {ex.checked ? (
-        <div className="flex justify-center">
-          <WordTile stars={1} voweled={target.voweled} english={target.english} showStars={false} size="lg" onClick={() => void playAudio(wordAudioKey(step.wordId))} aria-label={`Hear ${target.english}`} />
+        // The finished word with its root letters gold and its pattern letters green, then the micro-key.
+        <div className="flex flex-col items-center gap-2" data-qa="analogy-result">
+          <CeramicButton
+            variant="neutral"
+            onClick={() => void playAudio(wordAudioKey(step.wordId))}
+            aria-label={`Hear ${target.english}`}
+            className="h-auto min-w-36 flex-col gap-0 px-5 py-2"
+          >
+            <ArabicRoles className="text-[48px] text-ink" roles={wordLetterRoles(step.wordId)} show={["root", "pattern"]} />
+            <span className="text-sm font-semibold text-ink-muted">{firstGloss(step.wordId)}</span>
+          </CeramicButton>
+          <RoleKey />
         </div>
       ) : null}
-      <ExerciseFooter ex={ex} feedback={guidedFeedback(step.copy, ex.correct)} />
+      <ExerciseFooter ex={ex} headline={guidedHeadline(step.copy, ex.correct)} feedback={guidedFeedback(step.copy, ex.correct)} />
     </div>
   );
 }
@@ -558,7 +572,7 @@ export function Decode({ step, onComplete }: ExerciseProps<Step<"decode"> | Step
               </OptionButton>
             ))}
       </OptionGrid>
-      <ExerciseFooter ex={ex} feedback={guidedFeedback(step.copy, ex.correct)} />
+      <ExerciseFooter ex={ex} headline={guidedHeadline(step.copy, ex.correct)} feedback={guidedFeedback(step.copy, ex.correct)} />
     </div>
   );
 }
@@ -582,7 +596,7 @@ export function MeaningPick({ step, onComplete }: ExerciseProps<Step<"meaning_pi
           <WordOption key={id} index={i} wordId={id} state={ex.optionState(i)} onPick={pick} reveal={ex.checked} speaker />
         ))}
       </OptionGrid>
-      <ExerciseFooter ex={ex} feedback={guidedFeedback(step.copy, ex.correct)} />
+      <ExerciseFooter ex={ex} headline={guidedHeadline(step.copy, ex.correct)} feedback={guidedFeedback(step.copy, ex.correct)} />
     </div>
   );
 }
@@ -594,6 +608,8 @@ export function PayoffRun({ step, onComplete }: ExerciseProps<Step<"payoff_run">
   const [round, setRound] = useState(0);
   const results = useRef<Partial<Record<WordId, ExerciseOutcome>>>({});
   const current = step.rounds[round];
+  // Each round shows the step's feedback lines (the prompt stays above the rounds).
+  const roundCopy = step.copy ? { onCorrect: step.copy.onCorrect, wrongHint: step.copy.wrongHint } : undefined;
   const done = (outcome: ExerciseOutcome) => {
     results.current[current.wordId] = outcome;
     if (round + 1 < step.rounds.length) return setRound((r) => r + 1);
@@ -615,7 +631,7 @@ export function PayoffRun({ step, onComplete }: ExerciseProps<Step<"payoff_run">
       ) : null}
       <SoundDotMatch
         key={round}
-        step={{ kind: "blind_audio", id: `${step.id}:${round}`, wordId: current.wordId, options: current.options, correctIndex: current.correctIndex }}
+        step={{ kind: "blind_audio", id: `${step.id}:${round}`, wordId: current.wordId, options: current.options, correctIndex: current.correctIndex, copy: roundCopy }}
         onComplete={done}
         eyebrow={`Word ${round + 1} of ${step.rounds.length}`}
       />
@@ -643,7 +659,7 @@ export function Comprehension({ step, onComplete }: ExerciseProps<Step<"comprehe
           </OptionButton>
         ))}
       </div>
-      <ExerciseFooter ex={ex} feedback={guidedFeedback(step.copy, ex.correct)} />
+      <ExerciseFooter ex={ex} headline={guidedHeadline(step.copy, ex.correct)} feedback={guidedFeedback(step.copy, ex.correct)} />
     </div>
   );
 }

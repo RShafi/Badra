@@ -1,6 +1,7 @@
 /**
  * Glossary — the single source of truth for every Arabic term the app names in English copy (fatha,
- * kasra, damma, sukun, alif, waw, ya, the taught consonants ba, ta, kaf, mim, fa and ḥa, root, pattern). Copy lines name a term with a `{termId}` token
+ * kasra, damma, sukun, alif, waw, ya, the taught consonants ba, ta, kaf, mim, fa and ḥa, root, pattern, and the
+ * prefix الـ and glue word فِي, which are named by their own vetted Arabic). Copy lines name a term with a `{termId}` token
  * (shows `displayName`) or `{termId|label}` (shows `label`, e.g. `{root|roots}`), and the lesson UI
  * renders it as a dotted-underline term that opens this entry (`GlossaryTerm`).
  *
@@ -11,14 +12,15 @@
  * pattern template, vetted words / glue words and pure cluster slices of them); nothing is typed.
  * `audioKey` only names clips that already exist (`scripts/validate-content.ts` checks the manifest).
  */
-import { letterClusters } from "@/engine/arabicUtils";
+import { letterClusters, splitArabicTokens } from "@/engine/arabicUtils";
 import { glueAudioKey, letterIdAudioKey, wordAudioKey } from "../audioKeys";
-import { GLUE_WORDS, ROOTS, WORDS } from "../mvpLexicon";
+import { DEFINITE_PREFIX, GLUE_WORDS, ROOTS, WORDS } from "../mvpLexicon";
+import type { WordId } from "../types";
 import { LETTERS } from "./letters";
 import { PATTERN_ENTITIES } from "./patterns";
 import { MARK_DISPLAY, SUKUN_DISPLAY, VOWEL_PAIRS, exampleAudioKey, exampleText } from "./vowels";
 
-export const GLOSSARY_IDS = ["fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "fa", "hha", "root", "pattern"] as const;
+export const GLOSSARY_IDS = ["fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "fa", "hha", "root", "pattern", "al", "fi"] as const;
 export type GlossaryId = (typeof GLOSSARY_IDS)[number];
 
 /** A concrete example: vetted Arabic, optionally inside a vetted word, with a transliteration or meaning. */
@@ -29,12 +31,20 @@ export interface GlossaryExample {
   inWord?: string;
   /** Transliteration or meaning, e.g. `ta`, `mak-tab`, `writer`. */
   caption?: string;
+  /** The vetted words the example shows, so the card can color their root / pattern letters. */
+  wordIds?: readonly WordId[];
 }
 
 export interface GlossaryEntry {
   id: GlossaryId;
-  /** Default inline label (`{fatha}` → `fatha`). */
+  /**
+   * Default inline label (`{fatha}` → `fatha`). English, except for a term that is itself a short Arabic
+   * word or prefix (`الـ`, `فِي`): then it is that vetted text, equal to `arabicSymbol`, and `englishName`
+   * names it for screen readers.
+   */
   displayName: string;
+  /** Plain-English name for an Arabic-named term (aria labels), e.g. `al-` for `الـ`. */
+  englishName?: string;
   /** The mark, letter, root or pattern itself, shown in Scheherazade New. */
   arabicSymbol?: string;
   /** The plain-English definition (a copy line: Arabic only as `{kind:id}` tokens, no glossary terms). */
@@ -49,6 +59,8 @@ export interface GlossaryEntry {
 /** Letter cluster `i` of a vetted word (a pure split). */
 const cluster = (word: string, i: number) => letterClusters(word)[i]?.text ?? "";
 const KTB = ROOTS.ktb.letters;
+/** Whitespace tokens `from`–`to` (inclusive) of a word's vetted 1★ phrase (a pure split). */
+const phraseSlice = (wordId: WordId, from: number, to: number) => splitArabicTokens(WORDS[wordId].phraseVoweled).slice(from, to + 1).join(" ");
 
 const ENTRY_LIST: readonly GlossaryEntry[] = [
   {
@@ -167,15 +179,35 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     displayName: "root",
     arabicSymbol: KTB.join(" - "),
     shortDef: "The three core consonants that carry a word family's shared meaning.",
-    example: { arabic: [WORDS.kataba.voweled, WORDS.kitab.voweled, WORDS.katib.voweled] },
+    example: { arabic: [WORDS.kataba.voweled, WORDS.kitab.voweled, WORDS.katib.voweled], wordIds: ["kataba", "kitab", "katib"] },
   },
   {
     id: "pattern",
     displayName: "pattern",
     arabicSymbol: PATTERN_ENTITIES.faail.arabicTemplate,
     shortDef: "The vowels and extra letters wrapped around a root to shape its meaning (like person, place, or result).",
-    example: { arabic: [WORDS.katib.voweled], caption: "writer" },
+    example: { arabic: [WORDS.katib.voweled], caption: "writer", wordIds: ["katib"] },
     audioKey: wordAudioKey("katib"),
+  },
+  {
+    id: "al",
+    displayName: DEFINITE_PREFIX.text,
+    englishName: "al-",
+    arabicSymbol: DEFINITE_PREFIX.text,
+    shortDef: "Attached to the front of a noun to mean 'the'.",
+    // البَاب is the first word of مَفْتُوح's vetted phrase.
+    example: { arabic: [phraseSlice("maftuh", 0, 0)], caption: "the door" },
+  },
+  {
+    id: "fi",
+    displayName: GLUE_WORDS.fi.text,
+    englishName: "fi",
+    arabicSymbol: GLUE_WORDS.fi.text,
+    shortDef: "A common glue word meaning 'in'.",
+    // فِي المَكْتَب is the end of كَاتِب's vetted phrase.
+    example: { arabic: [phraseSlice("katib", 1, 2)], caption: "in the office" },
+    audioKey: glueAudioKey("fi"),
+    audioOf: "letter",
   },
 ];
 

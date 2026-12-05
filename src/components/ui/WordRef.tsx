@@ -7,13 +7,19 @@ import type { WordId } from "@/data/types";
 import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
 import { InlinePopover } from "./InlinePopover";
+import { RoleKey } from "./RoleKey";
+
+/** Strip colors from the shared role rule: root letters gold, pattern letters green, the rest ink. */
+const TONE_CLASS: Readonly<Record<NonNullable<(typeof ROLE_TONE)[keyof typeof ROLE_TONE]> | "ink", string>> = { gold: "text-gold-lip", learn: "text-learn", ink: "text-ink", error: "text-error" };
 
 /**
  * An inline word popover (`{wordref:id}` in a copy line): the whole vetted word, never split, with a
  * dotted underline. It opens (shared `InlinePopover` interaction, never auto-plays) a small card with
  * 1. the transliteration and English meaning, 2. a tap-to-play speaker for the word's clip, and 3. a
- * right-to-left strip of its letters on their own with short sound labels, root letters in gold (the
- * shared role rule). For supporting / reference words only, never a drill's target (spoiler rule).
+ * right-to-left strip of its letters on their own with short sound labels, root letters gold and pattern
+ * letters green (the shared role rule), and for a patterned word a compact tag (`Pattern: Place`) with the
+ * “● Root ● Pattern” micro-key. For supporting / reference words only, never a drill's target before it
+ * is answered (spoiler rule).
  */
 export function WordRef({ wordId, text, arClassName }: { wordId: WordId; text: string; arClassName?: string }) {
   const info = wordRefInfo(wordId);
@@ -66,7 +72,7 @@ function WordRefCard({ wordId }: { wordId: WordId }) {
               </span>
             ) : null}
             <span className="flex flex-col items-center" data-role={l.role}>
-              <ArabicText className={cn("text-[26px]", ROLE_TONE[l.role] === "gold" ? "text-gold-lip" : "text-ink")}>{l.glyph}</ArabicText>
+              <ArabicText className={cn("text-[26px]", TONE_CLASS[ROLE_TONE[l.role] ?? "ink"])}>{l.glyph}</ArabicText>
               <span dir="ltr" className="-mt-1 text-xs font-semibold text-ink-muted">
                 ({l.label})
               </span>
@@ -74,6 +80,14 @@ function WordRefCard({ wordId }: { wordId: WordId }) {
           </Fragment>
         ))}
       </span>
+      {info.patternTag ? (
+        <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <span className="text-xs font-bold text-learn" data-qa="wordref-pattern-tag">
+            {info.patternTag}
+          </span>
+          <RoleKey />
+        </span>
+      ) : null}
     </SurfacePlate>
   );
 }

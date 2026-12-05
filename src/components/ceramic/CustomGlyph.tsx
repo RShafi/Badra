@@ -13,6 +13,7 @@ export type GlyphName =
   | "check"
   | "bolt"
   | "arrowRight"
+  | "close"
   | "settings";
 
 /** Single-color 24×24 line glyphs. Every path is stroked with currentColor at 1.75px. */
@@ -52,6 +53,7 @@ const PATHS: Record<GlyphName, string[]> = {
   check: ["M5 12.5l4.5 4.5L19 7.5"],
   bolt: ["M13.25 3 5.5 13.5H12l-1.25 7.5 7.75-10.5H12Z"],
   arrowRight: ["M4.5 12h15", "M13.5 6l6 6-6 6"],
+  close: ["M6.5 6.5l11 11", "M17.5 6.5l-11 11"],
   settings: [
     "M4 7h9",
     "M17 7h3",

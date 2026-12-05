@@ -7,6 +7,7 @@ import type { WordId } from "@/data/types";
 import { LESSON_UI } from "@/data/promptTemplates";
 import { useAudioStatus } from "@/hooks/useAudioStatus";
 import { cn } from "@/lib/cn";
+import { FooterAction } from "../LessonFooter";
 import type { ChoiceExercise, OptionState } from "./useChoiceExercise";
 
 /** Prompt plate shared by every exercise. */
@@ -219,11 +220,14 @@ export function VoiceNotice() {
 export function ExerciseFooter({
   ex,
   feedback,
+  headline,
   children,
 }: {
   ex: ChoiceExercise;
   /** Extra copy shown after checking (e.g. the explanation). */
   feedback?: ReactNode;
+  /** A punchy line (“Nice!”) that replaces the generic right-answer headline (`guidedHeadline`). */
+  headline?: ReactNode;
   children?: ReactNode;
 }) {
   if (ex.instant) return null;
@@ -237,27 +241,29 @@ export function ExerciseFooter({
         >
           <p className="flex items-center gap-2 font-bold">
             {ex.correct ? <CustomGlyph name="check" size={18} /> : null}
-            {ex.correct ? LESSON_UI.correct : LESSON_UI.wrong}
+            {ex.correct ? (headline ?? LESSON_UI.correct) : LESSON_UI.wrong}
           </p>
           {feedback ? <div className="text-ink-muted">{feedback}</div> : null}
         </SurfacePlate>
       ) : null}
       {children}
-      {ex.checked ? (
-        <CeramicButton variant="learn" size="lg" fullWidth onClick={ex.proceed}>
-          Continue
-          <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
-            Enter
-          </span>
-        </CeramicButton>
-      ) : (
-        <CeramicButton variant="learn" size="lg" fullWidth disabled={ex.selected === null} onClick={ex.check}>
-          Check
-          <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
-            Enter
-          </span>
-        </CeramicButton>
-      )}
+      <FooterAction>
+        {ex.checked ? (
+          <CeramicButton variant="learn" size="lg" fullWidth onClick={ex.proceed} data-qa="exercise-continue">
+            Continue
+            <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
+              Enter
+            </span>
+          </CeramicButton>
+        ) : (
+          <CeramicButton variant="learn" size="lg" fullWidth disabled={ex.selected === null} onClick={ex.check} data-qa="exercise-check">
+            Check
+            <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
+              Enter
+            </span>
+          </CeramicButton>
+        )}
+      </FooterAction>
     </div>
   );
 }
