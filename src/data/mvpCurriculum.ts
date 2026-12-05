@@ -153,6 +153,16 @@ export interface LessonNode {
     /** One read-for-meaning check at the end: this sentence, with every sentence's meaning as options. */
     comprehensionSentence?: number;
   };
+  /**
+   * A short read-along story (owner-vetted, v0.1.9): its sentences in reading order, each with its plain
+   * English. Read one sentence at a time by `read_check` steps and all together by `story_read`. Kept
+   * apart from `passage`, so the passage's text and clip keys never change. Each word plays its own clip
+   * (a vetted word, a glue word, or a passage word with the same text); a word with none gets a
+   * `story_{lessonId}_s{n}_w{m}` clip.
+   */
+  story?: {
+    sentences: ReadonlyArray<{ text: string; english: string }>;
+  };
   /** First-completion Ink (§6 Lesson Ink). */
   inkReward: number;
 }
@@ -254,6 +264,14 @@ export const LESSONS: readonly LessonNode[] = [
       sentenceEnglish: ["This is the office door.", "The writer is in the office.", "The book is on the desk."],
       comprehensionSentence: 2,
     },
+    story: {
+      sentences: [
+        { text: "فَتَحَ الكَاتِب البَاب", english: "The writer opened the door." },
+        { text: "هٰذَا البَاب مَفْتُوح", english: "This door is open." },
+        { text: "الكَاتِب فِي المَكْتَب", english: "The writer is in the office." },
+        { text: "الكِتَاب المَكْتُوب فِي المَكْتَب", english: "The written book is in the office." },
+      ],
+    },
     inkReward: 40,
   },
   {
@@ -284,7 +302,7 @@ export const LESSONS: readonly LessonNode[] = [
   {
     id: "L2-3", order: 7, chapter: 2, kind: "standard",
     title: "Guardians",
-    summary: "A root about guarding, and a Ward that protects your Glaze Streak.",
+    summary: "One new letter, ẓāʼ, and a root about guarding: he guarded, a guardian, and protected.",
     approxMinutes: [2.5, 3.5],
     focusLetters: ["ظ"], rootFocus: "hfz",
     wordIds: ["hafiza", "hafiz", "mahfuz"],

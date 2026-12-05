@@ -37,7 +37,9 @@ export interface PhrasePlayer {
 
 /**
  * Plays `words[0]` → `words[length - 1]`, marking each as it plays. Stops at once (and clears the mark)
- * when `alive()` turns false or a clip doesn't finish (another sound took over). Returns how it ended.
+ * when `alive()` turns false or a clip is cut off (another sound took over, sound is off, or the browser
+ * blocked it). A clip that is only unavailable (no file, no API, no device voice) is skipped, so one
+ * missing word never silences the rest of the sentence. Returns how it ended.
  */
 export async function playPhrase(words: readonly PhraseWord[], player: PhrasePlayer): Promise<"done" | "cancelled"> {
   let first = true;
@@ -48,7 +50,7 @@ export async function playPhrase(words: readonly PhraseWord[], player: PhrasePla
     if (!player.alive()) return end(player, "cancelled");
     player.onWord(word.index);
     const outcome = await player.play(word.key);
-    if (!player.alive() || outcome !== "ended") return end(player, "cancelled");
+    if (!player.alive() || (outcome !== "ended" && outcome !== "unavailable")) return end(player, "cancelled");
   }
   return end(player, "done");
 }

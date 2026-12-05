@@ -27,10 +27,11 @@ import { CopyText, guidedFeedback, promptTitle } from "./CopyText";
 import { PatternLegend, PatternWord } from "./PatternWord";
 import { RoleKey } from "@/components/ui/RoleKey";
 import { AnalogyMirror, Comprehension, Decode, EnglishToggle, LetterSpot, ListenContrast, MeaningPick, PayoffRun, StoryCard } from "./GuidedSteps";
+import { ListenPick, ReadCheck, SightWordCard } from "./ReadAlong";
 
 type StepViewProps = {
   step: LessonStep;
-  /** `null` for teaching steps and the ungraded guess (nothing to grade). */
+  /** `null` for teaching steps and the ungraded guess / read check (nothing to grade). */
   onComplete: (outcome: ExerciseOutcome | null) => void;
   /** Re-queued attempt: show the root letters as extra support. */
   retry?: boolean;
@@ -40,7 +41,8 @@ type StepViewProps = {
  * Renders one planned lesson / review step. Every Arabic string comes from the step or the data files.
  * Generic over step kinds only: nothing here knows which lesson it is in. A step whose copy has an
  * `intro` (a manifest `note` given with a `prompt`) shows it on a flat plate above the exercise; the
- * shape-shifter spotlight places its own intro next to the letter shapes.
+ * shape-shifter spotlight places its own intro next to the letter shapes. A listening pick that introduces
+ * a sight word shows it on a tap-to-hear card under its intro.
  */
 export function StepView(props: StepViewProps) {
   const { step } = props;
@@ -52,6 +54,7 @@ export function StepView(props: StepViewProps) {
   const fromWord = patternWord && step.kind === "analogy" ? step.fromId : null;
   // Root letters show in gold too, except where spotting them is the exercise.
   const showRoot = step.kind !== "root_spotter";
+  const sightWords = step.kind === "listen_pick" ? (step.introduces ?? []) : [];
   return (
     <div className="flex flex-col gap-4">
       <div data-qa="step-intro">
@@ -69,6 +72,9 @@ export function StepView(props: StepViewProps) {
               <PatternLegend showRoot={showRoot} />
             </span>
           ) : null}
+          {sightWords.map((g) => (
+            <SightWordCard key={g} lexRef={{ glue: g }} />
+          ))}
         </SurfacePlate>
       </div>
       <StepBody {...props} />
@@ -88,6 +94,10 @@ function StepBody({ step, onComplete, retry }: StepViewProps) {
       return <Passage lessonId={step.lessonId} text={step.text} copy={step.copy} onContinue={() => onComplete(null)} />;
     case "guess":
       return <Decode step={step} onComplete={() => onComplete(null)} />;
+    case "read_check":
+      return <ReadCheck step={step} onComplete={() => onComplete(null)} />;
+    case "listen_pick":
+      return <ListenPick step={step} onComplete={onComplete} />;
     case "letter_spot":
       return <LetterSpot step={step} onComplete={onComplete} />;
     case "listen_contrast":

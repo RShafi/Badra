@@ -2,19 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArabicRoles, ArabicSegments, ArabicText, CeramicButton, CustomGlyph, SurfacePlate, WordTile } from "@/components/ceramic";
-import { sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
+import { glueAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
 import { PATTERN_ENTITIES } from "@/data/entities/patterns";
 import { LESSONS_BY_ID } from "@/data/mvpCurriculum";
-import { ROOTS, WORDS } from "@/data/mvpLexicon";
+import { DEFINITE_PREFIX, GLUE_WORDS, ROOTS, WORDS } from "@/data/mvpLexicon";
 import { LESSON_UI } from "@/data/promptTemplates";
-import type { PatternId, RootId, WordId } from "@/data/types";
+import type { GlueId, PatternId, RootId, WordId } from "@/data/types";
 import { copyText } from "@/data/copy";
 import { wordLetterRoles } from "@/data/entities/patterns";
 import { letterClusters, letterForms } from "@/engine/arabicUtils";
 import { passageSentences, type LessonStep, type StoryDisplay } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
-import { phraseWords, playPhrase } from "@/lib/phrasePlayback";
+import { phraseWords } from "@/lib/phrasePlayback";
 import { cn } from "@/lib/cn";
 import { CopyText, guidedFeedback, guidedHeadline, promptTitle } from "./CopyText";
 import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton, OptionGrid, WordOption } from "./exercises/ExerciseParts";
@@ -24,13 +24,15 @@ import { PatternLegend, PatternWord, firstGloss } from "./PatternWord";
 import { RoleKey } from "@/components/ui/RoleKey";
 import { FooterAction } from "./LessonFooter";
 import { TeachFrame } from "./TeachBeat";
+import { EnglishToggle, StoryPassage, TokenButtons, pause, useAlive, usePhraseRuns } from "./ReadAlong";
+
+export { EnglishToggle };
 
 type Step<K extends LessonStep["kind"]> = Extract<LessonStep, { kind: K }>;
 
 const GAP_MS = 350;
 /** Event-time clock (only ever called from click / key handlers and effects). */
 const clock = () => performance.now();
-const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
 /**
  * Plays clips one after another through the audio mutex, only ever from a tap. Stops as soon as one
@@ -43,18 +45,6 @@ async function playInOrder(keys: readonly string[], alive: () => boolean) {
     if (!alive()) return;
     if ((await playAudio(key)) !== "ended") return;
   }
-}
-
-/** `alive()` turns false on unmount, so an in-flight sequence never plays into the next step. */
-function useAlive() {
-  const alive = useRef(true);
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
-  return () => alive.current;
 }
 
 const STORY_TITLE = "block text-[17px] leading-relaxed font-bold text-ink lg:text-lg";
@@ -87,7 +77,9 @@ function StoryBody({ display }: { display: StoryDisplay }) {
     case "phrase":
       return <PhrasePlate wordId={display.wordId} />;
     case "families":
-      return <FamilyGrid families={display.families} />;
+      return <FamilyGrid families={display.families} extras={display.extras} />;
+    case "story":
+      return <StoryPassage lessonId={display.lessonId} />;
   }
 }
 
@@ -96,7 +88,7 @@ function StoryBody({ display }: { display: StoryDisplay }) {
  * words in matching rows so the shared patterns line up. Every word is a tap-to-hear tile colored by the
  * shared role rule: root letters gold, pattern letters green. Nothing plays on its own.
  */
-function FamilyGrid({ families }: { families: Extract<StoryDisplay, { type: "families" }>["families"] }) {
+function FamilyGrid({ families, extras }: Pick<Extract<StoryDisplay, { type: "families" }>, "families" | "extras">) {
   const rows = Math.max(...families.map((f) => f.wordIds.length));
   return (
     <div className="flex w-full flex-col items-center gap-2" data-qa="family-grid">
@@ -128,6 +120,42 @@ function FamilyGrid({ families }: { families: Extract<StoryDisplay, { type: "fam
         )}
       </div>
       <PatternLegend showRoot />
+      {extras ? <EverydayWords extras={extras} /> : null}
+    </div>
+  );
+}
+
+/**
+ * Words outside the root families (e.g. بَاب), then `الـ`, then glue words: plain tiles with their meaning,
+ * tap to hear. `الـ` has no clip of its own, so its tile is a flat plate, not a button.
+ */
+function EverydayWords({ extras }: { extras: NonNullable<Extract<StoryDisplay, { type: "families" }>["extras"]> }) {
+  const tile = "h-auto min-w-20 flex-col gap-0 px-3 py-2";
+  const word = (id: WordId) => (
+    <CeramicButton key={id} variant="neutral" onClick={() => void playAudio(wordAudioKey(id))} aria-label={`Hear ${WORDS[id].english}`} data-qa="extra-word" data-word={id} className={tile}>
+      <ArabicText className="text-[34px] text-ink lg:text-[40px]">{WORDS[id].voweled}</ArabicText>
+      <span className="text-xs font-semibold text-ink-muted">{firstGloss(id)}</span>
+    </CeramicButton>
+  );
+  const glue = (id: GlueId) => (
+    <CeramicButton key={id} variant="neutral" onClick={() => void playAudio(glueAudioKey(id))} aria-label={`Hear ${GLUE_WORDS[id].english}`} data-qa="extra-word" data-glue={id} className={tile}>
+      <ArabicText className="text-[34px] text-ink lg:text-[40px]">{GLUE_WORDS[id].text}</ArabicText>
+      <span className="text-xs font-semibold text-ink-muted">{GLUE_WORDS[id].english}</span>
+    </CeramicButton>
+  );
+  return (
+    <div className="flex w-full flex-col items-center gap-2 pt-2" data-qa="everyday-words">
+      <p className="text-sm font-semibold text-ink-muted">{LESSON_UI.everydayWords}</p>
+      <div dir="rtl" className="flex flex-wrap justify-center gap-2.5">
+        {(extras.words ?? []).map(word)}
+        {extras.article ? (
+          <SurfacePlate tone="elevated" padding="sm" className="flex min-w-20 flex-col items-center px-3 py-2" data-qa="extra-word" data-article="1">
+            <ArabicText className="text-[34px] text-ink lg:text-[40px]">{DEFINITE_PREFIX.text}</ArabicText>
+            <span className="text-xs font-semibold text-ink-muted">{DEFINITE_PREFIX.english}</span>
+          </SurfacePlate>
+        ) : null}
+        {(extras.glue ?? []).map(glue)}
+      </div>
     </div>
   );
 }
@@ -202,38 +230,13 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
   const word = WORDS[wordId];
   const [english, setEnglish] = useState(false);
   const words = phraseWords(word.phraseVoweled);
-  const [active, setActive] = useState<number | null>(null);
-  const run = useRef(0);
-  const mounted = useAlive();
-  useEffect(
-    () => () => {
-      run.current += 1;
-    },
-    [],
-  );
-  const playAll = () => {
-    const id = ++run.current;
-    const alive = () => mounted() && run.current === id;
-    void playPhrase(words, {
-      play: (key) => playAudio(key),
-      pause,
-      alive,
-      // A newer run (or a tapped word) owns the highlight; a stale run never clears it.
-      onWord: (i) => {
-        if (run.current === id) setActive(i);
-      },
-    });
-  };
-  const playWord = (key: string) => {
-    run.current += 1;
-    setActive(null);
-    void playAudio(key);
-  };
+  const runs = usePhraseRuns();
+  const playAll = () => runs.playAll(0, words);
   useLessonKeys({ onSpace: playAll });
   return (
     <>
       <SurfacePlate tone="elevated" padding="md" className="flex w-full flex-col items-center gap-3" data-qa="story-phrase">
-        <TokenButtons words={words} active={active} onWord={playWord} />
+        <TokenButtons words={words} active={runs.activeIn(0)} onWord={runs.playWord} />
         <EnglishToggle shown={english} onToggle={() => setEnglish((v) => !v)} text={word.phraseEnglish} />
       </SurfacePlate>
       <CeramicButton variant="neutral" size="md" onClick={playAll} data-qa="phrase-play">
@@ -244,58 +247,6 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
         </span>
       </CeramicButton>
     </>
-  );
-}
-
-/**
- * Each word of a vetted phrase as a tap-to-hear button, in logical order inside a `dir="rtl"` row (so
- * word 0 sits rightmost). The word playing in "Hear the whole phrase" is tinted (whole word, color only).
- */
-function TokenButtons({ words, active, onWord }: { words: ReturnType<typeof phraseWords>; active: number | null; onWord: (key: string) => void }) {
-  return (
-    <div dir="rtl" className="flex flex-wrap justify-center gap-2" role="group" aria-label="Words in this phrase">
-      {words.map(({ index, token, key }) => {
-        const on = active === index;
-        return (
-          <CeramicButton
-            key={`${index}-${token}`}
-            variant="neutral"
-            size="md"
-            onClick={() => key && onWord(key)}
-            disabled={!key}
-            aria-label={`Hear word ${index + 1}`}
-            aria-current={on ? "true" : undefined}
-            data-qa="phrase-word"
-            data-index={index}
-            data-active={on ? "1" : undefined}
-            className={cn("px-3", on && "bg-[color-mix(in_srgb,var(--learn)_14%,var(--surface-elevated))]")}
-          >
-            <ArabicText className={cn("text-[28px] lg:text-[32px]", on && "text-learn")}>{token}</ArabicText>
-          </CeramicButton>
-        );
-      })}
-    </div>
-  );
-}
-
-export function EnglishToggle({ shown, onToggle, text }: { shown: boolean; onToggle: () => void; text: string }) {
-  return (
-    <div className="flex flex-col items-center gap-1">
-      {shown ? (
-        <p className="text-center text-[15px] text-ink" data-qa="english-meaning">
-          {text}
-        </p>
-      ) : null}
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-pressed={shown}
-        className="min-h-10 text-sm font-semibold text-ink-muted underline underline-offset-4 hover:text-ink"
-        data-qa="english-toggle"
-      >
-        {shown ? LESSON_UI.hideEnglish : LESSON_UI.showEnglish}
-      </button>
-    </div>
   );
 }
 

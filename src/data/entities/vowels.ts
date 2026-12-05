@@ -166,18 +166,19 @@ const PAIR_LIST: readonly VowelPair[] = [
     title: "Short “i”, yāʼ, and long “ī”",
     shortMark: {
       markId: "kasra", glyph: MARK_DISPLAY.kasra, name: "kasra",
-      explanation: "A small dash under a letter is a short “i”.",
+      label: "Short 'i'",
       // كِ is cluster 0 of كِتَاب.
       example: syllable("ki", { kind: "word", id: "kitab" }, 0, 1),
     },
     letterAlone: {
       letterId: "ya", glyph: LETTERS.ya.glyph, name: "yāʼ",
-      explanation: "On its own, yāʼ is the consonant “y”.",
+      label: "On its own, makes a 'y' sound",
       example: { kind: "letter", id: "ya" },
     },
     combinedLong: {
       glyph: LONG_DISPLAY.i, name: "long ī",
-      explanation: "After a kasra, yāʼ stretches the “i” into a long “ī”, as in “see”.",
+      label: "Combined",
+      explanation: "Stretches 'i' into a long 'ī'.",
       examples: [{ kind: "glue", id: "fi" }],
     },
   },

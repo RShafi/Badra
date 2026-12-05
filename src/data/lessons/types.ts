@@ -13,6 +13,7 @@
  */
 import type { CopyLine } from "../copy";
 import type { LetterId } from "../entities/letters";
+import type { LexRef } from "../entities/lexicon";
 import type { ShortMarkId, VowelPairId } from "../entities/vowels";
 import type { DotFamilyId } from "../mvpCurriculum";
 import type { AcousticDuelId, GlueId, LessonId, PatternId, RootId, WordId } from "../types";
@@ -62,6 +63,17 @@ export interface FamilySpec {
   wordIds: readonly WordId[];
 }
 
+
+export type { LexRef };
+
+/** Tiles under a `family_compare` grid, in this order: words outside any root family, `الـ`, glue words. */
+export interface FamilyExtras {
+  words?: readonly WordId[];
+  glue?: readonly GlueId[];
+  /** Adds the `الـ` prefix as a tile (it has no clip of its own, so it is not tappable). */
+  article?: boolean;
+}
+
 export type StepSpec = StepText &
   (
     /* ---------- Teach (ungraded) ---------- */
@@ -99,13 +111,31 @@ export type StepSpec = StepText &
      * Word families side by side (one column per root, words in matching rows), every word a tap-to-hear
      * tile with its root letters gold and its pattern letters green, so the shared patterns line up.
      */
-    | { kind: "family_compare"; families: readonly FamilySpec[] }
+    | { kind: "family_compare"; families: readonly FamilySpec[]; extras?: FamilyExtras }
+    /**
+     * The lesson's whole read-along story (`LessonNode.story`): every sentence in reading order, each with
+     * its own "Hear the sentence" (word by word), every word tap-to-hear, and one Show / Hide English toggle.
+     */
+    | { kind: "story_read" }
 
     /* ---------- Graded ---------- */
     | { kind: "dot_place"; wordId: WordId; letter: LetterId }
     /** Does the letter at `position` connect to the next one? (base-letter index, right to left) */
     | { kind: "connect_break"; wordId: WordId; position: number }
     | { kind: "letter_spot"; wordId: WordId; letters: readonly LetterId[] }
+    /**
+     * Hear one vetted word or glue word, pick it from Arabic-only tiles (glue words welcome, unlike
+     * `audio_pick`). `introduces`: glue words this step teaches on sight; the first one sits on a
+     * tap-to-hear card above the check (the step's `note` is its copy).
+     */
+    | ({ kind: "listen_pick"; target: LexRef; options: readonly LexRef[]; introduces?: readonly GlueId[] } & FixedOrder)
+    /**
+     * Read, then pick the English meaning from `choices` (copy lines, the first one right). Ungraded like
+     * `guess`: feedback after Check, never re-queued or scheduled. `pair`: two words side by side, root
+     * letters gold, pattern letters green, tap to hear, with the micro-key. `sentence`: one sentence of the
+     * lesson's story (0-based), every word tap-to-hear plus "Hear the whole sentence" in reading order.
+     */
+    | ({ kind: "read_check"; show: { pair: readonly [WordId, WordId]; sentence?: never } | { sentence: number; pair?: never }; choices: readonly CopyLine[] } & FixedOrder)
     /** Hear a word, pick it. Without `options`, foils are drawn from words the learner has met. */
     | ({ kind: "audio_pick"; wordId: WordId; options?: readonly WordId[]; callout?: VowelCalloutSpec } & FixedOrder)
     /** Two (or more) look-alike words: hear one, pick it. */

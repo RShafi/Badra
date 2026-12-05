@@ -280,7 +280,7 @@ interface WordEntity {
   | `L2-2-alm-2` | `L2-2` | `عَلِمَ` (`alm`) | `مَعْلُوم` (`alm`) | `عَلَى` (glue word sharing `ع-ل`, no root) · `نَظَرَ` (`nzr`) |
 - **Acoustic Duel 1 (Ch 1):** `حَا` vs `هَا`, `حِي` vs `هِي`.
 - **Acoustic Duel 2 (Ch 2):** `عَا` vs `آ`, `عِي` vs `إِي`.
-- **Ch 1 Passage (`L1-P`):** `هٰذَا بَاب المَكْتَب. الكَاتِب فِي المَكْتَب. الكِتَاب عَلَى المَكْتَب.`
+- **Ch 1 Passage (`L1-P`):** `هٰذَا بَاب المَكْتَب. الكَاتِب فِي المَكْتَب. الكِتَاب عَلَى المَكْتَب.` *(kept verbatim so its clip keys stay stable; since §12L, `L1-P` reads its owner-vetted story instead)*
 - **Ch 2 Passage (`L2-P`):** `هٰذَا مِفْتَاح البَاب. فَتَحَ الفَاتِح البَاب وَ الكِتَاب مَفْتُوح. العَالِم فِي المَعْلَم وَ الكِتَاب مَحْفُوظ.`
 
 ### D. Explicit Lesson-by-Lesson Map (`src/data/mvpCurriculum.ts`)
@@ -290,10 +290,10 @@ Every lesson is 100% free on the Learn path and nodes unlock sequentially in tab
 | `L1-1` | Ch 1 | Your First Three Words *(~4–6 min)* | `ب ت` (same shape, dots), `ا` (long ā, non-connecting), `ك` shape-shifter spotlight, fatha + kasra | `bab`, `kataba`, `kitab` | Dot-Placer, connect-or-break, letter spot, word build, vowel contrast, payoff run |
 | `L1-2` | Ch 1 | One New Letter, Three New Words *(~4–6 min)* | `م` spotlight; patterns `فَاعِل` / `مَفْعَل` / `مَفْعُول` (`و`, damma, long ū) on `ك-ت-ب`; glue `فِي` + `الـ` | `katib`, `maktab`, `maktub` | letter spot, sound contrast, Analogy Mirror, `root_spotter`, meaning match, phrase payoff |
 | `L1-3` | Ch 1 | Opening Doors *(~4–6 min)* | `ف ح`; root `ف-ت-ح`; decode `فَاتِح` / `مَفْتُوح` from known patterns; Tool pattern `مِفْعَال` | `fataha`, `fatih`, `maftuh`, `miftah` | letter spot, decode-before-told, audio pick, True Cousin (`L1-3-ktb`), `phrase_fill`, sentence payoff |
-| `L1-P` | Ch 1 | Chapter 1 Reading | glue `هٰذَا` + `عَلَى`; `الـ` reminder; Ch 1 passage with Show / Hide English | — *(Bonus +40 Ink)* | Passage read + 1 comprehension check |
+| `L1-P` | Ch 1 | Chapter 1 Reading | i-pair card (`ـِ` · `ي` · `ـِي`); sight word `هٰذَا`; a 4-sentence story on `ك-ت-ب` + `ف-ت-ح` with Show / Hide English (§12L) | — *(Bonus +40 Ink)* | listening picks, pattern transfer, 4 sentence reading checks, story read, payoff, family wrap-up |
 | `L2-1` | Ch 2 | Sound of `ع` & Scholars (`ع-ل-م`) | `ع ل` (Dot-Placer: `ع` family) + **Acoustic Duel 2** (`ع` vs `ا`) + glue `وَ` | `alima`, `alim` | `sound_dot_match`, `acoustic_or_cousin` (duel), `morph_craft`, `phrase_fill` |
 | `L2-2` | Ch 2 | Landmarks & Knowledge | `مَفْعَل` + `مَفْعُول` + True Cousin vs. Impostor | `malam`, `malum` | `morph_craft`, `acoustic_or_cousin` (impostor), `root_spotter` |
-| `L2-3` | Ch 2 | Guardians (`ح-ف-ظ`) | `ظ` + a Ward that guards the Glaze Streak (Dot-Placer reviews the `ح` family) | `hafiza`, `hafiz`, `mahfuz` | `sound_dot_match`, `morph_craft`, `phrase_fill` |
+| `L2-3` | Ch 2 | Guardians (`ح-ف-ظ`) | `ظ` + a Ward that guards the Glaze Streak (Dot-Placer reviews the `ح` family; the `/learn` summary names no game terms, §12L) | `hafiza`, `hafiz`, `mahfuz` | `sound_dot_match`, `morph_craft`, `phrase_fill` |
 | `L2-4` | Ch 2 | The Lookout (`ن-ظ-ر`) | `ن ر` (non-connecting `ر`) + glue `مِنْ` + 2nd Tool charm + sun-letter note (`النَّاظِر` = *an-nāẓir*) | `nazara`, `nazir`, `minzar`, `manzar` | `join_or_break`, `morph_craft`, `root_spotter`, `phrase_fill` |
 | `L2-P` | Ch 2 | Courtyard Reading II | Mini-Passage 2 comprehension & audio echo | — *(Bonus +60 Ink)* | Passage read + 3 phrase taps |
 
@@ -453,7 +453,7 @@ Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milesto
   - `L1-1`: `ب`/`ت` share a shape and differ by dots → `ا` (long ā, non-connecting) → connect-or-break → `ك` spotlight → fatha / kasra → build and hear `بَاب`, `كَتَبَ`, `كِتَاب` → payoff run.
   - `L1-2` (superseded by §12H): `م` spotlight → patterns `كَاتِب` / `مَكْتَب` / `مَكْتُوب` (`و`, damma, long ū) on `ك-ت-ب` → sound contrast → Analogy Mirror → spot the root → meaning match → phrase payoff (`فِي` + `الـ`).
   - `L1-3`: `ف`, `ح` → root `ف-ت-ح` → decode `فَاتِح` and `مَفْتُوح` from known patterns → `مِفْتَاح` (Tool pattern) → True Cousin (`L1-3-ktb`) → phrase fill → payoff.
-  - `L1-P`: glue `هٰذَا` / `عَلَى` and a `الـ` reminder → the Chapter 1 passage one sentence at a time with Show / Hide English → one comprehension check.
+  - `L1-P` *(superseded by §12L)*: glue `هٰذَا` / `عَلَى` and a `الـ` reminder → the Chapter 1 passage one sentence at a time with Show / Hide English → one comprehension check.
 - **Migration:** saves store `curriculumVersion` (`CURRICULUM_VERSION = 2`; missing = the old map). `normalizeLessonIds` maps old IDs through `LEGACY_CHAPTER_1` (`L1-1b`/`L1-1c` → `L1-1`; old `L1-2`/`L1-3` → `L1-1` + `L1-2`; old `L1-4` → `L1-1`–`L1-3`; `L1-1a` alone gives no credit). `schemaVersion` stays `2`. `next.config.ts` redirects `/learn/L1-1a|b|c` → `/learn/L1-1` and `/learn/L1-4` → `/learn/L1-3`.
 - **Placement** now marks `L1-1` + `L1-2` complete (same 6 words, `+60 Ink`, Milestone 2).
 
@@ -483,7 +483,7 @@ Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milesto
 - The 3-step intro, `IntroFlow`, `/learn/intro` and `GameState.hasSeenIntro` are removed. `next.config.ts` redirects `/learn/intro` → `/learn/L1-1`; `normalizeState` drops `hasSeenIntro` from old saves, so every save goes straight to its next lesson. The Learn page's "Replay intro" link and the Dev drawer's intro button are gone.
 - **`L1-1`** *(superseded by the 12-beat blueprint, §12G)* opened with a one-sentence preview ("In this lesson you'll learn to read بَاب (door), كَتَبَ (he wrote) and كِتَاب (book).") and ends with (1) a **root reveal** of `ك-ت-ب` over `كَتَبَ` and `كِتَاب`, which also says that everyday words like `بَاب` are learned on sight, then (2) an **ungraded ear guess** on `مَكْتُوب` (one tap, never re-queued, no FSRS signal).
 - The connect rule teaches `ا` with the vetted slices `بَا` (joined) vs. `اب` (a gap after alif).
-- Planner order: `L1-1` 17 steps (14 since §12G), `L1-2` 12 (12 again since §12H), `L1-3` 10, `L1-P` 4, `L2-1` 14, `L2-2` 11, `L2-3` 14, `L2-4` 21, `L2-P` 5 — all with zero auto-inserted teach cards.
+- Planner order: `L1-1` 17 steps (14 since §12G), `L1-2` 12 (12 again since §12H), `L1-3` 10, `L1-P` 4 (12 since §12L), `L2-1` 14, `L2-2` 11, `L2-3` 14, `L2-4` 21, `L2-P` 5 — all with zero auto-inserted teach cards.
 
 ### C. Tap-to-play audio
 - No sound plays on mount. Audio plays only from a Speaker / Play button tap or `Space`. Listening drills (`audio_pick`, sound duels, `guess`, decode) show a prominent **Play audio** button that turns into **Play again** after the first play; the latency clock starts at the first play. `CursiveMorphStage` animates silently and has a **Hear it** button.
@@ -491,7 +491,7 @@ Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milesto
 
 ### D. Vowel pair cards
 - `VowelPairCard` teaches each long vowel in 3 tap-to-play parts: the short vowel (fatha / damma / kasra), the letter on its own (`ا` / `و` / `ي`, with a Non-connecting badge where it applies), and together as the long vowel, each with vetted example syllables or words.
-- Placement: the **a**-pair in `L1-1` (before the connect rule); the **u**-pair in `L1-2` right before `مَكْتُوب` (the مَفْعُول pattern); the **i**-pair left `L1-2` in §12H and moves to `L1-P` in a later pass (until then no lesson shows it).
+- Placement: the **a**-pair in `L1-1` (before the connect rule); the **u**-pair in `L1-2` right before `مَكْتُوب` (the مَفْعُول pattern); the **i**-pair left `L1-2` in §12H and opens `L1-P` since §12L (labels `Short 'i'` · `On its own, makes a 'y' sound` · `Combined`, side by side like the a- and u-pairs).
 
 ### E. Audio clips and ffmpeg-static
 - `generate-audio.ts` derives its clip list from the entities and finds ffmpeg as `FFMPEG_PATH` → `ffmpeg-static` → `PATH`. With `ffmpeg-static` installed, slice mode cut all 5 carrier clips with no warnings: `bab` 1.250–1.740 s, `kitab` / `katib` / `maktab` 1.250–1.900 s, `maktub` 1.410–2.140 s.
@@ -669,3 +669,27 @@ Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milesto
   12. `family_compare` (new generic story): `ك-ت-ب` next to `ف-ت-ح` in matching pattern rows, every word tap-to-hear, roots gold and patterns green.
 
   It has zero auto-taught cards. `L1-3` teaches the same concepts as before, and every other lesson compiles exactly as before.
+
+### L. Lesson 1-P: the 12-beat Chapter 1 finale, the i-pair card & the read-along story
+- **Manifest** `src/data/lessons/L1-P.ts`, 12 beats, every line of the owner's brief verbatim (Arabic as tokens):
+  1. preview tiles `كَاتِب`, `مِفْتَاح`, `بَاب`, `مَكْتَب`, `كِتَاب`;
+  2. the i-pair card: `ـِ` *Short 'i'* (`كِ`, `syl_ki`) · `ي` *On its own, makes a 'y' sound* (`letter_ya`) · `ـِي` *Combined: Stretches 'i' into a long 'ī'.* (`فِي`, `glue_fi`), three cards side by side;
+  3. `listen_pick` (new): hear `فِي`, pick it from `فِي` / `فَاتِح` (Arabic-only tiles, prominent Play);
+  4. `read_check` (new) pair: `كَاتِب` and `فَاتِح` side by side, roots gold, patterns green, tap to hear, the micro-key; pick "A person who does the action";
+  5. `هٰذَا` on sight: a tap-to-hear card under the intro, then a 2-tile `listen_pick` (`هٰذَا` / `فِي`). The step teaches `glue:hatha` (`introduces`), so Chapter 2 compiles exactly as before;
+  6–9. `read_check` on each story sentence: every word tap-to-hear, "Hear the whole sentence" word by word in logical order with the playing word marked, three English choices;
+  10. `story_read` (new): all four sentences, each with its own "Hear sentence n", every word tap-to-hear, one Show / Hide English;
+  11. payoff `كِتَاب`, `مِفْتَاح`, `مَكْتُوب` (graded; the FSRS signal);
+  12. `family_compare` with `extras`: `ك-ت-ب` (`كَتَبَ`, `كَاتِب`, `مَكْتُوب`, `مَكْتَب`, `كِتَاب`) next to `ف-ت-ح` (`فَتَحَ`, `فَاتِح`, `مَفْتُوح`, `مِفْتَاح`) in rows aligned by pattern, then "Everyday words": `بَاب`, `الـ` (a flat tile: no clip of its own), `فِي`, `هٰذَا`.
+- **The story** (owner-vetted, `LessonNode.story` in `mvpCurriculum.ts`, `STORIES` in `entities/lexicon.ts`), in reading order:
+  - `فَتَحَ الكَاتِب البَاب` — The writer opened the door.
+  - `هٰذَا البَاب مَفْتُوح` — This door is open.
+  - `الكَاتِب فِي المَكْتَب` — The writer is in the office.
+  - `الكِتَاب المَكْتُوب فِي المَكْتَب` — The written book is in the office.
+
+  Every word is vetted text (a word, a glue word, a passage or phrase word) or, for `المَكْتُوب`, `ال` + a vetted word (owner-approved). The old `L1-P` passage stays in the data unchanged, so no clip key moves.
+- **Audio:** a story word plays an existing clip (word, glue or passage word with the same text). Story words come after every passage word in the token map, so only `المَكْتُوب` gets a new clip, `story_L1-P_s3_w1`. It is listed in `CLIPS_AWAITING_VOICE` (`audioManifest.ts`): it plays through `/api/tts`, then the device voice, until `generate-audio.ts` voices it; the validator accepts its missing MP3 and fails once the MP3 exists (drop the entry then). Whole-sentence playback skips a word whose clip is only unavailable and still cancels when another sound cuts in.
+- **Reading checks are ungraded** (like `guess`): feedback after Check, never re-queued or scheduled, so four in a row never trips the pacing cap. `listen_pick` is graded.
+- **FSRS:** `completeLesson` also reviews attempts on words taught earlier that are already unlocked (L1-P's payoff); it never unlocks a word this way.
+- **Glossary:** `hatha` (`هٰذَا`, "A common sight word meaning 'this'.", example `هٰذَا البَاب` — this door, a pure split of story sentence 2, clip `glue_hatha`): 18 entries.
+- **`/learn`:** the `L2-3` summary reads "One new letter, ẓāʼ, and a root about guarding: he guarded, a guardian, and protected." No Chapter 2 step changed.

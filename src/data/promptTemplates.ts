@@ -29,6 +29,8 @@ export const PROMPT_TEMPLATES = {
   phrase_read: "Read the phrase out loud. Tap any word to hear it.",
   passage_read: "Read each line to yourself first, then tap to listen and check.",
   comprehension: "What does this line mean?",
+  read_check: "Read it, then pick what it means.",
+  story_read: "Read the whole story from right to left. Tap any word to hear it.",
   payoff: "Now all of them, with no hints. Listen and tap each word.",
   cousin_check: "Which word comes from the same root as {{anchor}} ({{rootLatin}})?",
   sound_duel: "Listen, then tap the sound you heard.",
@@ -89,6 +91,7 @@ export const TEACH_TEMPLATES = {
   preview: { eyebrow: "Lesson preview" },
   phrase_read: { eyebrow: "Read a phrase" },
   families: { eyebrow: "Word families" },
+  story: { eyebrow: "The whole story" },
 } as const satisfies Record<string, { eyebrow: string; title?: CopyLine; body?: CopyLine }>;
 
 /** Small UI strings shared by lesson components. */
@@ -102,6 +105,8 @@ export const LESSON_UI = {
   patternLetters: "Pattern letters",
   rootLetters: "Root letters",
   newWord: "New word",
+  everydayWords: "Everyday words",
+  hearSentence: "Hear the whole sentence",
   correct: "That's it.",
   wrong: "Not quite. The right answer is highlighted.",
   retry: "One more try. You've got this.",

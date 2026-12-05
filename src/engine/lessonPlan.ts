@@ -16,7 +16,8 @@ import { LETTERS, letterByGlyph, type LetterId } from "@/data/entities/letters";
 import { PATTERN_ENTITIES } from "@/data/entities/patterns";
 import { ROOT_ENTITIES } from "@/data/entities/roots";
 import { MARK_DISPLAY, SUKUN_DISPLAY, VOWEL_PAIRS, vowelPairConcepts, type ShortMarkId, type VowelPairId } from "@/data/entities/vowels";
-import { LESSON_MANIFESTS, type LessonManifest, type StepSpec, type StepText, type VowelCalloutSpec } from "@/data/lessons";
+import { lexId, type LexRef } from "@/data/entities/lexicon";
+import { LESSON_MANIFESTS, type FamilyExtras, type LessonManifest, type StepSpec, type StepText, type VowelCalloutSpec } from "@/data/lessons";
 import { LESSONS, LESSONS_BY_ID, PLACEMENT_GATE, dotFamilyOf, type DotConfig, type DotFamilyId, type LessonNode } from "@/data/mvpCurriculum";
 import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, GLUE_IDS, GLUE_WORDS, PATTERNS, ROOTS, WORD_IDS, WORDS, isPatternRole } from "@/data/mvpLexicon";
 import { PROMPT_TEMPLATES as P, TEACH_TEMPLATES as T } from "@/data/promptTemplates";
@@ -29,6 +30,7 @@ import {
   matchesUnvoweled,
   segmentLetters,
   splitArabicTokens,
+  splitDefiniteArticle,
   splitSentences,
   vowelSign,
   vowelSigns,
@@ -110,8 +112,16 @@ export type StoryDisplay =
   | { type: "root"; rootId: RootId }
   | { type: "phrase"; wordId: WordId }
   | { type: "pattern"; pattern: PatternId; wordIds: readonly WordId[]; rootId: RootId | null }
-  /** Word families side by side: one column per root, words in matching rows (tap to hear). */
-  | { type: "families"; families: ReadonlyArray<{ rootId: RootId; wordIds: readonly WordId[] }> };
+  /** Word families side by side: one column per root, words in matching rows (tap to hear); `extras` below. */
+  | { type: "families"; families: ReadonlyArray<{ rootId: RootId; wordIds: readonly WordId[] }>; extras?: FamilyExtras }
+  /** A lesson's whole read-along story (`LessonNode.story`), sentence by sentence. */
+  | { type: "story"; lessonId: LessonId };
+
+/**
+ * What a `read_check` shows above its choices: two words side by side (root gold, pattern green), or one
+ * sentence of the lesson's story (`text`, owner-vetted), every word tap-to-hear.
+ */
+export type ReadShow = { type: "pair"; wordIds: readonly [WordId, WordId] } | { type: "sentence"; lessonId: LessonId; index: number; text: string };
 
 export type LessonStep =
   | { kind: "teach"; id: string; card: TeachCard; text: TeachText }
@@ -164,17 +174,27 @@ export type LessonStep =
   /** Payoff: hear each word in turn and pick it, no hints. Reports one outcome per word. */
   | ({ kind: "payoff_run"; id: string; rounds: ReadonlyArray<{ wordId: WordId; options: readonly WordId[]; correctIndex: number }> } & WithCopy)
   /** A passage sentence → pick its plain-English meaning from every sentence's meaning. */
-  | ({ kind: "comprehension"; lessonId: LessonId; sentence: number; options: readonly number[] } & ChoiceStep & WithCopy);
+  | ({ kind: "comprehension"; lessonId: LessonId; sentence: number; options: readonly number[] } & ChoiceStep & WithCopy)
+  /**
+   * Hear one vetted word or glue word, pick it from Arabic-only tiles. `introduces`: glue words taught on
+   * sight by this step (the first one sits on a tap-to-hear card above the check).
+   */
+  | ({ kind: "listen_pick"; target: LexRef; options: readonly LexRef[]; introduces?: readonly GlueId[] } & ChoiceStep & WithCopy)
+  /**
+   * Read two words or a story sentence, pick the English meaning (`correctIndex` into `choices`). Ungraded
+   * like `guess`: feedback after Check, never re-queued, graded or scheduled.
+   */
+  | ({ kind: "read_check"; show: ReadShow; choices: readonly CopyLine[] } & ChoiceStep & WithCopy);
 
 export type LessonStepKind = LessonStep["kind"];
 
 const GRADED_KINDS: ReadonlySet<LessonStepKind> = new Set<LessonStepKind>([
   "dot_placer", "join_or_break", "word_build", "morph_craft", "deduce", "root_spotter", "phrase_fill", "acoustic_duel", "cousin", "blind_audio", "read_meaning",
-  "letter_spot", "listen_contrast", "analogy", "decode", "meaning_pick", "payoff_run", "comprehension",
+  "letter_spot", "listen_contrast", "analogy", "decode", "meaning_pick", "payoff_run", "comprehension", "listen_pick",
 ]);
 
 /** Steps the learner answers (and that can be re-queued when missed). */
-export type GradedStep = Exclude<LessonStep, { kind: "teach" | "root_reveal" | "passage" | "story" | "guess" }>;
+export type GradedStep = Exclude<LessonStep, { kind: "teach" | "root_reveal" | "passage" | "story" | "guess" | "read_check" }>;
 
 export function isGradedStep(step: LessonStep): step is GradedStep {
   return GRADED_KINDS.has(step.kind);
@@ -219,6 +239,27 @@ export function phraseNeeds(wordId: WordId): string[] {
   const tokens = splitArabicTokens(WORDS[wordId].phraseVoweled);
   const glue = tokens.map(glueOfToken).filter((g): g is GlueId => Boolean(g));
   return unique([...glue.map((g) => `glue:${g}`), ...(tokens.some(hasDefiniteArticle) ? ["article"] : [])]);
+}
+
+/**
+ * What reading one sentence needs: every vetted word in it (also behind `الـ`), every glue word, and `الـ`
+ * itself when a word carries it.
+ */
+export function sentenceNeeds(sentence: string): string[] {
+  return unique(
+    splitArabicTokens(sentence).flatMap((token) => {
+      const glue = glueOfToken(token);
+      if (glue) return [`glue:${glue}`];
+      const { article, stem } = splitDefiniteArticle(token);
+      const word = WORD_IDS.find((id) => WORDS[id].voweled === stem);
+      return [...(article ? ["article"] : []), ...(word ? [`word:${word}`] : [])];
+    }),
+  );
+}
+
+/** The sentences of a lesson's read-along story (owner-vetted text, reading order). */
+export function storySentences(lessonId: LessonId): ReadonlyArray<{ text: string; english: string }> {
+  return LESSONS_BY_ID[lessonId].story?.sentences ?? [];
 }
 
 /** What a step teaches and what it needs the learner to have met already. */
@@ -299,6 +340,12 @@ function ownConcepts(step: LessonStep): { teaches: string[]; requires: string[] 
       return { teaches: [], requires: unique(step.rounds.flatMap((r) => r.options).map((id) => `word:${id}`)) };
     case "comprehension":
       return { teaches: [], requires: [] };
+    case "listen_pick": {
+      const taught = (step.introduces ?? []).map((g) => `glue:${g}`);
+      return { teaches: taught, requires: unique([step.target, ...step.options].map(lexId)).filter((c) => !taught.includes(c)) };
+    }
+    case "read_check":
+      return { teaches: [], requires: step.show.type === "pair" ? step.show.wordIds.map((id) => `word:${id}`) : sentenceNeeds(step.show.text) };
     case "dot_placer":
       return { teaches: [], requires: [`letter:${step.letter}`, `dots:${step.familyId}`] };
     case "join_or_break":
@@ -731,6 +778,7 @@ export function stepDrillWords(step: LessonStep): Set<WordId> {
   if ("wordId" in step) words.add(step.wordId);
   if ("options" in step && Array.isArray(step.options)) for (const o of step.options) if (typeof o === "string") words.add(o as WordId);
   if (step.kind === "payoff_run") for (const r of step.rounds) words.add(r.wordId);
+  if (step.kind === "listen_pick") for (const ref of [step.target, ...step.options]) if (ref.word) words.add(ref.word);
   return words;
 }
 
@@ -961,16 +1009,36 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         requires: phraseNeeds(spec.wordId).filter((x) => !teaches.includes(x)),
       });
     }
-    case "family_compare":
+    case "family_compare": {
+      const x = spec.extras;
       return t.add({
         kind: "story",
         id: `${seed}:families:${spec.families.map((f) => f.rootId).join("-")}`,
         eyebrow: T.families.eyebrow,
         copy: need(spec.note, "family_compare needs a note"),
-        display: { type: "families", families: spec.families },
+        display: { type: "families", families: spec.families, ...(x ? { extras: x } : {}) },
         teaches: [],
-        requires: unique(spec.families.flatMap((f) => [`root:${f.rootId}`, ...f.wordIds.map((id) => `word:${id}`)])),
+        requires: unique([
+          ...spec.families.flatMap((f) => [`root:${f.rootId}`, ...f.wordIds.map((id) => `word:${id}`)]),
+          ...(x?.words ?? []).map((id) => `word:${id}`),
+          ...(x?.glue ?? []).map((g) => `glue:${g}`),
+          ...(x?.article ? ["article"] : []),
+        ]),
       });
+    }
+    case "story_read": {
+      const sentences = storySentences(lesson.id);
+      need(sentences.length > 0 ? sentences : null, `${lesson.id} has no story`);
+      return t.add({
+        kind: "story",
+        id: `${seed}:story-read`,
+        eyebrow: T.story.eyebrow,
+        copy: spec.note ?? P.story_read,
+        display: { type: "story", lessonId: lesson.id },
+        teaches: [],
+        requires: unique(sentences.flatMap((x) => sentenceNeeds(x.text))),
+      });
+    }
     case "passage_read": {
       const passage = need(lesson.passage, `${lesson.id} has no passage`);
       return t.add({ kind: "passage", id: `${seed}:passage`, lessonId: lesson.id, text: passage.text, copy: copyFor(spec, P.passage_read) });
@@ -1013,6 +1081,35 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         ? ({ kind: "blind_audio", id: `${seed}:blind:${spec.wordId}`, wordId: spec.wordId, ...pick(spec.wordId, spec.options, `blind:${spec.wordId}`) } as const)
         : blindAudioStep(spec.wordId, seed, lesson.wordIds, knownWords, true);
       return t.add({ ...step, copy, ...callout } as LessonStep);
+    }
+    case "listen_pick": {
+      const key = lexId(spec.target);
+      need(spec.options.some((o) => lexId(o) === key) ? true : null, `listen_pick: ${key} is not among its options`);
+      const options = fixed ? [...spec.options] : seededShuffle(spec.options, `${seed}:listen:${key}`);
+      return t.add({
+        kind: "listen_pick",
+        id: `${seed}:listen:${key}`,
+        target: spec.target,
+        options,
+        correctIndex: options.findIndex((o) => lexId(o) === key),
+        ...(spec.introduces ? { introduces: spec.introduces } : {}),
+        copy: copyFor(spec, P.audio_pick),
+      });
+    }
+    case "read_check": {
+      const show: ReadShow =
+        spec.show.pair !== undefined
+          ? { type: "pair", wordIds: spec.show.pair }
+          : {
+              type: "sentence",
+              lessonId: lesson.id,
+              index: spec.show.sentence,
+              text: need(storySentences(lesson.id)[spec.show.sentence]?.text, `${lesson.id} has no story sentence ${spec.show.sentence}`),
+            };
+      const id = `${seed}:read:${show.type === "pair" ? show.wordIds.join("-") : `s${show.index}`}`;
+      // The first listed choice is the answer.
+      const choices = fixed ? [...spec.choices] : seededShuffle(spec.choices, `${id}:choices`);
+      return t.add({ kind: "read_check", id, show, choices, correctIndex: choices.indexOf(spec.choices[0]), copy: copyFor(spec, P.read_check) });
     }
     case "vowel_contrast":
       return t.add({ kind: "listen_contrast", id: `${seed}:contrast:${spec.wordId}`, wordId: spec.wordId, ...pick(spec.wordId, spec.options, `contrast:${spec.wordId}`), copy: copyFor(spec, P.vowel_contrast), ...callout });

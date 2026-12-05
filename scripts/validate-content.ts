@@ -29,21 +29,22 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, wordAudioKey } from "../src/data/audioManifest";
+import { AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, CLIPS_AWAITING_VOICE, passageTokenAudioKey, wordAudioKey } from "../src/data/audioManifest";
 import { copyText, glossaryTerms, glossaryTokenErrors, resolveCopy, rootTokenErrors, wordRefIds, wordTokenErrors, type CopyLine } from "../src/data/copy";
 import { gameTermErrors, gerundRootErrors, parentheticalGlossErrors } from "../src/data/copyLint";
 import { GLOSSARY, GLOSSARY_IDS, glossaryEntryErrors } from "../src/data/entities/glossary";
 import { LETTERS, LETTER_IDS, letterByGlyph } from "../src/data/entities/letters";
 import { PATTERN_ENTITIES, PATTERN_IDS } from "../src/data/entities/patterns";
 import { ROOT_ENTITIES, ROOT_ENTITY_IDS } from "../src/data/entities/roots";
+import { STORIES, lexAudioKey, lexId, lexText } from "../src/data/entities/lexicon";
 import { VOWEL_PAIRS, VOWEL_PAIR_IDS, VOWEL_SIGN_NOTES, exampleAudioKey, sliceText, vowelPairExamples } from "../src/data/entities/vowels";
 import { LESSON_MANIFESTS, type StepSpec } from "../src/data/lessons";
 import { DOT_FAMILIES, LESSON_IDS, LESSONS_BY_ID } from "../src/data/mvpCurriculum";
-import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, GLUE_IDS, GLUE_WORDS, ROOTS, WORD_IDS, WORDS } from "../src/data/mvpLexicon";
+import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, GLUE_IDS, GLUE_WORDS, ROOTS, WORD_IDS, WORDS } from "../src/data/mvpLexicon";
 import { LESSON_UI, PROMPT_TEMPLATES, TEACH_TEMPLATES } from "../src/data/promptTemplates";
 import type { WordId } from "../src/data/types";
-import { NON_CONNECTORS, letterClusters, matchesUnvoweled, stripHarakat } from "../src/engine/arabicUtils";
-import { DOT_OPTIONS, MAX_SAME_MECHANIC_RUN, compileLesson, isGradedStep, sameDots, stepSpoilerWords, type LessonStep } from "../src/engine/lessonPlan";
+import { NON_CONNECTORS, letterClusters, matchesUnvoweled, splitArabicTokens, splitDefiniteArticle, stripHarakat, stripPunctuation } from "../src/engine/arabicUtils";
+import { DOT_OPTIONS, MAX_SAME_MECHANIC_RUN, compileLesson, isGradedStep, sameDots, stepSpoilerWords, storySentences, type LessonStep } from "../src/engine/lessonPlan";
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const errors: string[] = [];
@@ -150,9 +151,15 @@ for (const clip of AUDIO_CLIPS) {
   check(!seenKeys.has(clip.key), "audio", `duplicate clip key ${clip.key}`);
   seenKeys.add(clip.key);
   check(AUDIO_KEY_PATTERN.test(clip.key), "audio", `malformed key ${clip.key}`);
+  if (CLIPS_AWAITING_VOICE.has(clip.key)) {
+    // Owner-approved: plays through /api/tts until generate-audio voices it; then drop it from the list.
+    check(!existsSync(path.join(audioDir, `${clip.key}.mp3`)) && !indexKeys.has(clip.key), "audio", `${clip.key} is voiced now: remove it from CLIPS_AWAITING_VOICE`);
+    continue;
+  }
   check(existsSync(path.join(audioDir, `${clip.key}.mp3`)), "audio", `missing public/audio/${clip.key}.mp3`);
   check(indexKeys.has(clip.key), "audio", `${clip.key} is not listed in public/audio/index.json`);
 }
+for (const key of CLIPS_AWAITING_VOICE) check(AUDIO_CLIPS_BY_KEY.has(key), "audio", `CLIPS_AWAITING_VOICE lists ${key}, which is not in the audio manifest`);
 
 /* ---------- Copy rules ---------- */
 
@@ -294,7 +301,13 @@ check(Object.keys(LESSON_MANIFESTS).length === LESSON_IDS.length, "manifests", "
 function specIds(spec: StepSpec): { words: WordId[]; letters: string[] } {
   const s = spec as unknown as Record<string, unknown>;
   const words = ["wordId", "from", "lookAlikeId"].map((k) => s[k]).filter((v): v is WordId => typeof v === "string");
-  for (const k of ["words", "wordIds", "options"]) if (Array.isArray(s[k])) words.push(...(s[k] as WordId[]));
+  for (const k of ["words", "wordIds", "options"]) if (Array.isArray(s[k])) words.push(...(s[k] as unknown[]).filter((v): v is WordId => typeof v === "string"));
+  // Word / glue references (`listen_pick`), a `read_check` pair, `family_compare` extras.
+  for (const ref of [s.target, ...(Array.isArray(s.options) ? s.options : [])] as unknown[]) if (ref && typeof ref === "object" && "word" in ref) words.push((ref as { word: WordId }).word);
+  const show = s.show as { pair?: WordId[] } | undefined;
+  if (show?.pair) words.push(...show.pair);
+  const extras = s.extras as { words?: WordId[] } | undefined;
+  if (extras?.words) words.push(...extras.words);
   const letters = ["letter", "insert"].map((k) => s[k]).filter((v): v is string => typeof v === "string");
   if (Array.isArray(s.letters)) letters.push(...(s.letters as string[]));
   if (Array.isArray(s.families)) for (const f of s.families as Array<{ wordIds: WordId[] }>) words.push(...f.wordIds);
@@ -326,10 +339,19 @@ function checkSpecRefs(where: string, spec: StepSpec) {
     const fam = (s.family ?? s.dots) as string;
     check(DOT_FAMILIES.some((f) => f.id === fam), where, `unknown dot family "${fam}"`);
   }
-  if (Array.isArray(s.glue)) for (const g of s.glue as string[]) check(GLUE_WORDS[g as keyof typeof GLUE_WORDS], where, `unknown glue word "${g}"`);
-  const intro = s.introduces as { glue?: string[] } | undefined;
-  for (const g of intro?.glue ?? []) check(GLUE_WORDS[g as keyof typeof GLUE_WORDS], where, `unknown glue word "${g}"`);
-  if (Array.isArray(s.options)) {
+  const glueIds = [
+    ...(Array.isArray(s.glue) ? (s.glue as string[]) : []),
+    ...((s.extras as { glue?: string[] } | undefined)?.glue ?? []),
+    ...(Array.isArray(s.introduces) ? (s.introduces as string[]) : ((s.introduces as { glue?: string[] } | undefined)?.glue ?? [])),
+    ...([s.target, ...(Array.isArray(s.options) ? s.options : [])] as unknown[]).flatMap((r) => (r && typeof r === "object" && "glue" in r ? [(r as { glue: string }).glue] : [])),
+  ];
+  for (const g of glueIds) check(GLUE_WORDS[g as keyof typeof GLUE_WORDS], where, `unknown glue word "${g}"`);
+  if (spec.kind === "listen_pick") {
+    const ids = spec.options.map(lexId);
+    check(ids.includes(lexId(spec.target)), where, "options must include the answer");
+    check(new Set(ids).size === ids.length, where, "duplicate options");
+    for (const g of spec.introduces ?? []) check(ids.includes(`glue:${g}`), where, `introduces ${g}, which is not among its options`);
+  } else if (Array.isArray(s.options)) {
     const opts = s.options as WordId[];
     check(opts.includes(s.wordId as WordId), where, "options must include the answer");
     check(new Set(opts).size === opts.length, where, "duplicate options");
@@ -448,6 +470,29 @@ function checkStep(where: string, step: LessonStep) {
       check(step.options[step.correctIndex] === step.sentence && step.sentence < english.length, where, "comprehension answer is invalid");
       break;
     }
+    case "listen_pick": {
+      check(lexId(step.options[step.correctIndex]) === lexId(step.target), where, "the answer is not the step's target");
+      check(!ambiguous(step.options.map(lexText)), where, "two options read the same without harakat");
+      for (const ref of step.options) check(AUDIO_CLIPS_BY_KEY.has(lexAudioKey(ref)), where, `no clip for ${lexId(ref)}`);
+      break;
+    }
+    case "read_check": {
+      check(step.choices.length >= 2 && step.correctIndex >= 0 && step.correctIndex < step.choices.length, where, "answer index out of range");
+      check(new Set(step.choices.map((l) => l.toLowerCase())).size === step.choices.length, where, "two choices say the same thing");
+      if (step.show.type === "pair") {
+        const [a, b] = step.show.wordIds;
+        check(a !== b && WORDS[a].pattern !== undefined && WORDS[a].pattern === WORDS[b].pattern, where, "a read_check pair must be two words with the same pattern");
+      } else {
+        check(storySentences(step.show.lessonId)[step.show.index]?.text === step.show.text, where, "the sentence is not the lesson's story text");
+        checkStoryAudio(where, step.show.text);
+      }
+      break;
+    }
+    case "story": {
+      if (step.display.type === "story") for (const x of storySentences(step.display.lessonId)) checkStoryAudio(where, x.text);
+      if (step.display.type === "families") for (const g of step.display.extras?.glue ?? []) check(AUDIO_CLIPS_BY_KEY.has(lexAudioKey({ glue: g })), where, `no clip for glue ${g}`);
+      break;
+    }
     case "cousin": {
       const set = COUSIN_FOIL_SETS.find((c) => c.id === step.setId);
       const answer = step.options[step.correctIndex];
@@ -471,6 +516,35 @@ function checkStep(where: string, step: LessonStep) {
   for (const msg of wordRefSpoilers(step)) fail(where, msg);
   // Every audio clip the step's word plays exists.
   if ("wordId" in step) check(AUDIO_CLIPS_BY_KEY.has(wordAudioKey(step.wordId)), where, `no clip for ${step.wordId}`);
+}
+
+/* ---------- Stories (owner-vetted read-along sentences) ---------- */
+
+/** Every word of a story sentence plays a clip (a word, glue, passage or story clip). */
+function checkStoryAudio(where: string, sentence: string) {
+  for (const token of splitArabicTokens(sentence)) check(passageTokenAudioKey(token) && AUDIO_CLIPS_BY_KEY.has(passageTokenAudioKey(token)!), where, `story word "${token}" has no clip`);
+}
+
+/** Vetted text a story word may be: a word, a glue word, a phrase or passage word, or `الـ` + a vetted word. */
+const VETTED_TOKENS = new Set<string>([
+  ...WORD_IDS.flatMap((id) => [WORDS[id].voweled, ...splitArabicTokens(WORDS[id].phraseVoweled)]),
+  ...GLUE_IDS.map((id) => GLUE_WORDS[id].text),
+  ...LESSON_IDS.flatMap((id) => splitArabicTokens(LESSONS_BY_ID[id].passage?.text ?? "").map(stripPunctuation)),
+]);
+const ARTICLE = DEFINITE_PREFIX.text.replace(ZWJ, "").replace("ـ", "");
+for (const story of Object.values(STORIES)) {
+  if (!story) continue;
+  const where = `story ${story.lessonId}`;
+  check(story.sentences.length > 0, where, "has no sentences");
+  story.sentences.forEach((x, i) => {
+    check(x.english.trim() && /^[A-Z]/.test(x.english) && !ARABIC.test(x.english), `${where} s${i}`, "needs plain sentence-case English");
+    for (const token of splitArabicTokens(x.text)) {
+      const { article, stem } = splitDefiniteArticle(token);
+      const vetted = VETTED_TOKENS.has(token) || (article === ARTICLE && WORD_IDS.some((id) => WORDS[id].voweled === stem));
+      check(vetted, `${where} s${i}`, `"${token}" is not vetted text`);
+    }
+    checkStoryAudio(`${where} s${i}`, x.text);
+  });
 }
 
 for (const lessonId of LESSON_IDS) {

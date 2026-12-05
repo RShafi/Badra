@@ -191,6 +191,13 @@ export function completeLesson(
       ? applyReview(existing, attempt ?? MASTERY_CHECK_ATTEMPT, now)
       : newProgress(now, "lesson", attempt ? gradeAttempt(attempt) : Rating.Good);
   }
+  // A lesson can also check words taught earlier (L1-P's payoff): each one already unlocked is reviewed
+  // with that attempt. Words still locked are never unlocked this way.
+  for (const [wordId, attempt] of Object.entries(attempts) as [WordId, AttemptSignal | undefined][]) {
+    const existing = state.unlockedWords[wordId];
+    if (!attempt || !existing || lesson.wordIds.includes(wordId)) continue;
+    unlockedWords[wordId] = applyReview(existing, attempt, now);
+  }
 
   const charms = lessonId === FIRST_ROOT_LESSON_ID && !isReplay && state.charms.length === 0 ? [...GUIDED_FIRST_CHARMS] : state.charms;
 

@@ -1,7 +1,7 @@
 /**
  * Glossary — the single source of truth for every Arabic term the app names in English copy (fatha,
  * kasra, damma, sukun, alif, waw, ya, the taught consonants ba, ta, kaf, mim, fa and ḥa, root, pattern, and the
- * prefix الـ and glue word فِي, which are named by their own vetted Arabic). Copy lines name a term with a `{termId}` token
+ * prefix الـ and the glue words فِي and هٰذَا, which are named by their own vetted Arabic). Copy lines name a term with a `{termId}` token
  * (shows `displayName`) or `{termId|label}` (shows `label`, e.g. `{root|roots}`), and the lesson UI
  * renders it as a dotted-underline term that opens this entry (`GlossaryTerm`).
  *
@@ -14,13 +14,14 @@
  */
 import { letterClusters, splitArabicTokens } from "@/engine/arabicUtils";
 import { glueAudioKey, letterIdAudioKey, wordAudioKey } from "../audioKeys";
+import { LESSONS_BY_ID } from "../mvpCurriculum";
 import { DEFINITE_PREFIX, GLUE_WORDS, ROOTS, WORDS } from "../mvpLexicon";
 import type { WordId } from "../types";
 import { LETTERS } from "./letters";
 import { PATTERN_ENTITIES } from "./patterns";
 import { MARK_DISPLAY, SUKUN_DISPLAY, VOWEL_PAIRS, exampleAudioKey, exampleText } from "./vowels";
 
-export const GLOSSARY_IDS = ["fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "fa", "hha", "root", "pattern", "al", "fi"] as const;
+export const GLOSSARY_IDS = ["fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "fa", "hha", "root", "pattern", "al", "fi", "hatha"] as const;
 export type GlossaryId = (typeof GLOSSARY_IDS)[number];
 
 /** A concrete example: vetted Arabic, optionally inside a vetted word, with a transliteration or meaning. */
@@ -61,6 +62,8 @@ const cluster = (word: string, i: number) => letterClusters(word)[i]?.text ?? ""
 const KTB = ROOTS.ktb.letters;
 /** Whitespace tokens `from`–`to` (inclusive) of a word's vetted 1★ phrase (a pure split). */
 const phraseSlice = (wordId: WordId, from: number, to: number) => splitArabicTokens(WORDS[wordId].phraseVoweled).slice(from, to + 1).join(" ");
+/** Whitespace tokens `from`–`to` (inclusive) of sentence `n` of the L1-P story (a pure split of owner-vetted text). */
+const storySlice = (n: number, from: number, to: number) => splitArabicTokens(LESSONS_BY_ID["L1-P"].story?.sentences[n]?.text ?? "").slice(from, to + 1).join(" ");
 
 const ENTRY_LIST: readonly GlossaryEntry[] = [
   {
@@ -207,6 +210,17 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     // فِي المَكْتَب is the end of كَاتِب's vetted phrase.
     example: { arabic: [phraseSlice("katib", 1, 2)], caption: "in the office" },
     audioKey: glueAudioKey("fi"),
+    audioOf: "letter",
+  },
+  {
+    id: "hatha",
+    displayName: GLUE_WORDS.hatha.text,
+    englishName: "hatha",
+    arabicSymbol: GLUE_WORDS.hatha.text,
+    shortDef: "A common sight word meaning 'this'.",
+    // هٰذَا البَاب is the start of the L1-P story's second sentence.
+    example: { arabic: [storySlice(1, 0, 1)], caption: "this door" },
+    audioKey: glueAudioKey("hatha"),
     audioOf: "letter",
   },
 ];

@@ -12,6 +12,7 @@
  *   passage   `passage_{lessonId}`     → mini-passage text
  *   sentence  `passage_{lessonId}_s{n}` → one passage sentence (verbatim, with its full stop)
  *   token     `passage_{lessonId}_s{n}_w{m}` → one passage word that has no clip of its own
+ *   token     `story_{lessonId}_s{n}_w{m}`   → one story word that no word, glue or passage clip covers
  *   letter    `letter_{letterId}`      → a letter's vetted `tts` syllable (letter + fatha; alif = آ)
  *   syllable  `syl_{name}`             → a vowel-card syllable, sliced from a vetted word
  *
@@ -21,7 +22,7 @@
 import { stripPunctuation, splitArabicTokens } from "@/engine/arabicUtils";
 import { duelAudioKey, glueAudioKey, phraseAudioKey, syllableAudioKey, wordAudioKey } from "./audioKeys";
 import { LETTERS_WITH_CLIPS, letterByGlyph } from "./entities/letters";
-import { ACOUSTIC_DUELS, GLUE_IDS, GLUE_WORDS, PASSAGES, WORD_IDS, WORDS } from "./entities/lexicon";
+import { ACOUSTIC_DUELS, GLUE_IDS, GLUE_WORDS, PASSAGES, STORIES, WORD_IDS, WORDS } from "./entities/lexicon";
 import { sliceText, vowelSyllables } from "./entities/vowels";
 
 export {
@@ -56,20 +57,31 @@ function existingTokenKey(token: string): string | null {
   return glue ? glueAudioKey(glue) : null;
 }
 
-/** One clip per distinct unmatched passage word, named after its first appearance. */
+/**
+ * One clip per distinct unmatched passage word, named after its first appearance. Story words come
+ * after every passage word, so a story never renames a passage clip: it reuses one whenever the text
+ * matches and only adds a `story_…` clip for a word nothing covers yet.
+ */
 const PASSAGE_TOKEN_KEYS: ReadonlyMap<string, string> = (() => {
   const keys = new Map<string, string>();
-  for (const passage of Object.values(PASSAGES)) {
-    if (!passage) continue;
-    passage.sentences.forEach((sentence, si) =>
+  const collect = (prefix: string, sentences: readonly string[]) =>
+    sentences.forEach((sentence, si) =>
       splitArabicTokens(sentence).forEach((token, ti) => {
         const bare = stripPunctuation(token);
-        if (!existingTokenKey(token) && !keys.has(bare)) keys.set(bare, `passage_${passage.lessonId}_s${si}_w${ti}`);
+        if (!existingTokenKey(token) && !keys.has(bare)) keys.set(bare, `${prefix}_s${si}_w${ti}`);
       }),
     );
-  }
+  for (const passage of Object.values(PASSAGES)) if (passage) collect(`passage_${passage.lessonId}`, passage.sentences);
+  for (const story of Object.values(STORIES)) if (story) collect(`story_${story.lessonId}`, story.sentences.map((s) => s.text));
   return keys;
 })();
+
+/**
+ * Clips in the manifest whose MP3 has not been generated yet (owner-approved): they play through
+ * `/api/tts`, then the device voice, until `scripts/generate-audio.ts` voices them. The validator
+ * accepts a missing MP3 only for these, and fails once one exists, so the entry is dropped then.
+ */
+export const CLIPS_AWAITING_VOICE: ReadonlySet<string> = new Set(["story_L1-P_s3_w1"]);
 
 /** The clip to play for one tapped passage or phrase word. */
 export function passageTokenAudioKey(token: string): string | null {
