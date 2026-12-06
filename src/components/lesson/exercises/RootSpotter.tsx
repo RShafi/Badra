@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArabicSegments, ArabicText, CeramicButton, CustomGlyph, ROLE_TONE, SurfacePlate } from "@/components/ceramic";
 import { getWordClusterRoles } from "@/engine/arabicUtils";
+import { rootSpotHint, rootSpotResult, rootSpotSelected, rootSpotToggle, type RootSpotState } from "@/engine/rootSpot";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
@@ -43,27 +44,29 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
   // The shared role rule (root / pattern / الـ prefix); roots stay ink until the learner checks.
   const segments = getWordClusterRoles(word, rootLetters, { template }).map((c) => ({ text: c.text, role: c.role, isRoot: c.role === "root" }));
   const rootIdx = segments.flatMap((s, i) => (s.isRoot ? [i] : []));
-  const [picked, setPicked] = useState<number[]>([]);
-  const [hinted, setHinted] = useState<number[]>([]);
+  // Picks, hints and the check all work on base-letter cluster indices (`rootSpot.ts`), never on letter
+  // equality, so a repeated letter (the pattern مَـ and the root م of مَعْلُوم) is graded by its position.
+  const [tray, setTray] = useState<RootSpotState>({ picked: [], hinted: [] });
   const [checked, setChecked] = useState(false);
   const startedAt = useRef(0);
   const pickedAt = useRef(0);
   const outcome = useRef<ExerciseOutcome | null>(null);
+  const size = rootLetters.length;
 
   useEffect(() => {
     startedAt.current = clock();
   }, []);
 
   const toggle = (i: number) => {
-    if (checked || i < 0 || i >= segments.length || hinted.includes(i)) return;
+    if (checked || i < 0 || i >= segments.length) return;
     pickedAt.current = clock();
     // The tray holds the root's letter count, hinted letters included.
-    setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : p.length + hinted.length < rootLetters.length ? [...p, i] : p));
+    setTray((t) => rootSpotToggle(t, i, size));
   };
 
-  const selected = [...new Set([...picked, ...hinted])];
-  const ready = selected.length === rootLetters.length;
-  const correct = ready && rootIdx.every((i) => selected.includes(i));
+  const { hinted } = tray;
+  const selected = rootSpotSelected(tray);
+  const { ready, correct } = rootSpotResult(tray, rootIdx, size);
 
   const check = () => {
     if (!ready || checked) return;
@@ -74,18 +77,8 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
 
   const hint = () => {
     if (checked) return;
-    const next = rootIdx.find((i) => !hinted.includes(i) && !picked.includes(i));
-    if (next === undefined) return;
     // A full tray makes room for the hinted letter by dropping the latest wrong pick, so Check stays reachable.
-    setPicked((p) => {
-      let room = p;
-      while (room.length + hinted.length + 1 > rootLetters.length && room.length > 0) {
-        const drop = [...room].reverse().find((x) => !rootIdx.includes(x)) ?? room[room.length - 1];
-        room = room.filter((x) => x !== drop);
-      }
-      return room;
-    });
-    setHinted((h) => [...h, next]);
+    setTray((t) => rootSpotHint(t, rootIdx, size));
   };
 
   const hear = audioKey ? () => void playAudio(audioKey) : undefined;

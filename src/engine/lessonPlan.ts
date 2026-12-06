@@ -17,7 +17,7 @@ import { PATTERN_ENTITIES } from "@/data/entities/patterns";
 import { ROOT_ENTITIES } from "@/data/entities/roots";
 import { MARK_DISPLAY, SUKUN_DISPLAY, VOWEL_PAIRS, vowelPairConcepts, type ShortMarkId, type VowelPairId } from "@/data/entities/vowels";
 import { lexId, type LexRef } from "@/data/entities/lexicon";
-import { LESSON_MANIFESTS, type CompareWith, type FamilyExtras, type LessonManifest, type StepSpec, type StepText, type VowelCalloutSpec } from "@/data/lessons";
+import { LESSON_MANIFESTS, type CompareWith, type FamilyExtras, type LessonManifest, type LetterFormId, type StepSpec, type StepText, type VowelCalloutSpec } from "@/data/lessons";
 import { LESSONS, LESSONS_BY_ID, PLACEMENT_GATE, dotFamilyOf, type DotConfig, type DotFamilyId, type LessonNode } from "@/data/mvpCurriculum";
 import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_IDS, GLUE_WORDS, PATTERNS, ROOTS, WORD_IDS, WORDS, isPatternRole } from "@/data/mvpLexicon";
 import { PROMPT_TEMPLATES as P, TEACH_TEMPLATES as T } from "@/data/promptTemplates";
@@ -60,6 +60,8 @@ export type TeachCard =
       isolatedOnly?: boolean;
     }
   | { topic: "joins"; letters: readonly string[]; wordId: WordId }
+  /** A letter's shapes side by side in neutral ink (right to left, ZWJ-built), the letter tap-to-hear, then "Hear it in" `wordId`. */
+  | { topic: "forms"; letter: string; forms: readonly LetterFormId[]; wordId: WordId }
   /** One non-connecting letter: `joined` (the letter before it + it) next to `gapped` (it + the next letter), both pure slices of the word. */
   | { topic: "connect_rule"; letter: string; wordId: WordId; joined?: string; gapped?: string }
   | { topic: "dots"; familyId: DotFamilyId; wordId: WordId }
@@ -159,7 +161,8 @@ export type LessonStep =
   | ({ kind: "dot_placer"; wordId: WordId; letter: string; position: number; familyId: DotFamilyId; options: readonly DotConfig[] } & ChoiceStep & WithCopy)
   | ({ kind: "join_or_break"; wordId: WordId; position: number; letters: readonly [string, string]; joins: boolean; options: readonly ["joins", "breaks"] } & ChoiceStep & WithCopy)
   /** `bare`: the tiles are the word's bare letters (no vowel marks); otherwise its letter + vowel clusters. */
-  | ({ kind: "word_build"; id: string; wordId: WordId; tiles: readonly string[]; bare?: true } & WithCopy & WithPattern & WithRoot & WithCallout)
+  /** `hideTarget`: no spelled word before the last tile, only its sound and meaning (a spelling-by-ear build). */
+  | ({ kind: "word_build"; id: string; wordId: WordId; tiles: readonly string[]; bare?: true; hideTarget?: true } & WithCopy & WithPattern & WithRoot & WithCallout)
   | ({ kind: "morph_craft"; id: string; wordId: WordId; tray: readonly string[] } & WithCopy)
   | ({ kind: "deduce"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy)
   | ({ kind: "root_spotter"; id: string; wordId: WordId } & WithCopy & WithPattern)
@@ -174,8 +177,9 @@ export type LessonStep =
   /**
    * Tap letters inside a joined word (cluster indices). With `spotlight`, the letter's own shape and its
    * joined start shape are shown side by side first (shape-shifter spotlight), and the step teaches it.
+   * `joined`: each tile shows its letter in the shape it has inside the joined word (`contextualCluster`).
    */
-  | ({ kind: "letter_spot"; id: string; wordId: WordId; targets: readonly number[]; spotlight?: string; lookAlike?: LookAlikePair } & WithCopy)
+  | ({ kind: "letter_spot"; id: string; wordId: WordId; targets: readonly number[]; spotlight?: string; lookAlike?: LookAlikePair; joined?: true } & WithCopy)
   /** Two look-alike words: hear one, pick it (vowel / sound contrast). */
   | ({ kind: "listen_contrast"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy & WithCallout)
   /**
@@ -186,9 +190,10 @@ export type LessonStep =
   /**
    * Decode before being told: hear a new word made from a known pattern + root, pick its meaning. With
    * `choices` (English answers), `options` is empty and `correctIndex` points into `choices`; `compareWith`
-   * shows a known word with the same pattern above it.
+   * shows a known word with the same pattern above it. `plainUntilCheck`: the new word shows its root and
+   * pattern colors only after Check.
    */
-  | ({ kind: "decode"; wordId: WordId; options: readonly WordId[]; choices?: readonly CopyLine[]; compareWith?: readonly WordId[] } & ChoiceStep & WithCopy)
+  | ({ kind: "decode"; wordId: WordId; options: readonly WordId[]; choices?: readonly CopyLine[]; compareWith?: readonly WordId[]; plainUntilCheck?: true } & ChoiceStep & WithCopy)
   /**
    * An ungraded 1-tap guess by ear (same screen as `decode`; never re-queued, never graded, never scheduled).
    * `choices`: English answers (copy lines) instead of word meanings; then `options` is empty and
@@ -314,6 +319,9 @@ function ownConcepts(step: LessonStep): { teaches: string[]; requires: string[] 
           return { teaches: [...c.letters.map((l) => `letter:${l}`), ...(c.dots ? [`dots:${c.dots}`] : [])], requires: [] };
         case "joins":
           return { teaches: ["join:general", ...c.letters.map((l) => `join:${l}`)], requires: [] };
+        case "forms":
+          // The card shows the letter itself, so it introduces it as well as its shapes.
+          return { teaches: [`letter:${c.letter}`], requires: [] };
         case "connect_rule":
           // The card shows the letter itself, so it introduces it as well as its joining rule.
           return { teaches: [`letter:${c.letter}`, "join:general", `join:${c.letter}`], requires: [] };
@@ -432,6 +440,8 @@ function cardKey(card: TeachCard): string {
       return card.letters.join("") || "rule";
     case "connect_rule":
       return card.letter;
+    case "forms":
+      return `${card.letter}-${card.forms.join("-")}`;
     case "dots":
       return card.familyId;
     case "vowels":
@@ -469,6 +479,9 @@ export function teachText(card: TeachCard, note?: CopyLine): TeachText {
     }
     case "joins":
       return text(T.joins);
+    case "forms":
+      // The note is the card's one-line intro: it stands as the title (the shapes carry the rest).
+      return { eyebrow: T.forms.eyebrow, title: note ?? fillTemplate(T.forms.title, { letter: letterTok(card.letter) }) };
     case "connect_rule":
       return text({ ...T.connect_rule, body: fillTemplate(T.connect_rule.body, { letter: letterTok(card.letter) }) });
     case "dots":
@@ -838,6 +851,15 @@ export function wordsTaughtBefore(lessonId: LessonId, steps: readonly LessonStep
   return new Set([...concepts].filter((c) => c.startsWith("word:")).map((c) => c.slice(5) as WordId));
 }
 
+/**
+ * Words a later step of the plan (after step `index`) asks the learner to work out (`decode` / `guess`).
+ * Until then no popover lists them with their meaning (a root popover's word row, a preview tile), even
+ * though a preview has already played them.
+ */
+export function wordsDeducedAfter(steps: readonly LessonStep[], index: number): Set<WordId> {
+  return new Set(steps.slice(index + 1).flatMap((s) => (s.kind === "decode" || s.kind === "guess" ? [s.wordId] : [])));
+}
+
 /** Words the learner has met before `lessonId`. */
 function wordsBefore(lessonId: LessonId): WordId[] {
   const index = LESSONS.findIndex((l) => l.id === lessonId);
@@ -1031,6 +1053,12 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         },
       });
     }
+    case "teach_letter_forms": {
+      const glyph = LETTERS[spec.letter].glyph;
+      need(clusterOf(spec.wordId, glyph) >= 0 ? true : null, `${spec.letter} is not in ${spec.wordId}`);
+      need(spec.forms.length > 0 && new Set(spec.forms).size === spec.forms.length ? true : null, `teach_letter_forms: forms must be distinct and non-empty`);
+      return t.teach({ topic: "forms", letter: glyph, forms: spec.forms, wordId: spec.wordId }, spec.note);
+    }
     case "teach_vowel_pair":
       return t.teach({ topic: "vowel_pair", pairId: spec.pair }, spec.note);
     case "teach_vowels":
@@ -1144,6 +1172,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         id: `${seed}:spot:${spec.wordId}`,
         wordId: spec.wordId,
         targets,
+        ...(spec.joinedTiles ? { joined: true as const } : {}),
         copy: copyFor(spec, fillTemplate(P.letter_spot, { letters: listJoin(spec.letters.map(letterIdTok)), word: tok.word(spec.wordId), english: gloss(spec.wordId) })),
       });
     }
@@ -1192,6 +1221,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
       }
       return t.add({
         ...wordBuildStep(spec.wordId, seed, spec.tiles === "letters"),
+        ...(spec.hideTarget ? { hideTarget: true as const } : {}),
         copy: copyFor(spec, fillTemplate(P.word_build, { word: tok.word(spec.wordId), english: gloss(spec.wordId) })),
         ...taughtPattern,
         ...taughtRoot,
@@ -1223,7 +1253,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
     case "decode_word": {
       const id = `${seed}:decode:${spec.wordId}`;
       const copy = copyFor(spec, fillTemplate(P.decode_word, { word: tok.word(spec.wordId) }));
-      const compare = spec.compareWith ? { compareWith: compareList(spec.compareWith) } : {};
+      const compare = { ...(spec.compareWith ? { compareWith: compareList(spec.compareWith) } : {}), ...(spec.plainUntilCheck ? { plainUntilCheck: true as const } : {}) };
       if (spec.choices) {
         // The first listed choice is the answer.
         const choices = fixed ? [...spec.choices] : seededShuffle(spec.choices, `${seed}:decode-choices:${spec.wordId}`);
@@ -1306,7 +1336,7 @@ export function compileManifest(manifest: LessonManifest, ctx: PlanContext = {})
 function withoutPreviewSpoilers(steps: LessonStep[]): LessonStep[] {
   return steps.map((step, i) => {
     if (step.kind !== "story" || step.display.type !== "words") return step;
-    const later = new Set(steps.slice(i + 1).flatMap((s) => (s.kind === "decode" || s.kind === "guess" ? [s.wordId] : [])));
+    const later = wordsDeducedAfter(steps, i);
     const hideGloss = step.display.wordIds.filter((id) => later.has(id));
     return hideGloss.length > 0 ? { ...step, display: { ...step.display, hideGloss } } : step;
   });

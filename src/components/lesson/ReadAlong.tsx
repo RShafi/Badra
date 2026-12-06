@@ -284,7 +284,7 @@ export function ListenPick({ step, onComplete }: ExerciseProps<Step<"listen_pick
   const ex = useChoiceExercise({ optionCount: step.options.length, correctIndex: step.correctIndex, onComplete, audioKey: lexAudioKey(step.target), drill: true });
   return (
     <div className="flex flex-col gap-5" data-qa="listen-pick">
-      <ExercisePrompt eyebrow="Listen first" title={promptTitle(step.copy, "Which word did you hear?")} />
+      <ExercisePrompt eyebrow="Listen first" title={promptTitle(step.copy, LESSON_UI.whichWord)} />
       <ListenButton onClick={ex.replay} played={ex.played} prominent />
       <OptionGrid count={step.options.length}>
         {step.options.map((ref, i) => {

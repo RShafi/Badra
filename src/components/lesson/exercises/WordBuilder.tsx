@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { ArabicText, SurfacePlate } from "@/components/ceramic";
+import { LESSON_UI } from "@/data/promptTemplates";
+import { firstGloss } from "../PatternWord";
 import { CursiveMorphStage } from "@/components/morph/CursiveMorphStage";
 import { wordAudioKey } from "@/data/audioManifest";
 import { wordTemplate } from "@/data/entities/patterns";
@@ -8,7 +11,7 @@ import { ROOTS, WORDS } from "@/data/mvpLexicon";
 import { segmentLetters } from "@/engine/arabicUtils";
 import { baseLetters, type LessonStep } from "@/engine/lessonPlan";
 import { BuildDone, BuildHelpers, SlotRow, TileTray } from "./BuildParts";
-import { ExercisePrompt } from "./ExerciseParts";
+import { ExercisePrompt, ListenButton } from "./ExerciseParts";
 import { guidedFeedback, guidedHeadline, promptTitle } from "../CopyText";
 import { VowelCalloutPlate } from "../VowelCallout";
 import type { ExerciseProps } from "./useChoiceExercise";
@@ -27,6 +30,7 @@ export function WordBuilder({ step, onComplete }: ExerciseProps<Step>) {
   const audioKey = wordAudioKey(step.wordId);
   const seq = useTapSequence({ tiles: step.tiles, expected, onComplete, audioKey });
   const slots = expected.map((_, i) => (i < seq.placed.length ? step.tiles[seq.placed[i]] : null));
+  const [played, setPlayed] = useState(false);
 
   return (
     <div className="flex flex-col gap-5" data-qa="word-builder">
@@ -39,15 +43,33 @@ export function WordBuilder({ step, onComplete }: ExerciseProps<Step>) {
         <CursiveMorphStage word={word.voweled} audioKey={audioKey} rootLetters={word.rootId ? ROOTS[word.rootId].letters : undefined} template={wordTemplate(step.wordId)} />
       ) : (
         <>
-          <SurfacePlate padding="sm" className="flex items-center justify-center gap-3 px-4" aria-label="Target word">
-            <span className="text-sm font-semibold text-ink-muted">Your target</span>
-            <ArabicText variant="calligraphy" className="text-[40px] text-ink-muted">
-              {word.voweled}
-            </ArabicText>
-          </SurfacePlate>
+          {step.hideTarget ? (
+            // Spelling by ear: the sound (tap-to-play) and the meaning, never the spelled word before the last tile.
+            <div className="flex flex-col items-center gap-3" data-qa="build-by-ear">
+              <ListenButton
+                onClick={() => {
+                  setPlayed(true);
+                  seq.replay();
+                }}
+                played={played}
+                prominent
+              />
+              <SurfacePlate padding="sm" className="flex items-center justify-center gap-2 px-4" data-qa="build-meaning">
+                <span className="text-sm font-semibold text-ink-muted">{LESSON_UI.meaning}</span>
+                <span className="text-[17px] font-bold text-ink">{firstGloss(step.wordId)}</span>
+              </SurfacePlate>
+            </div>
+          ) : (
+            <SurfacePlate padding="sm" className="flex items-center justify-center gap-3 px-4" aria-label="Target word">
+              <span className="text-sm font-semibold text-ink-muted">Your target</span>
+              <ArabicText variant="calligraphy" className="text-[40px] text-ink-muted">
+                {word.voweled}
+              </ArabicText>
+            </SurfacePlate>
+          )}
           <SlotRow slots={slots} label="Word slots" />
           <TileTray tiles={step.tiles} used={seq.placed} bounce={seq.bounce} onTap={seq.tap} />
-          <BuildHelpers onHint={seq.hint} onReplay={seq.replay} />
+          <BuildHelpers onHint={seq.hint} onReplay={step.hideTarget ? undefined : seq.replay} />
         </>
       )}
 

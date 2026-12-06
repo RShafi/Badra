@@ -293,6 +293,20 @@ export function joinedCluster(word: string, index: number): string | undefined {
   return index + 1 < clusters.length && !NON_CONNECTORS.has(cluster.base) ? `${cluster.text}${ZWJ}` : cluster.text;
 }
 
+/**
+ * Letter cluster `index` of a vetted word (a pure split, with its harakat) in its full in-word shape: a ZWJ
+ * before it when the letter before it joins forward, and after it when it joins the next letter. A tile
+ * shows the shape the learner sees inside the joined word (`مَعْلَم` → `مَ‍` · `‍عْ‍` · `‍لَ‍` · `‍م`).
+ */
+export function contextualCluster(word: string, index: number): string | undefined {
+  const clusters = letterClusters(word);
+  const cluster = clusters[index];
+  if (!cluster) return undefined;
+  const joinsBefore = index > 0 && !NON_CONNECTORS.has(clusters[index - 1].base);
+  const joinsAfter = index + 1 < clusters.length && !NON_CONNECTORS.has(cluster.base);
+  return `${joinsBefore ? ZWJ : ""}${cluster.text}${joinsAfter ? ZWJ : ""}`;
+}
+
 /** The base letters a ZWJ-built form contains (for tests: the joiner is the only extra code point). */
 export function formBaseLetters(form: string): string {
   return form.split(ZWJ).join("");

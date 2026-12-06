@@ -12,6 +12,7 @@ import { ACOUSTIC_DUELS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_WORDS, PATTERNS, R
 import { LESSON_UI } from "@/data/promptTemplates";
 import type { EarContrastLetter, GlueId, PatternId, RootId, WordId } from "@/data/types";
 import { NON_CONNECTORS, letterClusters, letterForms, segmentLetters, splitArabicTokens, splitDefiniteArticle, vowelSign, type VowelSign } from "@/engine/arabicUtils";
+import type { LetterFormId } from "@/data/lessons";
 import type { TeachCard, TeachText } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
@@ -70,11 +71,12 @@ function CardFrame({ text, onContinue, children, qa }: { text: TeachText; onCont
   );
 }
 
-function HearWord({ wordId, label }: { wordId: WordId; label?: string }) {
+/** `ariaLabel` replaces the default `Hear {meaning}` where the meaning is still to be worked out (spoiler rule). */
+function HearWord({ wordId, label, ariaLabel }: { wordId: WordId; label?: string; ariaLabel?: string }) {
   const word = WORDS[wordId];
   useLessonKeys({ onSpace: () => void playAudio(wordAudioKey(wordId)) });
   return (
-    <CeramicButton variant="neutral" size="md" className="self-center" onClick={() => void playAudio(wordAudioKey(wordId))} aria-label={`Hear ${word.english}`}>
+    <CeramicButton variant="neutral" size="md" className="self-center" onClick={() => void playAudio(wordAudioKey(wordId))} aria-label={ariaLabel ?? `Hear ${word.english}`} data-qa="hear-word">
       <CustomGlyph name="speaker" size={20} />
       {label ?? "Hear it in"}
       <ArabicText variant="calligraphy" className="text-2xl">
@@ -120,6 +122,54 @@ function FormsStrip({ letter }: { letter: string }) {
         </span>
       ))}
     </div>
+  );
+}
+
+const FORM_LABEL: Readonly<Record<LetterFormId, string>> = {
+  alone: LESSON_UI.formAlone,
+  start: LESSON_UI.formStart,
+  middle: LESSON_UI.formMiddle,
+  end: LESSON_UI.formEnd,
+};
+
+/**
+ * A letter's shapes side by side, right to left as Arabic reads, in neutral ink (a shape, not a root or
+ * pattern role, so no role color). Each shape is ZWJ-built from the vetted letter (no added letters). Under
+ * the strip: the letter's own clip and the example word's clip, both tap-to-play only.
+ */
+function FormsCard({ card, text, onContinue }: { card: Extract<TeachCard, { topic: "forms" }>; text: TeachText; onContinue: () => void }) {
+  const forms = letterForms(card.letter);
+  const shape = (form: LetterFormId) => (form === "alone" ? card.letter : forms[form]);
+  const entity = letterByGlyph(card.letter);
+  const key = letterAudioKey(card.letter);
+  return (
+    <CardFrame text={text} onContinue={onContinue} qa="forms-card">
+      <div dir="rtl" className="grid gap-2.5" style={{ gridTemplateColumns: `repeat(${card.forms.length}, minmax(0, 1fr))` }} aria-label="Letter shapes" data-qa="forms-row">
+        {card.forms.map((form) => (
+          <SurfacePlate key={form} tone="elevated" padding="sm" className="flex flex-col items-center gap-0.5 px-1" data-qa="form-cell" data-form={form}>
+            <ArabicText variant="calligraphy" className="text-[52px] text-ink lg:text-[60px]">
+              {shape(form)}
+            </ArabicText>
+            <span dir="ltr" className="text-center text-xs font-semibold text-ink-muted">
+              {FORM_LABEL[form]}
+            </span>
+          </SurfacePlate>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-2.5">
+        {key ? (
+          <CeramicButton variant="neutral" size="md" onClick={() => void playAudio(key)} aria-label={`Hear the letter ${entity?.name ?? ""}`} data-qa="letter-play" data-letter={card.letter}>
+            <CustomGlyph name="speaker" size={20} />
+            Hear the letter
+            <ArabicText variant="calligraphy" className="text-2xl">
+              {card.letter}
+            </ArabicText>
+          </CeramicButton>
+        ) : null}
+        {/* The example word may be one a later step asks the learner to work out: no meaning in its label. */}
+        <HearWord wordId={card.wordId} ariaLabel="Hear the word" />
+      </div>
+    </CardFrame>
   );
 }
 
@@ -589,6 +639,8 @@ export function TeachBeat({ card, text, onContinue }: { card: TeachCard; text: T
       );
     case "joins":
       return <JoinsCard letters={card.letters} wordId={card.wordId} text={text} onContinue={onContinue} />;
+    case "forms":
+      return <FormsCard card={card} text={text} onContinue={onContinue} />;
     case "connect_rule":
       return <ConnectRuleCard card={card} text={text} onContinue={onContinue} />;
     case "dots":

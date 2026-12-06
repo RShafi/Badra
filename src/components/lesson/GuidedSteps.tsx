@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArabicRoles, ArabicSegments, ArabicText, CeramicButton, CustomGlyph, SurfacePlate, WordTile } from "@/components/ceramic";
+import { ArabicRoles, ArabicSegments, ArabicText, CeramicButton, CustomGlyph, ROLE_TONE, SurfacePlate, WordTile } from "@/components/ceramic";
 import { ARTICLE_AUDIO_KEY, glueAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
 import { PATTERN_ENTITIES, familyPatternRows, type FamilyRowKey } from "@/data/entities/patterns";
 import { letterByGlyph } from "@/data/entities/letters";
@@ -11,7 +11,7 @@ import { LESSON_UI } from "@/data/promptTemplates";
 import type { GlueId, PatternId, RootId, WordId } from "@/data/types";
 import { copyText } from "@/data/copy";
 import { wordLetterRoles } from "@/data/entities/patterns";
-import { letterClusters, letterForms } from "@/engine/arabicUtils";
+import { contextualCluster, letterClusters, letterForms } from "@/engine/arabicUtils";
 import { passageSentences, type LessonStep, type LookAlikePair, type StoryDisplay } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
@@ -360,10 +360,22 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
       <ListenButton onClick={() => void playAudio(wordAudioKey(step.wordId))} label="Hear the word" />
 
       <div className="flex justify-center">
-        <ArabicSegments
-          className="text-[64px] text-ink"
-          segments={clusters.map((c, i) => ({ text: c.text, marked: checked ? step.targets.includes(i) : picked.includes(i) }))}
-        />
+        {step.joined ? (
+          // A shape drill: the word stays neutral ink while the learner looks (the tiles show the picks); after
+          // Check the spotted letter takes its own role color in the word (gold for a root letter).
+          <ArabicSegments
+            className="text-[64px] text-ink"
+            segments={wordLetterRoles(step.wordId).map((c, i) => {
+              const tone = checked && step.targets.includes(i) ? ROLE_TONE[c.role] : undefined;
+              return { text: c.text, marked: Boolean(tone), tone };
+            })}
+          />
+        ) : (
+          <ArabicSegments
+            className="text-[64px] text-ink"
+            segments={clusters.map((c, i) => ({ text: c.text, marked: checked ? step.targets.includes(i) : picked.includes(i) }))}
+          />
+        )}
       </div>
 
       <div dir="rtl" className="flex flex-wrap justify-center gap-2" role="group" aria-label="Letters in the word">
@@ -388,7 +400,8 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
                   state === "dim" && "opacity-55",
                 )}
               >
-                <ArabicText className="text-[32px]">{c.text}</ArabicText>
+                {/* `joined`: the letter in the shape it has inside the word (ZWJ only), e.g. the middle ـعـ. */}
+                <ArabicText className="text-[32px]">{step.joined ? (contextualCluster(word.voweled, i) ?? c.text) : c.text}</ArabicText>
               </CeramicButton>
               <span aria-hidden className="hidden text-xs font-bold text-ink-muted lg:block">
                 {i + 1}
@@ -577,6 +590,8 @@ export function Decode({ step, onComplete }: ExerciseProps<Step<"decode"> | Step
   const ex = useChoiceExercise({ optionCount: choices?.length ?? step.options.length, correctIndex: step.correctIndex, onComplete, audioKey: wordAudioKey(step.wordId), drill: true });
   const word = WORDS[step.wordId];
   const rootLetters = guess && !compareWith && word.rootId ? ROOTS[word.rootId].letters : null;
+  // `plainUntilCheck`: the new word stays ink until Check, then shows its root and pattern colors.
+  const plain = step.kind === "decode" && step.plainUntilCheck === true && !ex.checked;
   return (
     <div className="flex flex-col gap-5" data-qa={step.kind}>
       <ExercisePrompt eyebrow={guess ? LESSON_UI.justAGuess : "Figure it out"} title={promptTitle(step.copy, "What do you think it means?")} />
@@ -588,7 +603,7 @@ export function Decode({ step, onComplete }: ExerciseProps<Step<"decode"> | Step
             ))}
           </div>
           <CustomGlyph name="arrowRight" size={20} className="rotate-90 text-ink-muted" />
-          <PatternWord wordId={step.wordId} caption={LESSON_UI.newWord} showRoot />
+          <PatternWord wordId={step.wordId} caption={LESSON_UI.newWord} showRoot plain={plain} />
           <PatternLegend showRoot />
         </div>
       ) : (
@@ -652,8 +667,10 @@ export function PayoffRun({ step, onComplete }: ExerciseProps<Step<"payoff_run">
   const [round, setRound] = useState(0);
   const results = useRef<Partial<Record<WordId, ExerciseOutcome>>>({});
   const current = step.rounds[round];
-  // Each round shows the step's feedback lines (the prompt stays above the rounds).
-  const roundCopy = step.copy ? { onCorrect: step.copy.onCorrect, wrongHint: step.copy.wrongHint } : undefined;
+  // Each round shows the step's feedback lines (the prompt stays above the rounds). A prompt that only repeats
+  // the round's own title ("Which word did you hear?") becomes that title, so it never shows twice.
+  const asTitle = step.copy?.prompt !== undefined && copyText(step.copy.prompt) === LESSON_UI.whichWord;
+  const roundCopy = step.copy ? { onCorrect: step.copy.onCorrect, wrongHint: step.copy.wrongHint, ...(asTitle ? { prompt: step.copy.prompt } : {}) } : undefined;
   const done = (outcome: ExerciseOutcome) => {
     results.current[current.wordId] = outcome;
     if (round + 1 < step.rounds.length) return setRound((r) => r + 1);
@@ -668,7 +685,7 @@ export function PayoffRun({ step, onComplete }: ExerciseProps<Step<"payoff_run">
   };
   return (
     <div className="flex flex-col gap-4" data-qa="payoff-run" data-round={round}>
-      {step.copy?.prompt ? (
+      {step.copy?.prompt && !asTitle ? (
         <p className="text-center text-[15px] font-semibold text-ink">
           <CopyText line={step.copy.prompt} />
         </p>

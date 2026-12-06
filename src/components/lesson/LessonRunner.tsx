@@ -12,7 +12,7 @@ import type { AttemptSignal } from "@/engine/fsrsEngine";
 import { nextLessonId } from "@/engine/gameState";
 import type { Milestone } from "@/engine/gameTypes";
 import { lessonCompletionInk } from "@/engine/idleEconomy";
-import { buildLessonPlan, lessonWrapUp, stepDrillWords, wordsTaughtBefore, type LessonStep } from "@/engine/lessonPlan";
+import { buildLessonPlan, lessonWrapUp, stepDrillWords, wordsDeducedAfter, wordsTaughtBefore, type LessonStep } from "@/engine/lessonPlan";
 import { DevModeBar } from "@/components/dev/DevModeBar";
 import { CopyScopeProvider } from "@/components/ui/CopyScope";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
@@ -87,7 +87,8 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
   const copyScope = useMemo(() => {
     if (!currentStep) return {};
     const index = start.plan.steps.findIndex((s) => s.id === currentStep.id);
-    return { known: wordsTaughtBefore(lessonId, start.plan.steps, index), hidden: stepDrillWords(currentStep) };
+    // Words a later step asks the learner to deduce stay out of the lists until then (spoiler rule).
+    return { known: wordsTaughtBefore(lessonId, start.plan.steps, index), hidden: new Set([...stepDrillWords(currentStep), ...wordsDeducedAfter(start.plan.steps, index)]) };
   }, [currentStep, lessonId, start.plan.steps]);
 
   // Deploy & Bloom: commit the lesson once every step (and gentle retry) is done. A replay commits nothing.

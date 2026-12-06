@@ -1,6 +1,7 @@
 "use client";
 
 import { wordAudioKey } from "@/data/audioManifest";
+import { LESSON_UI } from "@/data/promptTemplates";
 import type { LessonStep } from "@/engine/lessonPlan";
 import { ExerciseFooter, ExercisePrompt, ListenButton, OptionGrid, WordOption } from "./ExerciseParts";
 import { guidedFeedback, guidedHeadline, promptTitle } from "../CopyText";
@@ -26,7 +27,7 @@ export function SoundDotMatch({ step, onComplete, instant, eyebrow }: ExercisePr
   });
   return (
     <div className="flex flex-col gap-5">
-      <ExercisePrompt eyebrow={eyebrow ?? "Listen first"} title={promptTitle(step.copy, "Which word did you hear?")} />
+      <ExercisePrompt eyebrow={eyebrow ?? "Listen first"} title={promptTitle(step.copy, LESSON_UI.whichWord)} />
       {step.callout ? <VowelCalloutPlate callout={step.callout} /> : null}
       <ListenButton onClick={ex.replay} played={ex.played} prominent />
       <OptionGrid count={step.options.length}>

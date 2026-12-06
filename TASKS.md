@@ -293,6 +293,12 @@
     - validate 0/0, Sprint 1 42/42, Sprint 2 92/92 (new QA-32 test), Vault 22/22;
     - tsc, eslint, `npm run build`;
     - `npm run crawl -- L2-1`: 0 problems.
+- [x] `S9-26` Lesson 2-2 locked to its 12-beat blueprint (SPEC §12O).
+  - Owner copy verbatim (word-for-word test), Arabic as tokens; `L2-2` is now a guided lesson (its 5-beat loop and cousin checks are gone).
+  - Glue-word check: old `L2-2` introduced none, so Beat 11 reads the vetted `هٰذَا مَعْلَم مَعْلُوم` (`glue_hatha`, `malam`, `malum`: existing clips, no new audio).
+  - New manifest features: `teach_letter_forms` (neutral-ink `ع` · `عـ` · `ـعـ`), `joinedTiles` on `letter_spot`, `hideTarget` on `word_build`, `plainUntilCheck` on `decode_word`; payoff prompt de-duplicated; root popovers hide words deduced later.
+  - Root Spotter: index-based selection logic moved to `src/engine/rootSpot.ts` (pure), with tests for the two `م` of `مَعْلُوم` and Hint on a full tray.
+  - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 100/100, Vault 22/22, tsc, eslint, `npm run build`, `npm run crawl -- L2-2` 0 problems.
 
 ## QA & Bug Queue
 - [x] `QA-01` (verified in S2-06: automated clip checks pass on WordTiles, phrases, morph stage and option tiles in both fonts at both viewports) Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles. Home chips, seal words, root rows, and the Tier 3 label pass automated clip checks in S1-06. `WordTile` still has no rendering surface until S2-03.

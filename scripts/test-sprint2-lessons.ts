@@ -32,7 +32,7 @@ import { wordRefInfo, wordTransliteration } from "../src/data/entities/wordRef";
 import { ROLE_TONE } from "../src/components/ceramic/ArabicText";
 import { VOWEL_PAIRS, exampleAudioKey, exampleText, sliceText, vowelPairExamples, vowelSyllables } from "../src/data/entities/vowels";
 import { LESSON_MANIFESTS } from "../src/data/lessons";
-import { PROMPT_TEMPLATES } from "../src/data/promptTemplates";
+import { LESSON_UI, PROMPT_TEMPLATES } from "../src/data/promptTemplates";
 import { checkCopyStrings, validateContent, wordRefSpoilers } from "./validate-content";
 import { CURRICULUM_VERSION, DOT_FAMILIES, LESSONS, LESSON_IDS, LETTER_NOTES, PLACEMENT_GATE, normalizeLessonIds } from "../src/data/mvpCurriculum";
 import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_WORDS, PATTERNS, ROOTS, WORDS, WORD_IDS } from "../src/data/mvpLexicon";
@@ -44,6 +44,7 @@ import {
   getWordClusterRoles,
   normalizeArabicLetter,
   hasDefiniteArticle,
+  contextualCluster,
   joinedCluster,
   isNonConnector,
   isSunLetterArticle,
@@ -79,10 +80,12 @@ import {
   sameDots,
   stepConcepts,
   stepDrillWords,
+  wordsDeducedAfter,
   wordsTaughtBefore,
   type LessonStep,
 } from "../src/engine/lessonPlan";
 import { seededShuffle } from "../src/engine/random";
+import { rootSpotHint, rootSpotResult, rootSpotSelected, rootSpotToggle } from "../src/engine/rootSpot";
 import { ELEVENLABS_LANGUAGE_CODE, ELEVENLABS_MODEL_ID, ELEVENLABS_VOICE_SETTINGS, carrierText, contextFor, wordSpan } from "../src/lib/elevenLabs";
 import { TTS_CONTEXT } from "../src/data/mvpLexicon";
 import { normalizeState } from "../src/store/storage";
@@ -1546,11 +1549,13 @@ test("standard lessons: 5-beat loop once — build each Foundational word, forge
   }
 });
 
-test("Beat 3 follows featured exercises: ear contrast in L2-1, cousins in L2-2, root spotting in L1-2/L1-3/L2-2", () => {
+test("Featured exercises: ear contrast in L2-1, the middle ـعـ in L2-2, root spotting in L1-2/L1-3/L2-2", () => {
   const kinds = (id: LessonId) => buildLessonPlan(id).steps.map((s) => s.kind);
   // Since §12N, L2-1 contrasts ع with a plain أَ on its letter card instead of running Acoustic Duel 2.
   assert.ok(buildLessonPlan("L2-1").steps.some((s) => s.kind === "teach" && s.card.topic === "letters" && s.card.contrast === "ayn"));
-  assert.equal(buildLessonPlan("L2-2").steps.filter((s) => s.kind === "cousin").length, 2);
+  // The L2-2 blueprint (§12O) drops its cousin checks for the middle ـعـ (a letters-in-their-joined-shape spot).
+  assert.equal(buildLessonPlan("L2-2").steps.filter((s) => s.kind === "cousin").length, 0);
+  assert.ok(buildLessonPlan("L2-2").steps.some((s) => s.kind === "letter_spot" && s.joined === true));
   const spot = (id: LessonId) => buildLessonPlan(id).steps.find((s) => s.kind === "root_spotter");
   assert.equal(spot("L1-2")?.kind === "root_spotter" && spot("L1-2")?.wordId, "maktub");
   assert.equal(spot("L1-3")?.kind === "root_spotter" && spot("L1-3")?.wordId, "maftuh");
@@ -2156,6 +2161,236 @@ test("L2-1 Beat 12: the مَعْلُوم teaser is ungraded and never touches FS
   assert.ok(next.unlockedWords.alima && next.unlockedWords.alim, "the lesson's words unlock");
   assert.equal(next.unlockedWords.malum, undefined, "مَعْلُوم is not scheduled before L2-2 teaches it");
   assert.deepEqual(next.unlockedWords.katib, st.unlockedWords.katib, "a foil is never reviewed");
+});
+
+/* ---------- L2-2 (§12O): medial ʿayn, index-safe duplicate-mim root spotter, 3-root pattern wrap-up ---------- */
+
+test("L2-2: the 12-beat blueprint, in order (preview → ـعـ shapes → spot ـعـ in مَعْلَم → deduce مَعْلَم → spell it by ear → deduce مَعْلُوم → place و → contrast → root spotter → ع-ل-م payoff → phrase → 3-root grid)", () => {
+  const { steps, autoTaught } = compileLesson("L2-2");
+  assert.deepEqual(autoTaught, [], "the manifest teaches everything itself");
+  assert.equal(steps.length, 12);
+  const [preview, forms, spot, decodePlace, build, decodeDone, analogy, contrast, rootSpot, payoff, phrase, grid] = steps;
+  assert.ok(preview.kind === "story" && preview.display.type === "words" && preview.display.wordIds.join() === "malam,malum", "1: مَعْلَم first (rightmost, played first)");
+  assert.ok(forms.kind === "teach" && forms.card.topic === "forms" && forms.card.letter === "ع" && forms.card.forms.join() === "alone,start,middle" && forms.card.wordId === "malam", "2: ع · عـ · ـعـ, hear مَعْلَم");
+  assert.ok(forms.kind === "teach" && forms.text.body === undefined && forms.text.title === LESSON_MANIFESTS["L2-2"].steps[1].note, "2: the intro is the title");
+  assert.ok(spot.kind === "letter_spot" && spot.wordId === "malam" && spot.targets.join() === "1" && spot.joined === true && !spot.spotlight, "3: tap the middle ع, tiles in their joined shapes, no green spotlight");
+  assert.ok(decodePlace.kind === "decode" && decodePlace.wordId === "malam" && decodePlace.compareWith?.join() === "maktab" && decodePlace.plainUntilCheck === true, "4: deduce مَعْلَم under مَكْتَب");
+  assert.equal(decodePlace.kind === "decode" && decodePlace.choices?.[decodePlace.correctIndex], "A landmark (a place you know)");
+  assert.ok(build.kind === "word_build" && build.wordId === "malam" && build.bare && build.hideTarget === true, "5: spell مَعْلَم from its bare letters, by ear");
+  assert.deepEqual(build.kind === "word_build" && [...build.tiles].sort(), [...baseLetters("malam")].sort(), "5: the two م are both in the tray");
+  assert.ok(decodeDone.kind === "decode" && decodeDone.wordId === "malum" && decodeDone.compareWith?.join() === "maktub,maftuh" && decodeDone.plainUntilCheck === true, "6: deduce مَعْلُوم");
+  assert.equal(decodeDone.kind === "decode" && decodeDone.choices?.[decodeDone.correctIndex], "Known");
+  assert.ok(analogy.kind === "analogy" && analogy.fromId === "malam" && analogy.wordId === "malum" && analogy.insert === LETTERS.waw.glyph, "7: place the و");
+  assert.ok(contrast.kind === "listen_contrast" && contrast.wordId === "malum" && contrast.options.join() === "malam,malum", "8: مَعْلَم / مَعْلُوم by ear");
+  assert.ok(rootSpot.kind === "root_spotter" && rootSpot.wordId === "malum", "9: root spotter on مَعْلُوم");
+  assert.ok(payoff.kind === "payoff_run" && payoff.rounds.map((r) => r.wordId).sort().join() === "alim,malam,malum", "10: one round per ع-ل-م word");
+  for (const r of payoff.kind === "payoff_run" ? payoff.rounds : []) assert.deepEqual([...r.options].sort(), ["alim", "alima", "maktab", "maktub", "malam", "malum"], "10: the foils on every round");
+  assert.ok(phrase.kind === "story" && phrase.display.type === "phrase" && phrase.display.wordId === "malam" && phrase.teaches.length === 0, "11: the vetted phrase, no new glue word");
+  assert.ok(grid.kind === "story" && grid.display.type === "families" && grid.display.families.map((f) => f.rootId).join() === "alm,ktb,fth", "12: three roots side by side");
+  assert.deepEqual(steps.filter(isGradedStep).map((s) => s.kind), ["letter_spot", "decode", "word_build", "decode", "analogy", "listen_contrast", "root_spotter", "payoff_run"]);
+  // The lesson is guided now (its own 12-beat manifest), like L2-1.
+  assert.equal(LESSONS.find((l) => l.id === "L2-2")!.kind, "guided");
+});
+
+test("L2-2: every line of copy is the human brief, verbatim (Arabic as tokens); popovers only on supporting words", () => {
+  const norm = (line: string) => copyText(line).replace(/[‍ـ]/g, "");
+  const brief = (line: string) => line.replace(/[‍ـ]/g, "");
+  const steps = LESSON_MANIFESTS["L2-2"].steps;
+  const want: Array<Partial<Record<"note" | "hint" | "onCorrect", string>> & { choices?: string[] }> = [
+    { note: "Two more words from ع-ل-م are up next—built with patterns you already know. Tap each word to hear it." },
+    { note: "When ʿayn connects on both sides, its open curve closes into a small flat loop: ـعـ. Tap to hear it inside a word." },
+    {
+      note: "Tap the ʿayn inside مَعْلَم.",
+      hint: "Look between mim and lam for the small closed loop ـعـ.",
+      onCorrect: "Nice—that small closed loop is ʿayn connecting to mim before it and lam after it.",
+    },
+    {
+      note: "Compare مَكْتَب with مَعْلَم. Same pattern, now with ع-ل-م—what does مَعْلَم mean?",
+      choices: ["A landmark (a place you know)", "A scholar", "Something already known"],
+      hint: "Remember what adding مَـ to the front did in مَكْتَب—it turned the action into a place.",
+      onCorrect: "Right—literally a place of knowing, which in Arabic means a landmark or notable site.",
+    },
+    {
+      note: "Tap the letters to build the Arabic word for landmark. Remember, the first slot is on the right.",
+      hint: "Start on the right with the place prefix mim, then add the three ع-ل-م letters (ʿayn, lam, mim).",
+      onCorrect: "Exactly—the first mim marks a place, and ʿayn, lam, and the final mim carry the ع-ل-م meaning.",
+    },
+    {
+      note: "Compare مَكْتُوب and مَفْتُوح with مَعْلُوم. What does مَعْلُوم mean?",
+      choices: ["Known", "A landmark", "A scholar"],
+      hint: "Look for مَـ at the start and waw near the end—that pattern describes something already done.",
+      onCorrect: "Right—something already known, using the exact same pattern as مَكْتُوب and مَفْتُوح.",
+    },
+    {
+      note: "Turn مَعْلَم into the word for known by adding one pattern letter.",
+      hint: "Drop waw right before the final mim to shift from a place to something already done.",
+      onCorrect: "Nice—adding waw before the final mim shifts the pattern from a place (مَعْلَم) to a state (مَعْلُوم).",
+    },
+    {
+      note: "Which word did you hear?",
+      hint: "Listen for the long ū from waw near the end of مَعْلُوم, compared to the short vowels in مَعْلَم.",
+      onCorrect: "Right—that stretched ū from waw is part of the whole pattern that shifts مَعْلَم into مَعْلُوم.",
+    },
+    {
+      note: "Tap the three root letters inside مَعْلُوم.",
+      hint: "Watch the two mim letters—the first مَـ belongs to the pattern, while the last mim belongs to ع-ل-م. Skip waw too.",
+      onCorrect: "Sharp eye—the first mim and waw are the green pattern, while ʿayn, lam, and the final mim are gold ع-ل-م.",
+    },
+    {
+      note: "Which word did you hear?",
+      hint: "Listen for the deep ʿayn sound and check whether you hear a long ā, a long ū, or all short vowels.",
+      onCorrect: "Got it!",
+    },
+    { note: "Read this phrase from right to left. Tap any word or hear the whole phrase, then check the English." },
+    { note: "That completes the ع-ل-م family—giving you three roots that all follow the exact same patterns. Next, you'll add a new letter and start a brand-new root." },
+  ];
+  assert.equal(steps.length, want.length);
+  steps.forEach((spec, i) => {
+    const w = want[i];
+    const s = spec as typeof spec & { choices?: readonly string[] };
+    for (const key of ["note", "hint", "onCorrect"] as const) assert.equal(s[key] && norm(s[key]!), w[key] && brief(w[key]!), `beat ${i + 1} ${key}`);
+    assert.deepEqual(s.choices ? [...s.choices] : undefined, w.choices, `beat ${i + 1} choices`);
+  });
+  // The drill words never appear as popovers before Check, and مَعْلَم / مَعْلُوم stay plain until their deductions are done.
+  const plan = buildLessonPlan("L2-2").steps;
+  for (const step of plan) assert.deepEqual(wordRefSpoilers(step), [], step.id);
+  const preCheck = (i: number) => {
+    const s = steps[i] as { note?: string; prompt?: string };
+    return `${s.note ?? ""} ${s.prompt ?? ""}`;
+  };
+  for (let i = 0; i < 6; i++) assert.doesNotMatch(preCheck(i), /\{wordref:mal(am|um)\}/, `beat ${i + 1}: no popover on a word still to be deduced`);
+  assert.doesNotMatch(preCheck(6), /\{wordref:malum\}/, "beat 7 names the target only in English");
+  // Supporting words are popovers.
+  assert.match(preCheck(3), /\{wordref:maktab\}/);
+  assert.match(preCheck(5), /\{wordref:maktub\}.*\{wordref:maftuh\}/);
+  assert.ok(!/[0-9](alim|ma.?l[au]m)/.test(JSON.stringify(steps)), "no chat-slang numerals");
+});
+
+test("L2-2 spoilers: Beats 1 / 4 / 6 never give a meaning away (New word tiles, plain ink until Check, root popovers hide later deductions)", () => {
+  const steps = buildLessonPlan("L2-2").steps;
+  const [preview, , , decodePlace, , decodeDone] = steps;
+  // Beat 1: both tiles read "New word" (also their aria-label), never Landmark / Known.
+  assert.ok(preview.kind === "story" && preview.display.type === "words");
+  assert.deepEqual(preview.kind === "story" && preview.display.type === "words" ? preview.display.hideGloss : [], ["malam", "malum"]);
+  assert.equal(LESSON_UI.newWord, "New word");
+  // Beats 4 and 6: the new word keeps its colors until Check; no choice line is a popover.
+  for (const d of [decodePlace, decodeDone]) {
+    assert.ok(d.kind === "decode" && d.plainUntilCheck === true);
+    for (const line of d.kind === "decode" ? (d.choices ?? []) : []) assert.deepEqual(wordRefIds(line), []);
+  }
+  // A root popover lists only words taught so far, minus the step's drill word and any word deduced later:
+  // in Beat 4, ع-ل-م shows عَلِمَ / عَالِم, never مَعْلُوم (Known), which Beat 6 asks for.
+  const at = (i: number) => rootRefInfo("alm", { known: wordsTaughtBefore("L2-2", steps, i), hidden: new Set([...stepDrillWords(steps[i]), ...wordsDeducedAfter(steps, i)]) }).wordIds;
+  assert.deepEqual(at(3), ["alima", "alim"], "Beat 4");
+  assert.deepEqual(at(4), ["alima", "alim"], "Beat 5 (spelling مَعْلَم; مَعْلُوم still to deduce)");
+  assert.deepEqual(at(8), ["alima", "alim", "malam"], "Beat 9 (root spotter on مَعْلُوم)");
+  assert.deepEqual([...wordsDeducedAfter(steps, 0)].sort(), ["malam", "malum"]);
+  assert.deepEqual([...wordsDeducedAfter(steps, 5)], []);
+});
+
+test("L2-2 Beat 3: the tiles show each letter in its joined shape (ZWJ only), so the target is the middle ـعـ", () => {
+  const word = WORDS.malam.voweled;
+  const tiles = letterClusters(word).map((_, i) => contextualCluster(word, i)!);
+  const ZWJ = "‍";
+  assert.deepEqual(tiles.map(formBaseLetters), letterClusters(word).map((c) => c.text), "ZWJ is the only added code point");
+  assert.ok(tiles[0].endsWith(ZWJ) && !tiles[0].startsWith(ZWJ), "مَـ joins forward only");
+  assert.ok(tiles[1].startsWith(ZWJ) && tiles[1].endsWith(ZWJ), "ـعْـ joins on both sides: the small closed loop");
+  assert.equal(formBaseLetters(LETTERS.ayn.medial), LETTERS.ayn.glyph);
+  assert.ok(tiles[3].startsWith(ZWJ) && !tiles[3].endsWith(ZWJ), "ـم ends the word");
+  // A non-connecting letter never takes a joiner after it, and the letter after it none before it (مَعْلُوم's و).
+  const malum = WORDS.malum.voweled;
+  const waw = letterClusters(malum).findIndex((c) => c.base === LETTERS.waw.glyph);
+  assert.ok(!contextualCluster(malum, waw)!.endsWith(ZWJ) && !contextualCluster(malum, waw + 1)!.startsWith(ZWJ));
+});
+
+test("L2-2 Beat 9: root spotting on مَعْلُوم is index-based, so the pattern مَـ and the root م are told apart by position", () => {
+  const roles = wordLetterRoles("malum");
+  const mim = LETTERS.mim.glyph;
+  // Two م: cluster 0 is the pattern prefix, the last cluster is the root letter.
+  assert.deepEqual(roles.map((r) => r.role), ["pattern", "root", "root", "pattern", "root"]);
+  assert.equal(roles[0].base, mim);
+  assert.equal(roles[4].base, mim);
+  const rootIdx = roles.flatMap((r, i) => (r.role === "root" ? [i] : []));
+  assert.deepEqual(rootIdx, [1, 2, 4]);
+  // The RootSpotter's own roles (word + root letters + template) agree.
+  assert.deepEqual(getWordClusterRoles(WORDS.malum.voweled, ROOTS.alm.letters, { template: wordTemplate("malum") }).map((c) => c.role), roles.map((r) => r.role));
+  const size = 3;
+  const tap = (...idx: number[]) => idx.reduce((s, i) => rootSpotToggle(s, i, size), { picked: [] as number[], hinted: [] as number[] } as { picked: readonly number[]; hinted: readonly number[] });
+  // Tapping the prefix مَـ (index 0) instead of the final م is wrong, even though the letters are equal.
+  assert.deepEqual(rootSpotResult(tap(0, 1, 2), rootIdx, size), { ready: true, correct: false });
+  assert.deepEqual(rootSpotResult(tap(1, 2, 4), rootIdx, size), { ready: true, correct: true });
+  assert.deepEqual(rootSpotResult(tap(4, 1, 2), rootIdx, size), { ready: true, correct: true }, "tap order doesn't matter");
+  // The tray never holds more than 3; a 4th tap is ignored, a tap on a picked letter removes it.
+  assert.deepEqual(tap(0, 1, 2, 4).picked, [0, 1, 2]);
+  assert.deepEqual(tap(0, 1, 0).picked, [1]);
+  // Hint on a full tray (prefix م + ع + و) replaces the latest wrong pick with the next root letter.
+  const full = tap(0, 1, 3);
+  const hinted = rootSpotHint(full, rootIdx, size);
+  assert.deepEqual(hinted, { picked: [0, 1], hinted: [2] }, "و (the latest wrong pick) makes room for ل");
+  assert.equal(rootSpotSelected(hinted).length, size, "never 4 selections, so Check stays reachable");
+  const twice = rootSpotHint(hinted, rootIdx, size);
+  assert.deepEqual(twice, { picked: [1], hinted: [2, 4] }, "then the prefix مَـ makes room for the final م");
+  assert.deepEqual(rootSpotResult(twice, rootIdx, size), { ready: true, correct: true });
+  // A hinted letter can't be toggled off; a hint with every root letter already picked changes nothing.
+  assert.deepEqual(rootSpotToggle(twice, 2, size), twice);
+  const solved = tap(1, 2, 4);
+  assert.deepEqual(rootSpotHint(solved, rootIdx, size), solved);
+});
+
+test("L2-2 Beat 11: هٰذَا مَعْلَم مَعْلُوم plays word by word in logical reading order (index 0 first, shown rightmost), existing clips only", async () => {
+  const words = phraseWords(WORDS.malam.phraseVoweled);
+  assert.deepEqual(words.map((w) => w.token), [GLUE_WORDS.hatha.text, WORDS.malam.voweled, WORDS.malum.voweled]);
+  assert.deepEqual(words.map((w) => w.key), ["glue_hatha", "malam", "malum"]);
+  for (const w of words) assert.ok(AUDIO_CLIPS_BY_KEY.has(w.key!) && existsSync(`public/audio/${w.key}.mp3`), `${w.key} is an existing clip`);
+  assert.deepEqual(phraseChunks(words).map((c) => c.text), words.map((w) => w.token), "no joined chunk: every word is its own tile");
+  const played: string[] = [];
+  const marks: Array<number | null> = [];
+  const how = await playPhrase(words, { play: async (key) => (played.push(key), "ended"), pause: async () => {}, alive: () => true, onWord: (i) => marks.push(i) });
+  assert.deepEqual(played, ["glue_hatha", "malam", "malum"]);
+  assert.deepEqual(marks, [0, 1, 2, null]);
+  assert.equal(how, "done");
+  // Old L2-2 introduced no glue word, and L2-3 to L2-P need nothing new from it.
+  assert.deepEqual(LESSONS.find((l) => l.id === "L2-2")!.gluesIntroduced, []);
+  for (const id of ["L2-3", "L2-4", "L2-P"] as LessonId[]) assert.deepEqual(compileLesson(id).autoTaught, [], id);
+  assert.equal(AUDIO_CLIPS.length, 94, "no new clip was needed");
+});
+
+test("L2-2 Beat 12: ع-ل-م, ك-ت-ب and ف-ت-ح line up strictly by pattern (action, person, place, already done), an empty slot for ف-ت-ح's place", () => {
+  const beat12 = LESSON_MANIFESTS["L2-2"].steps[11];
+  assert.ok(beat12.kind === "family_compare");
+  const rows = familyPatternRows(beat12.families);
+  assert.deepEqual(
+    rows.map((r) => [r.key, ...r.cells]),
+    [
+      ["verb", "alima", "kataba", "fataha"],
+      ["faail", "alim", "katib", "fatih"],
+      ["mafal", "malam", "maktab", null],
+      ["mafool", "malum", "maktub", "maftuh"],
+    ],
+  );
+  const rowKey = (id: WordId) => WORDS[id].pattern ?? (WORDS[id].role === "verb" ? "verb" : "other");
+  for (const row of rows) for (const id of row.cells) if (id) assert.equal(rowKey(id), row.key, `${id} sits on its own pattern's row`);
+  assert.deepEqual(
+    rows.slice(1).map((r) => PATTERN_ENTITIES[r.key as "faail"].tagLabel),
+    ["Person", "Place", "Already done"],
+  );
+  assert.equal(LESSON_UI.familyRowVerb, "Action (verb)");
+  // Every word is tap-to-hear with an existing clip, and shows both colors (so the micro-key belongs).
+  for (const id of beat12.families.flatMap((f) => f.wordIds)) {
+    assert.ok(AUDIO_CLIPS_BY_KEY.has(id), `${id} has a clip`);
+    if (WORDS[id].pattern) assert.ok(wordLetterRoles(id).some((r) => r.role === "pattern") && wordLetterRoles(id).some((r) => r.role === "root"), id);
+  }
+});
+
+test("L2-2 FSRS: the payoff grades مَعْلَم and مَعْلُوم (and reviews عَالِم); finishing the lesson unlocks both new words", () => {
+  const steps = buildLessonPlan("L2-2").steps;
+  const graded = new Set(steps.flatMap((s) => (s.kind === "payoff_run" ? s.rounds.map((r) => r.wordId) : s.kind === "blind_audio" ? [s.wordId] : [])));
+  assert.deepEqual([...graded].sort(), ["alim", "malam", "malum"]);
+  let st = createInitialState();
+  for (const id of ["L1-1", "L1-2", "L1-3", "L1-P", "L2-1"] as LessonId[]) st = must(completeLesson(st, id, T0));
+  const next = must(completeLesson(st, "L2-2", T0 + 60_000, { malam: CLEAN, malum: CLEAN, alim: CLEAN }));
+  assert.ok(next.unlockedWords.malam && next.unlockedWords.malum, "the lesson's words unlock");
+  assert.deepEqual(next.unlockedWords.maktab, st.unlockedWords.maktab, "a foil is never reviewed");
 });
 
 /* ---------- Report ---------- */

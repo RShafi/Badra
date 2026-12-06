@@ -18,6 +18,9 @@ import type { ShortMarkId, VowelPairId } from "../entities/vowels";
 import type { DotFamilyId } from "../mvpCurriculum";
 import type { AcousticDuelId, EarContrastLetter, GlueId, LessonId, PatternId, RootId, WordId } from "../types";
 
+/** A letter's shapes, as a teach card shows them: on its own, at the start, in the middle, at the end of a word. */
+export type LetterFormId = "alone" | "start" | "middle" | "end";
+
 /** Optional human copy a step can carry. */
 export interface StepText {
   /** Replaces the routine prompt (graded) or the default body (teach); a shape-shifter spotlight's intro. */
@@ -108,6 +111,11 @@ export type StepSpec = StepText &
      * (its pair in `lookAlike.wordId`) next to this letter joining the letter after it (its pair in `wordId`).
      */
     | { kind: "teach_shape_shifter"; letter: LetterId; wordId: WordId; lookAlike?: { letter: LetterId; wordId: WordId } }
+    /**
+     * A letter's shapes side by side in neutral ink (`forms`, right to left: on its own, start, middle, end;
+     * ZWJ-built, no added letters), the letter tap-to-hear, then "Hear it in" `wordId`. `note` is the title.
+     */
+    | { kind: "teach_letter_forms"; letter: LetterId; forms: readonly LetterFormId[]; wordId: WordId }
     /** The 3-part vowel card: short mark · long-vowel letter alone · combined long vowel. */
     | { kind: "teach_vowel_pair"; pair: VowelPairId }
     /** Short-vowel marks shown letter by letter in a word. */
@@ -146,7 +154,8 @@ export type StepSpec = StepText &
     | { kind: "dot_place"; wordId: WordId; letter: LetterId }
     /** Does the letter at `position` connect to the next one? (base-letter index, right to left) */
     | { kind: "connect_break"; wordId: WordId; position: number }
-    | { kind: "letter_spot"; wordId: WordId; letters: readonly LetterId[] }
+    /** `joinedTiles`: each tile shows its letter in the shape it has inside the joined word (e.g. the middle ـعـ). */
+    | { kind: "letter_spot"; wordId: WordId; letters: readonly LetterId[]; joinedTiles?: boolean }
     /**
      * Hear one vetted word or glue word, pick it from Arabic-only tiles (glue words welcome, unlike
      * `audio_pick`). `introduces`: glue words this step teaches on sight; the first one sits on a
@@ -167,17 +176,19 @@ export type StepSpec = StepText &
     /**
      * Spell a word from its letters (foundational), or forge it from its root (pattern words).
      * `tiles: "letters"` spells any word, pattern words included, from its bare letters (no vowel marks), right to left.
+     * `hideTarget`: spell it from its sound and meaning only; the spelled word shows after the last tile.
      */
-    | ({ kind: "word_build"; wordId: WordId; tiles?: "letters"; callout?: VowelCalloutSpec } & TeachesPattern & TeachesRoot)
+    | ({ kind: "word_build"; wordId: WordId; tiles?: "letters"; hideTarget?: boolean; callout?: VowelCalloutSpec } & TeachesPattern & TeachesRoot)
     /** Turn `from` into `wordId` by placing one letter (`insert`) in the right gap. */
     | ({ kind: "analogy_mirror"; from: WordId; wordId: WordId; insert: LetterId } & TeachesPattern)
     | ({ kind: "root_spot"; wordId: WordId } & TeachesPattern)
     /**
      * Hear a new word from a known root + pattern; pick its meaning before being told. Options are word
      * meanings, or `choices`: English answers, the first one right. `compareWith` shows one or more known words with
-     * the same pattern above it (root letters gold, pattern letters green).
+     * the same pattern above it (root letters gold, pattern letters green). `plainUntilCheck`: the new word
+     * stays plain ink until Check, then shows its root and pattern colors.
      */
-    | ({ kind: "decode_word"; wordId: WordId; compareWith?: CompareWith } & ({ options: readonly WordId[]; choices?: never } | { choices: readonly CopyLine[]; options?: never }) & FixedOrder)
+    | ({ kind: "decode_word"; wordId: WordId; compareWith?: CompareWith; plainUntilCheck?: boolean } & ({ options: readonly WordId[]; choices?: never } | { choices: readonly CopyLine[]; options?: never }) & FixedOrder)
     /** Root + word-pattern clues → meaning (foils from the same root). */
     | { kind: "deduce_word"; wordId: WordId }
     /**

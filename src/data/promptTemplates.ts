@@ -50,6 +50,7 @@ export const TEACH_TEMPLATES = {
     title: "Connecting and non-connecting letters",
     body: "Most letters join the letter after them. Six never do, so the next letter starts a new group.",
   },
+  forms: { eyebrow: "Letter shapes", title: "{{letter}} changes shape as it connects" },
   connect_rule: {
     eyebrow: "Joining rule",
     title: "A non-connecting letter",
@@ -115,6 +116,15 @@ export const LESSON_UI = {
   gapAfter: "Gap after it",
   joinsNext: "Joins the next letter",
   hearSentence: "Hear the whole sentence",
+  /** The default title of a listening pick. */
+  whichWord: "Which word did you hear?",
+  /** A letter-shapes strip (right to left): the letter on its own, then joined at the start / middle / end of a word. */
+  formAlone: "On its own",
+  formStart: "Start",
+  formMiddle: "Middle",
+  formEnd: "End",
+  /** A spelling-by-ear build: the word's meaning, shown instead of its spelling. */
+  meaning: "Meaning",
   correct: "That's it.",
   wrong: "Not quite. The right answer is highlighted.",
   retry: "One more try. You've got this.",
