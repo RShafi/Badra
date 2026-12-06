@@ -118,3 +118,23 @@ export interface AcousticDuel {
   contrast: readonly [string, string];
   pairs: ReadonlyArray<readonly [string, string]>;
 }
+
+/** A hard letter that has a one-tap ear contrast (SPEC §12N), by letter id. */
+export type EarContrastLetter = "ayn";
+
+/** One side of an ear contrast: an owner-supplied open syllable and its short plain-text button label. */
+export interface EarContrastSide {
+  /** Clip suffix: the clip is `contrast_{id}`. ASCII, file-safe. */
+  id: string;
+  /** Owner-supplied voweled syllable, shown and voiced verbatim (TTS adds only a full stop). */
+  text: string;
+  /** Short plain label under the button (no glossary popover: the button itself is tappable). */
+  label: string;
+}
+
+/** A hard letter's syllable (`hard`) next to the plain sound it must never collapse into (`plain`). */
+export interface EarContrastPair {
+  letter: EarContrastLetter;
+  plain: EarContrastSide;
+  hard: EarContrastSide;
+}

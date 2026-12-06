@@ -109,6 +109,11 @@ export const LESSON_UI = {
   /** Word-family comparison row labels (a row with a word pattern shows the pattern's tag label instead). */
   familyRowVerb: "Action (verb)",
   familyRowOther: "More words",
+  /** The one-tap ear contrast under a hard letter's card. */
+  hearDifference: "Hear the difference",
+  /** A look-alike trap: the look-alike letter leaves a gap; the spotted letter joins the next one. */
+  gapAfter: "Gap after it",
+  joinsNext: "Joins the next letter",
   hearSentence: "Hear the whole sentence",
   correct: "That's it.",
   wrong: "Not quite. The right answer is highlighted.",

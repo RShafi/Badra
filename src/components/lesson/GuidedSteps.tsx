@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArabicRoles, ArabicSegments, ArabicText, CeramicButton, CustomGlyph, SurfacePlate, WordTile } from "@/components/ceramic";
 import { ARTICLE_AUDIO_KEY, glueAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
 import { PATTERN_ENTITIES, familyPatternRows, type FamilyRowKey } from "@/data/entities/patterns";
+import { letterByGlyph } from "@/data/entities/letters";
 import { LESSONS_BY_ID } from "@/data/mvpCurriculum";
 import { DEFINITE_PREFIX, GLUE_WORDS, ROOTS, WORDS } from "@/data/mvpLexicon";
 import { LESSON_UI } from "@/data/promptTemplates";
@@ -11,7 +12,7 @@ import type { GlueId, PatternId, RootId, WordId } from "@/data/types";
 import { copyText } from "@/data/copy";
 import { wordLetterRoles } from "@/data/entities/patterns";
 import { letterClusters, letterForms } from "@/engine/arabicUtils";
-import { passageSentences, type LessonStep, type StoryDisplay } from "@/engine/lessonPlan";
+import { passageSentences, type LessonStep, type LookAlikePair, type StoryDisplay } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
 import { phraseWords } from "@/lib/phrasePlayback";
@@ -311,6 +312,8 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
   useLessonKeys({ onNumber: (n) => toggle(n - 1), onEnter: () => (checked ? proceed() : check()), onSpace: () => void playAudio(wordAudioKey(step.wordId)) });
 
   const spot = step.spotlight;
+  // A look-alike trap shows the two letters joining vs. leaving a gap; otherwise the letter's two shapes.
+  const shapes = spot ? step.lookAlike ? <LookAlikePairView pair={step.lookAlike} /> : <ShapePair letter={spot} /> : null;
   return (
     <div className="flex flex-col gap-5" data-qa="letter-spot">
       {spot && step.copy?.intro ? (
@@ -318,11 +321,11 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
           <p className="text-[15px] leading-relaxed text-ink">
             <CopyText line={step.copy.intro} />
           </p>
-          <ShapePair letter={spot} />
+          {shapes}
         </SurfacePlate>
       ) : null}
       <ExercisePrompt eyebrow={spot ? "Shape spotlight" : "Find the letters"} title={promptTitle(step.copy, need === 1 ? "Tap the letter" : `Tap the ${need} letters`)} />
-      {spot && !step.copy?.intro ? <ShapePair letter={spot} /> : null}
+      {spot && !step.copy?.intro ? shapes : null}
       <ListenButton onClick={() => void playAudio(wordAudioKey(step.wordId))} label="Hear the word" />
 
       <div className="flex justify-center">
@@ -400,6 +403,33 @@ function ShapePair({ letter }: { letter: string }) {
           <span className="text-center text-xs font-semibold text-ink-muted">{label}</span>
         </SurfacePlate>
       ))}
+    </div>
+  );
+}
+
+/**
+ * A look-alike trap: the look-alike letter with the letter after it (a gap: it never joins forward) next to
+ * the spotted letter joining the letter after it. Both are pure cluster slices of vetted words; the two
+ * letters are colored (color only, so the joins hold) and the right cell sits first, as Arabic reads.
+ */
+function LookAlikePairView({ pair }: { pair: LookAlikePair }) {
+  const cells = [
+    { key: "joined", label: LESSON_UI.joinsNext, text: pair.joined, letter: pair.joinedLetter, name: letterByGlyph(pair.joinedLetter)?.name },
+    { key: "gapped", label: LESSON_UI.gapAfter, text: pair.gapped, letter: pair.gappedLetter, name: letterByGlyph(pair.gappedLetter)?.name },
+  ];
+  return (
+    <div dir="rtl" className="grid grid-cols-2 gap-3" data-qa="look-alike">
+      {cells.map((cell) => {
+        const clusters = letterClusters(cell.text);
+        return (
+          <SurfacePlate key={cell.key} tone="elevated" padding="sm" className="flex flex-col items-center gap-1 px-2" data-qa={`look-alike-${cell.key}`} data-letter={cell.letter}>
+            <ArabicSegments className="text-[56px] text-ink" segments={clusters.map((c, i) => ({ text: c.text, marked: i === 0 }))} />
+            <span dir="ltr" className="text-center text-xs font-semibold text-ink-muted">
+              <span className="font-extrabold text-ink">{cell.name}</span> · {cell.label}
+            </span>
+          </SurfacePlate>
+        );
+      })}
     </div>
   );
 }
@@ -507,7 +537,7 @@ export function AnalogyMirror({ step, onComplete }: ExerciseProps<Step<"analogy"
 /**
  * Hear a new word built from a known root + word pattern; pick its English meaning. Also renders the
  * ungraded 1-tap `guess` (the runner never re-queues, grades or schedules it): it shows the known root
- * letters in gold. With `compareWith` (either kind) a known word sits above the new one, both with root
+ * letters in gold. With `compareWith` (either kind) one or more known words sit above the new one, all with root
  * letters gold and pattern letters green; `choices` are English answers instead of word meanings.
  */
 export function Decode({ step, onComplete }: ExerciseProps<Step<"decode"> | Step<"guess">>) {
@@ -521,7 +551,11 @@ export function Decode({ step, onComplete }: ExerciseProps<Step<"decode"> | Step
       <ExercisePrompt eyebrow={guess ? LESSON_UI.justAGuess : "Figure it out"} title={promptTitle(step.copy, "What do you think it means?")} />
       {compareWith ? (
         <div className="flex flex-col items-center gap-2" data-qa="pattern-compare">
-          <PatternWord wordId={compareWith} caption={firstGloss(compareWith)} showRoot />
+          <div dir="rtl" className="flex flex-wrap justify-center gap-2.5">
+            {compareWith.map((id) => (
+              <PatternWord key={id} wordId={id} caption={firstGloss(id)} showRoot size={compareWith.length > 1 ? "text-[40px]" : undefined} />
+            ))}
+          </div>
           <CustomGlyph name="arrowRight" size={20} className="rotate-90 text-ink-muted" />
           <PatternWord wordId={step.wordId} caption={LESSON_UI.newWord} showRoot />
           <PatternLegend showRoot />

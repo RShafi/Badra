@@ -45,6 +45,26 @@ type StepViewProps = {
  * a sight word shows it on a tap-to-hear card under its intro.
  */
 export function StepView(props: StepViewProps) {
+  const footnote = "copy" in props.step && typeof props.step.copy === "object" ? props.step.copy?.footnote : undefined;
+  if (!footnote) return <StepWithIntro {...props} />;
+  return (
+    <div className="flex flex-col gap-4">
+      <StepWithIntro {...props} />
+      <StepFootnote line={footnote} />
+    </div>
+  );
+}
+
+/** A step's footnote: a short secondary note on a flat plate under the exercise (copy through `GlossaryText`). */
+function StepFootnote({ line }: { line: string }) {
+  return (
+    <SurfacePlate padding="sm" className="px-4 text-[14px] leading-relaxed text-ink-muted" data-qa="step-footnote">
+      <CopyText line={line} />
+    </SurfacePlate>
+  );
+}
+
+function StepWithIntro(props: StepViewProps) {
   const { step } = props;
   const copy = step.kind !== "letter_spot" && "copy" in step && typeof step.copy === "object" ? step.copy : undefined;
   const intro = copy?.intro;

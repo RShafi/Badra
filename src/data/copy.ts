@@ -6,6 +6,7 @@
  *                    Opt-in, for supporting / reference words only: never a drill's target (spoiler rule).
  *   {letter:ba}    → LETTERS.ba.glyph                    (ب)
  *   {start:kaf}    → LETTERS.kaf.initial, the joined start shape (ZWJ only, no added letters)
+ *   {middle:ayn}   → LETTERS.ayn.medial, the joined middle shape (ZWJ on both sides, no added letters)
  *   {vowel:fatha}  → MARK_DISPLAY.fatha, the mark on its own ({vowel:sukun} → SUKUN_DISPLAY)
  *   {long:a}       → LONG_DISPLAY.a, short vowel + long-vowel letter
  *   {glue:fi}      → GLUE_WORDS.fi.text                  (فِي)
@@ -13,6 +14,7 @@
  *                    core meaning, the root's words taught so far)
  *   {article}      → DEFINITE_PREFIX.text                (الـ)
  *   {cluster:maktab:0} → letter cluster 0 of WORDS.maktab, in its joined shape (مَ + ZWJ; a pure split)
+ *   {contrast:ayn_a} → an ear-contrast syllable (EAR_CONTRASTS, owner-supplied), e.g. عَ next to أَ
  * Glossary terms (`entities/glossary.ts`) are English, not Arabic tokens: `{fatha}` renders the entry's
  * display name and `{root|roots}` a custom label; the UI underlines them and opens the entry. A glossary
  * token has no colon, so `{root}` is the glossary term and `{root:ktb}` the root letters.
@@ -23,7 +25,7 @@ import { joinedCluster } from "@/engine/arabicUtils";
 import { GLOSSARY_TOKEN_SOURCE, glossaryLabel, isGlossaryId, type GlossaryId } from "./entities/glossary";
 import { LETTERS, isLetterId } from "./entities/letters";
 import { LONG_DISPLAY, MARK_DISPLAY, SUKUN_DISPLAY } from "./entities/vowels";
-import { DEFINITE_PREFIX, GLUE_WORDS, ROOTS, WORDS } from "./mvpLexicon";
+import { DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_WORDS, ROOTS, WORDS } from "./mvpLexicon";
 import type { GlueId, RootId, WordId } from "./types";
 
 /** A copy line: English with `{kind:id}` tokens for any Arabic. */
@@ -43,7 +45,7 @@ export type CopyPart =
  * The guards keep a template's `{{param}}` slot from matching.
  */
 const TOKEN = new RegExp(
-  String.raw`(?<!\{)\{(?:(word|wordref|letter|start|vowel|long|glue|root|cluster):([A-Za-z_-]+(?::\d+)?)|(article)|${GLOSSARY_TOKEN_SOURCE})\}(?!\})`,
+  String.raw`(?<!\{)\{(?:(word|wordref|letter|start|middle|vowel|long|glue|root|cluster|contrast):([A-Za-z_-]+(?::\d+)?)|(article)|${GLOSSARY_TOKEN_SOURCE})\}(?!\})`,
   "g",
 );
 
@@ -72,6 +74,15 @@ export function resolveToken(kind: string, id: string | undefined): string {
       return letterToken(id).glyph;
     case "start":
       return letterToken(id).initial;
+    case "middle":
+      return letterToken(id).medial;
+    case "contrast": {
+      const side = Object.values(EAR_CONTRASTS)
+        .flatMap((pair) => [pair.plain, pair.hard])
+        .find((s) => s.id === id);
+      if (!side) throw new Error(`copy: unknown contrast token "${id}"`);
+      return side.text;
+    }
     case "vowel": {
       const mark = id === "sukun" ? SUKUN_DISPLAY : MARK_DISPLAY[id as keyof typeof MARK_DISPLAY];
       if (!mark) throw new Error(`copy: unknown vowel token "${id}"`);

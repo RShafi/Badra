@@ -109,13 +109,13 @@ const LETTER_LIST: readonly LetterEntity[] = [
   }),
   defineLetter({
     id: "ayn", glyph: "ع", tts: "عَ", name: "ʿayn", latin: "ʿ", isShapeShifter: true, dotCount: 0, dotPosition: "none",
-    sound: "A deep throat sound with no English match: tighten your throat and say “ah”.",
+    sound: "The voiced twin of ḥ, made in the same deep throat spot: a gentle squeeze with your voice on, never a plain “a”.",
     shapeNote: "An open curve with no dots. In the middle of a word it closes into a small loop.",
   }),
   defineLetter({
     id: "lam", glyph: "ل", tts: "لَ", name: "lām", latin: "l", isShapeShifter: false, dotCount: 0, dotPosition: "none",
     sound: "l, as in “lamp”.",
-    shapeNote: "A tall stroke with a curve at the bottom.",
+    shapeNote: "A tall stroke with a curve at the bottom. Unlike alif, it connects to the letter after it.",
   }),
   defineLetter({
     id: "dha", glyph: "ظ", tts: "ظَ", name: "ẓāʼ", latin: "ẓ", isShapeShifter: false, dotCount: 1, dotPosition: "above",

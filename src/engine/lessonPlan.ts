@@ -17,11 +17,11 @@ import { PATTERN_ENTITIES } from "@/data/entities/patterns";
 import { ROOT_ENTITIES } from "@/data/entities/roots";
 import { MARK_DISPLAY, SUKUN_DISPLAY, VOWEL_PAIRS, vowelPairConcepts, type ShortMarkId, type VowelPairId } from "@/data/entities/vowels";
 import { lexId, type LexRef } from "@/data/entities/lexicon";
-import { LESSON_MANIFESTS, type FamilyExtras, type LessonManifest, type StepSpec, type StepText, type VowelCalloutSpec } from "@/data/lessons";
+import { LESSON_MANIFESTS, type CompareWith, type FamilyExtras, type LessonManifest, type StepSpec, type StepText, type VowelCalloutSpec } from "@/data/lessons";
 import { LESSONS, LESSONS_BY_ID, PLACEMENT_GATE, dotFamilyOf, type DotConfig, type DotFamilyId, type LessonNode } from "@/data/mvpCurriculum";
-import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, GLUE_IDS, GLUE_WORDS, PATTERNS, ROOTS, WORD_IDS, WORDS, isPatternRole } from "@/data/mvpLexicon";
+import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_IDS, GLUE_WORDS, PATTERNS, ROOTS, WORD_IDS, WORDS, isPatternRole } from "@/data/mvpLexicon";
 import { PROMPT_TEMPLATES as P, TEACH_TEMPLATES as T } from "@/data/promptTemplates";
-import type { AcousticDuelId, CousinOption, GlueId, LessonId, PatternId, RootId, WordEntity, WordId } from "@/data/types";
+import type { AcousticDuelId, CousinOption, EarContrastLetter, GlueId, LessonId, PatternId, RootId, WordEntity, WordId } from "@/data/types";
 import {
   hasDefiniteArticle,
   isNonConnector,
@@ -46,7 +46,8 @@ export type ChoiceStep = { id: string; correctIndex: number };
 /** A Micro-Teach Beat: the isolated shape / rule + audio + plain English, before anything is asked. */
 export type TeachCard =
   /** Tap-to-hear letter cards; with `dots`, the letters' shared base shape too; with `wordId`, the letters marked in that word. */
-  | { topic: "letters"; letters: readonly string[]; wordId?: WordId; dots?: DotFamilyId }
+  /** `contrast`: a hard letter (one of `letters`) shows its one-tap ear contrast under its card (`EAR_CONTRASTS`). */
+  | { topic: "letters"; letters: readonly string[]; wordId?: WordId; dots?: DotFamilyId; contrast?: EarContrastLetter }
   | { topic: "joins"; letters: readonly string[]; wordId: WordId }
   /** One non-connecting letter: `joined` (the letter before it + it) next to `gapped` (it + the next letter), both pure slices of the word. */
   | { topic: "connect_rule"; letter: string; wordId: WordId; joined?: string; gapped?: string }
@@ -81,9 +82,23 @@ export interface StepCopy {
   onCorrect?: CopyLine;
   /** Shown after checking, right or wrong. */
   reveal?: CopyLine;
+  /** A short secondary note under the exercise, shown before Check. */
+  footnote?: CopyLine;
 }
 
 type WithCopy = { copy?: StepCopy };
+
+/**
+ * A look-alike trap on a letter spot: `gapped` is a look-alike letter (e.g. `ا`) with the letter after it,
+ * leaving a gap; `joined` is the spotted letter (e.g. `ل`) joining the letter after it. Both are pure
+ * cluster slices of vetted words; `gappedLetter` / `joinedLetter` are the two letters on their own.
+ */
+export interface LookAlikePair {
+  gappedLetter: string;
+  gapped: string;
+  joinedLetter: string;
+  joined: string;
+}
 
 /**
  * An inline vowel note on a listening step: `cluster` (a pure letter split of a vetted word) shown next
@@ -148,7 +163,7 @@ export type LessonStep =
    * Tap letters inside a joined word (cluster indices). With `spotlight`, the letter's own shape and its
    * joined start shape are shown side by side first (shape-shifter spotlight), and the step teaches it.
    */
-  | ({ kind: "letter_spot"; id: string; wordId: WordId; targets: readonly number[]; spotlight?: string } & WithCopy)
+  | ({ kind: "letter_spot"; id: string; wordId: WordId; targets: readonly number[]; spotlight?: string; lookAlike?: LookAlikePair } & WithCopy)
   /** Two look-alike words: hear one, pick it (vowel / sound contrast). */
   | ({ kind: "listen_contrast"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy & WithCallout)
   /**
@@ -161,14 +176,14 @@ export type LessonStep =
    * `choices` (English answers), `options` is empty and `correctIndex` points into `choices`; `compareWith`
    * shows a known word with the same pattern above it.
    */
-  | ({ kind: "decode"; wordId: WordId; options: readonly WordId[]; choices?: readonly CopyLine[]; compareWith?: WordId } & ChoiceStep & WithCopy)
+  | ({ kind: "decode"; wordId: WordId; options: readonly WordId[]; choices?: readonly CopyLine[]; compareWith?: readonly WordId[] } & ChoiceStep & WithCopy)
   /**
    * An ungraded 1-tap guess by ear (same screen as `decode`; never re-queued, never graded, never scheduled).
    * `choices`: English answers (copy lines) instead of word meanings; then `options` is empty and
    * `correctIndex` points into `choices`. `compareWith`: a known word shown above, both words with their
    * pattern letters marked. `newRoot`: the copy introduces the word's root, which is not taught yet.
    */
-  | ({ kind: "guess"; wordId: WordId; options: readonly WordId[]; choices?: readonly CopyLine[]; compareWith?: WordId; newRoot?: true } & ChoiceStep & WithCopy)
+  | ({ kind: "guess"; wordId: WordId; options: readonly WordId[]; choices?: readonly CopyLine[]; compareWith?: readonly WordId[]; newRoot?: true } & ChoiceStep & WithCopy)
   /** An English meaning → pick the Arabic word that has it. */
   | ({ kind: "meaning_pick"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy)
   /** Payoff: hear each word in turn and pick it, no hints. Reports one outcome per word. */
@@ -330,12 +345,15 @@ function ownConcepts(step: LessonStep): { teaches: string[]; requires: string[] 
       return { teaches: [`word:${step.wordId}`], requires: [`word:${step.fromId}`, "vowel:long_a"] };
     case "decode": {
       const w = WORDS[step.wordId];
-      return { teaches: [`word:${step.wordId}`], requires: [`root:${w.rootId}`, `pattern:${w.pattern}`, ...(step.compareWith ? [`word:${step.compareWith}`] : [])] };
+      return { teaches: [`word:${step.wordId}`], requires: [`root:${w.rootId}`, `pattern:${w.pattern}`, ...(step.compareWith ?? []).map((id) => `word:${id}`)] };
     }
     case "guess":
       // A guess on a brand-new root introduces it in its own copy (and teaches nothing: it is a teaser).
-      if (step.newRoot) return { teaches: [], requires: step.compareWith ? [`word:${step.compareWith}`] : [] };
-      return { teaches: [], requires: WORDS[step.wordId].rootId ? [`root:${WORDS[step.wordId].rootId}`] : [] };
+      if (step.newRoot) return { teaches: [], requires: (step.compareWith ?? []).map((id) => `word:${id}`) };
+      return {
+        teaches: [],
+        requires: [...(WORDS[step.wordId].rootId ? [`root:${WORDS[step.wordId].rootId}`] : []), ...(step.compareWith ?? []).map((id) => `word:${id}`)],
+      };
     case "payoff_run":
       return { teaches: [], requires: unique(step.rounds.flatMap((r) => r.options).map((id) => `word:${id}`)) };
     case "comprehension":
@@ -863,7 +881,29 @@ function copyFor(spec: StepText, prompt: CopyLine, extra: Partial<StepCopy> = {}
   if (spec.hint) copy.wrongHint = spec.hint;
   if (spec.onCorrect) copy.onCorrect = spec.onCorrect;
   if (spec.reveal) copy.reveal = spec.reveal;
+  if (spec.footnote) copy.footnote = spec.footnote;
   return copy;
+}
+
+/** A manifest's `compareWith` (one word or several) as a list. */
+const compareList = (value: CompareWith | undefined): readonly WordId[] | undefined => (value === undefined ? undefined : typeof value === "string" ? [value] : [...value]);
+
+/**
+ * The look-alike trap pair: `lookAlike` (a non-connecting letter) with the letter after it in its word, and the
+ * spotted letter with the letter after it in the step's word. Pure cluster slices of vetted words.
+ */
+function lookAlikePair(letter: LetterId, wordId: WordId, lookAlike: { letter: LetterId; wordId: WordId }): LookAlikePair {
+  const pairAfter = (id: WordId, glyph: string, what: string) => {
+    const clusters = letterClusters(WORDS[id].voweled);
+    const i = clusters.findIndex((c) => c.base === glyph);
+    need(i >= 0 && i + 1 < clusters.length ? i : null, `${what}: ${glyph} has no letter after it in ${id}`);
+    return clusters[i].text + clusters[i + 1].text;
+  };
+  const gappedLetter = LETTERS[lookAlike.letter].glyph;
+  const joinedLetter = LETTERS[letter].glyph;
+  need(!LETTERS[lookAlike.letter].connectsLeft ? true : null, `lookAlike ${lookAlike.letter} must be a non-connecting letter`);
+  need(LETTERS[letter].connectsLeft ? true : null, `${letter} must connect to the letter after it`);
+  return { gappedLetter, gapped: pairAfter(lookAlike.wordId, gappedLetter, "lookAlike"), joinedLetter, joined: pairAfter(wordId, joinedLetter, "spotlight") };
 }
 
 /** The cluster index of a letter inside a word (−1 if absent). */
@@ -937,7 +977,11 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
     }
     case "teach_letter": {
       const glyphs = spec.letters.map((id) => LETTERS[id].glyph);
-      return t.teach({ topic: "letters", letters: glyphs, ...(spec.wordId ? { wordId: spec.wordId } : {}), dots: spec.dots }, spec.note);
+      if (spec.contrast) need(spec.letters.includes(EAR_CONTRASTS[spec.contrast].letter) ? true : null, `teach_letter: the ${spec.contrast} ear contrast needs ${spec.contrast} among its letters`);
+      return t.teach(
+        { topic: "letters", letters: glyphs, ...(spec.wordId ? { wordId: spec.wordId } : {}), dots: spec.dots, ...(spec.contrast ? { contrast: spec.contrast } : {}) },
+        spec.note,
+      );
     }
     case "teach_shape_shifter": {
       const glyph = LETTERS[spec.letter].glyph;
@@ -949,6 +993,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         wordId: spec.wordId,
         targets: [target],
         spotlight: glyph,
+        ...(spec.lookAlike ? { lookAlike: lookAlikePair(spec.letter, spec.wordId, spec.lookAlike) } : {}),
         copy: {
           // A manifest that gives only a `prompt` has one line for both, so there is no separate intro.
           ...(spec.note || !spec.prompt ? { intro: spec.note ?? fillTemplate(P.shape_shifter, { letter: letterIdTok(spec.letter), start: `{start:${spec.letter}}` }) } : {}),
@@ -956,6 +1001,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
           ...(spec.hint ? { wrongHint: spec.hint } : {}),
           ...(spec.onCorrect ? { onCorrect: spec.onCorrect } : {}),
           ...(spec.reveal ? { reveal: spec.reveal } : {}),
+          ...(spec.footnote ? { footnote: spec.footnote } : {}),
         },
       });
     }
@@ -1151,7 +1197,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
     case "decode_word": {
       const id = `${seed}:decode:${spec.wordId}`;
       const copy = copyFor(spec, fillTemplate(P.decode_word, { word: tok.word(spec.wordId) }));
-      const compare = spec.compareWith ? { compareWith: spec.compareWith } : {};
+      const compare = spec.compareWith ? { compareWith: compareList(spec.compareWith) } : {};
       if (spec.choices) {
         // The first listed choice is the answer.
         const choices = fixed ? [...spec.choices] : seededShuffle(spec.choices, `${seed}:decode-choices:${spec.wordId}`);
@@ -1162,7 +1208,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
     case "deduce_word":
       return t.add({ ...deduceStep(spec.wordId, seed), copy: copyFor(spec, fillTemplate(P.deduce_word, { word: tok.word(spec.wordId) })) } as LessonStep);
     case "guess": {
-      const extra = { ...(spec.compareWith ? { compareWith: spec.compareWith } : {}), ...(spec.newRoot ? { newRoot: true as const } : {}) };
+      const extra = { ...(spec.compareWith ? { compareWith: compareList(spec.compareWith) } : {}), ...(spec.newRoot ? { newRoot: true as const } : {}) };
       const copy = copyFor(spec, fillTemplate(P.decode_word, { word: tok.word(spec.wordId) }));
       const id = `${seed}:guess:${spec.wordId}`;
       if (spec.choices) {
@@ -1201,10 +1247,12 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
     }
     case "payoff": {
       const words = spec.words ?? lesson.wordIds;
+      // Foils are extra tiles only: every round offers them, none is ever a round (so none is graded).
+      const tiles = unique([...words, ...(spec.foils ?? [])]);
       return t.add({
         kind: "payoff_run",
         id: `${seed}:payoff`,
-        rounds: (spec.inOrder ? words : seededShuffle(words, `${seed}:payoff-order`)).map((wordId, i) => ({ wordId, ...pick(wordId, words, `payoff:${i}`) })),
+        rounds: (spec.inOrder ? words : seededShuffle(words, `${seed}:payoff-order`)).map((wordId, i) => ({ wordId, ...pick(wordId, tiles, `payoff:${i}`) })),
         copy: copyFor(spec, P.payoff),
       });
     }

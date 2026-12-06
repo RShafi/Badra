@@ -14,6 +14,8 @@ export const sentenceAudioKey = (lessonId: LessonId, sentence: number) => `passa
 export const letterIdAudioKey = (letterId: string) => `letter_${letterId}`;
 /** The definite-article prefix `الـ` on its own (its vetted spoken form, `DEFINITE_PREFIX.tts`). */
 export const ARTICLE_AUDIO_KEY = "al";
+/** An ear-contrast syllable clip, by its side id (`contrast_ayn_a`). */
+export const contrastAudioKey = (sideId: string) => `contrast_${sideId}`;
 /** A vowel-card syllable clip (`syl_taa`). */
 export const syllableAudioKey = (name: string) => `syl_${name}`;
 

@@ -4,7 +4,8 @@
  * fails on them too unless `--allow-warnings` is passed.
  *
  * Checks:
- *  - Entities: letters (glyph is vetted, forms built with ZWJ only, tts is the letter + fatha or `آ`),
+ *  - Entities: letters (glyph is vetted, forms built with ZWJ only, tts is the letter + fatha or `آ`), ear
+ *    contrasts (the hard side is the letter's own syllable, each side one voweled syllable with its clip),
  *    roots, word patterns, vowel pairs (every syllable is a real cluster slice of its vetted source).
  *  - Audio: every clip key is well-formed and has an MP3 in `public/audio/` (and in its index).
  *  - Manifests: one per lesson; every referenced ID exists; every lesson compiles with zero auto-inserted
@@ -29,7 +30,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, CLIPS_AWAITING_VOICE, passageTokenAudioKey, wordAudioKey } from "../src/data/audioManifest";
+import { AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, CLIPS_AWAITING_VOICE, contrastAudioKey, passageTokenAudioKey, wordAudioKey } from "../src/data/audioManifest";
 import { copyText, glossaryTerms, glossaryTokenErrors, resolveCopy, rootTokenErrors, wordRefIds, wordTokenErrors, type CopyLine } from "../src/data/copy";
 import { gameTermErrors, gerundRootErrors, parentheticalGlossErrors } from "../src/data/copyLint";
 import { GLOSSARY, GLOSSARY_IDS, glossaryEntryErrors } from "../src/data/entities/glossary";
@@ -40,7 +41,7 @@ import { STORIES, lexAudioKey, lexId, lexText } from "../src/data/entities/lexic
 import { VOWEL_PAIRS, VOWEL_PAIR_IDS, VOWEL_SIGN_NOTES, exampleAudioKey, sliceText, vowelPairExamples } from "../src/data/entities/vowels";
 import { LESSON_MANIFESTS, type StepSpec } from "../src/data/lessons";
 import { DOT_FAMILIES, LESSON_IDS, LESSONS_BY_ID } from "../src/data/mvpCurriculum";
-import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, GLUE_IDS, GLUE_WORDS, ROOTS, WORD_IDS, WORDS } from "../src/data/mvpLexicon";
+import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_IDS, GLUE_WORDS, ROOTS, WORD_IDS, WORDS } from "../src/data/mvpLexicon";
 import { LESSON_UI, PROMPT_TEMPLATES, TEACH_TEMPLATES } from "../src/data/promptTemplates";
 import type { WordId } from "../src/data/types";
 import { NON_CONNECTORS, letterClusters, matchesUnvoweled, splitArabicTokens, splitDefiniteArticle, stripHarakat, stripPunctuation } from "../src/engine/arabicUtils";
@@ -125,6 +126,21 @@ for (const id of VOWEL_PAIR_IDS) {
       check(source.includes(sliceText(ex.slice)), `vowel pair ${id}`, `syllable ${ex.slice.name} is not a slice of its source`);
       check(/^[a-z]+$/.test(ex.slice.name), `vowel pair ${id}`, `syllable name ${ex.slice.name} must be lowercase ASCII`);
     }
+  }
+}
+
+/* Ear contrasts (owner-supplied syllables): the hard side is the letter's own open syllable, both sides are one
+ * voweled syllable with a file-safe clip id, and each has a clip in the manifest. */
+for (const [id, pair] of Object.entries(EAR_CONTRASTS)) {
+  const where = `ear contrast ${id}`;
+  check(pair.letter === id && LETTERS[pair.letter], where, "keyed by an unknown letter");
+  check(pair.hard.text === LETTERS[pair.letter].tts, where, `the hard side "${pair.hard.text}" must be the letter's own open syllable`);
+  check(pair.plain.id !== pair.hard.id, where, "the two sides need different clips");
+  for (const side of [pair.plain, pair.hard]) {
+    check(/^[a-z_]+$/.test(side.id), where, `side id "${side.id}" must be lowercase ASCII`);
+    check(letterClusters(side.text).length === 1 && side.text !== stripHarakat(side.text), where, `"${side.text}" must be one voweled syllable`);
+    check(side.label.trim() && !ARABIC.test(side.label), where, `label "${side.label}" must be plain English or a transliteration`);
+    check(AUDIO_CLIPS_BY_KEY.get(contrastAudioKey(side.id))?.text === side.text, where, `clip ${contrastAudioKey(side.id)} is missing or voices other text`);
   }
 }
 
@@ -303,6 +319,10 @@ check(Object.keys(LESSON_MANIFESTS).length === LESSON_IDS.length, "manifests", "
 function specIds(spec: StepSpec): { words: WordId[]; letters: string[] } {
   const s = spec as unknown as Record<string, unknown>;
   const words = ["wordId", "from", "lookAlikeId"].map((k) => s[k]).filter((v): v is WordId => typeof v === "string");
+  // Compared words (one or a list), payoff foils and a look-alike trap's word.
+  for (const k of ["compareWith", "foils"]) words.push(...[s[k]].flat().filter((v): v is WordId => typeof v === "string"));
+  const lookAlike = s.lookAlike as { letter?: string; wordId?: WordId } | undefined;
+  if (lookAlike?.wordId) words.push(lookAlike.wordId);
   for (const k of ["words", "wordIds", "options"]) if (Array.isArray(s[k])) words.push(...(s[k] as unknown[]).filter((v): v is WordId => typeof v === "string"));
   // Word / glue references (`listen_pick`), a `read_check` pair, `family_compare` extras.
   for (const ref of [s.target, ...(Array.isArray(s.options) ? s.options : [])] as unknown[]) if (ref && typeof ref === "object" && "word" in ref) words.push((ref as { word: WordId }).word);
@@ -311,6 +331,7 @@ function specIds(spec: StepSpec): { words: WordId[]; letters: string[] } {
   const extras = s.extras as { words?: WordId[] } | undefined;
   if (extras?.words) words.push(...extras.words);
   const letters = ["letter", "insert"].map((k) => s[k]).filter((v): v is string => typeof v === "string");
+  if (lookAlike?.letter) letters.push(lookAlike.letter);
   if (Array.isArray(s.letters)) letters.push(...(s.letters as string[]));
   if (Array.isArray(s.families)) for (const f of s.families as Array<{ wordIds: WordId[] }>) words.push(...f.wordIds);
   return { words, letters };
@@ -365,7 +386,7 @@ function checkSpecRefs(where: string, spec: StepSpec) {
 const ID_KEYS: ReadonlySet<string> = new Set([
   "kind", "wordId", "from", "lookAlikeId", "compareWith", "words", "wordIds", "options", "target", "show", "pair",
   "letter", "insert", "letters", "marks", "rootId", "pattern", "duel", "setId", "family", "dots", "glue", "introduces",
-  "extras", "families", "vowel", "tiles", "tone",
+  "extras", "families", "vowel", "tiles", "tone", "contrast", "foils", "lookAlike",
 ]);
 
 /**
@@ -407,6 +428,7 @@ export function wordRefSpoilers(step: LessonStep): string[] {
   const lines = [
     copy?.intro,
     copy?.prompt,
+    copy?.footnote,
     "callout" in step ? step.callout?.text : undefined,
     ...("choices" in step && step.choices ? step.choices : []),
   ].filter((v): v is string => typeof v === "string");
@@ -438,8 +460,11 @@ function checkStep(where: string, step: LessonStep) {
     case "guess":
     case "deduce":
       if ((step.kind === "guess" || step.kind === "decode") && step.compareWith) {
-        check(WORDS[step.compareWith].pattern !== undefined && WORDS[step.compareWith].pattern === WORDS[step.wordId].pattern, where, "compareWith must share the word's pattern");
-        if (step.kind === "guess") check(!step.newRoot || WORDS[step.compareWith].rootId !== WORDS[step.wordId].rootId, where, "newRoot: the compared word must come from another root");
+        check(step.compareWith.length > 0 && new Set(step.compareWith).size === step.compareWith.length && !step.compareWith.includes(step.wordId), where, "compareWith must list distinct known words, not the word itself");
+        for (const id of step.compareWith) {
+          check(WORDS[id].pattern !== undefined && WORDS[id].pattern === WORDS[step.wordId].pattern, where, `compareWith ${id} must share the word's pattern`);
+          if (step.kind === "guess") check(!step.newRoot || WORDS[id].rootId !== WORDS[step.wordId].rootId, where, `newRoot: the compared word ${id} must come from another root`);
+        }
       }
       if ((step.kind === "guess" || step.kind === "decode") && step.choices) {
         check(step.options.length === 0, where, "a step has either word options or English choices, not both");
@@ -478,6 +503,14 @@ function checkStep(where: string, step: LessonStep) {
       if (step.spotlight) check(step.targets.some((t) => clusters[t].base === step.spotlight), where, "spotlight letter is not a target");
       // Unambiguous: each target letter appears once in the word (or the prompt would need a position).
       for (const t of step.targets) check(clusters.filter((c) => c.base === clusters[t].base).length === 1 || step.spotlight, where, `letter ${clusters[t].base} appears more than once`);
+      if (step.lookAlike) {
+        const pair = step.lookAlike;
+        // The trap: the look-alike never joins forward, the spotted letter does, and both pairs are pure slices.
+        check(pair.joinedLetter === step.spotlight, where, "a look-alike pair must join the spotted letter");
+        check(NON_CONNECTORS.has(pair.gappedLetter) && !NON_CONNECTORS.has(pair.joinedLetter), where, "a look-alike pair needs a non-connecting letter next to a connecting one");
+        check(pair.gapped.startsWith(pair.gappedLetter) && letterClusters(pair.gapped).length === 2 && VETTED_TEXT.includes(pair.gapped), where, `look-alike slice "${pair.gapped}" is not a vetted two-letter slice`);
+        check(pair.joined.startsWith(pair.joinedLetter) && letterClusters(pair.joined).length === 2 && WORDS[step.wordId].voweled.includes(pair.joined), where, `joined slice "${pair.joined}" is not a slice of the word`);
+      }
       break;
     }
     case "phrase_fill": {

@@ -27,6 +27,7 @@
  * Every request sends `language_code: "ar"` and voice settings 0.70 / 0.75 / 0.0. Isolated words and
  * syllables also send `previous_text` / `next_text` from TTS_CONTEXT (context mode). Letter clips send
  * the letter's vetted open syllable (letter + fatha, alif = آ), never a bare consonant or a word.
+ * Ear-contrast clips (`contrast_{id}`) send their owner-supplied syllable plus a full stop, like letters.
  * Imports the vetted data files directly (via the clip manifest); keeps no Arabic of its own. Writes
  * `/public/audio/{key}.mp3` and rewrites `/public/audio/index.json` (the clips on disk).
  */
@@ -34,10 +35,10 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { ARTICLE_AUDIO_KEY, AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, type AudioClip } from "../src/data/audioManifest";
+import { ARTICLE_AUDIO_KEY, AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, contrastAudioKey, type AudioClip } from "../src/data/audioManifest";
 import { LETTERS_WITH_CLIPS } from "../src/data/entities/letters";
 import { LESSONS } from "../src/data/mvpCurriculum";
-import { DEFINITE_PREFIX, WORD_IDS, WORDS } from "../src/data/mvpLexicon";
+import { DEFINITE_PREFIX, EAR_CONTRASTS, WORD_IDS, WORDS } from "../src/data/mvpLexicon";
 import {
   ELEVENLABS_MODEL_ID,
   carrierText,
@@ -103,7 +104,8 @@ const PAUSAL_KINDS: ReadonlySet<AudioClip["kind"]> = new Set(["word", "glue", "a
 /** The exact text sent to ElevenLabs for a clip (without the full stop when it sits inside a carrier). */
 export function ttsText(clip: AudioClip, { inCarrier = false }: { inCarrier?: boolean } = {}): string {
   if (PAUSAL_KINDS.has(clip.kind)) return inCarrier ? pausalForm(clip.text) : `${pausalForm(clip.text)}.`;
-  if (clip.kind === "letter") return inCarrier ? clip.text : `${clip.text}.`;
+  // Letters and ear-contrast syllables are open syllables: voiced as written, plus a full stop.
+  if (clip.kind === "letter" || clip.kind === "contrast") return inCarrier ? clip.text : `${clip.text}.`;
   return clip.text;
 }
 
@@ -121,6 +123,13 @@ function assertVerbatim() {
     const clip = AUDIO_CLIPS_BY_KEY.get(letter.audioKey ?? "");
     const want = letter.id === "alif" ? "آ" : `${letter.glyph}َ`;
     if (!clip || clip.kind !== "letter" || clip.text !== letter.tts || clip.text !== want) throw new Error(`Letter clip ${letter.audioKey} must send "${want}", got "${clip?.text}".`);
+  }
+  // Ear-contrast clips voice each side's owner-supplied syllable verbatim.
+  for (const pair of Object.values(EAR_CONTRASTS)) {
+    for (const side of [pair.plain, pair.hard]) {
+      const clip = AUDIO_CLIPS_BY_KEY.get(contrastAudioKey(side.id));
+      if (!clip || clip.kind !== "contrast" || clip.text !== side.text) throw new Error(`Contrast clip ${contrastAudioKey(side.id)} must send "${side.text}".`);
+    }
   }
   // The TTS text is the vetted text plus, at most, a final sukun and a full stop.
   for (const clip of AUDIO_CLIPS) {

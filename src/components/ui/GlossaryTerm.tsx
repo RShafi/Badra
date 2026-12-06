@@ -91,7 +91,8 @@ function GlossaryCard({ termId }: { termId: GlossaryId }) {
             <ArabicText className="text-[24px] text-ink">{example.inWord}</ArabicText>
           </span>
         ) : null}
-        {example.caption ? <span className="italic">({example.caption})</span> : null}
+        {/* A caption that already carries its own gloss ("ʿālim (scholar)") is shown as written, never double-wrapped. */}
+        {example.caption ? <span className="italic">{example.caption.includes("(") ? example.caption : `(${example.caption})`}</span> : null}
         {audioKey ? (
           <button
             type="button"

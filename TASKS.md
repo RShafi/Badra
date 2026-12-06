@@ -212,6 +212,15 @@
   - `familyPatternRows` + row labels (`tagLabel`, `rowCue`): one pattern per row, empty slots, "More words" last.
   - L1-P `{word:x}` → `{wordref:x}`, `{glue:hatha}` → `{hatha}`; vowel-card labels / explanations through `CopyText`; the validator checks every string in a step (`checkCopyStrings`).
   - Verify: Sprint 1 39/39, Sprint 2 83/83 (new: v7 + the al clip on disk, pausal TTS text, beat 12 row alignment incl. L1-3, every copy slot), Vault 22/22, validate 0 errors / 0 warnings (333 lines, 91 clips), `tsc`, `eslint` and `npm run build` clean. Playwright (Edge, production) at 390x844 and 1440x900: L1-P 275/275 (every audio request `?v=7`; الـ is a button that plays `al.mp3?v=7`; rows Action · Person · Already done · Place · Tool · More words with مَكْتَب and مِفْتَاح on separate rows and empty slots opposite; 28 popover terms per viewport, dotted and opening on hover / tap, in view, silent, no overflow; the `{al}` card's speaker; zero console errors, hydration warnings or auto-play), the previous suite 178/178, and the L1-3 grid rows at both sizes.
+- [x] `S9-20` Lesson 2-1 blueprint (SPEC §12N): the hard-letter ʿayn standard, the `أَ` / `عَ` ear contrast, and consistent transliteration.
+  - CLAUDE.md "Hard Arabic Letters & Transliteration Standard": known-sound + physical anchoring, a one-tap ear contrast, no `alim` / `3alim`, one symbol per sound (ʿ ḥ kh gh q ṣ ḍ ṭ ẓ ā ī ū), letters named by term + glyph, each new symbol explained once.
+  - `L2-1.ts`, 12 beats with the owner's copy verbatim (Arabic as tokens): preview; ع + ل with the ear contrast; the ل / ا look-alike spot; the start عـ; build عَلِمَ (teaches ع-ل-م, kasra callout explains ʿ); decode عَالِم from كَاتِب + فَاتِح; Analogy Mirror; عَلِمَ vs. عَالِم by ear; Root Spotter; blind payoff with Chapter 1 foils; the phrase with وَ; the ungraded مَعْلُوم teaser with a footnote.
+  - Glue `وَ` kept: the old L2-1 taught it and the L2-P passage reads it twice, so Beat 11 introduces it with one sentence and a new `{wa}` glossary entry.
+  - New generic features (compiler + renderer, no lesson-ID branches): `EAR_CONTRASTS` + `contrast_*` clips, `{contrast:id}`, `{middle:id}`, step `footnote`, `lookAlike` pairs, `compareWith` lists, payoff `foils`. Glossary `ayn` (ʿayn), `lam`, `wa` (21 entries). L2-1 node is now guided (~4–6 min).
+  - Audio: generated `contrast_alif_a` (`أَ.`) and `contrast_ayn_a` (`عَ.`); no existing clip overwritten, `AUDIO_VERSION` stays 7.
+  - Fix: a glossary caption that already holds its own gloss ("ʿālim (scholar)") is no longer double-wrapped in parentheses.
+  - Verify: validate 0/0 (93 clips), Sprint 1 39/39, Sprint 2 90/90 (new: the 12-beat blueprint, verbatim copy, highlights, the ʿayn standard, the ear contrast, Beat 11 order, the Beat 12 teaser), Vault 22/22, tsc, eslint, `npm run build`. L1-1..L1-P and L2-2..L2-P compile byte-identical to HEAD.
+  - Playwright (production build) at 390x844 and 1440x900: all 12 beats with no sound on entry, both contrast buttons play their clips, popovers render ʿ inside the viewport, the micro-key only on two-color words, Beat 11 plays عَلِمَ → العَالِم → وَ → الكَاتِب, Replay starts on step 0 with the pill and ends via Finish after 11 Next taps, no console errors.
 
 ## QA & Bug Queue
 - [x] `QA-01` (verified in S2-06: automated clip checks pass on WordTiles, phrases, morph stage and option tiles in both fonts at both viewports) Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles. Home chips, seal words, root rows, and the Tier 3 label pass automated clip checks in S1-06. `WordTile` still has no rendering surface until S2-03.
@@ -353,6 +362,12 @@
   6. The deeper validator walk found the shared `word_build` template ("Tap the letters from right to left to spell {{word}} ({{english}}).") renders an `Arabic (English)` gloss in L2-1, L2-3 and L2-4 build steps. The template is vetted shared copy and its target is a spelling spoiler (no popover allowed), so it is left as is and the gloss rule stays on manifest copy. Reword it if you want those three prompts gloss-free.
   7. L1-P beat 5's hint keeps "That's {fi} ('in')." verbatim: a quoted one-word gloss after a term popover (the validator treats it as a sound gloss).
   8. The glue teach card's `الـ` tile is now a button too, but no current lesson shows it (only a Teacher-inserted article card would).
+- [ ] `QA-30` (awaiting sign-off) S9-20 notes:
+  1. Listen to `letter_ayn`: it was not re-voiced (I can't judge the throat onset by ear). `contrast_ayn_a` sends the same text (`عَ.`). If either sounds like a plain "a", re-voice with `--force --keys=letter_ayn,contrast_ayn_a` and bump `AUDIO_VERSION` to 8.
+  2. Listen to `contrast_alif_a` vs. `contrast_ayn_a`: the difference should be obvious on a phone speaker.
+  3. Beat 9's "on-reveal" line opens with "Nice!", so it is the step's `onCorrect` (shown after a right answer); a wrong answer shows the hint.
+  4. Beat 11's note adds the one-sentence `وَ` intro in front of the brief's line: "Meet one new glue word: {wa} means 'and'."
+  5. Lam's shape note now reads "Unlike alif, it connects to the letter after it." (letter name in words, not a bare glyph).
 
 ## Deferred Backlog (`v0.2+`)
 - [ ] Supabase Auth & cloud sync (swap `src/store/storage.ts` adapter)

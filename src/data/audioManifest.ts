@@ -16,19 +16,21 @@
  *   token     `story_{lessonId}_s{n}_w{m}`   → one story word that no word, glue or passage clip covers
  *   letter    `letter_{letterId}`      → a letter's vetted `tts` syllable (letter + fatha; alif = آ)
  *   syllable  `syl_{name}`             → a vowel-card syllable, sliced from a vetted word
+ *   contrast  `contrast_{sideId}`      → an ear-contrast syllable (owner-supplied, `EAR_CONTRASTS`)
  *
  * Passage words reuse an existing clip when the token (minus its full stop) is exactly a vetted word
  * or glue word; only the `الـ` forms and other unmatched tokens get their own clip.
  */
 import { stripPunctuation, splitArabicTokens } from "@/engine/arabicUtils";
-import { ARTICLE_AUDIO_KEY, duelAudioKey, glueAudioKey, phraseAudioKey, syllableAudioKey, wordAudioKey } from "./audioKeys";
+import { ARTICLE_AUDIO_KEY, contrastAudioKey, duelAudioKey, glueAudioKey, phraseAudioKey, syllableAudioKey, wordAudioKey } from "./audioKeys";
 import { LETTERS_WITH_CLIPS, letterByGlyph } from "./entities/letters";
-import { ACOUSTIC_DUELS, DEFINITE_PREFIX, GLUE_IDS, GLUE_WORDS, PASSAGES, STORIES, WORD_IDS, WORDS } from "./entities/lexicon";
+import { ACOUSTIC_DUELS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_IDS, GLUE_WORDS, PASSAGES, STORIES, WORD_IDS, WORDS } from "./entities/lexicon";
 import { sliceText, vowelSyllables } from "./entities/vowels";
 
 export {
   ARTICLE_AUDIO_KEY,
   AUDIO_KEY_PATTERN,
+  contrastAudioKey,
   duelAudioKey,
   glueAudioKey,
   passageAudioKey,
@@ -38,7 +40,7 @@ export {
   wordAudioKey,
 } from "./audioKeys";
 
-export type AudioClipKind = "word" | "phrase" | "glue" | "article" | "duel" | "passage" | "sentence" | "token" | "letter" | "syllable";
+export type AudioClipKind = "word" | "phrase" | "glue" | "article" | "duel" | "passage" | "sentence" | "token" | "letter" | "syllable" | "contrast";
 
 export interface AudioClip {
   key: string;
@@ -116,6 +118,10 @@ function buildClips(): AudioClip[] {
   for (const letter of LETTERS_WITH_CLIPS) clips.push({ key: letter.audioKey!, kind: "letter", text: letter.tts! });
   // Vowels: each vowel-card syllable sliced from a vetted word.
   for (const slice of vowelSyllables()) clips.push({ key: syllableAudioKey(slice.name), kind: "syllable", text: sliceText(slice) });
+  // Ear contrasts: each side's owner-supplied syllable (a hard letter vs. the plain sound it is not).
+  for (const pair of Object.values(EAR_CONTRASTS)) {
+    for (const side of [pair.plain, pair.hard]) clips.push({ key: contrastAudioKey(side.id), kind: "contrast", text: side.text });
+  }
   return clips;
 }
 

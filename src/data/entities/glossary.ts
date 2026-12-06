@@ -1,7 +1,7 @@
 /**
  * Glossary — the single source of truth for every Arabic term the app names in English copy (fatha,
- * kasra, damma, sukun, alif, waw, ya, the taught consonants ba, ta, kaf, mim, fa and ḥa, root, pattern, and the
- * prefix الـ and the glue words فِي and هٰذَا, which are named by their own vetted Arabic). Copy lines name a term with a `{termId}` token
+ * kasra, damma, sukun, alif, waw, ya, the taught consonants ba, ta, kaf, mim, fa, ḥa, ʿayn and lam, root, pattern, and the
+ * prefix الـ and the glue words فِي, هٰذَا and وَ, which are named by their own vetted Arabic). Copy lines name a term with a `{termId}` token
  * (shows `displayName`) or `{termId|label}` (shows `label`, e.g. `{root|roots}`), and the lesson UI
  * renders it as a dotted-underline term that opens this entry (`GlossaryTerm`).
  *
@@ -21,7 +21,7 @@ import { LETTERS } from "./letters";
 import { PATTERN_ENTITIES } from "./patterns";
 import { MARK_DISPLAY, SUKUN_DISPLAY, VOWEL_PAIRS, exampleAudioKey, exampleText } from "./vowels";
 
-export const GLOSSARY_IDS = ["fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "fa", "hha", "root", "pattern", "al", "fi", "hatha"] as const;
+export const GLOSSARY_IDS = ["fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "fa", "hha", "ayn", "lam", "root", "pattern", "al", "fi", "hatha", "wa"] as const;
 export type GlossaryId = (typeof GLOSSARY_IDS)[number];
 
 /** A concrete example: vetted Arabic, optionally inside a vetted word, with a transliteration or meaning. */
@@ -178,6 +178,24 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     audioOf: "letter",
   },
   {
+    id: "ayn",
+    displayName: "ʿayn",
+    arabicSymbol: LETTERS.ayn.glyph,
+    shortDef: "Voiced from the same deep throat spot as {letter:hha}—like a gentle throat squeeze with your voice turned on, never a plain 'a'.",
+    example: { arabic: [WORDS.alim.voweled], caption: "ʿālim (scholar)", wordIds: ["alim"] },
+    audioKey: letterIdAudioKey("ayn"),
+    audioOf: "letter",
+  },
+  {
+    id: "lam",
+    displayName: "lam",
+    arabicSymbol: LETTERS.lam.glyph,
+    shortDef: "Makes a clear 'l' sound. Looks tall like {letter:alif}, but connects forward into the next letter with no gap.",
+    example: { arabic: [WORDS.alima.voweled], caption: "ʿalima (he knew)", wordIds: ["alima"] },
+    audioKey: letterIdAudioKey("lam"),
+    audioOf: "letter",
+  },
+  {
     id: "root",
     displayName: "root",
     arabicSymbol: KTB.join(" - "),
@@ -224,6 +242,17 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     // هٰذَا البَاب is the start of the L1-P story's second sentence.
     example: { arabic: [storySlice(1, 0, 1)], caption: "this door" },
     audioKey: glueAudioKey("hatha"),
+    audioOf: "letter",
+  },
+  {
+    id: "wa",
+    displayName: GLUE_WORDS.wa.text,
+    englishName: "wa",
+    arabicSymbol: GLUE_WORDS.wa.text,
+    shortDef: "A common glue word meaning 'and'.",
+    // وَ الكَاتِب is the end of عَلِمَ's vetted phrase.
+    example: { arabic: [phraseSlice("alima", 2, 3)], caption: "and the writer" },
+    audioKey: glueAudioKey("wa"),
     audioOf: "letter",
   },
 ];

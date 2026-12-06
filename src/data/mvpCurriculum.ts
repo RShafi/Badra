@@ -275,15 +275,14 @@ export const LESSONS: readonly LessonNode[] = [
     inkReward: 40,
   },
   {
-    id: "L2-1", order: 5, chapter: 2, kind: "standard",
+    id: "L2-1", order: 5, chapter: 2, kind: "guided",
     title: "Sound of ʿAyn & Scholars",
     summary: "A deep throat sound, a root about knowing, and the word for “and”.",
-    approxMinutes: [2.5, 3.5],
+    approxMinutes: [4, 6],
     focusLetters: ["ع", "ل"], rootFocus: "alm",
     wordIds: ["alima", "alim"],
     gluesIntroduced: ["wa"],
-    exercises: ["sound_dot_match", "acoustic_or_cousin", "morph_craft", "phrase_fill"],
-    acousticDuel: "duel2",
+    exercises: ["acoustic_or_cousin", "root_spotter"],
     inkReward: 25,
   },
   {

@@ -8,6 +8,8 @@ import type {
   AcousticDuelId,
   PatternRole,
   CousinFoilSet,
+  EarContrastLetter,
+  EarContrastPair,
   GlueId,
   GlueWord,
   PatternId,
@@ -295,6 +297,22 @@ export const ACOUSTIC_DUELS: Readonly<Record<AcousticDuelId, AcousticDuel>> = {
       ["عَا", "آ"],
       ["عِي", "إِي"],
     ],
+  },
+};
+
+/* ---------- §12N: Ear-contrast syllables (owner-supplied, L2-1 brief, 2026-12-05) ---------- */
+
+/**
+ * One-tap ear contrasts for hard letters (SPEC §12N): a hard letter's open syllable next to the plain sound
+ * a learner tends to collapse it into, each a tap-to-play button on the letter's teach card. The Arabic is
+ * owner-supplied verbatim (never computed); `id` doubles as the clip suffix (`contrast_{id}`). A future hard
+ * letter (ق, ص, ط, ظ) adds one entry here, keyed by its letter id.
+ */
+export const EAR_CONTRASTS: Readonly<Record<EarContrastLetter, EarContrastPair>> = {
+  ayn: {
+    letter: "ayn",
+    plain: { id: "alif_a", text: "أَ", label: "Plain 'a'" },
+    hard: { id: "ayn_a", text: "عَ", label: "ʿayn" },
   },
 };
 
