@@ -277,7 +277,7 @@ function EarContrast({ contrast }: { contrast: EarContrastLetter }) {
           >
             <span className="flex items-center gap-1.5">
               <CustomGlyph name="speaker" size={16} className="text-ink-muted" />
-              <ArabicText className={cn("text-[34px]", side === pair.hard ? "text-learn" : "text-ink")}>{side.text}</ArabicText>
+              <ArabicText className="text-[34px] text-ink">{side.text}</ArabicText>
             </span>
             <span dir="ltr" className="flex items-baseline gap-1 text-xs font-semibold text-ink-muted">
               <i className="pr-px">{side.translit}</i>

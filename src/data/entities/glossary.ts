@@ -15,7 +15,7 @@
 import { letterClusters, splitArabicTokens } from "@/engine/arabicUtils";
 import { ARTICLE_AUDIO_KEY, glueAudioKey, letterIdAudioKey, wordAudioKey } from "../audioKeys";
 import { LESSONS_BY_ID } from "../mvpCurriculum";
-import { DEFINITE_PREFIX, GLUE_WORDS, ROOTS, WORDS } from "../mvpLexicon";
+import { DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_WORDS, ROOTS, WORDS } from "../mvpLexicon";
 import type { WordId } from "../types";
 import { LETTERS } from "./letters";
 import { PATTERN_ENTITIES } from "./patterns";
@@ -181,8 +181,9 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     id: "ayn",
     displayName: "ʿayn",
     arabicSymbol: LETTERS.ayn.glyph,
-    shortDef: "Voiced from the same deep throat spot as {letter:hha}—like a gentle throat squeeze with your voice turned on, never a plain 'a'.",
-    example: { arabic: [WORDS.alim.voweled], caption: "ʿālim (scholar)", wordIds: ["alim"] },
+    shortDef: "Made in the same deep throat spot as {letter:hha}—like saying 'aah' while gently squeezing the back of your throat.",
+    // The ear-contrast word عَلَم (flag), never a lesson's quiz word (عَالِم is L2-1's deduction).
+    example: { arabic: [EAR_CONTRASTS.ayn.hard.text], caption: `${EAR_CONTRASTS.ayn.hard.translit} (${EAR_CONTRASTS.ayn.hard.meaning})` },
     audioKey: letterIdAudioKey("ayn"),
     audioOf: "letter",
   },

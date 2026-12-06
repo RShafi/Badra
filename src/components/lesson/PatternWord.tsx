@@ -15,7 +15,7 @@ import type { WordId } from "@/data/types";
 export function PatternWord({ wordId, caption, size = "text-[48px]", showRoot = false }: { wordId: WordId; caption?: string; size?: string; showRoot?: boolean }) {
   const roles = wordLetterRoles(wordId);
   return (
-    <SurfacePlate tone="elevated" padding="sm" className="flex min-w-36 flex-col items-center px-5" aria-label={WORDS[wordId].english}>
+    <SurfacePlate tone="elevated" padding="sm" className="flex min-w-36 flex-col items-center px-5" aria-label={caption ?? WORDS[wordId].english}>
       <span data-qa="pattern-word" data-word={wordId} data-pattern-clusters={roles.filter((r) => r.role === "pattern").map((r) => r.index).join(",")}>
         <ArabicRoles className={`${size} text-ink`} roles={roles} show={showRoot ? ["root", "pattern"] : ["pattern"]} />
       </span>

@@ -134,7 +134,8 @@ type WithRoot = { teachesRoot?: RootId };
  * `pattern` a word pattern's template + example words with the root letters marked.
  */
 export type StoryDisplay =
-  | { type: "words"; wordIds: readonly WordId[] }
+  /** `hideGloss`: words a later step asks the learner to deduce (`decode` / `guess`): shown as "New word", no meaning. */
+  | { type: "words"; wordIds: readonly WordId[]; hideGloss?: readonly WordId[] }
   | { type: "root"; rootId: RootId }
   | { type: "phrase"; wordId: WordId }
   | { type: "pattern"; pattern: PatternId; wordIds: readonly WordId[]; rootId: RootId | null }
@@ -1295,7 +1296,20 @@ export function compileManifest(manifest: LessonManifest, ctx: PlanContext = {})
   const knownWords = [...wordsBefore(manifest.id), ...lesson.wordIds];
   const t = new Teacher(conceptsBefore(manifest.id), manifest.id, knownWords);
   for (const spec of manifest.steps) compileSpec(spec, { t, seed: manifest.id, lesson, knownWords, ctx });
-  return { lessonId: manifest.id, steps: t.steps, autoTaught: [...t.autoTaught] };
+  return { lessonId: manifest.id, steps: withoutPreviewSpoilers(t.steps), autoTaught: [...t.autoTaught] };
+}
+
+/**
+ * A word tile shown before a step that asks the learner to work out that word's meaning (`decode` / `guess`)
+ * keeps its meaning hidden ("New word"), so a preview never answers a later deduction.
+ */
+function withoutPreviewSpoilers(steps: LessonStep[]): LessonStep[] {
+  return steps.map((step, i) => {
+    if (step.kind !== "story" || step.display.type !== "words") return step;
+    const later = new Set(steps.slice(i + 1).flatMap((s) => (s.kind === "decode" || s.kind === "guess" ? [s.wordId] : [])));
+    const hideGloss = step.display.wordIds.filter((id) => later.has(id));
+    return hideGloss.length > 0 ? { ...step, display: { ...step.display, hideGloss } } : step;
+  });
 }
 
 export function compileLesson(lessonId: LessonId, ctx: PlanContext = {}): CompiledLesson {

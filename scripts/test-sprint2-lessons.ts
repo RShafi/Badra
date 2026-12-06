@@ -85,7 +85,7 @@ import { seededShuffle } from "../src/engine/random";
 import { ELEVENLABS_LANGUAGE_CODE, ELEVENLABS_MODEL_ID, ELEVENLABS_VOICE_SETTINGS, carrierText, contextFor, wordSpan } from "../src/lib/elevenLabs";
 import { TTS_CONTEXT } from "../src/data/mvpLexicon";
 import { normalizeState } from "../src/store/storage";
-import { phraseWords, playPhrase } from "../src/lib/phrasePlayback";
+import { phraseChunks, phraseWords, playPhrase } from "../src/lib/phrasePlayback";
 
 const CH1 = ["L1-1", "L1-2", "L1-3", "L1-P"] as const;
 
@@ -553,7 +553,7 @@ test("Glossary: 21 entries (marks, long-vowel letters, the taught consonants inc
     kaf: ["ك", "Makes a 'k' sound. Flattens into كـ when connecting to the next letter.", "كِتَاب"],
     mim: ["م", "Makes an 'm' sound. Tucks into a small circle (مـ) at the start or middle of a word.", "مَكْتَب"],
     fa: ["ف", "Makes an 'f' sound. A small loop with one dot on top.", "فَتَحَ"],
-    ayn: ["ع", "Voiced from the same deep throat spot as ح—like a gentle throat squeeze with your voice turned on, never a plain 'a'.", "عَالِم"],
+    ayn: ["ع", "Made in the same deep throat spot as ح—like saying 'aah' while gently squeezing the back of your throat.", "عَلَم"],
     lam: ["ل", "Makes a clear 'l' sound. Looks tall like ا, but connects forward into the next letter with no gap.", "عَلِمَ"],
     hha: ["ح", "Makes a crisp, breathy 'h' from deep in your throat. No dots.", "فَتَحَ"],
     root: ["ك - ت - ب", "The three core consonants that carry a word family's shared meaning.", "كَتَبَ"],
@@ -580,7 +580,7 @@ test("Glossary: 21 entries (marks, long-vowel letters, the taught consonants inc
   }
   assert.deepEqual(GLOSSARY.root.example.arabic, [WORDS.kataba.voweled, WORDS.kitab.voweled, WORDS.katib.voweled]);
   assert.equal(GLOSSARY.sukun.example.inWord, WORDS.maktab.voweled, "كْ in مَكْتَب");
-  assert.deepEqual(GLOSSARY_IDS.map((id) => GLOSSARY[id].example.caption ?? ""), ["ta", "ki", "tu", "mak-tab", "bāb", "maktūb", "fī", "bāb", "kataba", "kitāb", "maktab", "fataḥa", "fataḥa", "ʿālim (scholar)", "ʿalima (he knew)", "", "writer", "the door", "in the office", "this door", "and the writer"]);
+  assert.deepEqual(GLOSSARY_IDS.map((id) => GLOSSARY[id].example.caption ?? ""), ["ta", "ki", "tu", "mak-tab", "bāb", "maktūb", "fī", "bāb", "kataba", "kitāb", "maktab", "fataḥa", "fataḥa", "ʿalam (flag)", "ʿalima (he knew)", "", "writer", "the door", "in the office", "this door", "and the writer"]);
   assert.deepEqual([GLOSSARY.al.englishName, GLOSSARY.fi.englishName, GLOSSARY.hatha.englishName, GLOSSARY.wa.englishName], ["al-", "fi", "hatha", "wa"]);
   assert.deepEqual([GLOSSARY.wa.audioKey, GLOSSARY.wa.audioOf], ["glue_wa", "letter"], "وَ uses its existing glue-word clip");
   assert.equal(GLOSSARY.wa.example.arabic[0], splitArabicTokens(WORDS.alima.phraseVoweled).slice(2, 4).join(" "), "a pure split of عَلِمَ's phrase");
@@ -1894,19 +1894,19 @@ test("L2-1: every line of copy is the human brief, verbatim (Arabic as tokens); 
   const steps = LESSON_MANIFESTS["L2-1"].steps;
   const want: Array<Partial<Record<"note" | "prompt" | "hint" | "onCorrect" | "callout" | "footnote", string>> & { choices?: string[] }> = [
     { note: "Welcome to Chapter 2. You'll add two new letters—ʿayn (ع) and lam (ل)—and combine them with mim to unlock a brand-new root: ع-ل-م. Tap each word to hear it." },
-    { note: "Meet two new letters: ʿayn (ع) and lam (ل). Tap each card to hear it." },
+    { note: "Meet two new letters: ʿayn (ع) and lam (ل). Tap each letter to hear it." },
     {
-      prompt: "Easy trap to avoid: lam looks tall just like alif, except lam connects to the letter after it—no gap. Tap the lam in the middle of عَلِمَ.",
+      prompt: "Easy trap to avoid: lam looks tall just like alif, except lam connects to the letter after it—no gap. Tap the lam inside عَلِمَ.",
       hint: "Look for the tall vertical stroke in the middle that stays connected on both sides—alif would leave a gap after it.",
       onCorrect: "Nice! When a tall stroke connects straight into the next letter, it's lam, not alif.",
     },
     {
-      prompt: "When ʿayn starts a word, it drops its lower curve and sits on the line as عـ. Tap the ʿayn at the start of عَلِمَ.",
+      prompt: "When ʿayn starts a word, it drops its lower curve and sits on the line as عـ. Tap the ʿayn inside عَلِمَ.",
       hint: "Start on the right side of the word and look for the small open hook عـ.",
       onCorrect: "Got it!",
     },
     {
-      note: "You already know mim from Chapter 1. Tap the three root letters from right to left to spell عَلِمَ—he knew.",
+      note: "You already know mim from Chapter 1. Tap the three root letters to spell عَلِمَ—he knew. The first slot is on the right.",
       callout: "Notice the kasra under لِ instead of a fatha? That gives عَلِمَ its ʿalima sound—where ʿ marks the deep throat squeeze of ʿayn so you never skip it like a plain a.",
       hint: "Start on the right with ʿayn, then lam, and finish with mim on the left.",
       onCorrect: "Got it!",
@@ -1918,17 +1918,17 @@ test("L2-1: every line of copy is the human brief, verbatim (Arabic as tokens); 
       onCorrect: "Exactly—literally a 'knower', which in Arabic means a scholar or scientist.",
     },
     {
-      note: "Notice how dropping an alif right after ʿayn turns عَلِمَ into عَالِم. Place the alif to build it—and watch the small gap after alif before lam connects into mim.",
+      note: "Place the alif into عَلِمَ to build the person word.",
       hint: "Drop the alif right after the first root letter (ʿayn).",
       onCorrect: "Spot on!",
     },
     {
-      note: "Listen closely to the length of the first vowel—and watch for the gap after alif. Tap play and pick the word you hear.",
-      hint: "Listen for the stretched 'ā' right after ʿayn in عَالِم versus the quick 'a' in عَلِمَ.",
+      note: "Listen closely to the length of the first vowel. Tap play and pick the word you hear.",
+      hint: "Listen for the stretched 'ā' right after ʿayn in عَالِم versus the quick 'a' in عَلِمَ—and look for the small gap the alif leaves after it.",
       onCorrect: "Right—that stretched 'ā' comes from the alif turning the action into a person.",
     },
     {
-      prompt: "This word puts alif and lam standing right next to each other. Tap the three root letters (ʿayn, lam, mim) inside عَالِم—and skip the alif.",
+      prompt: "This word puts alif and lam standing right next to each other. Tap the three root letters inside عَالِم.",
       hint: "Remember: alif leaves a gap after it and belongs to the pattern, while lam connects straight into mim.",
       onCorrect: "Nice! alif is the green pattern letter, and ʿayn, lam, and mim are the gold ع-ل-م letters.",
     },
@@ -1937,7 +1937,7 @@ test("L2-1: every line of copy is the human brief, verbatim (Arabic as tokens); 
       hint: "Listen for the deep ʿayn sound at the start and check whether the first vowel is short or stretched.",
       onCorrect: "Got it!",
     },
-    { note: "Now put Chapter 1 and Lesson 2-1 together—check هٰذَا, الـ, or فِي if you need a quick refresher. Tap any word or hear the whole phrase." },
+    { note: "Now put Chapter 1 and Lesson 2-1 together—check الـ if you need a quick refresher. Tap any word or hear the whole phrase." },
     {
       note: "One quick sneak peek before Lesson 2-2. Look at مَكْتُوب and مَفْتُوح, then look at مَعْلُوم—same pattern, now with ع-ل-م. What does مَعْلُوم mean?",
       footnote: "Notice how ʿayn closes into a small triangle (ـعـ) in the middle of a word—you'll practice that shape next in Lesson 2-2.",
@@ -1961,7 +1961,7 @@ test("L2-1: every line of copy is the human brief, verbatim (Arabic as tokens); 
   const beat2 = steps[1];
   assert.ok(beat2.kind === "teach_letter");
   assert.deepEqual(beat2.kind === "teach_letter" ? Object.fromEntries(Object.entries(beat2.cards ?? {}).map(([k, v]) => [k, copyText(v!)])) : {}, {
-    ayn: "Say 'aah' while gently squeezing the back of your throat—same spot as ḥa, just hummed instead of whispered.",
+    ayn: "Say 'aah' while gently squeezing the back of your throat—same spot as ḥa, just spoken out loud instead of whispered.",
     lam: "Clear 'l' sound. Tall like alif, but connects forward with no gap.",
   });
   // Roots by their letters, the drill words never as popovers before Check.
@@ -1970,6 +1970,43 @@ test("L2-1: every line of copy is the human brief, verbatim (Arabic as tokens); 
   const text = JSON.stringify(LESSON_MANIFESTS["L2-1"]);
   assert.ok(!/\{wordref:alim\}.*what does/.test(text), "عَالِم stays plain in the deduction prompt");
   assert.ok(!/[0-9]alim/.test(text), "no chat-slang numerals");
+});
+
+test("L2-1 QA-32: no prompt gives the answer away, the clue sits in the hint; Beat 11's وَ is joined to الكَاتِب on screen, not in playback", () => {
+  const steps = LESSON_MANIFESTS["L2-1"].steps;
+  const shown = (i: number) => {
+    const s = steps[i] as { note?: string; prompt?: string };
+    return copyText(s.prompt ?? s.note ?? "");
+  };
+  // Beats 3, 4, 7, 8, 9: the giveaway lives only in the wrong-answer hint.
+  assert.doesNotMatch(shown(2), /in the middle/);
+  assert.match(copyText(steps[2].hint!), /in the middle/);
+  assert.doesNotMatch(shown(3), /at the start/);
+  assert.match(copyText(steps[3].hint!), /Start on the right/);
+  assert.doesNotMatch(shown(6), /right after|عَالِم/);
+  assert.match(copyText(steps[6].hint!), /right after the first root letter \(ʿayn\)/);
+  assert.doesNotMatch(shown(7), /gap/);
+  assert.match(copyText(steps[7].hint!), /gap/);
+  assert.doesNotMatch(shown(8), /skip|ʿayn, lam/);
+  assert.match(copyText(steps[8].hint!), /alif leaves a gap/);
+  // Beat 11's intro names only words on screen (no هٰذَا / فِي).
+  assert.doesNotMatch(steps[10].note!, /\{hatha\}|\{fi\}/);
+  // The ʿayn glossary example is never a lesson quiz word.
+  assert.deepEqual(GLOSSARY.ayn.example.wordIds ?? [], []);
+  assert.equal(GLOSSARY.ayn.example.arabic[0], EAR_CONTRASTS.ayn.hard.text);
+  // وَ is written attached on screen; playback still plays every word's own clip, عَلِمَ first.
+  const words = phraseWords(WORDS.alima.phraseVoweled);
+  assert.deepEqual(phraseChunks(words).map((c) => c.text), [WORDS.alima.voweled, "العَالِم", `${GLUE_WORDS.wa.text}الكَاتِب`]);
+  assert.deepEqual([words[0].key, words[2].key], ["alima", "glue_wa"], "عَلِمَ plays first; وَ keeps its own clip");
+  assert.ok(words.every((w) => w.key), "every word has a clip");
+  assert.equal(words[0].index, 0);
+  assert.equal(phraseChunks(words).map((c) => c.text).join(" ").replace(/\s/g, ""), WORDS.alima.phraseVoweled.replace(/\s/g, ""), "a pure join of the vetted tokens");
+  // Every other phrase shows exactly its own words.
+  for (const id of WORD_IDS) {
+    const ph = WORDS[id].phraseVoweled;
+    if (!ph || id === "alima") continue;
+    assert.equal(phraseChunks(phraseWords(ph)).length, phraseWords(ph).length, id);
+  }
 });
 
 test("L2-1 highlights: semantic roles by base-letter cluster on عَلِمَ, عَالِم, العَالِم and مَعْلُوم (root gold, pattern green, الـ prefix)", () => {

@@ -57,7 +57,8 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
   const toggle = (i: number) => {
     if (checked || i < 0 || i >= segments.length || hinted.includes(i)) return;
     pickedAt.current = clock();
-    setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : p.length < rootLetters.length ? [...p, i] : p));
+    // The tray holds the root's letter count, hinted letters included.
+    setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : p.length + hinted.length < rootLetters.length ? [...p, i] : p));
   };
 
   const selected = [...new Set([...picked, ...hinted])];
@@ -75,6 +76,15 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
     if (checked) return;
     const next = rootIdx.find((i) => !hinted.includes(i) && !picked.includes(i));
     if (next === undefined) return;
+    // A full tray makes room for the hinted letter by dropping the latest wrong pick, so Check stays reachable.
+    setPicked((p) => {
+      let room = p;
+      while (room.length + hinted.length + 1 > rootLetters.length && room.length > 0) {
+        const drop = [...room].reverse().find((x) => !rootIdx.includes(x)) ?? room[room.length - 1];
+        room = room.filter((x) => x !== drop);
+      }
+      return room;
+    });
     setHinted((h) => [...h, next]);
   };
 

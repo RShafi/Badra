@@ -15,7 +15,7 @@ import { letterClusters, letterForms } from "@/engine/arabicUtils";
 import { passageSentences, type LessonStep, type LookAlikePair, type StoryDisplay } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
-import { phraseWords } from "@/lib/phrasePlayback";
+import { phraseChunks, phraseWords } from "@/lib/phrasePlayback";
 import { cn } from "@/lib/cn";
 import { CopyText, guidedFeedback, guidedHeadline, promptTitle } from "./CopyText";
 import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton, OptionGrid, WordOption } from "./exercises/ExerciseParts";
@@ -25,7 +25,7 @@ import { PatternLegend, PatternWord, firstGloss } from "./PatternWord";
 import { RoleKey } from "@/components/ui/RoleKey";
 import { FooterAction } from "./LessonFooter";
 import { TeachFrame } from "./TeachBeat";
-import { EnglishToggle, StoryPassage, TokenButtons, pause, useAlive, usePhraseRuns } from "./ReadAlong";
+import { EnglishToggle, StoryPassage, pause, useAlive, usePhraseRuns } from "./ReadAlong";
 
 export { EnglishToggle };
 
@@ -70,7 +70,7 @@ export function StoryCard({ step, onContinue }: { step: Step<"story">; onContinu
 function StoryBody({ display }: { display: StoryDisplay }) {
   switch (display.type) {
     case "words":
-      return <WordRow wordIds={display.wordIds} />;
+      return <WordRow wordIds={display.wordIds} hideGloss={display.hideGloss} />;
     case "pattern":
       return <PatternPlate pattern={display.pattern} wordIds={display.wordIds} rootId={display.rootId} />;
     case "root":
@@ -189,28 +189,33 @@ function EverydayWords({ extras }: { extras: NonNullable<Extract<StoryDisplay, {
   );
 }
 
-/** Word tiles with their meaning; tap one to hear it, or play them in order. Nothing plays on its own. */
-export function WordRow({ wordIds, rootLetters }: { wordIds: readonly WordId[]; rootLetters?: readonly string[] }) {
+/**
+ * Word tiles with their meaning; tap one to hear it, or play them in order. Laid out right to left, so the
+ * first word played is the rightmost tile. A `hideGloss` word shows "New word" instead of its meaning (a later
+ * step asks for it). Nothing plays on its own.
+ */
+export function WordRow({ wordIds, rootLetters, hideGloss }: { wordIds: readonly WordId[]; rootLetters?: readonly string[]; hideGloss?: readonly WordId[] }) {
   const alive = useAlive();
   const keys = wordIds.map(wordAudioKey);
   const playAll = () => void playInOrder(keys, alive);
   useLessonKeys({ onSpace: playAll });
   return (
     <>
-      <div className="flex flex-wrap justify-center gap-3" data-qa="story-words">
+      <div dir="rtl" className="flex flex-wrap justify-center gap-3" data-qa="story-words">
         {wordIds.map((id) => {
           const w = WORDS[id];
+          const english = hideGloss?.includes(id) ? LESSON_UI.newWord : w.english;
           return (
             <WordTile
               key={id}
               stars={1}
               voweled={w.voweled}
-              english={w.english}
+              english={english}
               rootLetters={rootLetters}
               showStars={false}
               size="lg"
               onClick={() => void playAudio(wordAudioKey(id))}
-              aria-label={`Hear ${w.english}`}
+              aria-label={`Hear ${english}`}
             />
           );
         })}
@@ -259,13 +264,38 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
   const word = WORDS[wordId];
   const [english, setEnglish] = useState(false);
   const words = phraseWords(word.phraseVoweled);
+  const chunks = phraseChunks(words);
   const runs = usePhraseRuns();
   const playAll = () => runs.playAll(0, words);
+  const active = runs.activeIn(0);
   useLessonKeys({ onSpace: playAll });
   return (
     <>
       <SurfacePlate tone="elevated" padding="md" className="flex w-full flex-col items-center gap-3" data-qa="story-phrase">
-        <TokenButtons words={words} active={runs.activeIn(0)} onWord={runs.playWord} />
+        {/* A proclitic وَ is joined to the next word; tapping that word plays both clips in order. */}
+        <div dir="rtl" className="flex flex-wrap justify-center gap-2" role="group" aria-label="Words in this phrase">
+          {chunks.map((chunk, c) => {
+            const on = active !== null && chunk.words.some((w) => w.index === active);
+            const playable = chunk.words.filter((w) => w.key);
+            return (
+              <CeramicButton
+                key={`${c}-${chunk.text}`}
+                variant="neutral"
+                size="md"
+                onClick={() => (playable.length === 1 ? runs.playWord(playable[0].key!) : runs.playAll(0, chunk.words))}
+                disabled={playable.length === 0}
+                aria-label={`Hear word ${c + 1}`}
+                aria-current={on ? "true" : undefined}
+                data-qa="phrase-word"
+                data-index={chunk.words[0].index}
+                data-active={on ? "1" : undefined}
+                className={cn("px-3", on && "bg-[color-mix(in_srgb,var(--learn)_14%,var(--surface-elevated))]")}
+              >
+                <ArabicText className={cn("text-[28px] lg:text-[32px]", on && "text-learn")}>{chunk.text}</ArabicText>
+              </CeramicButton>
+            );
+          })}
+        </div>
         <EnglishToggle shown={english} onToggle={() => setEnglish((v) => !v)} text={word.phraseEnglish} />
       </SurfacePlate>
       <CeramicButton variant="neutral" size="md" onClick={playAll} data-qa="phrase-play">

@@ -216,7 +216,11 @@ const AUDIO_HOOK = () => {
   }
 };
 
-const HIDE_DEV_CHROME = "[data-qa=dev-toggle],[data-qa=dev-mode-bar]{display:none !important}";
+/**
+ * For the shot only: hide the Dev chrome, and let the sticky header / footer sit in the page flow. A full-page
+ * screenshot otherwise paints the sticky footer across the middle of a long step, as if it covered content.
+ */
+const HIDE_DEV_CHROME = "[data-qa=dev-toggle],[data-qa=dev-mode-bar]{display:none !important} footer,header{position:static !important}";
 
 async function enableDevMode(page: Page, base: string) {
   await page.goto(`${base}/learn?dev=1`);

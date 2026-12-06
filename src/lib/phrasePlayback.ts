@@ -7,6 +7,7 @@
  * plays in can be unit-tested without a browser. It only ever starts from a tap.
  */
 import { passageTokenAudioKey } from "@/data/audioManifest";
+import { GLUE_WORDS } from "@/data/mvpLexicon";
 import { splitArabicTokens } from "@/engine/arabicUtils";
 import type { PlayOutcome } from "./audio";
 
@@ -21,6 +22,34 @@ export interface PhraseWord {
 /** The words of a vetted phrase in logical reading order, each with its clip. */
 export function phraseWords(phrase: string): PhraseWord[] {
   return splitArabicTokens(phrase).map((token, index) => ({ index, token, key: passageTokenAudioKey(token) }));
+}
+
+/** One visual word of a phrase: a word, or a proclitic (`وَ`) written attached to the word after it. */
+export interface PhraseChunk {
+  /** The words it holds, in reading order (each keeps its own clip). */
+  words: readonly PhraseWord[];
+  /** What is shown: the words' vetted tokens joined with no space (`وَ` + `الكَاتِب` → `وَالكَاتِب`). */
+  text: string;
+}
+
+/** Glue words written attached to the next word. */
+const ATTACHED_GLUE: ReadonlySet<string> = new Set([GLUE_WORDS.wa.text]);
+
+/**
+ * Display grouping for a phrase plate: a proclitic `وَ` is written joined to the word after it (one visual word,
+ * so it is never stranded on its own line), while playback keeps every word's own clip in reading order. A pure
+ * join of vetted tokens; nothing is added or re-voweled.
+ */
+export function phraseChunks(words: readonly PhraseWord[]): PhraseChunk[] {
+  const chunks: PhraseWord[][] = [];
+  let pending: PhraseWord[] = [];
+  for (const word of words) {
+    pending.push(word);
+    if (ATTACHED_GLUE.has(word.token) && word !== words.at(-1)) continue;
+    chunks.push(pending);
+    pending = [];
+  }
+  return chunks.map((group) => ({ words: group, text: group.map((w) => w.token).join("") }));
 }
 
 /** Silence between two words of a phrase. */

@@ -260,6 +260,34 @@
     - validate 0/0, Sprint 1 42/42, Sprint 2 91/91 (new: the minimal pair and onset cut, the quote-free lint and card labels), Vault 22/22;
     - tsc, eslint, `npm run build`;
     - `npm run crawl -- L2-1`: 12 steps × 2 viewports, 0 console / hydration / overflow / auto-play problems, 0 clips flagged.
+- [x] `S9-23` First `/qa-lesson L2-1` review: the engineering fixes (no owner copy or vetted Arabic changed).
+  - Preview tiles run right to left: the first clip played (`عَلِمَ`) is the rightmost tile (CLAUDE.md order rule).
+  - A preview no longer gives away a later deduction. A word a later `decode` / `guess` step asks about shows "New word" instead of its meaning (`withoutPreviewSpoilers` in the compiler). This affects L2-1 (`عَالِم`) and also Chapter 1's L1-3 preview (`فَاتِح`).
+  - The "New word" plate's screen-reader label is its caption, not the English answer.
+  - Root Spotter: Hint on a full tray drops the latest wrong pick, so Check can't get stuck with 4 picks, and hinted letters count toward the tray limit. This is a shared component, so it fixes Chapter 1 too.
+  - Ear-contrast words are ink, not green, because green means pattern.
+  - Crawler: header and footer are static for the screenshot, so a full-page shot no longer paints the sticky footer over content.
+  - Checked: the footer covers nothing at 390x844 or 1440x900 once you scroll. The "covered" reports came from the screenshots.
+  - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 91/91, eslint, `npm run crawl -- L2-1` 0 problems.
+- [x] `S9-24` QA-32 owner calls applied to L2-1.
+  - Prompts no longer give the answer away; each clue moved to the wrong-answer hint:
+    - Beat 3: "inside", not "in the middle";
+    - Beat 4: "inside", not "at the start";
+    - Beat 7: "Place the {alif} into {word:alima} to build the person word.";
+    - Beat 8: no alif-gap clue in the prompt; the hint now mentions the gap;
+    - Beat 9: no letter list or "skip the alif".
+  - Beat 5 says "The first slot is on the right." (no "from right to left"). The bounce + Hint behavior is unchanged.
+  - Beat 2: "Tap each letter to hear it."; the ʿayn card says "just spoken out loud instead of whispered".
+  - Beat 11:
+    - the intro only names `{al}`, since هٰذَا and فِي aren't in the phrase;
+    - `وَ` is shown joined to `الكَاتِب` as one word (`phraseChunks()` in `src/lib/phrasePlayback.ts`, used by the phrase card only; the L2-P passage is untouched);
+    - playback still plays each word's own clip, `عَلِمَ` first; tapping `وَالكَاتِب` plays both.
+  - Glossary `ayn`: the owner's plain-English definition, and the example is now `عَلَم` *ʿalam* (flag), not `عَالِم`.
+  - Kept as is: Analogy Mirror still plays the finished word on Check (intentional feedback).
+  - Verify:
+    - validate 0/0, Sprint 1 42/42, Sprint 2 92/92 (new QA-32 test), Vault 22/22;
+    - tsc, eslint, `npm run build`;
+    - `npm run crawl -- L2-1`: 0 problems.
 
 ## QA & Bug Queue
 - [x] `QA-01` (verified in S2-06: automated clip checks pass on WordTiles, phrases, morph stage and option tiles in both fonts at both viewports) Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles. Home chips, seal words, root rows, and the Tier 3 label pass automated clip checks in S1-06. `WordTile` still has no rendering surface until S2-03.
@@ -414,6 +442,21 @@
      If it is cut too early or too late, re-run `npx tsx scripts/generate-audio.ts --force --keys=contrast_alam_ayn,letter_ayn`. That makes a new take; the character timing differs per take.
   2. Listen to `contrast_alam` (1.10 s) vs. `contrast_alam_ayn` (1.02 s). They should differ only in the first sound, with a clean final `m` and no trailing vowel.
   3. Header spelling: Beat 2's card header shows `lām` (the letter entity's name, as the brief asked), while the intro's glossary term shows `lam` (`GLOSSARY.lam.displayName`). Should they match?
+- [x] `QA-32` (resolved 2026-12-06 in `S9-24`) owner decisions from the first `/qa-lesson L2-1` review:
+  1. **Beat 11:** `وَ` should be written attached to the next word (`وَالكَاتِب`). The vetted phrase and the L2-P passage store it as a separate token, so fixing this means changing vetted text and clip tokens.
+  2. **Glossary:** `{ayn}`'s definition says "Voiced … with your voice turned on" (rubric §1). Its example `عَالِم` "ʿālim (scholar)" also answers Beat 6. This needs new definition wording and an example choice.
+  3. **Prompts that give the answer** (locked copy):
+     - Beat 7 names where the alif goes and links the finished word;
+     - Beat 8 says to watch for the alif gap;
+     - Beat 9 lists the three letters and the one to skip;
+     - Beats 3–4 say "in the middle" / "at the start".
+     Should those clues move to the hints?
+  4. **Beat 5:** `عَلِمَ` appears in the prompt, the callout and "Your target". The critic also reads "from right to left" as pointing to `م`, the rightmost tile in the tray. Should the copy say "the first slot is on the right" (copy change)? And should a wrong tap show the hint right away (a mechanic change that would also affect Chapter 1)?
+  5. **Beat 2:** "Tap each card" — only the letter button plays. Should it be "Tap each letter", or should the whole card play? The critic also thinks "hummed" may suggest a closed-mouth hum.
+  6. **Spotlight highlights:** letter-spot and shape examples highlight in the same green as pattern letters, in Chapter 1 as well. Should they switch to ink or another token?
+  7. **Analogy Mirror** (L2-1 Beat 7 and Chapter 1): plays the finished word when you press Check. It was a deliberate design; should it be tap-only instead?
+  8. **Auto-play:** the opt-in "Auto-play listening drills" setting plays drills as they open, as CLAUDE.md allows. Keep it?
+  9. **Long English choices** on 390px phones wrap into 3 narrow columns (Beat 6). Should they use a full-width row each?
 
 ## Deferred Backlog (`v0.2+`)
 - [ ] Supabase Auth & cloud sync (swap `src/store/storage.ts` adapter)
