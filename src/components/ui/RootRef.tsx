@@ -20,7 +20,7 @@ export function RootRef({ rootId, text, arClassName }: { rootId: RootId; text: s
   const info = rootRefInfo(rootId, scope);
   return (
     <InlinePopover
-      trigger={<ArabicText className={cn("mx-0.5 align-middle text-[1.35em] text-ink", arClassName)}>{text}</ArabicText>}
+      trigger={<ArabicText className={cn("mx-0.5 align-middle text-[1.35em] whitespace-nowrap text-ink", arClassName)}>{text}</ArabicText>}
       triggerLabel={`Root ${info.latin}, “${info.coreMeaning}”: about this root`}
       popoverLabel={`Root ${info.latin}: ${info.coreMeaning}`}
       triggerQa="rootref"

@@ -483,7 +483,7 @@
   8. **Auto-play:** the opt-in "Auto-play listening drills" setting plays drills as they open, as CLAUDE.md allows. Keep it?
   9. **Long English choices** on 390px phones wrap into 3 narrow columns (Beat 6). Should they use a full-width row each?
 
-- [ ] `QA-33` (found in S9-28) A `{root:..}` token inside wrapping prose can break at its hyphens: on desktop the L2-2 Beat 5 footnote shows `ع-` at the end of line 1 and `ل-م` on line 2. `RootRef`'s trigger needs `whitespace-nowrap` (a shared component, so it was left for a separate change). Also, the footnote is one sentence but two lines at 390 px and 1440 px, because the owner copy is longer than one line at 14 px.
+- [x] `QA-33` (found in S9-28; fixed: `RootRef` trigger is `whitespace-nowrap`, the root now wraps whole) A `{root:..}` token inside wrapping prose can break at its hyphens: on desktop the L2-2 Beat 5 footnote shows `ع-` at the end of line 1 and `ل-م` on line 2. `RootRef`'s trigger needs `whitespace-nowrap` (a shared component, so it was left for a separate change). Also, the footnote is one sentence but two lines at 390 px and 1440 px, because the owner copy is longer than one line at 14 px.
 
 ## Deferred Backlog (`v0.2+`)
 - [ ] Supabase Auth & cloud sync (swap `src/store/storage.ts` adapter)
