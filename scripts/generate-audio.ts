@@ -11,13 +11,15 @@
  *   span is found in the character alignment, and ffmpeg cuts it out (30 ms head pad, 150 ms tail pad
  *   clamped to the source length, 25 ms fade-out). Harakat throw the character alignment off, so slices
  *   can cut mid-syllable: every clip is voiced on its own (context mode) unless you ask for this.
+ * - Trim mode (`TRIM_COPIES`): a clip that is a trimmed copy of another clip already on disk with the same
+ *   vetted text (`glue_wa` ← `letter_waw`, both `وَ`), cut to its natural decay. No API call.
  * - `--dry-run` lists what would be generated (key, mode and the exact TTS text) without calling the API.
  * - Onset mode (default for the clips in `ONSET_CUTS`; `--no-onset` turns it off): a short clip is cut from the
- *   start of a real word instead of voiced alone. `letter_ayn` is the `عَا` of `عَالِم` (55 ms fade-out, at most
- *   400 ms); `glue_wa` is the `وَ` of the joined `وَالكَاتِب` (70 ms fade-out, at most 230 ms, ending in the `ل` onset so it decays instead of stopping at full volume). The word is voiced via
+ *   start of a real word instead of voiced alone. `letter_ayn` is the `عَا` of the owner's carrier `عَامْ.` (55 ms fade-out,
+ *   at most 360 ms). The word is voiced via
  *   `/with-timestamps`, and ffmpeg keeps everything before its next consonant, then the usual 100 ms of silence.
- *   Voiced alone, `عَ.` softens into a plain vowel and `وَ.` stretches out. When the source word is voiced in the
- *   same run, the clip is cut from that very take.
+ *   Voiced alone, `عَ.` softens into a plain vowel. When a `source` clip is voiced in the same run, the clip is
+ *   cut from that very take.
  *
  * TTS text (v7): every isolated noun, adjective, `الـ` form and passage / story word is sent in its pausal
  * form (*waqf*): an explicit sukun on a final bare consonant plus a full stop (`بَابْ.`, `البَابْ.`), so the
@@ -252,15 +254,25 @@ async function sliceClip(config: ElevenLabsConfig, clip: AudioClip, ffmpeg: stri
  *    0.28 s, while the take's loudness shows the `ل` from about 0.2 s).
  *  - `fadeOut`: the fade over the end of the cut (then the usual 100 ms of silence).
  * `letter_ayn` opens the owner's carrier `عَامْ.` (`ʿā`, a long open vowel; capped at 360 ms, where the take fades into `م`; 2026-12-06 audio brief);
- * `glue_wa` opens the joined `وَالكَاتِب` (`wa`).
+ * `glue_wa` is no longer an onset clip: the `ل` of `وَالكَاتِب` follows the `وَ` too closely for a clean cut (owner
+ * ear check 2026-12-06), so it is a `TRIM_COPIES` entry.
  */
 export const ONSET_CUTS: ReadonlyMap<string, { source?: string; carrier?: string; fadeOut: number; maxAudible: number }> = new Map([
   [LETTERS.ayn.audioKey!, { carrier: "عَامْ", fadeOut: 0.055, maxAudible: 0.36 }],
-  [glueAudioKey("wa"), { source: "wa_al_katib", fadeOut: 0.07, maxAudible: 0.23 }],
 ]);
 
 /**
- * What an onset clip is cut from (`glue_wa` → the `wa_al_katib` clip; `letter_ayn` → a carrier-only clip), or null
+ * Clips that are a trimmed copy of another clip on disk with the same vetted text: `glue_wa` (`وَ`) is `letter_waw`
+ * (`وَ`) cut at 0.42 s with a 60 ms fade, because a lone `وَ.` voiced as a glue word stretches out to over a second,
+ * while the letter take peaks at about 0.16 s and has decayed to about -45 dB by 0.36 s (a stray blip at 0.6 s is
+ * dropped). Re-voice the source clip first, then re-run these keys.
+ */
+export const TRIM_COPIES: ReadonlyMap<string, { from: string; end: number; fadeOut: number }> = new Map([
+  [glueAudioKey("wa"), { from: LETTERS.waw.audioKey!, end: 0.42, fadeOut: 0.06 }],
+]);
+
+/**
+ * What an onset clip is cut from (`letter_ayn` → a carrier-only clip, or a manifest `source` clip), or null
  * (not an onset clip, or `--no-onset`).
  */
 export function onsetSource(clip: AudioClip, enabled = onsetFlag): AudioClip | null {
@@ -321,8 +333,9 @@ async function main() {
   if (dryRun) {
     for (const c of pending) {
       const source = onsetSource(c);
-      const mode = sliceKeys.has(c.key) ? "slice" : source ? "onset" : contextFor(c.kind) ? "context" : "plain";
-      const sent = source ? `${ttsText(source)} (first letter + vowel of ${source.key})` : ttsText(c, { inCarrier: mode === "slice" });
+      const trim = TRIM_COPIES.get(c.key);
+      const mode = sliceKeys.has(c.key) ? "slice" : trim ? "trim" : source ? "onset" : contextFor(c.kind) ? "context" : "plain";
+      const sent = trim ? `first ${trim.end}s of ${trim.from}.mp3 (no API call)` : source ? `${ttsText(source)} (first letter + vowel of ${source.key})` : ttsText(c, { inCarrier: mode === "slice" });
       console.log(`  ${c.kind.padEnd(8)} ${mode.padEnd(7)} ${c.key.padEnd(18)} ${sent}`);
     }
     console.log(`index.json lists ${writeIndex()} clips.`);
@@ -344,7 +357,7 @@ async function main() {
   }
 
   let failures = 0;
-  const report = { sliced: [] as string[], context: [] as string[], plain: [] as string[], onset: [] as string[] };
+  const report = { sliced: [] as string[], context: [] as string[], plain: [] as string[], onset: [] as string[], trimmed: [] as string[] };
   /** Takes voiced with timestamps in this run (contrast words), by clip key. */
   const takes = new Map<string, Voiced>();
   const needsTake = new Set(pending.map((c) => onsetSource(c)?.key).filter((k): k is string => Boolean(k)));
@@ -352,7 +365,13 @@ async function main() {
     try {
       let done: ReturnType<typeof finishClip>;
       const source = onsetSource(clip);
-      if (sliceKeys.has(clip.key)) {
+      const trim = TRIM_COPIES.get(clip.key);
+      if (trim) {
+        const from = join(AUDIO_DIR, `${trim.from}.mp3`);
+        if (!existsSync(from)) throw new Error(`${trim.from}.mp3 is missing: voice it first`);
+        done = finishClip(ffmpeg!, readFileSync(from), { start: 0, duration: trim.end, fadeOut: trim.fadeOut });
+        report.trimmed.push(`${clip.key} ← first ${trim.end.toFixed(3)}s of ${trim.from}`);
+      } else if (sliceKeys.has(clip.key)) {
         done = await sliceClip(config, clip, ffmpeg!);
         report.sliced.push(clip.key);
       } else if (source) {
@@ -383,6 +402,7 @@ async function main() {
   }
   console.log(`Sliced: ${report.sliced.join(", ") || "none"}`);
   if (report.onset.length > 0) console.log(`Onset: ${report.onset.join("; ")}`);
+  if (report.trimmed.length > 0) console.log(`Trimmed: ${report.trimmed.join("; ")}`);
   console.log(`Context mode: ${report.context.join(", ") || "none"}`);
   if (report.plain.length > 0) console.log(`Plain: ${report.plain.length} phrase / sentence / passage clips`);
   console.log(`Done · ${failures} failed · index.json lists ${writeIndex()} clips.`);

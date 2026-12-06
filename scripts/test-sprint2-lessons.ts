@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { ARTICLE_AUDIO_KEY, AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, CLIPS_AWAITING_VOICE, contrastAudioKey } from "../src/data/audioManifest";
 import { AUDIO_VERSION, staticClipUrl } from "../src/lib/audio";
-import { ONSET_CUTS, onsetEnd, onsetSource, pausalForm, ttsText } from "./generate-audio";
+import { ONSET_CUTS, TRIM_COPIES, onsetEnd, onsetSource, pausalForm, ttsText } from "./generate-audio";
 import { copyText, glossaryTerms, glossaryTokenErrors, resolveCopy, rootTokenErrors, rootTokens, wordRefIds, wordTokenErrors } from "../src/data/copy";
 import { gameTermErrors, gerundRootErrors, parentheticalGlossErrors, soundLabelErrors, transliterationQuoteErrors } from "../src/data/copyLint";
 import { STORIES, lexText } from "../src/data/entities/lexicon";
@@ -2071,11 +2071,14 @@ test("L2-1 ear contrast: the أَلَم / عَلَم minimal pair (owner-supplie
   // The old one-syllable pair is gone (clips and files), and only the two contrast clips exist.
   assert.deepEqual(AUDIO_CLIPS.filter((c) => c.kind === "contrast").map((c) => c.key), ["contrast_alam", "contrast_alam_ayn"]);
   for (const old of ["contrast_alif_a", "contrast_ayn_a"]) assert.ok(!existsSync(`public/audio/${old}.mp3`), `${old}.mp3 removed`);
-  // Onset clips: letter_ayn opens the owner's TTS-only carrier عَامْ. (a long open vowel), glue_wa opens the joined
-  // وَالكَاتِبْ. take; each clip's own text stays vetted, and every other clip is voiced on its own.
+  // Onset clips: letter_ayn opens the owner's TTS-only carrier عَامْ. (a long open vowel). glue_wa is a trimmed copy of
+  // letter_waw (same vetted وَ), since the ل of the joined
+  // وَالكَاتِبْ. follows the وَ too closely for a clean cut. Each clip's own text stays vetted.
   assert.deepEqual([onsetSource(AUDIO_CLIPS_BY_KEY.get("letter_ayn")!, true)?.text, ttsText(onsetSource(AUDIO_CLIPS_BY_KEY.get("letter_ayn")!, true)!)], ["عَامْ", "عَامْ."]);
-  assert.equal(onsetSource(AUDIO_CLIPS_BY_KEY.get("glue_wa")!, true)?.key, "wa_al_katib");
-  assert.deepEqual([ONSET_CUTS.get("letter_ayn")?.fadeOut, ONSET_CUTS.get("letter_ayn")?.maxAudible, ONSET_CUTS.get("glue_wa")?.fadeOut, ONSET_CUTS.get("glue_wa")?.maxAudible], [0.055, 0.36, 0.07, 0.23]);
+  assert.equal(onsetSource(AUDIO_CLIPS_BY_KEY.get("glue_wa")!, true), null, "glue_wa is no longer cut from wa_al_katib");
+  assert.deepEqual([ONSET_CUTS.get("letter_ayn")?.fadeOut, ONSET_CUTS.get("letter_ayn")?.maxAudible], [0.055, 0.36]);
+  assert.deepEqual(TRIM_COPIES.get("glue_wa"), { from: "letter_waw", end: 0.42, fadeOut: 0.06 });
+  assert.equal(AUDIO_CLIPS_BY_KEY.get("letter_waw")?.text, AUDIO_CLIPS_BY_KEY.get("glue_wa")?.text, "a trimmed copy has the same vetted text");
   assert.equal(AUDIO_CLIPS_BY_KEY.get("letter_ayn")?.text, LETTERS.ayn.tts);
   assert.equal(AUDIO_CLIPS_BY_KEY.get("glue_wa")?.text, GLUE_WORDS.wa.text);
   for (const id of ["ba", "lam", "hha", "mim"] as const) assert.equal(onsetSource(AUDIO_CLIPS_BY_KEY.get(LETTERS[id].audioKey!)!, true), null, id);
