@@ -32,6 +32,8 @@ export const PROMPT_TEMPLATES = {
   read_check: "Read it, then pick what it means.",
   story_read: "Read the whole story from right to left. Tap any word to hear it.",
   payoff: "Now all of them, with no hints. Listen and tap each word.",
+  /** A spelling build, right after a wrong tap: one clue for the slot being filled (slot 1 is the rightmost). */
+  slot_clue: "Not that one. Slot {{slot}} needs {{letter}}.",
   cousin_check: "Which word comes from the same root as {{anchor}} ({{rootLatin}})?",
   sound_duel: "Listen, then tap the sound you heard.",
 } as const satisfies Record<string, CopyLine>;
@@ -110,6 +112,8 @@ export const LESSON_UI = {
   /** Word-family comparison row labels (a row with a word pattern shows the pattern's tag label instead). */
   familyRowVerb: "Action (verb)",
   familyRowOther: "More words",
+  /** An empty cell in a word-family grid: a root with no word for that pattern among the words taught. */
+  familyEmpty: "Not covered here",
   /** The one-tap ear contrast under a hard letter's card. */
   hearDifference: "Hear the difference",
   /** A look-alike trap: the look-alike letter leaves a gap; the spotted letter joins the next one. */

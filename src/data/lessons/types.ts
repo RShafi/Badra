@@ -52,6 +52,14 @@ interface FixedOrder {
   fixedOrder?: boolean;
 }
 
+/**
+ * Sound only on the learner's own tap of a Play / word control: never as the step opens (even with
+ * Settings › "Auto-play listening drills" on) and never as a side effect of Check.
+ */
+interface TapToPlayOnly {
+  tapToPlayOnly?: boolean;
+}
+
 /** The step's own copy explains its word's pattern (e.g. “ma- in front … you often get a place”), so the step teaches that pattern. */
 interface TeachesPattern {
   teachesPattern?: boolean;
@@ -172,7 +180,7 @@ export type StepSpec = StepText &
     /** Hear a word, pick it. Without `options`, foils are drawn from words the learner has met. */
     | ({ kind: "audio_pick"; wordId: WordId; options?: readonly WordId[]; callout?: VowelCalloutSpec } & FixedOrder)
     /** Two (or more) look-alike words: hear one, pick it. */
-    | ({ kind: "vowel_contrast"; wordId: WordId; options: readonly WordId[]; callout?: VowelCalloutSpec } & FixedOrder)
+    | ({ kind: "vowel_contrast"; wordId: WordId; options: readonly WordId[]; callout?: VowelCalloutSpec } & FixedOrder & TapToPlayOnly)
     /**
      * Spell a word from its letters (foundational), or forge it from its root (pattern words).
      * `tiles: "letters"` spells any word, pattern words included, from its bare letters (no vowel marks), right to left.
@@ -180,15 +188,16 @@ export type StepSpec = StepText &
      */
     | ({ kind: "word_build"; wordId: WordId; tiles?: "letters"; hideTarget?: boolean; callout?: VowelCalloutSpec } & TeachesPattern & TeachesRoot)
     /** Turn `from` into `wordId` by placing one letter (`insert`) in the right gap. */
-    | ({ kind: "analogy_mirror"; from: WordId; wordId: WordId; insert: LetterId } & TeachesPattern)
+    | ({ kind: "analogy_mirror"; from: WordId; wordId: WordId; insert: LetterId } & TeachesPattern & TapToPlayOnly)
     | ({ kind: "root_spot"; wordId: WordId } & TeachesPattern)
     /**
      * Hear a new word from a known root + pattern; pick its meaning before being told. Options are word
      * meanings, or `choices`: English answers, the first one right. `compareWith` shows one or more known words with
      * the same pattern above it (root letters gold, pattern letters green). `plainUntilCheck`: the new word
-     * stays plain ink until Check, then shows its root and pattern colors.
+     * stays plain ink until Check, then shows its root and pattern colors. `compareGloss`: which of a compared
+     * word's vetted meanings its caption shows (`maktab: "Office"`; default: its first meaning).
      */
-    | ({ kind: "decode_word"; wordId: WordId; compareWith?: CompareWith; plainUntilCheck?: boolean } & ({ options: readonly WordId[]; choices?: never } | { choices: readonly CopyLine[]; options?: never }) & FixedOrder)
+    | ({ kind: "decode_word"; wordId: WordId; compareWith?: CompareWith; plainUntilCheck?: boolean; compareGloss?: Partial<Record<WordId, string>> } & ({ options: readonly WordId[]; choices?: never } | { choices: readonly CopyLine[]; options?: never }) & FixedOrder)
     /** Root + word-pattern clues → meaning (foils from the same root). */
     | { kind: "deduce_word"; wordId: WordId }
     /**
@@ -207,7 +216,7 @@ export type StepSpec = StepText &
      * Every listed word once, no hints (defaults to the lesson's words). `inOrder` plays the rounds in the listed
      * order; `foils` adds known words as extra Arabic-only tiles in every round (never graded), a real ear check.
      */
-    | { kind: "payoff"; words?: readonly WordId[]; inOrder?: boolean; foils?: readonly WordId[] }
+    | { kind: "payoff"; words?: readonly WordId[]; inOrder?: boolean; foils?: readonly WordId[] } & TapToPlayOnly
   );
 
 export type StepSpecKind = StepSpec["kind"];

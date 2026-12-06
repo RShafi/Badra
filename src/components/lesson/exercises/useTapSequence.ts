@@ -30,6 +30,7 @@ export function useTapSequence({
   const [hints, setHints] = useState(0);
   const [replays, setReplays] = useState(0);
   const [bounce, setBounce] = useState<{ index: number; n: number } | null>(null);
+  const [missSlot, setMissSlot] = useState<number | null>(null);
   const startedAt = useRef(0);
   const doneAt = useRef(0);
   const completed = useRef(false);
@@ -47,6 +48,8 @@ export function useTapSequence({
       if (next.length === expected.length) doneAt.current = clock();
       setPlaced(next);
     } else {
+      // Remember which slot the miss was for, so the builder can give a clue for that slot right away.
+      setMissSlot(placed.length);
       setMistakes((m) => m + 1);
       setBounce((b) => ({ index, n: (b?.n ?? 0) + 1 }));
     }
@@ -79,5 +82,8 @@ export function useTapSequence({
 
   useLessonKeys({ onNumber: (n) => tap(n - 1), onEnter: proceed, onSpace: audioKey ? replay : undefined });
 
-  return { placed, mistakes, hints, bounce, done, tap, hint, replay, proceed };
+  /** The slot (0 = rightmost) the last wrong tap was for, while that slot is still empty. */
+  const missedSlot = missSlot !== null && missSlot === placed.length && !done ? missSlot : null;
+
+  return { placed, mistakes, hints, bounce, done, missedSlot, tap, hint, replay, proceed };
 }

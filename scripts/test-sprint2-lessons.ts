@@ -25,7 +25,7 @@ import {
   queueNext,
   type StepQueueState,
 } from "../src/engine/stepQueue";
-import { GLOSSARY, GLOSSARY_IDS, glossaryEntryErrors } from "../src/data/entities/glossary";
+import { GLOSSARY, GLOSSARY_IDS, glossaryEntryErrors, isGlossaryId } from "../src/data/entities/glossary";
 import { LETTERS, LETTER_IDS, letterCardLabel } from "../src/data/entities/letters";
 import { PATTERN_ENTITIES, familyPatternRows, wordClusterRoles, wordLetterRoles, wordTemplate } from "../src/data/entities/patterns";
 import { wordRefInfo, wordTransliteration } from "../src/data/entities/wordRef";
@@ -80,6 +80,7 @@ import {
   sameDots,
   stepConcepts,
   stepDrillWords,
+  slotClue,
   wordsDeducedAfter,
   wordsTaughtBefore,
   type LessonStep,
@@ -2175,7 +2176,7 @@ test("L2-2: the 12-beat blueprint, in order (preview → ـعـ shapes → spot 
   assert.ok(forms.kind === "teach" && forms.text.body === undefined && forms.text.title === LESSON_MANIFESTS["L2-2"].steps[1].note, "2: the intro is the title");
   assert.ok(spot.kind === "letter_spot" && spot.wordId === "malam" && spot.targets.join() === "1" && spot.joined === true && !spot.spotlight, "3: tap the middle ع, tiles in their joined shapes, no green spotlight");
   assert.ok(decodePlace.kind === "decode" && decodePlace.wordId === "malam" && decodePlace.compareWith?.join() === "maktab" && decodePlace.plainUntilCheck === true, "4: deduce مَعْلَم under مَكْتَب");
-  assert.equal(decodePlace.kind === "decode" && decodePlace.choices?.[decodePlace.correctIndex], "A landmark (a place you know)");
+  assert.equal(decodePlace.kind === "decode" && decodePlace.choices?.[decodePlace.correctIndex], "A landmark");
   assert.ok(build.kind === "word_build" && build.wordId === "malam" && build.bare && build.hideTarget === true, "5: spell مَعْلَم from its bare letters, by ear");
   assert.deepEqual(build.kind === "word_build" && [...build.tiles].sort(), [...baseLetters("malam")].sort(), "5: the two م are both in the tray");
   assert.ok(decodeDone.kind === "decode" && decodeDone.wordId === "malum" && decodeDone.compareWith?.join() === "maktub,maftuh" && decodeDone.plainUntilCheck === true, "6: deduce مَعْلُوم");
@@ -2206,14 +2207,14 @@ test("L2-2: every line of copy is the human brief, verbatim (Arabic as tokens); 
     },
     {
       note: "Compare مَكْتَب with مَعْلَم. Same pattern, now with ع-ل-م—what does مَعْلَم mean?",
-      choices: ["A landmark (a place you know)", "A scholar", "Something already known"],
-      hint: "Remember what adding مَـ to the front did in مَكْتَب—it turned the action into a place.",
-      onCorrect: "Right—literally a place of knowing, which in Arabic means a landmark or notable site.",
+      choices: ["A landmark", "A scholar", "Something already known"],
+      hint: "Remember what the pattern did in مَكْتَب—it turned the action into a place.",
+      onCorrect: "Right—in Arabic it means a landmark or notable site.",
     },
     {
       note: "Tap the letters to build the Arabic word for landmark. Remember, the first slot is on the right.",
-      hint: "Start on the right with the place prefix mim, then add the three ع-ل-م letters (ʿayn, lam, mim).",
-      onCorrect: "Exactly—the first mim marks a place, and ʿayn, lam, and the final mim carry the ع-ل-م meaning.",
+      hint: "Start on the right with the pattern letter mim, then add the three ع-ل-م letters (ʿayn, lam, mim).",
+      onCorrect: "Exactly—the whole pattern makes a place, and ʿayn, lam, and the final mim carry the ع-ل-م meaning.",
     },
     {
       note: "Compare مَكْتُوب and مَفْتُوح with مَعْلُوم. What does مَعْلُوم mean?",
@@ -2222,7 +2223,7 @@ test("L2-2: every line of copy is the human brief, verbatim (Arabic as tokens); 
       onCorrect: "Right—something already known, using the exact same pattern as مَكْتُوب and مَفْتُوح.",
     },
     {
-      note: "Turn مَعْلَم into the word for known by adding one pattern letter.",
+      note: "Turn مَعْلَم into the word for known by adding one pattern letter. Its lam now has a damma—tap the gap where waw makes the long ū.",
       hint: "Drop waw right before the final mim to shift from a place to something already done.",
       onCorrect: "Nice—adding waw before the final mim shifts the pattern from a place (مَعْلَم) to a state (مَعْلُوم).",
     },
@@ -2242,7 +2243,7 @@ test("L2-2: every line of copy is the human brief, verbatim (Arabic as tokens); 
       onCorrect: "Got it!",
     },
     { note: "Read this phrase from right to left. Tap any word or hear the whole phrase, then check the English." },
-    { note: "That completes the ع-ل-م family—giving you three roots that all follow the exact same patterns. Next, you'll add a new letter and start a brand-new root." },
+    { note: "These are the ع-ل-م words you've learned so far, lined up with two more roots by pattern. Next, you'll add a new letter and start a brand-new root." },
   ];
   assert.equal(steps.length, want.length);
   steps.forEach((spec, i) => {
@@ -2391,6 +2392,30 @@ test("L2-2 FSRS: the payoff grades مَعْلَم and مَعْلُوم (and revi
   const next = must(completeLesson(st, "L2-2", T0 + 60_000, { malam: CLEAN, malum: CLEAN, alim: CLEAN }));
   assert.ok(next.unlockedWords.malam && next.unlockedWords.malum, "the lesson's words unlock");
   assert.deepEqual(next.unlockedWords.maktab, st.unlockedWords.maktab, "a foil is never reviewed");
+});
+
+test("L2-2 QA review: Office gloss, tap-to-play only audio, the vowel change in Beat 7, one clue per missed slot, labeled empty cells", () => {
+  const steps = buildLessonPlan("L2-2").steps;
+  const [, , , decodePlace, , decodeDone, analogy, contrast, , payoff] = steps;
+  // Beat 4 captions مَكْتَب with its place meaning; a gloss must be one of the word's vetted meanings.
+  assert.ok(decodePlace.kind === "decode" && decodePlace.compareGloss?.maktab === "Office");
+  assert.ok(WORDS.maktab.english.split(" / ").includes("Office"));
+  // Beats 4 / 6 read a word (not a listening drill), Beats 7 / 8 / 10 never play on entry or on Check.
+  assert.ok(decodeDone.kind === "decode");
+  for (const s of [analogy, contrast, payoff]) assert.ok("tapOnly" in s && s.tapOnly === true, s.id);
+  // Beat 7: the tiles are مَعْلُوم without its و, so the لُ already carries the damma the prompt points out.
+  assert.ok(analogy.kind === "analogy");
+  assert.equal(analogy.kind === "analogy" && analogy.base[2], letterClusters(WORDS.malum.voweled)[2].text);
+  assert.notEqual(letterClusters(WORDS.malam.voweled)[2].text, letterClusters(WORDS.malum.voweled)[2].text, "لَ became لُ");
+  assert.equal(analogy.kind === "analogy" && analogy.base.length, 4, "four letters, three gaps, one row");
+  // Beat 5: a wrong tap names the slot's letter right away (slot 1 = rightmost), by its glossary term.
+  assert.equal(slotClue(0, LETTERS.mim.glyph), "Not that one. Slot 1 needs {mim}.");
+  assert.equal(copyText(slotClue(1, LETTERS.ayn.glyph)), "Not that one. Slot 2 needs ʿayn.");
+  assert.equal(slotClue(0, "بَ"), "Not that one. Slot 1 needs {ba}.", "a voweled cluster names its base letter");
+  // Beat 12: an empty cell says so in words.
+  assert.equal(LESSON_UI.familyEmpty, "Not covered here");
+  // Beat 11: هٰذَا has a glossary entry, so its phrase tile gets a lookup.
+  assert.ok(isGlossaryId("hatha") && GLOSSARY.hatha.arabicSymbol === GLUE_WORDS.hatha.text);
 });
 
 /* ---------- Report ---------- */

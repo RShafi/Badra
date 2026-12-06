@@ -395,6 +395,13 @@ function checkSpecRefs(where: string, spec: StepSpec) {
     check(opts.includes(s.wordId as WordId), where, "options must include the answer");
     check(new Set(opts).size === opts.length, where, "duplicate options");
   }
+  // A compared word's caption may pick one of its own vetted meanings (`Desk / Office` → `Office`), nothing else.
+  const glossChoice = s.compareGloss as Record<string, string> | undefined;
+  for (const [id, gloss] of Object.entries(glossChoice ?? {})) {
+    const compared = [s.compareWith].flat();
+    check(compared.includes(id), where, `compareGloss names ${id}, which is not a compared word`);
+    check(WORDS[id as WordId]?.english.split(" / ").includes(gloss), where, `compareGloss "${gloss}" is not a vetted meaning of ${id}`);
+  }
   const callout = s.callout as { wordId: string; text: string } | undefined;
   if (callout) check(WORDS[callout.wordId as WordId], where, `unknown callout word "${callout.wordId}"`);
 }

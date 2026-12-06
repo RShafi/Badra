@@ -6,7 +6,10 @@ import { ARTICLE_AUDIO_KEY, glueAudioKey, sentenceAudioKey, wordAudioKey } from 
 import { PATTERN_ENTITIES, familyPatternRows, type FamilyRowKey } from "@/data/entities/patterns";
 import { letterByGlyph } from "@/data/entities/letters";
 import { LESSONS_BY_ID } from "@/data/mvpCurriculum";
-import { DEFINITE_PREFIX, GLUE_WORDS, ROOTS, WORDS } from "@/data/mvpLexicon";
+import { DEFINITE_PREFIX, GLUE_IDS, GLUE_WORDS, ROOTS, WORDS } from "@/data/mvpLexicon";
+import { isGlossaryId } from "@/data/entities/glossary";
+import { GlossaryTerm } from "@/components/ui/GlossaryTerm";
+import { RootRef } from "@/components/ui/RootRef";
 import { LESSON_UI } from "@/data/promptTemplates";
 import type { GlueId, PatternId, RootId, WordId } from "@/data/types";
 import { copyText } from "@/data/copy";
@@ -124,17 +127,18 @@ function FamilyGrid({ families, extras }: Pick<Extract<StoryDisplay, { type: "fa
         <span className="text-xs font-semibold text-ink-muted">{firstGloss(id)}</span>
       </CeramicButton>
     ) : (
-      <span key={slot} aria-hidden className="flex min-h-16 items-center justify-center rounded-xl border border-dashed border-divider text-ink-muted" data-qa="family-empty" data-row={rowKey}>
-        —
+      <span key={slot} className="flex min-h-16 items-center justify-center rounded-xl border border-dashed border-divider px-1 text-center text-xs font-semibold text-ink-muted" data-qa="family-empty" data-row={rowKey}>
+        {LESSON_UI.familyEmpty}
       </span>
     );
   return (
     <div className="flex w-full flex-col items-center gap-2" data-qa="family-grid">
       <div dir="rtl" className="grid w-full max-w-xl items-stretch gap-x-2 gap-y-2.5 lg:gap-x-3" style={{ gridTemplateColumns: columns }}>
         {families.map((f, i) => [
-          <ArabicText key={`root-${f.rootId}`} className="text-center text-[30px] text-gold-lip lg:text-[34px]">
-            {ROOTS[f.rootId].letters.join("-")}
-          </ArabicText>,
+          // Each root heading opens its own root popover (letters, core meaning, its words taught so far).
+          <span key={`root-${f.rootId}`} className="flex justify-center" data-qa="family-root" data-root={f.rootId}>
+            <RootRef rootId={f.rootId} text={ROOTS[f.rootId].letters.join("-")} arClassName="mx-0 text-[30px]! text-gold-lip! lg:text-[34px]!" />
+          </span>,
           between && i === 0 ? <span key="root-gap" aria-hidden /> : null,
         ])}
         {rows.map((row, r) =>
@@ -274,11 +278,14 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
     <>
       <SurfacePlate tone="elevated" padding="md" className="flex w-full flex-col items-center gap-3" data-qa="story-phrase">
         {/* A proclitic وَ is joined to the next word; tapping it plays the joined word's own clip. */}
-        <div dir="rtl" className="flex flex-wrap justify-center gap-2" role="group" aria-label="Words in this phrase">
+        <div dir="rtl" className="flex flex-wrap items-start justify-center gap-2" role="group" aria-label="Words in this phrase">
           {chunks.map((chunk, c) => {
             const on = active !== null && chunk.words.some((w) => w.index === active);
             const playable = chunk.key ? [{ key: chunk.key }] : chunk.words.filter((w) => w.key);
-            return (
+            // A glue word with a glossary entry (هٰذَا) gets a lookup under its tile; the tile itself still plays it.
+            const glue = GLUE_IDS.find((g) => GLUE_WORDS[g].text === chunk.text || GLUE_WORDS[g].variants?.includes(chunk.text));
+            const term = glue && isGlossaryId(glue) ? glue : null;
+            const tile = (
               <CeramicButton
                 key={`${c}-${chunk.text}`}
                 variant="neutral"
@@ -294,6 +301,15 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
               >
                 <ArabicText className={cn("text-[28px] lg:text-[32px]", on && "text-learn")}>{chunk.text}</ArabicText>
               </CeramicButton>
+            );
+            if (!term) return tile;
+            return (
+              <span key={`${c}-${chunk.text}`} className="flex flex-col items-center gap-1" data-qa="phrase-glue" data-glue={term}>
+                {tile}
+                <span className="text-xs font-semibold text-ink-muted">
+                  <GlossaryTerm termId={term} label={GLUE_WORDS[glue!].english} />
+                </span>
+              </span>
             );
           })}
         </div>
@@ -501,7 +517,8 @@ export function AnalogyMirror({ step, onComplete }: ExerciseProps<Step<"analogy"
     audioKey: wordAudioKey(step.fromId),
     // The letter snaps in on Check: a right answer plays the finished word (on that tap).
     onChecked: (correct) => {
-      if (correct) void playAudio(wordAudioKey(step.wordId));
+      // A tap-to-play-only step leaves the finished word to its own tap-to-hear tile.
+      if (correct && !step.tapOnly) void playAudio(wordAudioKey(step.wordId));
     },
   });
   const gapOption = (gap: number) => step.options.indexOf(gap);
@@ -522,7 +539,7 @@ export function AnalogyMirror({ step, onComplete }: ExerciseProps<Step<"analogy"
         data-state={state}
         data-qa="analogy-gap"
         className={cn(
-          "flex h-[72px] min-w-11 items-center justify-center rounded-xl border-2 border-dashed px-1",
+          "flex h-[72px] min-w-9 shrink-0 items-center justify-center rounded-xl border-2 border-dashed px-0.5 lg:min-w-11 lg:px-1",
           filled ? "border-transparent" : "border-divider",
           state === "correct" && "bg-[color-mix(in_srgb,var(--learn)_14%,var(--surface-elevated))]",
           state === "wrong" && "bg-[color-mix(in_srgb,var(--error)_14%,var(--surface-elevated))]",
@@ -545,11 +562,12 @@ export function AnalogyMirror({ step, onComplete }: ExerciseProps<Step<"analogy"
           <ArabicText className="text-[40px] text-learn">{step.insert}</ArabicText>
         </SurfacePlate>
       </div>
-      <div dir="rtl" className="flex flex-wrap items-center justify-center gap-1.5" role="group" aria-label="Letters and gaps">
+      {/* One RTL row, never wrapped (a word must not break across lines): tiles and gaps shrink on a phone. */}
+      <div dir="rtl" className="flex flex-nowrap items-center justify-center gap-1 lg:gap-1.5" role="group" aria-label="Letters and gaps" data-qa="analogy-row">
         {gapButton(0)}
         {step.base.map((cluster, c) => (
           <span key={`c-${c}`} className="contents">
-            <SurfacePlate tone="elevated" padding="sm" className="flex h-[72px] w-14 items-center justify-center px-0">
+            <SurfacePlate tone="elevated" padding="sm" className="flex h-[72px] w-12 shrink-0 items-center justify-center px-0 lg:w-14">
               <ArabicText className="text-[32px] text-ink">{cluster}</ArabicText>
             </SurfacePlate>
             {gapButton(c + 1)}
@@ -587,7 +605,7 @@ export function AnalogyMirror({ step, onComplete }: ExerciseProps<Step<"analogy"
 export function Decode({ step, onComplete }: ExerciseProps<Step<"decode"> | Step<"guess">>) {
   const guess = step.kind === "guess" ? step : null;
   const { choices, compareWith } = step;
-  const ex = useChoiceExercise({ optionCount: choices?.length ?? step.options.length, correctIndex: step.correctIndex, onComplete, audioKey: wordAudioKey(step.wordId), drill: true });
+  const ex = useChoiceExercise({ optionCount: choices?.length ?? step.options.length, correctIndex: step.correctIndex, onComplete, audioKey: wordAudioKey(step.wordId) });
   const word = WORDS[step.wordId];
   const rootLetters = guess && !compareWith && word.rootId ? ROOTS[word.rootId].letters : null;
   // `plainUntilCheck`: the new word stays ink until Check, then shows its root and pattern colors.
@@ -599,7 +617,7 @@ export function Decode({ step, onComplete }: ExerciseProps<Step<"decode"> | Step
         <div className="flex flex-col items-center gap-2" data-qa="pattern-compare">
           <div dir="rtl" className="flex flex-wrap justify-center gap-2.5">
             {compareWith.map((id) => (
-              <PatternWord key={id} wordId={id} caption={firstGloss(id)} showRoot size={compareWith.length > 1 ? "text-[40px]" : undefined} />
+              <PatternWord key={id} wordId={id} caption={(step.kind === "decode" ? step.compareGloss?.[id] : undefined) ?? firstGloss(id)} showRoot size={compareWith.length > 1 ? "text-[40px]" : undefined} />
             ))}
           </div>
           <CustomGlyph name="arrowRight" size={20} className="rotate-90 text-ink-muted" />
@@ -692,7 +710,7 @@ export function PayoffRun({ step, onComplete }: ExerciseProps<Step<"payoff_run">
       ) : null}
       <SoundDotMatch
         key={round}
-        step={{ kind: "blind_audio", id: `${step.id}:${round}`, wordId: current.wordId, options: current.options, correctIndex: current.correctIndex, copy: roundCopy }}
+        step={{ kind: "blind_audio", id: `${step.id}:${round}`, wordId: current.wordId, options: current.options, correctIndex: current.correctIndex, copy: roundCopy, ...(step.tapOnly ? { tapOnly: true as const } : {}) }}
         onComplete={done}
         eyebrow={`Word ${round + 1} of ${step.rounds.length}`}
       />

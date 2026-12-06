@@ -43,11 +43,13 @@ export const L2_2: LessonManifest = {
       wordId: "malam",
       compareWith: "maktab",
       plainUntilCheck: true,
-      choices: ["A landmark (a place you know)", "A scholar", "Something already known"],
+      // مَكْتَب is "Desk / Office": the place meaning is the one that carries the deduction.
+      compareGloss: { maktab: "Office" },
+      choices: ["A landmark", "A scholar", "Something already known"],
       fixedOrder: true,
       note: "Compare {wordref:maktab} with {word:malam}. Same {pattern}, now with {root:alm}—what does {word:malam} mean?",
-      hint: "Remember what adding {cluster:maktab:0} to the front did in {wordref:maktab}—it turned the action into a place.",
-      onCorrect: "Right—literally a place of knowing, which in Arabic means a landmark or notable site.",
+      hint: "Remember what the {pattern} did in {wordref:maktab}—it turned the action into a place.",
+      onCorrect: "Right—in Arabic it means a landmark or notable site.",
     },
     // 5. Build مَعْلَم by ear from its bare letters: sound + meaning only, the spelling shows after the last tile.
     {
@@ -56,8 +58,8 @@ export const L2_2: LessonManifest = {
       tiles: "letters",
       hideTarget: true,
       note: "Tap the letters to build the Arabic word for landmark. Remember, the first slot is on the right.",
-      hint: "Start on the right with the place prefix {mim}, then add the three {root:alm} letters ({ayn}, {lam}, {mim}).",
-      onCorrect: "Exactly—the first {mim} marks a place, and {ayn}, {lam}, and the final {mim} carry the {root:alm} meaning.",
+      hint: "Start on the right with the {pattern} letter {mim}, then add the three {root:alm} letters ({ayn}, {lam}, {mim}).",
+      onCorrect: "Exactly—the whole {pattern} makes a place, and {ayn}, {lam}, and the final {mim} carry the {root:alm} meaning.",
     },
     // 6. Deduction: مَكْتُوب and مَفْتُوح above مَعْلُوم (already-done pattern); the new word stays ink until Check.
     {
@@ -77,7 +79,9 @@ export const L2_2: LessonManifest = {
       from: "malam",
       wordId: "malum",
       insert: "waw",
-      note: "Turn {wordref:malam} into the word for known by adding one {pattern} letter.",
+      tapToPlayOnly: true,
+      // The tiles are مَعْلُوم's own letters, so its لُ already carries the damma: the prompt says so.
+      note: "Turn {wordref:malam} into the word for known by adding one {pattern} letter. Its {lam} now has a {damma}—tap the gap where {waw} makes the long ū.",
       hint: "Drop {waw} right before the final {mim} to shift from a place to something already done.",
       onCorrect: "Nice—adding {waw} before the final {mim} shifts the {pattern} from a place ({wordref:malam}) to a state ({wordref:malum}).",
     },
@@ -87,6 +91,7 @@ export const L2_2: LessonManifest = {
       wordId: "malum",
       options: ["malam", "malum"],
       fixedOrder: true,
+      tapToPlayOnly: true,
       note: "Which word did you hear?",
       hint: "Listen for the long ū from {waw} near the end of {wordref:malum}, compared to the short vowels in {wordref:malam}.",
       onCorrect: "Right—that stretched ū from {waw} is part of the whole {pattern} that shifts {wordref:malam} into {wordref:malum}.",
@@ -105,6 +110,7 @@ export const L2_2: LessonManifest = {
       kind: "payoff",
       words: ["malam", "malum", "alim"],
       foils: ["alima", "maktab", "maktub"],
+      tapToPlayOnly: true,
       note: "Which word did you hear?",
       hint: "Listen for the deep {ayn} sound and check whether you hear a long ā, a long ū, or all short vowels.",
       onCorrect: "Got it!",
@@ -123,7 +129,7 @@ export const L2_2: LessonManifest = {
         { rootId: "ktb", wordIds: ["kataba", "katib", "maktab", "maktub"] },
         { rootId: "fth", wordIds: ["fataha", "fatih", "maftuh"] },
       ],
-      note: "That completes the {root:alm} family—giving you three {root|roots} that all follow the exact same {pattern|patterns}. Next, you'll add a new letter and start a brand-new {root}.",
+      note: "These are the {root:alm} words you've learned so far, lined up with two more {root|roots} by {pattern}. Next, you'll add a new letter and start a brand-new {root}.",
     },
   ],
 };

@@ -22,7 +22,8 @@ export function SoundDotMatch({ step, onComplete, instant, eyebrow }: ExercisePr
     correctIndex: step.correctIndex,
     onComplete,
     audioKey: wordAudioKey(step.wordId),
-    drill: true,
+    // A tap-to-play-only step never plays as it opens, even with "Auto-play listening drills" on.
+    drill: !step.tapOnly,
     instant,
   });
   return (

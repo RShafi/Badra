@@ -9,10 +9,10 @@ import { wordAudioKey } from "@/data/audioManifest";
 import { wordTemplate } from "@/data/entities/patterns";
 import { ROOTS, WORDS } from "@/data/mvpLexicon";
 import { segmentLetters } from "@/engine/arabicUtils";
-import { baseLetters, type LessonStep } from "@/engine/lessonPlan";
+import { baseLetters, slotClue, type LessonStep } from "@/engine/lessonPlan";
 import { BuildDone, BuildHelpers, SlotRow, TileTray } from "./BuildParts";
 import { ExercisePrompt, ListenButton } from "./ExerciseParts";
-import { guidedFeedback, guidedHeadline, promptTitle } from "../CopyText";
+import { CopyText, guidedFeedback, guidedHeadline, promptTitle } from "../CopyText";
 import { VowelCalloutPlate } from "../VowelCallout";
 import type { ExerciseProps } from "./useChoiceExercise";
 import { useTapSequence } from "./useTapSequence";
@@ -69,6 +69,12 @@ export function WordBuilder({ step, onComplete }: ExerciseProps<Step>) {
           )}
           <SlotRow slots={slots} label="Word slots" />
           <TileTray tiles={step.tiles} used={seq.placed} bounce={seq.bounce} onTap={seq.tap} />
+          {/* Right after a wrong tap: one clue for the slot being filled, while it can still help. */}
+          {seq.missedSlot !== null ? (
+            <SurfacePlate padding="sm" className="px-4 text-center text-[15px] font-semibold text-ink" aria-live="polite" data-qa="slot-clue">
+              <CopyText line={slotClue(seq.missedSlot, expected[seq.missedSlot])} />
+            </SurfacePlate>
+          ) : null}
           <BuildHelpers onHint={seq.hint} onReplay={step.hideTarget ? undefined : seq.replay} />
         </>
       )}

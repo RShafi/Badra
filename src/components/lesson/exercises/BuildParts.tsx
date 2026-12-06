@@ -139,7 +139,7 @@ export function BuildDone({ mistakes, hints, onContinue, headline, children }: {
     <div className="flex flex-col gap-3" aria-live="polite">
       <p className={cn("flex items-center justify-center gap-2 text-center text-[15px] font-bold", clean ? "text-learn-lip" : "text-ink")}>
         {clean ? <CustomGlyph name="check" size={18} /> : null}
-        {clean ? (headline ?? (hints > 0 ? "Built — with a little help." : "Built in one go.")) : `Built — ${mistakes} tile${mistakes === 1 ? "" : "s"} bounced. It comes back once more at the end.`}
+        {clean ? (headline ?? (hints > 0 ? "Built — with a little help." : "Built in one go.")) : "Built. It comes back once more at the end."}
       </p>
       {children}
       <FooterAction>

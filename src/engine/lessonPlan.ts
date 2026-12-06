@@ -13,6 +13,7 @@
  */
 import { fillTemplate, glossInline, tok, type CopyLine } from "@/data/copy";
 import { LETTERS, letterByGlyph, type LetterId } from "@/data/entities/letters";
+import { isGlossaryId } from "@/data/entities/glossary";
 import { PATTERN_ENTITIES } from "@/data/entities/patterns";
 import { ROOT_ENTITIES } from "@/data/entities/roots";
 import { MARK_DISPLAY, SUKUN_DISPLAY, VOWEL_PAIRS, vowelPairConcepts, type ShortMarkId, type VowelPairId } from "@/data/entities/vowels";
@@ -129,6 +130,8 @@ type WithCallout = { callout?: VowelCallout };
 type WithPattern = { teachesPattern?: PatternId };
 /** The step's own copy names this root's letters, so the step teaches the root. */
 type WithRoot = { teachesRoot?: RootId };
+/** Sound only on the learner's own tap: never as the step opens (even with auto-play drills on), never on Check. */
+type WithTapOnly = { tapOnly?: true };
 
 /**
  * What a guided card (`story`) shows under its copy. Every Arabic string is read from the data:
@@ -170,7 +173,7 @@ export type LessonStep =
   | ({ kind: "acoustic_duel"; duelId: AcousticDuelId; pair: number; playSide: 0 | 1; options: readonly [string, string] } & ChoiceStep & WithCopy)
   /** `explained`: the step's own copy explains true cousins, so the cousins card isn't required. */
   | ({ kind: "cousin"; setId: string; rootId: RootId; anchorId: WordId; options: readonly CousinOption[]; explained?: boolean } & ChoiceStep & WithCopy)
-  | ({ kind: "blind_audio"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy & WithCallout)
+  | ({ kind: "blind_audio"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy & WithCallout & WithTapOnly)
   /** Read the word at its test star form (2★ partial / 3★ unvoweled, inside its phrase) and pick its meaning. */
   | ({ kind: "read_meaning"; wordId: WordId; star: StarTier; tokens: readonly string[]; targetIndex: number; options: readonly WordId[] } & ChoiceStep)
   | ({ kind: "passage"; id: string; lessonId: LessonId; text: string } & WithCopy)
@@ -181,19 +184,19 @@ export type LessonStep =
    */
   | ({ kind: "letter_spot"; id: string; wordId: WordId; targets: readonly number[]; spotlight?: string; lookAlike?: LookAlikePair; joined?: true } & WithCopy)
   /** Two look-alike words: hear one, pick it (vowel / sound contrast). */
-  | ({ kind: "listen_contrast"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy & WithCallout)
+  | ({ kind: "listen_contrast"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy & WithCallout & WithTapOnly)
   /**
    * Analogy Mirror: `base` is `wordId` split into clusters with `insert` taken out; the learner picks the gap
    * where `insert` goes (gap g = after base cluster g − 1). Teaches the finished word.
    */
-  | ({ kind: "analogy"; fromId: WordId; wordId: WordId; insert: string; base: readonly string[]; options: readonly number[] } & ChoiceStep & WithCopy & WithPattern)
+  | ({ kind: "analogy"; fromId: WordId; wordId: WordId; insert: string; base: readonly string[]; options: readonly number[] } & ChoiceStep & WithCopy & WithPattern & WithTapOnly)
   /**
    * Decode before being told: hear a new word made from a known pattern + root, pick its meaning. With
    * `choices` (English answers), `options` is empty and `correctIndex` points into `choices`; `compareWith`
    * shows a known word with the same pattern above it. `plainUntilCheck`: the new word shows its root and
    * pattern colors only after Check.
    */
-  | ({ kind: "decode"; wordId: WordId; options: readonly WordId[]; choices?: readonly CopyLine[]; compareWith?: readonly WordId[]; plainUntilCheck?: true } & ChoiceStep & WithCopy)
+  | ({ kind: "decode"; wordId: WordId; options: readonly WordId[]; choices?: readonly CopyLine[]; compareWith?: readonly WordId[]; plainUntilCheck?: true; compareGloss?: Partial<Record<WordId, string>> } & ChoiceStep & WithCopy)
   /**
    * An ungraded 1-tap guess by ear (same screen as `decode`; never re-queued, never graded, never scheduled).
    * `choices`: English answers (copy lines) instead of word meanings; then `options` is empty and
@@ -204,7 +207,7 @@ export type LessonStep =
   /** An English meaning → pick the Arabic word that has it. */
   | ({ kind: "meaning_pick"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy)
   /** Payoff: hear each word in turn and pick it, no hints. Reports one outcome per word. */
-  | ({ kind: "payoff_run"; id: string; rounds: ReadonlyArray<{ wordId: WordId; options: readonly WordId[]; correctIndex: number }> } & WithCopy)
+  | ({ kind: "payoff_run"; id: string; rounds: ReadonlyArray<{ wordId: WordId; options: readonly WordId[]; correctIndex: number }> } & WithCopy & WithTapOnly)
   /** A passage sentence → pick its plain-English meaning from every sentence's meaning. */
   | ({ kind: "comprehension"; lessonId: LessonId; sentence: number; options: readonly number[] } & ChoiceStep & WithCopy)
   /**
@@ -860,6 +863,16 @@ export function wordsDeducedAfter(steps: readonly LessonStep[], index: number): 
   return new Set(steps.slice(index + 1).flatMap((s) => (s.kind === "decode" || s.kind === "guess" ? [s.wordId] : [])));
 }
 
+/**
+ * The clue a spelling build shows right after a wrong tap: which letter the current slot (0 = rightmost)
+ * needs, named by its glossary term where it has one (a dotted-underline popover), else by its glyph.
+ */
+export function slotClue(slot: number, expected: string): CopyLine {
+  const letter = letterByGlyph(letterClusters(expected)[0]?.base ?? expected);
+  const name = letter ? (isGlossaryId(letter.id) ? `{${letter.id}}` : tok.letter(letter.id)) : expected;
+  return fillTemplate(P.slot_clue, { slot: String(slot + 1), letter: name });
+}
+
 /** Words the learner has met before `lessonId`. */
 function wordsBefore(lessonId: LessonId): WordId[] {
   const index = LESSONS.findIndex((l) => l.id === lessonId);
@@ -990,6 +1003,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
   const pick = (wordId: WordId, options: readonly WordId[], key: string) =>
     fixed ? { options: [...options], correctIndex: options.indexOf(wordId) } : choice(wordId, options.filter((o) => o !== wordId), `${seed}:${key}`);
   const callout = "callout" in spec && spec.callout ? { callout: vowelCallout(spec.callout) } : {};
+  const tapOnly = "tapToPlayOnly" in spec && spec.tapToPlayOnly ? { tapOnly: true as const } : {};
   /** The word pattern a step teaches when its own copy explains it (`teachesPattern`). */
   const taughtPattern = "teachesPattern" in spec && spec.teachesPattern && "wordId" in spec ? { teachesPattern: need(WORDS[spec.wordId].pattern, `${spec.wordId} has no word pattern`) } : {};
   /** The root a step teaches when its own copy names the root letters (`teachesRoot`). */
@@ -1213,7 +1227,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
       return t.add({ kind: "read_check", id, show, choices, correctIndex: choices.indexOf(spec.choices[0]), copy: copyFor(spec, P.read_check) });
     }
     case "vowel_contrast":
-      return t.add({ kind: "listen_contrast", id: `${seed}:contrast:${spec.wordId}`, wordId: spec.wordId, ...pick(spec.wordId, spec.options, `contrast:${spec.wordId}`), copy: copyFor(spec, P.vowel_contrast), ...callout });
+      return t.add({ kind: "listen_contrast", id: `${seed}:contrast:${spec.wordId}`, wordId: spec.wordId, ...pick(spec.wordId, spec.options, `contrast:${spec.wordId}`), copy: copyFor(spec, P.vowel_contrast), ...callout, ...tapOnly });
     case "word_build": {
       const word = WORDS[spec.wordId];
       if (isDerived(word) && spec.tiles !== "letters") {
@@ -1238,6 +1252,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         id: `${seed}:analogy:${spec.wordId}`,
         fromId: spec.from,
         wordId: spec.wordId,
+        ...tapOnly,
         insert: clusters[at].text,
         base: clusters.filter((_, i) => i !== at).map((cl) => cl.text),
         ...choice(at, gaps.slice(0, 2), `${seed}:analogy`),
@@ -1253,7 +1268,11 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
     case "decode_word": {
       const id = `${seed}:decode:${spec.wordId}`;
       const copy = copyFor(spec, fillTemplate(P.decode_word, { word: tok.word(spec.wordId) }));
-      const compare = { ...(spec.compareWith ? { compareWith: compareList(spec.compareWith) } : {}), ...(spec.plainUntilCheck ? { plainUntilCheck: true as const } : {}) };
+      const compare = {
+        ...(spec.compareWith ? { compareWith: compareList(spec.compareWith) } : {}),
+        ...(spec.plainUntilCheck ? { plainUntilCheck: true as const } : {}),
+        ...(spec.compareGloss ? { compareGloss: spec.compareGloss } : {}),
+      };
       if (spec.choices) {
         // The first listed choice is the answer.
         const choices = fixed ? [...spec.choices] : seededShuffle(spec.choices, `${seed}:decode-choices:${spec.wordId}`);
@@ -1310,6 +1329,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         id: `${seed}:payoff`,
         rounds: (spec.inOrder ? words : seededShuffle(words, `${seed}:payoff-order`)).map((wordId, i) => ({ wordId, ...pick(wordId, tiles, `payoff:${i}`) })),
         copy: copyFor(spec, P.payoff),
+        ...tapOnly,
       });
     }
   }

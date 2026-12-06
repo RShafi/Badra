@@ -299,6 +299,14 @@
   - New manifest features: `teach_letter_forms` (neutral-ink `ع` · `عـ` · `ـعـ`), `joinedTiles` on `letter_spot`, `hideTarget` on `word_build`, `plainUntilCheck` on `decode_word`; payoff prompt de-duplicated; root popovers hide words deduced later.
   - Root Spotter: index-based selection logic moved to `src/engine/rootSpot.ts` (pure), with tests for the two `م` of `مَعْلُوم` and Hint on a full tray.
   - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 100/100, Vault 22/22, tsc, eslint, `npm run build`, `npm run crawl -- L2-2` 0 problems.
+- [x] `S9-27` L2-2 QA review fixes (owner review of the S9-26 crawl).
+  - Beat 7: letters and gaps stay on one RTL row at 390 px; the prompt says the لُ now carries a damma and asks for the gap where و makes the long ū.
+  - Beats 4–6: مَكْتَب is captioned "Office" (`compareGloss`); the answer is "A landmark"; hints and feedback credit the whole pattern, not the first م.
+  - Beat 5: a wrong tap shows one clue for the current slot at once ("Slot 2 needs ʿayn", `slotClue()`); the end line no longer counts bounced tiles (all word builds).
+  - Audio: decode steps never auto-play (they are read, not heard); `tapToPlayOnly` keeps Beats 7, 8 and 10 silent on entry and on Check (L2-1's analogy keeps its QA-32 play-on-Check).
+  - Screen readers: word-option tiles are named by their Arabic (`lang="ar"`), the English only after Check (no more "Option 1").
+  - Beat 11: هٰذَا gets a "this" glossary lookup under its tile (any phrase glue word with a glossary entry). Beat 12: each root heading opens its root popover; empty cells read "Not covered here"; the copy says "words you've learned so far".
+  - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 101/101, Vault 22/22, tsc, eslint, `npm run build`, crawls of L2-2, L2-1, L1-P, L1-2: 0 problems.
 
 ## QA & Bug Queue
 - [x] `QA-01` (verified in S2-06: automated clip checks pass on WordTiles, phrases, morph stage and option tiles in both fonts at both viewports) Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles. Home chips, seal words, root rows, and the Tier 3 label pass automated clip checks in S1-06. `WordTile` still has no rendering surface until S2-03.

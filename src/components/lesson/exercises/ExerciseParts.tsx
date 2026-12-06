@@ -108,7 +108,9 @@ export function TextTileOption({
         selected={state === "selected"}
         state={state === "correct" ? "correct" : state === "wrong" ? "wrong" : "idle"}
         className={cn("w-full", state === "dim" && "opacity-55")}
-        aria-label={`Option ${index + 1}`}
+        // No aria-label: the tile's own content names it, the Arabic word in `lang="ar"` (ArabicText), plus the
+        // English meaning only once it is shown after Check.
+        data-option={index + 1}
         data-state={state}
         onClick={() => onPick(index)}
       />
