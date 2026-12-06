@@ -12,12 +12,12 @@
  *   clamped to the source length, 25 ms fade-out). Harakat throw the character alignment off, so slices
  *   can cut mid-syllable: every clip is voiced on its own (context mode) unless you ask for this.
  * - `--dry-run` lists what would be generated (key, mode and the exact TTS text) without calling the API.
- * - Onset mode (default for a hard letter that has an ear contrast, SPEC §12N; `--no-onset` turns it off): the
- *   letter's clip (`letter_ayn`) is cut from the start of its ear-contrast word (`عَلَمْ.`): the word is voiced
- *   via `/with-timestamps`, and ffmpeg keeps everything before the second base letter (the letter + its fatha,
- *   then a 25 ms fade-out and the usual 100 ms of silence). Voiced alone, `عَ.` tends to soften into a plain
- *   vowel; inside a real word the throat squeeze comes through. When the contrast word is voiced in the same
- *   run, the letter is cut from that very take, so the card and the strip sound alike.
+ * - Onset mode (default for the clips in `ONSET_CUTS`; `--no-onset` turns it off): a short clip is cut from the
+ *   start of a real word instead of voiced alone. `letter_ayn` is the `عَا` of `عَالِم` (55 ms fade-out, at most
+ *   400 ms); `glue_wa` is the `وَ` of the joined `وَالكَاتِب` (35 ms fade-out, at most 280 ms). The word is voiced via
+ *   `/with-timestamps`, and ffmpeg keeps everything before its next consonant, then the usual 100 ms of silence.
+ *   Voiced alone, `عَ.` softens into a plain vowel and `وَ.` stretches out. When the source word is voiced in the
+ *   same run, the clip is cut from that very take.
  *
  * TTS text (v7): every isolated noun, adjective, `الـ` form and passage / story word is sent in its pausal
  * form (*waqf*): an explicit sukun on a final bare consonant plus a full stop (`بَابْ.`, `البَابْ.`), so the
@@ -42,7 +42,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { ARTICLE_AUDIO_KEY, AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, contrastAudioKey, type AudioClip } from "../src/data/audioManifest";
+import { ARTICLE_AUDIO_KEY, AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, contrastAudioKey, glueAudioKey, type AudioClip } from "../src/data/audioManifest";
 import { LETTERS, LETTERS_WITH_CLIPS } from "../src/data/entities/letters";
 import { LESSONS } from "../src/data/mvpCurriculum";
 import { DEFINITE_PREFIX, EAR_CONTRASTS, WORD_IDS, WORDS } from "../src/data/mvpLexicon";
@@ -190,6 +190,8 @@ function probeDuration(ffmpeg: string, file: string): number | null {
 interface Cut {
   start: number;
   duration: number;
+  /** Fade over the end of the cut (default 25 ms). */
+  fadeOut?: number;
 }
 
 /**
@@ -208,9 +210,10 @@ function finishClip(ffmpeg: string, input: Uint8Array, cut?: Cut): { bytes: Buff
     if (cut) {
       const start = Math.max(0, cut.start);
       const end = source === null ? cut.start + cut.duration : Math.min(source, cut.start + cut.duration);
-      const duration = Math.max(FADE_OUT_S * 2, end - start);
+      const fade = cut.fadeOut ?? FADE_OUT_S;
+      const duration = Math.max(fade * 2, end - start);
       seek = ["-ss", start.toFixed(3), "-t", duration.toFixed(3)];
-      filters.push(`afade=t=out:st=${(duration - FADE_OUT_S).toFixed(3)}:d=${FADE_OUT_S}`);
+      filters.push(`afade=t=out:st=${(duration - fade).toFixed(3)}:d=${fade}`);
     }
     filters.push(`apad=pad_dur=${END_SILENCE_S}`);
     const run = spawnSync(
@@ -237,25 +240,52 @@ async function sliceClip(config: ElevenLabsConfig, clip: AudioClip, ffmpeg: stri
   return finishClip(ffmpeg, audio, { start, duration: span.end + TAIL_PAD_S - start });
 }
 
-/* ---------- Onset mode (a hard letter cut from its ear-contrast word) ---------- */
+/* ---------- Onset mode (a short clip cut from the start of a real word) ---------- */
 
 /**
- * The ear-contrast word a hard letter's clip is cut from (`letter_ayn` → `contrast_alam_ayn`), or null when the
- * clip is not a letter, its letter has no ear contrast, or onset mode is off.
+ * Clips voiced as the opening syllable of a real word instead of on their own: a lone `عَ.` softens into a plain
+ * vowel and a lone `وَ.` stretches out, while inside a word both come out crisp.
+ *  - `source`: a manifest clip whose take is cut (voiced with timestamps; reused when generated in the same run),
+ *    or `carrier`: owner-supplied TTS-only text, sent in pausal form like a token (never shown, never lesson data).
+ *  - The cut ends where the next consonant starts (`onsetEnd`), capped at `maxAudible` after the first character.
+ *    The cap is the real limit when ElevenLabs' character timing runs late (it placed the `ل` of `وَالكَاتِب` past
+ *    0.28 s, while the take's loudness shows the `ل` from about 0.2 s).
+ *  - `fadeOut`: the fade over the end of the cut (then the usual 100 ms of silence).
+ * `letter_ayn` opens the owner's carrier `عَامْ.` (`ʿā`, a long open vowel; capped at 360 ms, where the take fades into `م`; 2026-12-06 audio brief);
+ * `glue_wa` opens the joined `وَالكَاتِب` (`wa`).
+ */
+export const ONSET_CUTS: ReadonlyMap<string, { source?: string; carrier?: string; fadeOut: number; maxAudible: number }> = new Map([
+  [LETTERS.ayn.audioKey!, { carrier: "عَامْ", fadeOut: 0.055, maxAudible: 0.36 }],
+  [glueAudioKey("wa"), { source: "wa_al_katib", fadeOut: 0.035, maxAudible: 0.2 }],
+]);
+
+/**
+ * What an onset clip is cut from (`glue_wa` → the `wa_al_katib` clip; `letter_ayn` → a carrier-only clip), or null
+ * (not an onset clip, or `--no-onset`).
  */
 export function onsetSource(clip: AudioClip, enabled = onsetFlag): AudioClip | null {
-  if (!enabled || clip.kind !== "letter") return null;
-  const pair = Object.values(EAR_CONTRASTS).find((p) => LETTERS[p.letter].audioKey === clip.key);
-  return pair ? (AUDIO_CLIPS_BY_KEY.get(contrastAudioKey(pair.hard.id)) ?? null) : null;
+  const cut = enabled ? ONSET_CUTS.get(clip.key) : undefined;
+  if (!cut) return null;
+  if (cut.carrier) return { key: `${clip.key}__carrier`, kind: "token", text: cut.carrier };
+  return cut.source ? (AUDIO_CLIPS_BY_KEY.get(cut.source) ?? null) : null;
 }
 
-/** Where the first letter cluster ends: the start time of the second base letter in the alignment. */
-export function onsetEnd(alignment: CharacterAlignment): number | null {
+/** Long-vowel / silent letters an onset runs through (`عَا`, the wasla alif of `وَال`). */
+const ONSET_VOWEL_LETTERS = new Set(["ا", "ى"]);
+
+/**
+ * Where an onset ends: the start time of the first consonant after the first letter (skipping `ا` / `ى`), capped
+ * at `maxAudible` seconds after the first character starts.
+ */
+export function onsetEnd(alignment: CharacterAlignment, maxAudible = Infinity): number | null {
   let seen = 0;
   for (const [i, ch] of alignment.characters.entries()) {
     if (!BASE_LETTER.test(ch)) continue;
     seen += 1;
-    if (seen === 2) return alignment.character_start_times_seconds[i] ?? null;
+    if (seen === 1 || ONSET_VOWEL_LETTERS.has(ch)) continue;
+    const at = alignment.character_start_times_seconds[i];
+    if (at === undefined) return null;
+    return Math.min(at, (alignment.character_start_times_seconds[0] ?? 0) + maxAudible);
   }
   return null;
 }
@@ -280,8 +310,9 @@ async function main() {
     return;
   }
   const sliceKeys = new Set<string>(sliceFlag ? (onlyKeys ?? []) : []);
-  // Contrast words first, so a hard letter in the same run is cut from the very same take.
-  pending.sort((a, b) => Number(a.kind !== "contrast") - Number(b.kind !== "contrast"));
+  // Onset source words first, so an onset clip in the same run is cut from the very same take.
+  const sources = new Set([...ONSET_CUTS.values()].flatMap((c) => (c.source ? [c.source] : [])));
+  pending.sort((a, b) => Number(!sources.has(a.key)) - Number(!sources.has(b.key)));
   const wantSlice = pending.filter((c) => sliceKeys.has(c.key));
   console.log(
     `${AUDIO_CLIPS.length} clips in manifest · ${selected.length} selected · ${onDisk.length} on disk · ${pending.length} to generate${force ? " (--force)" : ""} · model ${modelId} · ${wantSlice.length} to slice`,
@@ -326,9 +357,10 @@ async function main() {
         report.sliced.push(clip.key);
       } else if (source) {
         const take = takes.get(source.key) ?? (await synthesizeWithTimestamps(config, ttsText(source), { modelId, context: contextFor(source.kind) }));
-        const end = onsetEnd(take.alignment);
-        if (end === null || end <= FADE_OUT_S * 2) throw new Error(`no second letter in the ${source.key} alignment`);
-        done = finishClip(ffmpeg!, take.audio, { start: 0, duration: end });
+        const spec = ONSET_CUTS.get(clip.key)!;
+        const end = onsetEnd(take.alignment, spec.maxAudible);
+        if (end === null || end <= spec.fadeOut * 2) throw new Error(`no consonant after the first letter in the ${source.key} alignment`);
+        done = finishClip(ffmpeg!, take.audio, { start: 0, duration: end, fadeOut: spec.fadeOut });
         report.onset.push(`${clip.key} ← first ${end.toFixed(3)}s of ${source.key}${takes.has(source.key) ? " (same take)" : ""}`);
       } else if (needsTake.has(clip.key)) {
         // A contrast word a hard letter is cut from: voiced once with timestamps, kept whole here.

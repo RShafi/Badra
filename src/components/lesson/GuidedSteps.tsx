@@ -15,7 +15,7 @@ import { letterClusters, letterForms } from "@/engine/arabicUtils";
 import { passageSentences, type LessonStep, type LookAlikePair, type StoryDisplay } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
-import { phraseChunks, phraseWords } from "@/lib/phrasePlayback";
+import { chunkPlayback, phraseChunks, phraseWords } from "@/lib/phrasePlayback";
 import { cn } from "@/lib/cn";
 import { CopyText, guidedFeedback, guidedHeadline, promptTitle } from "./CopyText";
 import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton, OptionGrid, WordOption } from "./exercises/ExerciseParts";
@@ -266,17 +266,18 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
   const words = phraseWords(word.phraseVoweled);
   const chunks = phraseChunks(words);
   const runs = usePhraseRuns();
-  const playAll = () => runs.playAll(0, words);
+  // A joined word (وَالكَاتِب) plays its own natural clip, not its parts one by one.
+  const playAll = () => runs.playAll(0, chunkPlayback(chunks));
   const active = runs.activeIn(0);
   useLessonKeys({ onSpace: playAll });
   return (
     <>
       <SurfacePlate tone="elevated" padding="md" className="flex w-full flex-col items-center gap-3" data-qa="story-phrase">
-        {/* A proclitic وَ is joined to the next word; tapping that word plays both clips in order. */}
+        {/* A proclitic وَ is joined to the next word; tapping it plays the joined word's own clip. */}
         <div dir="rtl" className="flex flex-wrap justify-center gap-2" role="group" aria-label="Words in this phrase">
           {chunks.map((chunk, c) => {
             const on = active !== null && chunk.words.some((w) => w.index === active);
-            const playable = chunk.words.filter((w) => w.key);
+            const playable = chunk.key ? [{ key: chunk.key }] : chunk.words.filter((w) => w.key);
             return (
               <CeramicButton
                 key={`${c}-${chunk.text}`}

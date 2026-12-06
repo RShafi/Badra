@@ -6,7 +6,7 @@
  * `playPhrase` is plain async code with its player, pause and liveness check passed in, so the order it
  * plays in can be unit-tested without a browser. It only ever starts from a tap.
  */
-import { passageTokenAudioKey } from "@/data/audioManifest";
+import { joinedAudioKey, passageTokenAudioKey } from "@/data/audioManifest";
 import { GLUE_WORDS } from "@/data/mvpLexicon";
 import { splitArabicTokens } from "@/engine/arabicUtils";
 import type { PlayOutcome } from "./audio";
@@ -30,6 +30,8 @@ export interface PhraseChunk {
   words: readonly PhraseWord[];
   /** What is shown: the words' vetted tokens joined with no space (`وَ` + `الكَاتِب` → `وَالكَاتِب`). */
   text: string;
+  /** A joined word's own natural clip (`wa_al_katib`), played instead of its parts one by one; null otherwise. */
+  key: string | null;
 }
 
 /** Glue words written attached to the next word. */
@@ -49,7 +51,18 @@ export function phraseChunks(words: readonly PhraseWord[]): PhraseChunk[] {
     chunks.push(pending);
     pending = [];
   }
-  return chunks.map((group) => ({ words: group, text: group.map((w) => w.token).join("") }));
+  return chunks.map((group) => {
+    const text = group.map((w) => w.token).join("");
+    return { words: group, text, key: group.length > 1 ? joinedAudioKey(text) : null };
+  });
+}
+
+/**
+ * What "Hear the whole phrase" plays on a phrase card, in reading order: one entry per chunk, a joined word as
+ * its own clip (marked by its first word's index), other words as their own clips.
+ */
+export function chunkPlayback(chunks: readonly PhraseChunk[]): PhraseWord[] {
+  return chunks.flatMap((c) => (c.key ? [{ index: c.words[0].index, token: c.text, key: c.key }] : c.words));
 }
 
 /** Silence between two words of a phrase. */

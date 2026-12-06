@@ -17,11 +17,13 @@
  *   letter    `letter_{letterId}`      → a letter's vetted `tts` syllable (letter + fatha; alif = آ)
  *   syllable  `syl_{name}`             → a vowel-card syllable, sliced from a vetted word
  *   contrast  `contrast_{sideId}`      → an ear-contrast syllable (owner-supplied, `EAR_CONTRASTS`)
+ *   token     `wa_{wordId}` / `wa_al_{wordId}` → a phrase's proclitic وَ joined to the next word (`وَالكَاتِب`), one
+ *             natural clip for the joined word a phrase card shows (`phraseChunks`); a pure join of vetted tokens
  *
  * Passage words reuse an existing clip when the token (minus its full stop) is exactly a vetted word
  * or glue word; only the `الـ` forms and other unmatched tokens get their own clip.
  */
-import { stripPunctuation, splitArabicTokens } from "@/engine/arabicUtils";
+import { splitDefiniteArticle, stripPunctuation, splitArabicTokens } from "@/engine/arabicUtils";
 import { ARTICLE_AUDIO_KEY, contrastAudioKey, duelAudioKey, glueAudioKey, phraseAudioKey, syllableAudioKey, wordAudioKey } from "./audioKeys";
 import { LETTERS_WITH_CLIPS, letterByGlyph } from "./entities/letters";
 import { ACOUSTIC_DUELS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_IDS, GLUE_WORDS, PASSAGES, STORIES, WORD_IDS, WORDS } from "./entities/lexicon";
@@ -81,6 +83,32 @@ const PASSAGE_TOKEN_KEYS: ReadonlyMap<string, string> = (() => {
 })();
 
 /**
+ * Joined-word clips: in every vetted phrase, a proclitic `وَ` and the word after it (written as one word on a
+ * phrase card) get one natural clip, keyed by that word: `wa_{wordId}`, or `wa_al_{wordId}` after `الـ`
+ * (`وَالكَاتِب` → `wa_al_katib`). The text is the two vetted tokens joined with no space.
+ */
+const JOINED_KEYS: ReadonlyMap<string, string> = (() => {
+  const keys = new Map<string, string>();
+  for (const id of WORD_IDS) {
+    const tokens = splitArabicTokens(WORDS[id].phraseVoweled ?? "");
+    tokens.forEach((token, i) => {
+      const next = tokens[i + 1];
+      if (token !== GLUE_WORDS.wa.text || !next) return;
+      const bare = stripPunctuation(next);
+      const { article, stem } = splitDefiniteArticle(bare);
+      const word = WORD_IDS.find((w) => WORDS[w].voweled === stem);
+      if (word) keys.set(`${token}${bare}`, article ? `wa_al_${word}` : `wa_${word}`);
+    });
+  }
+  return keys;
+})();
+
+/** The single clip for a joined phrase word (`وَالكَاتِب` → `wa_al_katib`), if it has one. */
+export function joinedAudioKey(text: string): string | null {
+  return JOINED_KEYS.get(text) ?? null;
+}
+
+/**
  * Clips in the manifest whose MP3 has not been generated yet (owner-approved): they play through
  * `/api/tts`, then the device voice, until `scripts/generate-audio.ts` voices them. The validator
  * accepts a missing MP3 only for these, and fails once one exists, so the entry is dropped then.
@@ -114,6 +142,7 @@ function buildClips(): AudioClip[] {
     passage.sentences.forEach((sentence, si) => clips.push({ key: passage.sentenceAudioKeys[si], kind: "sentence", text: sentence }));
   }
   for (const [text, key] of PASSAGE_TOKEN_KEYS) clips.push({ key, kind: "token", text });
+  for (const [text, key] of JOINED_KEYS) clips.push({ key, kind: "token", text });
   // Letters: every letter with a vetted tts syllable.
   for (const letter of LETTERS_WITH_CLIPS) clips.push({ key: letter.audioKey!, kind: "letter", text: letter.tts! });
   // Vowels: each vowel-card syllable sliced from a vetted word.

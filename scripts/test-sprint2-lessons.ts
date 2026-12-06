@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { ARTICLE_AUDIO_KEY, AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, CLIPS_AWAITING_VOICE, contrastAudioKey } from "../src/data/audioManifest";
 import { AUDIO_VERSION, staticClipUrl } from "../src/lib/audio";
-import { onsetEnd, onsetSource, pausalForm, ttsText } from "./generate-audio";
+import { ONSET_CUTS, onsetEnd, onsetSource, pausalForm, ttsText } from "./generate-audio";
 import { copyText, glossaryTerms, glossaryTokenErrors, resolveCopy, rootTokenErrors, rootTokens, wordRefIds, wordTokenErrors } from "../src/data/copy";
 import { gameTermErrors, gerundRootErrors, parentheticalGlossErrors, soundLabelErrors, transliterationQuoteErrors } from "../src/data/copyLint";
 import { STORIES, lexText } from "../src/data/entities/lexicon";
@@ -53,6 +53,7 @@ import {
   matchesUnvoweled,
   segmentLetters,
   splitArabicTokens,
+  stripPunctuation,
   splitDefiniteArticle,
   stripHarakat,
 } from "../src/engine/arabicUtils";
@@ -85,7 +86,7 @@ import { seededShuffle } from "../src/engine/random";
 import { ELEVENLABS_LANGUAGE_CODE, ELEVENLABS_MODEL_ID, ELEVENLABS_VOICE_SETTINGS, carrierText, contextFor, wordSpan } from "../src/lib/elevenLabs";
 import { TTS_CONTEXT } from "../src/data/mvpLexicon";
 import { normalizeState } from "../src/store/storage";
-import { phraseChunks, phraseWords, playPhrase } from "../src/lib/phrasePlayback";
+import { chunkPlayback, phraseChunks, phraseWords, playPhrase } from "../src/lib/phrasePlayback";
 
 const CH1 = ["L1-1", "L1-2", "L1-3", "L1-P"] as const;
 
@@ -132,6 +133,8 @@ for (const l of LESSONS) corpus.push(...(l.focusLetters ?? []), l.passage?.text 
 corpus.push(...Object.values(EAR_CONTRASTS).flatMap((p) => [p.plain.text, p.hard.text]));
 // The article on its own: its display text and its owner-supplied spoken form (the `al` clip).
 corpus.push(DEFINITE_PREFIX.text, DEFINITE_PREFIX.tts);
+// Joined clips (wa_al_katib) are a vetted phrase's proclitic وَ written onto its next token: a pure join, no new Arabic.
+for (const id of WORD_IDS) splitArabicTokens(WORDS[id].phraseVoweled ?? "").forEach((t, i, all) => { if (t === GLUE_WORDS.wa.text && all[i + 1]) corpus.push(t + stripPunctuation(all[i + 1])); });
 corpus.push(...Object.values(PATTERNS), ...DOT_FAMILIES.flatMap((f) => [f.base, ...f.members.map((m) => m.letter)]), ...Object.keys(LETTER_NOTES), ...Object.values(LETTER_NOTES).flatMap((n) => (n.tts ? [n.tts] : [])), [...NON_CONNECTORS].join(" "));
 const corpusStripped = corpus.map(stripHarakat);
 const ARABIC = /[؀-ۿ]/;
@@ -1132,7 +1135,7 @@ test("L1-P story: every word plays its own clip in logical reading order; only �
   const storyClips = AUDIO_CLIPS.filter((c) => c.key.startsWith("story_"));
   assert.deepEqual(storyClips.map((c) => [c.key, c.text]), [["story_L1-P_s3_w1", "المَكْتُوب"]]);
   assert.deepEqual([...CLIPS_AWAITING_VOICE], [], "voiced in the v7 audio pass");
-  assert.equal(AUDIO_CLIPS.length, 93, "the story clip and the article clip (al) since v7, the two L2-1 ear-contrast clips (now the أَلَم / عَلَم pair) since §12N");
+  assert.equal(AUDIO_CLIPS.length, 94, "the story clip and the article clip (al) since v7, the two L2-1 ear-contrast clips (now the أَلَم / عَلَم pair) since §12N, the joined wa_al_katib since v9");
 });
 
 test("Shape-shifter spotlights: ك and م show the isolated letter and a different joined start shape (ZWJ only)", () => {
@@ -1756,8 +1759,8 @@ test("Mastery Test (/roots): clean pass promotes one star now; a miss changes no
 /* ---------- v7 audio pass, the al clip, pattern rows, every copy slot ---------- */
 
 test("audio v7: cache-busted URLs, an al clip for الـ, and every clip on disk", () => {
-  assert.equal(AUDIO_VERSION, 8, "7 after the pausal re-voice; 8 since letter_ayn was re-cut and the أَلَم / عَلَم pair voiced (§12N)");
-  assert.equal(staticClipUrl("bab"), "/audio/bab.mp3?v=8");
+  assert.equal(AUDIO_VERSION, 9, "7 after the pausal re-voice; 8 for the أَلَم / عَلَم pair; 9 for wa_al_katib, the re-cut glue_wa and letter_ayn");
+  assert.equal(staticClipUrl("bab"), "/audio/bab.mp3?v=9");
   const al = AUDIO_CLIPS_BY_KEY.get(ARTICLE_AUDIO_KEY);
   assert.deepEqual([ARTICLE_AUDIO_KEY, al?.kind, al?.text], ["al", "article", DEFINITE_PREFIX.tts]);
   assert.equal(contextFor("article")?.previous, TTS_CONTEXT.previous, "voiced like any isolated word");
@@ -2068,14 +2071,28 @@ test("L2-1 ear contrast: the أَلَم / عَلَم minimal pair (owner-supplie
   // The old one-syllable pair is gone (clips and files), and only the two contrast clips exist.
   assert.deepEqual(AUDIO_CLIPS.filter((c) => c.kind === "contrast").map((c) => c.key), ["contrast_alam", "contrast_alam_ayn"]);
   for (const old of ["contrast_alif_a", "contrast_ayn_a"]) assert.ok(!existsSync(`public/audio/${old}.mp3`), `${old}.mp3 removed`);
-  // letter_ayn is cut from the onset of عَلَمْ. (the letter + its fatha), so the throat squeeze comes through;
-  // the clip text stays the vetted letter + fatha, and every other letter is still voiced on its own.
-  assert.equal(onsetSource(AUDIO_CLIPS_BY_KEY.get("letter_ayn")!, true)?.key, "contrast_alam_ayn");
+  // Onset clips: letter_ayn opens the owner's TTS-only carrier عَامْ. (a long open vowel), glue_wa opens the joined
+  // وَالكَاتِبْ. take; each clip's own text stays vetted, and every other clip is voiced on its own.
+  assert.deepEqual([onsetSource(AUDIO_CLIPS_BY_KEY.get("letter_ayn")!, true)?.text, ttsText(onsetSource(AUDIO_CLIPS_BY_KEY.get("letter_ayn")!, true)!)], ["عَامْ", "عَامْ."]);
+  assert.equal(onsetSource(AUDIO_CLIPS_BY_KEY.get("glue_wa")!, true)?.key, "wa_al_katib");
+  assert.deepEqual([ONSET_CUTS.get("letter_ayn")?.fadeOut, ONSET_CUTS.get("letter_ayn")?.maxAudible, ONSET_CUTS.get("glue_wa")?.fadeOut, ONSET_CUTS.get("glue_wa")?.maxAudible], [0.055, 0.36, 0.035, 0.2]);
   assert.equal(AUDIO_CLIPS_BY_KEY.get("letter_ayn")?.text, LETTERS.ayn.tts);
+  assert.equal(AUDIO_CLIPS_BY_KEY.get("glue_wa")?.text, GLUE_WORDS.wa.text);
   for (const id of ["ba", "lam", "hha", "mim"] as const) assert.equal(onsetSource(AUDIO_CLIPS_BY_KEY.get(LETTERS[id].audioKey!)!, true), null, id);
   assert.equal(onsetSource(AUDIO_CLIPS_BY_KEY.get("letter_ayn")!, false), null, "--no-onset");
-  const alignment = { characters: [..."عَلَمْ."], character_start_times_seconds: [0, 0.1, 0.24, 0.3, 0.4, 0.5, 0.6], character_end_times_seconds: [0.1, 0.24, 0.3, 0.4, 0.5, 0.6, 0.62] };
-  assert.equal(onsetEnd(alignment), 0.24, "the cut lands where ل starts");
+  // The cut ends at the next consonant, running through a long-vowel / wasla alif, capped by maxAudible.
+  const at = (text: string, times: number[]) => ({ characters: [...text], character_start_times_seconds: times, character_end_times_seconds: times.map((t) => t + 0.05) });
+  assert.equal(onsetEnd(at("عَلَمْ.", [0, 0.1, 0.24, 0.3, 0.4, 0.5, 0.6])), 0.24, "ends where ل starts");
+  assert.equal(onsetEnd(at("عَامْ.", [0, 0.1, 0.2, 0.45, 0.5, 0.6])), 0.45, "runs through the long ā to م");
+  assert.equal(onsetEnd(at("عَامْ.", [0, 0.1, 0.2, 0.45, 0.5, 0.6]), 0.36), 0.36, "capped");
+  assert.equal(onsetEnd(at("وَالكَاتِبْ.", [0, 0.1, 0.15, 0.3, 0.35, 0.4, 0.5, 0.55, 0.6, 0.7, 0.8, 0.9]), 0.2), 0.2, "وَ capped before the late-aligned ل");
+  // The joined word has its own clip, sent in pausal form; the phrase card plays it for وَالكَاتِب.
+  const joined = AUDIO_CLIPS_BY_KEY.get("wa_al_katib")!;
+  assert.deepEqual([joined.kind, joined.text, ttsText(joined)], ["token", `${GLUE_WORDS.wa.text}الكَاتِب`, `${GLUE_WORDS.wa.text}الكَاتِبْ.`]);
+  assert.ok(readFileSync("public/audio/wa_al_katib.mp3").length > 0);
+  const chunks = phraseChunks(phraseWords(WORDS.alima.phraseVoweled));
+  assert.deepEqual(chunks.map((c) => c.key), [null, null, "wa_al_katib"]);
+  assert.deepEqual(chunkPlayback(chunks).map((w) => [w.index, w.key]), [[0, "alima"], [1, phraseWords(WORDS.alima.phraseVoweled)[1].key], [2, "wa_al_katib"]], "عَلِمَ first, the joined word as one clip");
   // The strip is declarative on the step (`contrast`) and renders under the cards, never inside one.
   const src = readFileSync("src/components/lesson/TeachBeat.tsx", "utf8");
   assert.match(src, /<\/div>\s*\{contrast \? <EarContrast contrast=\{contrast\} \/> : null\}/);
