@@ -271,7 +271,7 @@
   - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 91/91, eslint, `npm run crawl -- L2-1` 0 problems.
 - [x] `S9-25` Natural joined `wa_al_katib` clip, crisp standalone `glue_wa`, smoother `letter_ayn` decay (`AUDIO_VERSION` 9).
   - `wa_al_katib` (`وَالكَاتِبْ.`): 1490 ms. Beat 11's joined tile and "Hear the whole phrase" play it (`joinedAudioKey()` / `chunkPlayback()`).
-  - `glue_wa`: 340 ms (about 200 ms audible), the `وَ` cut from the `wa_al_katib` take before the `ل`, 35 ms fade, 100 ms pad.
+  - `glue_wa`: 370 ms (about 225 ms audible), the `وَ` cut from the `wa_al_katib` take at 0.23 s with a 70 ms fade (re-cut after the ear check: the first 0.20 s / 35 ms cut stopped at full volume and sounded clipped), 100 ms pad.
   - `letter_ayn`: 500 ms (about 355 ms audible), the `عَ` cut from the carrier `عَامْ.` before the `م`, 55 ms fade, 100 ms pad.
   - Ear check: see `QA-31`.
 - [x] `S9-24` QA-32 owner calls applied to L2-1.
@@ -445,7 +445,7 @@
      - there is a clear throat squeeze, not a plain "a";
      - the vowel fades out smoothly, with no `m`.
      If it is off, re-run `npx tsx scripts/generate-audio.ts --force --keys=letter_ayn` (a new take; timing differs per take).
-  1b. Listen to `glue_wa` (S9-25: 0.34 s; speech about 0–0.2 s): a crisp *wa*, no `l` at the end. And `wa_al_katib` (1.49 s): one natural word, *wal-kātib*. Re-voice both together with `--force --keys=wa_al_katib,glue_wa`.
+  1b. Owner ear check 2026-12-06: `wa_al_katib` (1.49 s) and `letter_ayn` approved. `glue_wa` sounded slightly cut off, so it was re-cut (0.37 s, speech about 0–0.225 s, longer fade). Re-listen: a full *wa* that dies away, with at most a faint hint of `l`. To re-voice, regenerate `wa_al_katib` and `glue_wa` together (`--force --keys=wa_al_katib,glue_wa`).
   2. Listen to `contrast_alam` (1.10 s) vs. `contrast_alam_ayn` (1.02 s). They should differ only in the first sound, with a clean final `m` and no trailing vowel.
   3. Header spelling: Beat 2's card header shows `lām` (the letter entity's name, as the brief asked), while the intro's glossary term shows `lam` (`GLOSSARY.lam.displayName`). Should they match?
 - [x] `QA-32` (resolved 2026-12-06 in `S9-24`) owner decisions from the first `/qa-lesson L2-1` review:

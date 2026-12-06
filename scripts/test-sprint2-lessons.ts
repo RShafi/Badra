@@ -2075,7 +2075,7 @@ test("L2-1 ear contrast: the أَلَم / عَلَم minimal pair (owner-supplie
   // وَالكَاتِبْ. take; each clip's own text stays vetted, and every other clip is voiced on its own.
   assert.deepEqual([onsetSource(AUDIO_CLIPS_BY_KEY.get("letter_ayn")!, true)?.text, ttsText(onsetSource(AUDIO_CLIPS_BY_KEY.get("letter_ayn")!, true)!)], ["عَامْ", "عَامْ."]);
   assert.equal(onsetSource(AUDIO_CLIPS_BY_KEY.get("glue_wa")!, true)?.key, "wa_al_katib");
-  assert.deepEqual([ONSET_CUTS.get("letter_ayn")?.fadeOut, ONSET_CUTS.get("letter_ayn")?.maxAudible, ONSET_CUTS.get("glue_wa")?.fadeOut, ONSET_CUTS.get("glue_wa")?.maxAudible], [0.055, 0.36, 0.035, 0.2]);
+  assert.deepEqual([ONSET_CUTS.get("letter_ayn")?.fadeOut, ONSET_CUTS.get("letter_ayn")?.maxAudible, ONSET_CUTS.get("glue_wa")?.fadeOut, ONSET_CUTS.get("glue_wa")?.maxAudible], [0.055, 0.36, 0.07, 0.23]);
   assert.equal(AUDIO_CLIPS_BY_KEY.get("letter_ayn")?.text, LETTERS.ayn.tts);
   assert.equal(AUDIO_CLIPS_BY_KEY.get("glue_wa")?.text, GLUE_WORDS.wa.text);
   for (const id of ["ba", "lam", "hha", "mim"] as const) assert.equal(onsetSource(AUDIO_CLIPS_BY_KEY.get(LETTERS[id].audioKey!)!, true), null, id);

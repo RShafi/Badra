@@ -14,7 +14,7 @@
  * - `--dry-run` lists what would be generated (key, mode and the exact TTS text) without calling the API.
  * - Onset mode (default for the clips in `ONSET_CUTS`; `--no-onset` turns it off): a short clip is cut from the
  *   start of a real word instead of voiced alone. `letter_ayn` is the `عَا` of `عَالِم` (55 ms fade-out, at most
- *   400 ms); `glue_wa` is the `وَ` of the joined `وَالكَاتِب` (35 ms fade-out, at most 280 ms). The word is voiced via
+ *   400 ms); `glue_wa` is the `وَ` of the joined `وَالكَاتِب` (70 ms fade-out, at most 230 ms, ending in the `ل` onset so it decays instead of stopping at full volume). The word is voiced via
  *   `/with-timestamps`, and ffmpeg keeps everything before its next consonant, then the usual 100 ms of silence.
  *   Voiced alone, `عَ.` softens into a plain vowel and `وَ.` stretches out. When the source word is voiced in the
  *   same run, the clip is cut from that very take.
@@ -256,7 +256,7 @@ async function sliceClip(config: ElevenLabsConfig, clip: AudioClip, ffmpeg: stri
  */
 export const ONSET_CUTS: ReadonlyMap<string, { source?: string; carrier?: string; fadeOut: number; maxAudible: number }> = new Map([
   [LETTERS.ayn.audioKey!, { carrier: "عَامْ", fadeOut: 0.055, maxAudible: 0.36 }],
-  [glueAudioKey("wa"), { source: "wa_al_katib", fadeOut: 0.035, maxAudible: 0.2 }],
+  [glueAudioKey("wa"), { source: "wa_al_katib", fadeOut: 0.07, maxAudible: 0.23 }],
 ]);
 
 /**
