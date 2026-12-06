@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
+import type { GlossaryId } from "@/data/entities/glossary";
 import type { WordId } from "@/data/types";
 
 /**
@@ -11,6 +12,11 @@ import type { WordId } from "@/data/types";
 export interface CopyScopeValue {
   known?: ReadonlySet<WordId>;
   hidden?: ReadonlySet<WordId>;
+  /**
+   * Glossary terms shown as their plain label, with no card (spoiler rule): a letter-spot prompt names its
+   * target letter, and before Check the card would show that letter's shape. Set only until Check.
+   */
+  plainTerms?: ReadonlySet<GlossaryId>;
 }
 
 const CopyScopeContext = createContext<CopyScopeValue>({});

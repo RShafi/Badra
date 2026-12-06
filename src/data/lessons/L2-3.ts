@@ -31,7 +31,7 @@ export const L2_3: LessonManifest = {
       isolatedOnly: true,
       note: "Meet one new letter—{dha} ({letter:dha})—and see how {hha} ({letter:hha}) changes when it starts a word. Tap each letter to hear it.",
       cards: {
-        dha: "Like the th in this (and in {hatha}), but deep and heavy—pull the back of your tongue down slightly.",
+        dha: "Start with the th in this. Keep your tongue tip at your teeth and draw the back of your tongue slightly back.",
         hha: "You met {hha} at the end of {wordref:fataha}. At the start or middle of a word, it drops its tail and stays flat: {start:hha} / {middle:hha}.",
       },
     },
@@ -62,11 +62,11 @@ export const L2_3: LessonManifest = {
       tiles: "letters",
       hideTarget: true,
       meaning: "He guarded / kept safe",
-      note: "Tap the letters to build the Arabic word for he guarded. Remember, the first slot is on the right.",
+      note: "Listen, then tap the letters. Start on the right.",
       // The one footnote that explains the under-dot symbols ẓ / ḥ (no Arabic: no spelling leak).
       footnote: "In pronunciation guides, a dot underneath like ẓ or ḥ marks a deep sound. Even though it's written ẓ, it sounds like a heavy th in standard Arabic—and shifts to a heavy z in many everyday dialects.",
       hint: "Start on the right with {hha}, then {fa} (from {wordref:fataha}), and finish on the left with {dha}.",
-      onCorrect: "Nice—{wordref:hafiza} means to guard or keep safe, including keeping words safe in your memory.",
+      onCorrect: "Nice—{wordref:hafiza} means he guarded or kept safe, including keeping words safe in your memory.",
     },
     // 6. Deduction: كَاتِب and عَالِم above حَافِظ (person pattern, new root); the new word stays ink until Check.
     {
@@ -74,18 +74,22 @@ export const L2_3: LessonManifest = {
       wordId: "hafiz",
       compareWith: ["katib", "alim"],
       plainUntilCheck: true,
-      choices: ["A guardian (keeper)", "Something protected", "A landmark"],
+      // No visual tell: equal-length choices, the answer in the middle here and last in Beat 8.
+      choices: ["Something protected", "A guardian", "A landmark"],
+      answer: "A guardian",
       fixedOrder: true,
       note: "Compare {wordref:katib} and {wordref:alim} with {word:hafiz}. Same {pattern}, new {root}—what does {word:hafiz} mean?",
       hint: "Look at the green {alif} right after the first {root} letter—that {pattern} names the person who does the action.",
       onCorrect: "Exactly—someone who guards or keeps something safe, including someone who has memorized a text by heart.",
     },
-    // 7. Analogy Mirror: place the ا in حَفِظَ to make حَافِظ (plays حَافِظ on Check, then colors + key).
+    // 7. Analogy Mirror: place the ا in حَفِظَ to make حَافِظ (silent Check, then colors + key; tap to hear it).
     {
       kind: "analogy_mirror",
       from: "hafiza",
       wordId: "hafiz",
       insert: "alif",
+      // Silent on Check: the finished word plays from its own speaker button.
+      tapToPlayOnly: true,
       note: "Turn {wordref:hafiza} into the word for guardian by adding one {pattern} letter.",
       hint: "Drop {alif} right after {hha} to shift from the action to the person doing it.",
       onCorrect: "Right—adding {alif} turns the action ({wordref:hafiza}) into the person ({wordref:hafiz}).",
@@ -96,7 +100,8 @@ export const L2_3: LessonManifest = {
       wordId: "mahfuz",
       compareWith: ["maktub", "malum"],
       plainUntilCheck: true,
-      choices: ["Protected (kept safe)", "A guardian", "He guarded"],
+      choices: ["A guardian", "He guarded", "Protected"],
+      answer: "Protected",
       fixedOrder: true,
       note: "Compare {wordref:maktub} and {wordref:malum} with {word:mahfuz}. What does {word:mahfuz} mean?",
       hint: "Look for {cluster:mahfuz:0} at the start and {waw} near the end—that {pattern} describes something already done.",
@@ -131,7 +136,7 @@ export const L2_3: LessonManifest = {
     {
       kind: "family_compare",
       families: [{ rootId: "hfz", wordIds: ["hafiza", "hafiz", "mahfuz"] }],
-      note: "You just unlocked the {root:hfz} family—three words built from one {root} and {pattern|patterns} you already knew. Next, heavy {dha} comes right back in Lesson 2-4 with one new letter.",
+      note: "Tap each word to hear how the same three {root} letters sound in all three. Next, heavy {dha} comes right back in Lesson 2-4 with one new letter.",
     },
   ],
 };

@@ -54,7 +54,8 @@ export function OptionButton({
   label?: string;
 }) {
   return (
-    <div className="flex flex-col items-center gap-1.5">
+    // `h-full` + `flex-1`: every option in a grid row is as tall as the tallest, so height never singles one out.
+    <div className="flex h-full flex-col items-center gap-1.5">
       <CeramicButton
         variant="neutral"
         size="lg"
@@ -62,7 +63,8 @@ export function OptionButton({
         aria-pressed={state === "selected"}
         aria-label={label}
         data-state={state}
-        className={cn("min-h-16 py-2", OPTION_STATE[state], className)}
+        data-qa="option"
+        className={cn("min-h-16 flex-1 py-2", OPTION_STATE[state], className)}
         onClick={() => onPick(index)}
       >
         {children}

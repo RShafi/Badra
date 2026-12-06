@@ -396,6 +396,7 @@ function checkSpecRefs(where: string, spec: StepSpec) {
     check(opts.includes(s.wordId as WordId), where, "options must include the answer");
     check(new Set(opts).size === opts.length, where, "duplicate options");
   }
+  if (typeof s.answer === "string") check(Array.isArray(s.choices) && (s.choices as string[]).includes(s.answer), where, `answer "${s.answer}" is not among its choices`);
   // A compared word's caption may pick one of its own vetted meanings (`Desk / Office` → `Office`), nothing else.
   const glossChoice = s.compareGloss as Record<string, string> | undefined;
   for (const [id, gloss] of Object.entries(glossChoice ?? {})) {

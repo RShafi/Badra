@@ -1284,9 +1284,11 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         ...(spec.compareGloss ? { compareGloss: spec.compareGloss } : {}),
       };
       if (spec.choices) {
-        // The first listed choice is the answer.
+        // The answer is `answer`, else the first listed choice.
+        const answer = spec.answer ?? spec.choices[0];
+        need(spec.choices.includes(answer) ? true : null, `decode_word: answer "${answer}" is not among its choices`);
         const choices = fixed ? [...spec.choices] : seededShuffle(spec.choices, `${seed}:decode-choices:${spec.wordId}`);
-        return t.add({ kind: "decode", id, wordId: spec.wordId, options: [], choices, correctIndex: choices.indexOf(spec.choices[0]), ...compare, copy });
+        return t.add({ kind: "decode", id, wordId: spec.wordId, options: [], choices, correctIndex: choices.indexOf(answer), ...compare, copy });
       }
       return t.add({ kind: "decode", id, wordId: spec.wordId, ...pick(spec.wordId, spec.options, `decode:${spec.wordId}`), ...compare, copy });
     }

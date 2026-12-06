@@ -235,7 +235,8 @@ function LetterButton({ letter, className }: { letter: string; className?: strin
   const entity = letterByGlyph(letter);
   const key = letterAudioKey(letter);
   const glyph = (
-    <ArabicText variant="calligraphy" className="text-[48px] text-learn">
+    // Neutral ink: a letter on its own carries no root or pattern role (green means pattern).
+    <ArabicText variant="calligraphy" className="text-[48px] text-ink">
       {letter}
     </ArabicText>
   );

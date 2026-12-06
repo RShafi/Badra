@@ -322,6 +322,17 @@
   - New manifest features: `introducesRoot` on a words preview; `meaning` on a `hideTarget` word build ("He guarded / kept safe"); a second letter spot on the same word gets a unique id.
   - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 110/110, Vault 22/22, tsc, eslint, `npm run build`, `npm run crawl -- L2-3`: 0 problems (24 screenshots); flagged only the existing `hafiz` clip (1.52 s, unchanged).
 
+- [x] `S9-30` L2-3 QA review fixes (owner review of the S9-29 crawl at `c42e46e`).
+  - Beats 3–4: a letter spot's prompt names its target letter plainly until Check (no glossary card showing the shape); the card comes back after Check (`plainTerms` in the copy scope, LetterSpot only, not shape spotlights). This also applies to L2-2 Beat 3 and Chapter 1 letter spots.
+  - Beats 6 / 8: choices "Something protected · A guardian · A landmark" and "A guardian · He guarded · Protected" (`answer` on `decode_word`; the answer is never first and never in the same slot twice); every option in a choice row has the same height (all choice grids).
+  - Beat 2 and glossary `dha`: the owner's new mouth cue ("Start with the th in this. Keep your tongue tip at your teeth and draw the back of your tongue slightly back."); isolated letters on letter cards are neutral ink (all lessons).
+  - Beat 7: silent on Check (`tapToPlayOnly`); the finished word plays from its own button.
+  - Glossary examples: the English caption sits on its own line, never in brackets after the Arabic (`هٰذَا البَاب`, `فِي المَكْتَب`, every entry).
+  - Beat 11 (every phrase card): each vetted word, with or without الـ, gets an English word lookup under its tile, like a glue word's.
+  - Beat 5: "Listen, then tap the letters. Start on the right."; feedback reads "means he guarded or kept safe".
+  - Beat 12: "Tap each word to hear how the same three {root} letters sound in all three." (no "You just unlocked"), plus the L2-4 bridge.
+  - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 111/111, Vault 22/22, tsc, eslint, `npm run build`, crawls of L2-3, L2-2, L2-1: 0 problems.
+
 ## QA & Bug Queue
 - [x] `QA-01` (verified in S2-06: automated clip checks pass on WordTiles, phrases, morph stage and option tiles in both fonts at both viewports) Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles. Home chips, seal words, root rows, and the Tier 3 label pass automated clip checks in S1-06. `WordTile` still has no rendering surface until S2-03.
 - [x] `QA-02` (fixed in Sprint 1: `AppShell` now feeds the store milestone) `NavShell` got `SHELL_PREVIEW_MILESTONE = 4` from `src/app/layout.tsx`, so all 4 tabs show. Replace with the store-derived milestone in S1-04/S1-05 (M0 = Home + Learn only).

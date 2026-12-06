@@ -6,6 +6,7 @@ import { GLOSSARY, type GlossaryId } from "@/data/entities/glossary";
 import { wordLetterRoles } from "@/data/entities/patterns";
 import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
+import { useCopyScope } from "./CopyScope";
 import { InlinePopover } from "./InlinePopover";
 import { RoleKey } from "./RoleKey";
 
@@ -19,8 +20,11 @@ const ARABIC = /[؀-ۿ]/;
  */
 export function GlossaryTerm({ termId, label }: { termId: GlossaryId; label: string }) {
   const entry = GLOSSARY[termId];
+  const { plainTerms } = useCopyScope();
   // A term named by its own Arabic (الـ, فِي) renders through ArabicText; screen readers get its English name.
   const arabic = ARABIC.test(label);
+  // A drill's target letter is named plainly until Check (its card would show the answer's shape).
+  if (plainTerms?.has(termId)) return arabic ? <ArabicText className="mx-0.5 align-middle text-[1.35em] text-ink">{label}</ArabicText> : <span data-qa="glossary-plain">{label}</span>;
   const name = arabic ? (entry.englishName ?? label) : label;
   return (
     <InlinePopover
@@ -91,8 +95,12 @@ function GlossaryCard({ termId }: { termId: GlossaryId }) {
             <ArabicText className="text-[24px] text-ink">{example.inWord}</ArabicText>
           </span>
         ) : null}
-        {/* A caption that already carries its own gloss ("ʿālim (scholar)") is shown as written, never double-wrapped. */}
-        {example.caption ? <span className="italic">{example.caption.includes("(") ? example.caption : `(${example.caption})`}</span> : null}
+        {/* The English caption sits on its own line, never in brackets after the Arabic (no `Arabic (English)` gloss). */}
+        {example.caption ? (
+          <span className="order-last basis-full text-xs italic" data-qa="glossary-caption">
+            {example.caption}
+          </span>
+        ) : null}
         {audioKey ? (
           <button
             type="button"

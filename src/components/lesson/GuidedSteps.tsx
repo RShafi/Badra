@@ -6,15 +6,17 @@ import { ARTICLE_AUDIO_KEY, glueAudioKey, sentenceAudioKey, wordAudioKey } from 
 import { PATTERN_ENTITIES, familyPatternRows, type FamilyRowKey } from "@/data/entities/patterns";
 import { letterByGlyph } from "@/data/entities/letters";
 import { LESSONS_BY_ID } from "@/data/mvpCurriculum";
-import { DEFINITE_PREFIX, GLUE_IDS, GLUE_WORDS, ROOTS, WORDS } from "@/data/mvpLexicon";
+import { DEFINITE_PREFIX, GLUE_IDS, GLUE_WORDS, ROOTS, WORDS, WORD_IDS } from "@/data/mvpLexicon";
 import { isGlossaryId } from "@/data/entities/glossary";
 import { GlossaryTerm } from "@/components/ui/GlossaryTerm";
+import { CopyScopeProvider, useCopyScope } from "@/components/ui/CopyScope";
+import { WordRef } from "@/components/ui/WordRef";
 import { RootRef } from "@/components/ui/RootRef";
 import { LESSON_UI } from "@/data/promptTemplates";
 import type { GlueId, PatternId, RootId, WordId } from "@/data/types";
 import { copyText } from "@/data/copy";
 import { wordLetterRoles } from "@/data/entities/patterns";
-import { contextualCluster, letterClusters, letterForms } from "@/engine/arabicUtils";
+import { contextualCluster, letterClusters, letterForms, splitDefiniteArticle, stripPunctuation } from "@/engine/arabicUtils";
 import { passageSentences, type LessonStep, type LookAlikePair, type StoryDisplay } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
@@ -285,6 +287,9 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
             // A glue word with a glossary entry (هٰذَا) gets a lookup under its tile; the tile itself still plays it.
             const glue = GLUE_IDS.find((g) => GLUE_WORDS[g].text === chunk.text || GLUE_WORDS[g].variants?.includes(chunk.text));
             const term = glue && isGlossaryId(glue) ? glue : null;
+            // A vetted word (bare or with الـ) gets a word lookup under its tile (meaning, letters, clip).
+            const stem = splitDefiniteArticle(stripPunctuation(chunk.text)).stem;
+            const lookup = !term && chunk.words.length === 1 ? WORD_IDS.find((id) => WORDS[id].voweled === stem) : undefined;
             const tile = (
               <CeramicButton
                 key={`${c}-${chunk.text}`}
@@ -302,6 +307,16 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
                 <ArabicText className={cn("text-[28px] lg:text-[32px]", on && "text-learn")}>{chunk.text}</ArabicText>
               </CeramicButton>
             );
+            if (lookup) {
+              return (
+                <span key={`${c}-${chunk.text}`} className="flex flex-col items-center gap-1" data-qa="phrase-lookup" data-word={lookup}>
+                  {tile}
+                  <span className="text-xs font-semibold text-ink-muted">
+                    <WordRef wordId={lookup} text={WORDS[lookup].voweled} label={WORDS[lookup].english.toLowerCase()} />
+                  </span>
+                </span>
+              );
+            }
             if (!term) return tile;
             return (
               <span key={`${c}-${chunk.text}`} className="flex flex-col items-center gap-1" data-qa="phrase-glue" data-glue={term}>
@@ -359,6 +374,14 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
   useLessonKeys({ onNumber: (n) => toggle(n - 1), onEnter: () => (checked ? proceed() : check()), onSpace: () => void playAudio(wordAudioKey(step.wordId)) });
 
   const spot = step.spotlight;
+  // Spoiler rule: before Check, the prompt names the target letter plainly (its glossary card would show its
+  // shape); a shape spotlight teaches the letter, so it keeps its card. After Check the card is back.
+  const scope = useCopyScope();
+  const targetTerms = clusters.flatMap((c, i) => {
+    const id = step.targets.includes(i) ? letterByGlyph(c.base)?.id : undefined;
+    return id && isGlossaryId(id) ? [id] : [];
+  });
+  const plainScope = !spot && !checked && targetTerms.length > 0 ? { ...scope, plainTerms: new Set(targetTerms) } : null;
   // A look-alike trap shows the two letters joining vs. leaving a gap; otherwise the letter's two shapes.
   const shapes = spot ? step.lookAlike ? <LookAlikePairView pair={step.lookAlike} /> : <ShapePair letter={spot} /> : null;
   return (
@@ -371,7 +394,13 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
           {shapes}
         </SurfacePlate>
       ) : null}
-      <ExercisePrompt eyebrow={spot ? "Shape spotlight" : "Find the letters"} title={promptTitle(step.copy, need === 1 ? "Tap the letter" : `Tap the ${need} letters`)} />
+      {plainScope ? (
+        <CopyScopeProvider value={plainScope}>
+          <ExercisePrompt eyebrow="Find the letters" title={promptTitle(step.copy, need === 1 ? "Tap the letter" : `Tap the ${need} letters`)} />
+        </CopyScopeProvider>
+      ) : (
+        <ExercisePrompt eyebrow={spot ? "Shape spotlight" : "Find the letters"} title={promptTitle(step.copy, need === 1 ? "Tap the letter" : `Tap the ${need} letters`)} />
+      )}
       {spot && !step.copy?.intro ? shapes : null}
       <ListenButton onClick={() => void playAudio(wordAudioKey(step.wordId))} label="Hear the word" />
 

@@ -199,9 +199,10 @@ export type StepSpec = StepText &
      * meanings, or `choices`: English answers, the first one right. `compareWith` shows one or more known words with
      * the same pattern above it (root letters gold, pattern letters green). `plainUntilCheck`: the new word
      * stays plain ink until Check, then shows its root and pattern colors. `compareGloss`: which of a compared
-     * word's vetted meanings its caption shows (`maktab: "Office"`; default: its first meaning).
+     * word's vetted meanings its caption shows (`maktab: "Office"`; default: its first meaning). `answer`: the
+     * right one of `choices` (default: the first), so a `fixedOrder` list can place it anywhere.
      */
-    | ({ kind: "decode_word"; wordId: WordId; compareWith?: CompareWith; plainUntilCheck?: boolean; compareGloss?: Partial<Record<WordId, string>> } & ({ options: readonly WordId[]; choices?: never } | { choices: readonly CopyLine[]; options?: never }) & FixedOrder)
+    | ({ kind: "decode_word"; wordId: WordId; compareWith?: CompareWith; plainUntilCheck?: boolean; compareGloss?: Partial<Record<WordId, string>> } & ({ options: readonly WordId[]; choices?: never; answer?: never } | { choices: readonly CopyLine[]; answer?: CopyLine; options?: never }) & FixedOrder)
     /** Root + word-pattern clues → meaning (foils from the same root). */
     | { kind: "deduce_word"; wordId: WordId }
     /**

@@ -21,12 +21,13 @@ const TONE_CLASS: Readonly<Record<NonNullable<(typeof ROLE_TONE)[keyof typeof RO
  * “● Root ● Pattern” micro-key. For supporting / reference words only, never a drill's target before it
  * is answered (spoiler rule).
  */
-export function WordRef({ wordId, text, arClassName }: { wordId: WordId; text: string; arClassName?: string }) {
+export function WordRef({ wordId, text, arClassName, label }: { wordId: WordId; text: string; arClassName?: string; label?: string }) {
   const info = wordRefInfo(wordId);
   return (
     <InlinePopover
       trigger={
-        <ArabicText className={cn("mx-0.5 align-middle text-[1.35em] text-ink", arClassName)}>{text}</ArabicText>
+        // `label`: an English trigger (a phrase tile's lookup under the Arabic word), like a glue word's term.
+        label ?? <ArabicText className={cn("mx-0.5 align-middle text-[1.35em] text-ink", arClassName)}>{text}</ArabicText>
       }
       triggerLabel={`${info.transliteration}, ${info.meaning}: about this word`}
       popoverLabel={`${info.transliteration}: ${info.meaning}`}

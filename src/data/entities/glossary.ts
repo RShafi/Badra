@@ -200,7 +200,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     id: "dha",
     displayName: "ẓa",
     arabicSymbol: LETTERS.dha.glyph,
-    shortDef: "Like the th in this, but deep and heavy—pull the back of your tongue down slightly. Written ẓ in guides.",
+    shortDef: "Start with the th in this. Keep your tongue tip at your teeth and draw the back of your tongue slightly back. Written ẓ in guides.",
     // The ear-contrast word ظَلَّ (stayed), never a lesson's quiz word (حَافِظ / مَحْفُوظ are L2-3's deductions).
     example: { arabic: [EAR_CONTRASTS.dha.hard.text], caption: `${EAR_CONTRASTS.dha.hard.translit} (${EAR_CONTRASTS.dha.hard.meaning})` },
     audioKey: letterIdAudioKey("dha"),

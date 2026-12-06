@@ -26,7 +26,7 @@ import {
   type StepQueueState,
 } from "../src/engine/stepQueue";
 import { GLOSSARY, GLOSSARY_IDS, glossaryEntryErrors, isGlossaryId } from "../src/data/entities/glossary";
-import { LETTERS, LETTER_IDS, letterCardLabel } from "../src/data/entities/letters";
+import { LETTERS, LETTER_IDS, letterByGlyph, letterCardLabel } from "../src/data/entities/letters";
 import { PATTERN_ENTITIES, familyPatternRows, wordClusterRoles, wordLetterRoles, wordTemplate } from "../src/data/entities/patterns";
 import { wordRefInfo, wordTransliteration } from "../src/data/entities/wordRef";
 import { ROLE_TONE } from "../src/components/ceramic/ArabicText";
@@ -563,7 +563,7 @@ test("Glossary: 22 entries (marks, long-vowel letters, the taught consonants inc
     ayn: ["ع", "Made in the same deep throat spot as ح—like saying 'aah' while gently squeezing the back of your throat.", "عَلَم"],
     lam: ["ل", "Makes a clear 'l' sound. Looks tall like ا, but connects forward into the next letter with no gap.", "عَلِمَ"],
     hha: ["ح", "Makes a crisp, breathy 'h' from deep in your throat. No dots.", "فَتَحَ"],
-    dha: ["ظ", "Like the th in this, but deep and heavy—pull the back of your tongue down slightly. Written ẓ in guides.", "ظَلَّ"],
+    dha: ["ظ", "Start with the th in this. Keep your tongue tip at your teeth and draw the back of your tongue slightly back. Written ẓ in guides.", "ظَلَّ"],
     root: ["ك - ت - ب", "The three core consonants that carry a word family's shared meaning.", "كَتَبَ"],
     pattern: ["فَاعِل", "The vowels and extra letters wrapped around a root to shape its meaning (like person, place, or result).", "كَاتِب"],
     al: ["الـ", "Attached to the front of a noun to mean 'the'.", "البَاب"],
@@ -2439,10 +2439,10 @@ test("L2-3: the 12-beat blueprint, in order (preview → ظ / حـ cards + ذَ�
   assert.notEqual(spotZ.kind === "letter_spot" && spotZ.id, spotH.kind === "letter_spot" && spotH.id, "3 / 4: two spots on one word keep unique ids");
   assert.ok(build.kind === "word_build" && build.wordId === "hafiza" && build.bare && build.hideTarget === true && build.meaning === "He guarded / kept safe", "5: spell حَفِظَ by ear");
   assert.ok(decodePerson.kind === "decode" && decodePerson.wordId === "hafiz" && decodePerson.compareWith?.join() === "katib,alim" && decodePerson.plainUntilCheck === true, "6: deduce حَافِظ");
-  assert.equal(decodePerson.kind === "decode" && decodePerson.choices?.[decodePerson.correctIndex], "A guardian (keeper)");
-  assert.ok(analogy.kind === "analogy" && analogy.fromId === "hafiza" && analogy.wordId === "hafiz" && analogy.insert === LETTERS.alif.glyph && !analogy.tapOnly, "7: place the ا (plays حَافِظ on Check)");
+  assert.equal(decodePerson.kind === "decode" && decodePerson.choices?.[decodePerson.correctIndex], "A guardian");
+  assert.ok(analogy.kind === "analogy" && analogy.fromId === "hafiza" && analogy.wordId === "hafiz" && analogy.insert === LETTERS.alif.glyph && analogy.tapOnly === true, "7: place the ا (silent on Check)");
   assert.ok(decodeDone.kind === "decode" && decodeDone.wordId === "mahfuz" && decodeDone.compareWith?.join() === "maktub,malum" && decodeDone.plainUntilCheck === true, "8: deduce مَحْفُوظ");
-  assert.equal(decodeDone.kind === "decode" && decodeDone.choices?.[decodeDone.correctIndex], "Protected (kept safe)");
+  assert.equal(decodeDone.kind === "decode" && decodeDone.choices?.[decodeDone.correctIndex], "Protected");
   assert.ok(rootSpot.kind === "root_spotter" && rootSpot.wordId === "mahfuz", "9: root spotter on مَحْفُوظ");
   assert.ok(payoff.kind === "payoff_run" && payoff.tapOnly === true && payoff.rounds.map((r) => r.wordId).sort().join() === "hafiz,hafiza,mahfuz", "10: one round per ح-ف-ظ word");
   for (const r of payoff.kind === "payoff_run" ? payoff.rounds : []) assert.deepEqual([...r.options].sort(), ["alim", "fataha", "hafiz", "hafiza", "mahfuz", "malum"], "10: the foils on every round");
@@ -2470,14 +2470,14 @@ test("L2-3: every line of copy is the human brief, verbatim (Arabic as tokens); 
       onCorrect: "Right—without its tail, ḥa sits flat on the line as حـ, still with zero dots.",
     },
     {
-      note: "Tap the letters to build the Arabic word for he guarded. Remember, the first slot is on the right.",
+      note: "Listen, then tap the letters. Start on the right.",
       footnote: "In pronunciation guides, a dot underneath like ẓ or ḥ marks a deep sound. Even though it's written ẓ, it sounds like a heavy th in standard Arabic—and shifts to a heavy z in many everyday dialects.",
       hint: "Start on the right with ḥa, then fa (from فَتَحَ), and finish on the left with ẓa.",
-      onCorrect: "Nice—حَفِظَ means to guard or keep safe, including keeping words safe in your memory.",
+      onCorrect: "Nice—حَفِظَ means he guarded or kept safe, including keeping words safe in your memory.",
     },
     {
       note: "Compare كَاتِب and عَالِم with حَافِظ. Same pattern, new root—what does حَافِظ mean?",
-      choices: ["A guardian (keeper)", "Something protected", "A landmark"],
+      choices: ["Something protected", "A guardian", "A landmark"],
       hint: "Look at the green alif right after the first root letter—that pattern names the person who does the action.",
       onCorrect: "Exactly—someone who guards or keeps something safe, including someone who has memorized a text by heart.",
     },
@@ -2488,7 +2488,7 @@ test("L2-3: every line of copy is the human brief, verbatim (Arabic as tokens); 
     },
     {
       note: "Compare مَكْتُوب and مَعْلُوم with مَحْفُوظ. What does مَحْفُوظ mean?",
-      choices: ["Protected (kept safe)", "A guardian", "He guarded"],
+      choices: ["A guardian", "He guarded", "Protected"],
       hint: "Look for مَـ at the start and waw near the end—that pattern describes something already done.",
       onCorrect: "Spot on—something already guarded or kept safe, with ḥa sitting flat in the middle as ـحـ.",
     },
@@ -2503,7 +2503,7 @@ test("L2-3: every line of copy is the human brief, verbatim (Arabic as tokens); 
       onCorrect: "Got it!",
     },
     { note: "Read this phrase from right to left. Tap any word or hear the whole phrase, then check the English." },
-    { note: "You just unlocked the ح-ف-ظ family—three words built from one root and patterns you already knew. Next, heavy ẓa comes right back in Lesson 2-4 with one new letter." },
+    { note: "Tap each word to hear how the same three root letters sound in all three. Next, heavy ẓa comes right back in Lesson 2-4 with one new letter." },
   ];
   assert.equal(steps.length, want.length);
   steps.forEach((spec, i) => {
@@ -2514,7 +2514,7 @@ test("L2-3: every line of copy is the human brief, verbatim (Arabic as tokens); 
   });
   // Beat 2's card copy, verbatim (its Arabic as tokens).
   const cards = (steps[1] as Extract<(typeof steps)[number], { kind: "teach_letter" }>).cards!;
-  assert.equal(copyText(cards.dha!), "Like the th in this (and in هٰذَا), but deep and heavy—pull the back of your tongue down slightly.");
+  assert.equal(copyText(cards.dha!), "Start with the th in this. Keep your tongue tip at your teeth and draw the back of your tongue slightly back.");
   assert.equal(norm(cards.hha!), brief("You met ḥa at the end of فَتَحَ. At the start or middle of a word, it drops its tail and stays flat: حـ / ـحـ."));
   // Beat 5's footnote spells nothing (no spelling leak before Check).
   assert.ok(!/\p{Script=Arabic}/u.test(copyText(steps[4].footnote!)), "Beat 5 footnote spells nothing");
@@ -2638,6 +2638,33 @@ test("L2-3 Beat 12: the ح-ف-ظ family lines up one pattern per row (action, pe
     assert.ok(AUDIO_CLIPS_BY_KEY.has(id) && existsSync(`public/audio/${id}.mp3`), `${id} has a clip`);
     if (WORDS[id].pattern) assert.ok(wordLetterRoles(id).some((r) => r.role === "pattern") && wordLetterRoles(id).some((r) => r.role === "root"), id);
   }
+});
+
+test("L2-3 QA review: target letters plain until Check, no visual tell on Beats 6 / 8, silent Check on Beat 7, no game words, separate glossary captions", () => {
+  const steps = buildLessonPlan("L2-3").steps;
+  const manifest = LESSON_MANIFESTS["L2-3"].steps;
+  // Beats 3 and 4 name their target letter by a glossary term, which LetterSpot renders plain until Check.
+  for (const i of [2, 3]) {
+    const s = steps[i];
+    assert.ok(s.kind === "letter_spot" && !s.spotlight);
+    const targets = s.kind === "letter_spot" ? s.targets.map((t) => letterByGlyph(letterClusters(WORDS[s.wordId].voweled)[t].base)!.id) : [];
+    const named = glossaryTerms(s.kind === "letter_spot" ? s.copy!.prompt! : "").map((t) => t.termId);
+    assert.ok(targets.every((id) => isGlossaryId(id) && named.includes(id)), `beat ${i + 1}: the prompt's target term is the one kept plain`);
+  }
+  // Beats 6 / 8: short, comparable choices with no parenthetical, the answer never first and never in the same slot.
+  const [d6, d8] = [steps[5], steps[7]];
+  assert.ok(d6.kind === "decode" && d8.kind === "decode");
+  const slots = [d6, d8].map((d) => (d.kind === "decode" ? d.correctIndex : -1));
+  assert.ok(slots.every((x) => x > 0) && slots[0] !== slots[1], `answer slots ${slots}`);
+  for (const d of [d6, d8]) for (const c of d.kind === "decode" ? d.choices! : []) assert.ok(!c.includes("(") && c.split(" ").length <= 2, c);
+  // Beat 7 never plays on Check.
+  assert.ok(steps[6].kind === "analogy" && steps[6].tapOnly === true);
+  // Beat 12 drops the game-like wrap-up ("You just unlocked").
+  assert.doesNotMatch(String(manifest[11].note), /unlock/i);
+  // Beat 5 never repeats the meaning above its own meaning tile.
+  assert.doesNotMatch(String(manifest[4].note), /guard/i);
+  // Glossary examples keep the English caption apart from the Arabic (never "هٰذَا البَاب (this door)").
+  for (const id of ["hatha", "fi"] as const) assert.ok(GLOSSARY[id].example.caption && !GLOSSARY[id].example.caption!.includes("("), id);
 });
 
 test("L2-3 FSRS: the payoff grades حَفِظَ, حَافِظ and مَحْفُوظ; finishing the lesson unlocks all three, foils untouched", () => {
