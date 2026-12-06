@@ -1,6 +1,6 @@
 /**
  * Glossary — the single source of truth for every Arabic term the app names in English copy (fatha,
- * kasra, damma, sukun, alif, waw, ya, the taught consonants ba, ta, kaf, mim, fa, ḥa, ʿayn and lam, root, pattern, and the
+ * kasra, damma, sukun, alif, waw, ya, the taught consonants ba, ta, kaf, mim, fa, ḥa, ʿayn, lam and ẓa, root, pattern, and the
  * prefix الـ and the glue words فِي, هٰذَا and وَ, which are named by their own vetted Arabic). Copy lines name a term with a `{termId}` token
  * (shows `displayName`) or `{termId|label}` (shows `label`, e.g. `{root|roots}`), and the lesson UI
  * renders it as a dotted-underline term that opens this entry (`GlossaryTerm`).
@@ -21,7 +21,7 @@ import { LETTERS } from "./letters";
 import { PATTERN_ENTITIES } from "./patterns";
 import { MARK_DISPLAY, SUKUN_DISPLAY, VOWEL_PAIRS, exampleAudioKey, exampleText } from "./vowels";
 
-export const GLOSSARY_IDS = ["fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "fa", "hha", "ayn", "lam", "root", "pattern", "al", "fi", "hatha", "wa"] as const;
+export const GLOSSARY_IDS = ["fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "fa", "hha", "ayn", "lam", "dha", "root", "pattern", "al", "fi", "hatha", "wa"] as const;
 export type GlossaryId = (typeof GLOSSARY_IDS)[number];
 
 /** A concrete example: vetted Arabic, optionally inside a vetted word, with a transliteration or meaning. */
@@ -194,6 +194,16 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     shortDef: "Makes a clear 'l' sound. Looks tall like {letter:alif}, but connects forward into the next letter with no gap.",
     example: { arabic: [WORDS.alima.voweled], caption: "ʿalima (he knew)", wordIds: ["alima"] },
     audioKey: letterIdAudioKey("lam"),
+    audioOf: "letter",
+  },
+  {
+    id: "dha",
+    displayName: "ẓa",
+    arabicSymbol: LETTERS.dha.glyph,
+    shortDef: "Like the th in this, but deep and heavy—pull the back of your tongue down slightly. Written ẓ in guides.",
+    // The ear-contrast word ظَلَّ (stayed), never a lesson's quiz word (حَافِظ / مَحْفُوظ are L2-3's deductions).
+    example: { arabic: [EAR_CONTRASTS.dha.hard.text], caption: `${EAR_CONTRASTS.dha.hard.translit} (${EAR_CONTRASTS.dha.hard.meaning})` },
+    audioKey: letterIdAudioKey("dha"),
     audioOf: "letter",
   },
   {

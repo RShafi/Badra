@@ -312,6 +312,15 @@
   - Beat 5 footnote (under the build, before Check, meaning only, no spelled word): "A landmark marks a spot so you know where you are—literally a place of knowing from {root:alm}."
   - Beats 1–3 and Beat 4's prompt / hint stay unchanged (test-enforced).
   - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 101/101, Vault 22/22, tsc, eslint, `npm run build`, `npm run crawl -- L2-2` 0 problems.
+- [x] `S9-29` Lesson 2-3 locked to its 12-beat blueprint (SPEC §12P): heavy `ظ`, the start / middle `حـ` `ـحـ`, and the `ح-ف-ظ` family.
+  - Owner copy verbatim (word-for-word test), Arabic as tokens; `L2-3` is now a guided lesson (its 5-beat loop, `ح` Dot-Placer, forges and phrase fills are gone).
+  - Vetted IDs: `ظ` is letter and glossary term `dha` (the brief's `{zaa}` is written `{dha}`, shown as *ẓa*); root `hfz`; words `hafiza`, `hafiz`, `mahfuz` (transliterated *ḥafiẓa*, *ḥāfiẓ*, *maḥfūẓ*).
+  - Glossary `dha` (new): the owner's plain-English definition, example `ظَلَّ` *ẓalla* (stayed), clip `letter_dha`. Card headers `ẓāʼ · heavy th` and `ḥāʼ · breathy h` (`soundLabel`).
+  - Ear contrast `ذَلَّ` / `ظَلَّ` (`EAR_CONTRASTS.dha`, owner-supplied) with sound cues `light th` / `heavy th` (new optional `cue`); clips `contrast_dhalla` and `contrast_zalla` voiced (`eleven_v4`, context mode, `ذَلَّ.` / `ظَلَّ.`, 100 ms trailing silence), 1.019 s each. No existing clip overwritten, so `AUDIO_VERSION` stays 9.
+  - Quote-free `ẓ`: `transliterationQuoteErrors` / `soundLabelErrors` now cover `ẓ` alongside `ʿ` and `ḥ`.
+  - Glue-word check: old `L2-3` introduced none (`L2-4` teaches `مِنْ`; `L2-P` needs only `L2-3`'s words), so Beat 11 reads the vetted `الكِتَاب مَحْفُوظ فِي المَكْتَب` (all existing clips). The brief's `هٰذَا الكِتَاب مَحْفُوظ` is not a vetted phrase, so it was not added.
+  - New manifest features: `introducesRoot` on a words preview; `meaning` on a `hideTarget` word build ("He guarded / kept safe"); a second letter spot on the same word gets a unique id.
+  - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 110/110, Vault 22/22, tsc, eslint, `npm run build`, `npm run crawl -- L2-3`: 0 problems (24 screenshots); flagged only the existing `hafiz` clip (1.52 s, unchanged).
 
 ## QA & Bug Queue
 - [x] `QA-01` (verified in S2-06: automated clip checks pass on WordTiles, phrases, morph stage and option tiles in both fonts at both viewports) Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles. Home chips, seal words, root rows, and the Tier 3 label pass automated clip checks in S1-06. `WordTile` still has no rendering surface until S2-03.
@@ -484,6 +493,7 @@
   9. **Long English choices** on 390px phones wrap into 3 narrow columns (Beat 6). Should they use a full-width row each?
 
 - [x] `QA-33` (found in S9-28; fixed: `RootRef` trigger is `whitespace-nowrap`, the root now wraps whole) A `{root:..}` token inside wrapping prose can break at its hyphens: on desktop the L2-2 Beat 5 footnote shows `ع-` at the end of line 1 and `ل-م` on line 2. `RootRef`'s trigger needs `whitespace-nowrap` (a shared component, so it was left for a separate change). Also, the footnote is one sentence but two lines at 390 px and 1440 px, because the owner copy is longer than one line at 14 px.
+- [ ] `QA-34` (found in S9-29) Owner ear check of the new L2-3 ear-contrast clips `contrast_dhalla` (`ذَلَّ`, light th) and `contrast_zalla` (`ظَلَّ`, heavy th), both 1.019 s. They were voiced with the account's only Arabic voice (Yousef, `ZCXYdzd5Evtsll2EdoCi`), assumed to match the existing clips. Check the `ظ` is clearly heavy (never a plain z or a light ذ), the two differ only in that sound, and each ends cleanly (no added vowel or breath). `letter_dha` (0.862 s) is unchanged.
 
 ## Deferred Backlog (`v0.2+`)
 - [ ] Supabase Auth & cloud sync (swap `src/store/storage.ts` adapter)

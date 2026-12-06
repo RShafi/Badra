@@ -106,7 +106,7 @@ const LETTER_LIST: readonly LetterEntity[] = [
     shapeNote: "A small loop with one dot above.",
   }),
   defineLetter({
-    id: "hha", glyph: "ح", tts: "حَ", name: "ḥāʼ", latin: "ḥ", isShapeShifter: false, dotCount: 0, dotPosition: "none",
+    id: "hha", glyph: "ح", tts: "حَ", name: "ḥāʼ", latin: "ḥ", soundLabel: "breathy h", isShapeShifter: false, dotCount: 0, dotPosition: "none",
     sound: "A breathy “h” from deep in the throat, like fogging a mirror.",
     shapeNote: "An open curved shape with no dots.",
   }),
@@ -126,7 +126,7 @@ const LETTER_LIST: readonly LetterEntity[] = [
     shapeNote: "A tall stroke with a curve at the bottom. Unlike alif, it connects to the letter after it.",
   }),
   defineLetter({
-    id: "dha", glyph: "ظ", tts: "ظَ", name: "ẓāʼ", latin: "ẓ", isShapeShifter: false, dotCount: 1, dotPosition: "above",
+    id: "dha", glyph: "ظ", tts: "ظَ", name: "ẓāʼ", latin: "ẓ", soundLabel: "heavy th", isShapeShifter: false, dotCount: 1, dotPosition: "above",
     sound: "A heavy “th”, as in “this”, said with a full mouth.",
     shapeNote: "A loop with a tall stroke and one dot above.",
   }),

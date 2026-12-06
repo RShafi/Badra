@@ -165,7 +165,8 @@ export type LessonStep =
   | ({ kind: "join_or_break"; wordId: WordId; position: number; letters: readonly [string, string]; joins: boolean; options: readonly ["joins", "breaks"] } & ChoiceStep & WithCopy)
   /** `bare`: the tiles are the word's bare letters (no vowel marks); otherwise its letter + vowel clusters. */
   /** `hideTarget`: no spelled word before the last tile, only its sound and meaning (a spelling-by-ear build). */
-  | ({ kind: "word_build"; id: string; wordId: WordId; tiles: readonly string[]; bare?: true; hideTarget?: true } & WithCopy & WithPattern & WithRoot & WithCallout)
+  /** `meaning`: the meaning a `hideTarget` build shows (human copy; default: the word's first vetted meaning). */
+  | ({ kind: "word_build"; id: string; wordId: WordId; tiles: readonly string[]; bare?: true; hideTarget?: true; meaning?: string } & WithCopy & WithPattern & WithRoot & WithCallout)
   | ({ kind: "morph_craft"; id: string; wordId: WordId; tray: readonly string[] } & WithCopy)
   | ({ kind: "deduce"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy)
   | ({ kind: "root_spotter"; id: string; wordId: WordId } & WithCopy & WithPattern)
@@ -535,6 +536,11 @@ class Teacher {
 
   knows(concept: string): boolean {
     return this.known.has(concept);
+  }
+
+  /** Whether a step with this id is already in the plan. */
+  has(id: string): boolean {
+    return this.steps.some((s) => "id" in s && s.id === id);
   }
 
   teach(card: TeachCard, note?: CopyLine) {
@@ -1017,13 +1023,14 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         return t.add({ kind: "story", id: `${seed}:story:preview`, eyebrow: T.preview.eyebrow, copy, display: { type: "root", rootId: spec.rootId }, teaches: [`root:${spec.rootId}`] });
       }
       const words = listJoin(spec.words.map((id) => `${tok.word(id)} (${gloss(id)})`));
+      if (spec.introducesRoot) need(spec.words.some((id) => WORDS[id].rootId === spec.introducesRoot) ? true : null, `preview: no word of ${spec.introducesRoot}`);
       return t.add({
         kind: "story",
         id: `${seed}:story:preview`,
         eyebrow: T.preview.eyebrow,
         copy: spec.note ?? fillTemplate(P.preview_words, { words }),
         display: { type: "words", wordIds: spec.words },
-        teaches: spec.words.map((id) => `word:${id}`),
+        teaches: [...spec.words.map((id) => `word:${id}`), ...(spec.introducesRoot ? [`root:${spec.introducesRoot}`] : [])],
       });
     }
     case "teach_letter": {
@@ -1181,9 +1188,11 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
     case "letter_spot": {
       const targets = spec.letters.map((id) => clusterOf(spec.wordId, LETTERS[id].glyph));
       need(targets.every((i) => i >= 0) ? targets : null, `${spec.letters.join(", ")} not all in ${spec.wordId}`);
+      // A second spot on the same word (L2-3 spots ظ, then ح, in حَفِظَ) adds its letters to keep ids unique.
+      const spotId = `${seed}:spot:${spec.wordId}`;
       return t.add({
         kind: "letter_spot",
-        id: `${seed}:spot:${spec.wordId}`,
+        id: t.has(spotId) ? `${spotId}:${spec.letters.join("-")}` : spotId,
         wordId: spec.wordId,
         targets,
         ...(spec.joinedTiles ? { joined: true as const } : {}),
@@ -1236,6 +1245,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
       return t.add({
         ...wordBuildStep(spec.wordId, seed, spec.tiles === "letters"),
         ...(spec.hideTarget ? { hideTarget: true as const } : {}),
+        ...(spec.meaning ? { meaning: spec.meaning } : {}),
         copy: copyFor(spec, fillTemplate(P.word_build, { word: tok.word(spec.wordId), english: gloss(spec.wordId) })),
         ...taughtPattern,
         ...taughtRoot,

@@ -1,22 +1,137 @@
 import type { LessonManifest } from "./types";
 
-/** Lesson 2-3: ẓāʼ, the root about guarding, and three of its words. */
+/**
+ * Lesson 2-3: one new letter, ظ, and the root ح-ف-ظ (guarding). The learner hears حَفِظَ, حَافِظ and مَحْفُوظ,
+ * meets heavy ظ (with the ذَلَّ / ظَلَّ ear contrast) next to ح dropping its tail at the start of a word, spots
+ * both inside حَفِظَ, spells حَفِظَ by ear, deduces حَافِظ from كَاتِب and عَالِم (person) and places its ا,
+ * deduces مَحْفُوظ from مَكْتُوب and مَعْلُوم (already done), finds the root inside مَحْفُوظ, then a blind ح-ف-ظ
+ * payoff (the FSRS signal for all three new words), the vetted phrase الكِتَاب مَحْفُوظ فِي المَكْتَب (existing
+ * clips only) and the ح-ف-ظ family, one pattern per row. Old L2-3 introduced no glue word (L2-4 teaches مِنْ
+ * itself; L2-P needs nothing from L2-3 but its words). Every line of copy is the human-written brief, verbatim
+ * (Arabic as `{kind:id}` tokens; `{wordref:id}` popovers only on supporting words, never on a drill's target or
+ * a word still to be deduced). ظ is letter (and glossary term) `dha`.
+ */
 export const L2_3: LessonManifest = {
   id: "L2-3",
   steps: [
-    { kind: "teach_letter", letters: ["dha"], wordId: "hafiza" },
-    { kind: "teach_dots", family: "hah", wordId: "hafiza" },
-    { kind: "dot_place", wordId: "hafiza", letter: "hha" },
-    { kind: "word_build", wordId: "hafiza" },
-    { kind: "root_reveal", rootId: "hfz", wordIds: ["hafiza"] },
-    { kind: "word_build", wordId: "hafiz" },
-    { kind: "word_build", wordId: "mahfuz" },
-    { kind: "deduce_word", wordId: "hafiz" },
-    { kind: "phrase_fill", wordId: "hafiza" },
-    { kind: "phrase_fill", wordId: "hafiz" },
-    { kind: "audio_pick", wordId: "hafiza" },
-    { kind: "audio_pick", wordId: "hafiz" },
-    { kind: "phrase_fill", wordId: "mahfuz" },
-    { kind: "audio_pick", wordId: "mahfuz" },
+    // 1. Preview: tap-to-hear tiles, حَفِظَ on the right (played first, "He guarded"); حَافِظ and مَحْفُوظ read
+    // "New word" (deduced later). Its copy names the new root, so it teaches ح-ف-ظ.
+    {
+      kind: "preview",
+      words: ["hafiza", "hafiz", "mahfuz"],
+      introducesRoot: "hfz",
+      note: "Time for a new {root}: {root:hfz}, built around guarding and keeping things safe. Tap each word to hear it.",
+    },
+    // 2. Meet ظ and the start-of-word ح: two balanced cards (isolated letters, neutral ink), then a full-width
+    // ذَلَّ / ظَلَّ "Hear the difference" strip under both.
+    {
+      kind: "teach_letter",
+      letters: ["dha", "hha"],
+      contrast: "dha",
+      isolatedOnly: true,
+      note: "Meet one new letter—{dha} ({letter:dha})—and see how {hha} ({letter:hha}) changes when it starts a word. Tap each letter to hear it.",
+      cards: {
+        dha: "Like the th in this (and in {hatha}), but deep and heavy—pull the back of your tongue down slightly.",
+        hha: "You met {hha} at the end of {wordref:fataha}. At the start or middle of a word, it drops its tail and stays flat: {start:hha} / {middle:hha}.",
+      },
+    },
+    // 3. Spot ظ at the end of حَفِظَ (tiles in their joined shapes; no popover: حَفِظَ is spelled by ear next).
+    {
+      kind: "letter_spot",
+      wordId: "hafiza",
+      letters: ["dha"],
+      joinedTiles: true,
+      note: "Tap the {dha} inside {word:hafiza}.",
+      hint: "Look on the left end of the word for the loop with a tall vertical stick and one dot above it.",
+      onCorrect: "Nice—{dha} keeps its tall stick and single dot no matter where it sits in a word.",
+    },
+    // 4. Spot the start-of-word حـ in حَفِظَ.
+    {
+      kind: "letter_spot",
+      wordId: "hafiza",
+      letters: ["hha"],
+      joinedTiles: true,
+      note: "Tap the {hha} inside {word:hafiza}.",
+      hint: "Look on the right side of the word—at the start, {hha} drops its lower curve and sits flat as {start:hha} with no dots.",
+      onCorrect: "Right—without its tail, {hha} sits flat on the line as {start:hha}, still with zero dots.",
+    },
+    // 5. Build حَفِظَ by ear from its bare letters: sound + meaning only, the spelling shows after the last tile.
+    {
+      kind: "word_build",
+      wordId: "hafiza",
+      tiles: "letters",
+      hideTarget: true,
+      meaning: "He guarded / kept safe",
+      note: "Tap the letters to build the Arabic word for he guarded. Remember, the first slot is on the right.",
+      // The one footnote that explains the under-dot symbols ẓ / ḥ (no Arabic: no spelling leak).
+      footnote: "In pronunciation guides, a dot underneath like ẓ or ḥ marks a deep sound. Even though it's written ẓ, it sounds like a heavy th in standard Arabic—and shifts to a heavy z in many everyday dialects.",
+      hint: "Start on the right with {hha}, then {fa} (from {wordref:fataha}), and finish on the left with {dha}.",
+      onCorrect: "Nice—{wordref:hafiza} means to guard or keep safe, including keeping words safe in your memory.",
+    },
+    // 6. Deduction: كَاتِب and عَالِم above حَافِظ (person pattern, new root); the new word stays ink until Check.
+    {
+      kind: "decode_word",
+      wordId: "hafiz",
+      compareWith: ["katib", "alim"],
+      plainUntilCheck: true,
+      choices: ["A guardian (keeper)", "Something protected", "A landmark"],
+      fixedOrder: true,
+      note: "Compare {wordref:katib} and {wordref:alim} with {word:hafiz}. Same {pattern}, new {root}—what does {word:hafiz} mean?",
+      hint: "Look at the green {alif} right after the first {root} letter—that {pattern} names the person who does the action.",
+      onCorrect: "Exactly—someone who guards or keeps something safe, including someone who has memorized a text by heart.",
+    },
+    // 7. Analogy Mirror: place the ا in حَفِظَ to make حَافِظ (plays حَافِظ on Check, then colors + key).
+    {
+      kind: "analogy_mirror",
+      from: "hafiza",
+      wordId: "hafiz",
+      insert: "alif",
+      note: "Turn {wordref:hafiza} into the word for guardian by adding one {pattern} letter.",
+      hint: "Drop {alif} right after {hha} to shift from the action to the person doing it.",
+      onCorrect: "Right—adding {alif} turns the action ({wordref:hafiza}) into the person ({wordref:hafiz}).",
+    },
+    // 8. Deduction: مَكْتُوب and مَعْلُوم above مَحْفُوظ (already-done pattern); the new word stays ink until Check.
+    {
+      kind: "decode_word",
+      wordId: "mahfuz",
+      compareWith: ["maktub", "malum"],
+      plainUntilCheck: true,
+      choices: ["Protected (kept safe)", "A guardian", "He guarded"],
+      fixedOrder: true,
+      note: "Compare {wordref:maktub} and {wordref:malum} with {word:mahfuz}. What does {word:mahfuz} mean?",
+      hint: "Look for {cluster:mahfuz:0} at the start and {waw} near the end—that {pattern} describes something already done.",
+      onCorrect: "Spot on—something already guarded or kept safe, with {hha} sitting flat in the middle as {middle:hha}.",
+    },
+    // 9. Root spotter on مَحْفُوظ: the middle ـحـ and the final ظ are root, مَـ and و are pattern.
+    {
+      kind: "root_spot",
+      wordId: "mahfuz",
+      note: "Tap the three {root} letters inside {word:mahfuz}.",
+      hint: "Skip the {pattern} letters {cluster:mahfuz:0} at the front and {waw} near the end—look for {hha}, {fa}, and {dha}.",
+      // The brief's on-reveal line opens with praise ("Sharp eye"), so it shows after a right answer only.
+      onCorrect: "Sharp eye—{cluster:mahfuz:0} and {waw} are the green {pattern}, while {hha}, {fa}, and {dha} are gold {root:hfz}.",
+    },
+    // 10. Blind payoff: the ح-ف-ظ words against L2-1 / L2-2 / Chapter 1 foils (the FSRS signal for all three).
+    {
+      kind: "payoff",
+      words: ["hafiza", "hafiz", "mahfuz"],
+      foils: ["alim", "malum", "fataha"],
+      tapToPlayOnly: true,
+      note: "Which word did you hear?",
+      hint: "Listen for breathy {hha} and heavy {dha}, then check whether you hear short vowels, a long ā, or a long ū.",
+      onCorrect: "Got it!",
+    },
+    // 11. Phrase payoff: the vetted الكِتَاب مَحْفُوظ فِي المَكْتَب (no new glue word; every word has its own clip).
+    {
+      kind: "phrase_read",
+      wordId: "mahfuz",
+      note: "Read this phrase from right to left. Tap any word or hear the whole phrase, then check the English.",
+    },
+    // 12. Wrap-up: the ح-ف-ظ family, one pattern per row (action, person, already done).
+    {
+      kind: "family_compare",
+      families: [{ rootId: "hfz", wordIds: ["hafiza", "hafiz", "mahfuz"] }],
+      note: "You just unlocked the {root:hfz} family—three words built from one {root} and {pattern|patterns} you already knew. Next, heavy {dha} comes right back in Lesson 2-4 with one new letter.",
+    },
   ],
 };

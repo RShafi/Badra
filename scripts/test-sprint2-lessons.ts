@@ -545,8 +545,8 @@ test("L1-2: every line of copy is the human brief, verbatim", () => {
   for (const step of steps) assert.deepEqual(wordRefSpoilers(step), [], step.id);
 });
 
-test("Glossary: 21 entries (marks, long-vowel letters, the taught consonants incl. ʿayn and lam, root, pattern, الـ, فِي, هٰذَا, وَ) with the brief's definitions, vetted Arabic and existing clips only", () => {
-  assert.deepEqual([...GLOSSARY_IDS], ["fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "fa", "hha", "ayn", "lam", "root", "pattern", "al", "fi", "hatha", "wa"]);
+test("Glossary: 22 entries (marks, long-vowel letters, the taught consonants incl. ʿayn, lam and ẓa, root, pattern, الـ, فِي, هٰذَا, وَ) with the brief's definitions, vetted Arabic and existing clips only", () => {
+  assert.deepEqual([...GLOSSARY_IDS], ["fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "fa", "hha", "ayn", "lam", "dha", "root", "pattern", "al", "fi", "hatha", "wa"]);
   const want: Record<string, [string, string, string]> = {
     fatha: ["ـَ", "A small dash above a letter that makes a short 'a' sound.", "تَ"],
     kasra: ["ـِ", "A small dash underneath a letter that makes a short 'i' sound.", "كِ"],
@@ -563,6 +563,7 @@ test("Glossary: 21 entries (marks, long-vowel letters, the taught consonants inc
     ayn: ["ع", "Made in the same deep throat spot as ح—like saying 'aah' while gently squeezing the back of your throat.", "عَلَم"],
     lam: ["ل", "Makes a clear 'l' sound. Looks tall like ا, but connects forward into the next letter with no gap.", "عَلِمَ"],
     hha: ["ح", "Makes a crisp, breathy 'h' from deep in your throat. No dots.", "فَتَحَ"],
+    dha: ["ظ", "Like the th in this, but deep and heavy—pull the back of your tongue down slightly. Written ẓ in guides.", "ظَلَّ"],
     root: ["ك - ت - ب", "The three core consonants that carry a word family's shared meaning.", "كَتَبَ"],
     pattern: ["فَاعِل", "The vowels and extra letters wrapped around a root to shape its meaning (like person, place, or result).", "كَاتِب"],
     al: ["الـ", "Attached to the front of a noun to mean 'the'.", "البَاب"],
@@ -572,7 +573,7 @@ test("Glossary: 21 entries (marks, long-vowel letters, the taught consonants inc
   };
   // Arabic-named terms: the name is the vetted text itself (= the symbol), with an English name for screen readers.
   const displayName = (id: string) =>
-    id === "hha" ? "ḥa" : id === "ayn" ? "ʿayn" : id === "al" ? DEFINITE_PREFIX.text : id === "fi" ? GLUE_WORDS.fi.text : id === "hatha" ? GLUE_WORDS.hatha.text : id === "wa" ? GLUE_WORDS.wa.text : id;
+    id === "hha" ? "ḥa" : id === "ayn" ? "ʿayn" : id === "dha" ? "ẓa" : id === "al" ? DEFINITE_PREFIX.text : id === "fi" ? GLUE_WORDS.fi.text : id === "hatha" ? GLUE_WORDS.hatha.text : id === "wa" ? GLUE_WORDS.wa.text : id;
   for (const id of GLOSSARY_IDS) {
     const e = GLOSSARY[id];
     assert.equal(e.id, id);
@@ -587,7 +588,7 @@ test("Glossary: 21 entries (marks, long-vowel letters, the taught consonants inc
   }
   assert.deepEqual(GLOSSARY.root.example.arabic, [WORDS.kataba.voweled, WORDS.kitab.voweled, WORDS.katib.voweled]);
   assert.equal(GLOSSARY.sukun.example.inWord, WORDS.maktab.voweled, "كْ in مَكْتَب");
-  assert.deepEqual(GLOSSARY_IDS.map((id) => GLOSSARY[id].example.caption ?? ""), ["ta", "ki", "tu", "mak-tab", "bāb", "maktūb", "fī", "bāb", "kataba", "kitāb", "maktab", "fataḥa", "fataḥa", "ʿalam (flag)", "ʿalima (he knew)", "", "writer", "the door", "in the office", "this door", "and the writer"]);
+  assert.deepEqual(GLOSSARY_IDS.map((id) => GLOSSARY[id].example.caption ?? ""), ["ta", "ki", "tu", "mak-tab", "bāb", "maktūb", "fī", "bāb", "kataba", "kitāb", "maktab", "fataḥa", "fataḥa", "ʿalam (flag)", "ʿalima (he knew)", "ẓalla (stayed)", "", "writer", "the door", "in the office", "this door", "and the writer"]);
   assert.deepEqual([GLOSSARY.al.englishName, GLOSSARY.fi.englishName, GLOSSARY.hatha.englishName, GLOSSARY.wa.englishName], ["al-", "fi", "hatha", "wa"]);
   assert.deepEqual([GLOSSARY.wa.audioKey, GLOSSARY.wa.audioOf], ["glue_wa", "letter"], "وَ uses its existing glue-word clip");
   assert.equal(GLOSSARY.wa.example.arabic[0], splitArabicTokens(WORDS.alima.phraseVoweled).slice(2, 4).join(" "), "a pure split of عَلِمَ's phrase");
@@ -596,7 +597,7 @@ test("Glossary: 21 entries (marks, long-vowel letters, the taught consonants inc
   assert.deepEqual([GLOSSARY.al.audioKey, GLOSSARY.al.audioOf], ["al", "letter"], "الـ plays its own clip (v7)");
   assert.equal(GLOSSARY.fi.audioKey, "glue_fi", "فِي uses its existing glue-word clip");
   assert.deepEqual(glossaryTerms("Remember {al} means 'the'."), [{ termId: "al", label: DEFINITE_PREFIX.text }]);
-  assert.deepEqual((["ba", "ta", "kaf", "mim", "fa", "hha", "ayn", "lam"] as const).map((id) => [GLOSSARY[id].audioKey, GLOSSARY[id].audioOf]), [
+  assert.deepEqual((["ba", "ta", "kaf", "mim", "fa", "hha", "ayn", "lam", "dha"] as const).map((id) => [GLOSSARY[id].audioKey, GLOSSARY[id].audioOf]), [
     ["letter_ba", "letter"],
     ["letter_ta", "letter"],
     ["letter_kaf", "letter"],
@@ -605,6 +606,7 @@ test("Glossary: 21 entries (marks, long-vowel letters, the taught consonants inc
     ["letter_hha", "letter"],
     ["letter_ayn", "letter"],
     ["letter_lam", "letter"],
+    ["letter_dha", "letter"],
   ]);
 });
 
@@ -1139,7 +1141,7 @@ test("L1-P story: every word plays its own clip in logical reading order; only �
   const storyClips = AUDIO_CLIPS.filter((c) => c.key.startsWith("story_"));
   assert.deepEqual(storyClips.map((c) => [c.key, c.text]), [["story_L1-P_s3_w1", "المَكْتُوب"]]);
   assert.deepEqual([...CLIPS_AWAITING_VOICE], [], "voiced in the v7 audio pass");
-  assert.equal(AUDIO_CLIPS.length, 94, "the story clip and the article clip (al) since v7, the two L2-1 ear-contrast clips (now the أَلَم / عَلَم pair) since §12N, the joined wa_al_katib since v9");
+  assert.equal(AUDIO_CLIPS.length, 96, "the story clip and the article clip (al) since v7, the two L2-1 ear-contrast clips (now the أَلَم / عَلَم pair) since §12N, the joined wa_al_katib since v9, the L2-3 ذَلَّ / ظَلَّ pair since §12P");
 });
 
 test("Shape-shifter spotlights: ك and م show the isolated letter and a different joined start shape (ZWJ only)", () => {
@@ -1492,7 +1494,7 @@ test("Dot-Placer: the target letter sits at its position, belongs to a dot famil
       assert.ok(sameDots(DOT_OPTIONS[step.correctIndex], member), `${step.id}: answer = ${member.zone} ${member.count}`);
     }
   }
-  assert.ok(seen >= 3, `dot-placers across L1-1 and L2-3 (saw ${seen})`);
+  assert.ok(seen >= 2, `dot-placers in L1-1 (saw ${seen}); the L2-3 blueprint (§12P) dropped its ح review`);
 });
 
 test("Word Builder tiles are a scrambled permutation of the word's own letter clusters (or, bare, its letters); Forge tray = 3 root letters + look-alikes", () => {
@@ -1561,7 +1563,7 @@ test("Featured exercises: ear contrast in L2-1, the middle ـعـ in L2-2, root 
   assert.equal(spot("L1-2")?.kind === "root_spotter" && spot("L1-2")?.wordId, "maktub");
   assert.equal(spot("L1-3")?.kind === "root_spotter" && spot("L1-3")?.wordId, "maftuh");
   assert.equal(spot("L2-2")?.kind === "root_spotter" && spot("L2-2")?.wordId, "malum");
-  assert.ok(kinds("L2-3").includes("dot_placer") && kinds("L2-3").includes("deduce"));
+  assert.ok(kinds("L2-3").includes("letter_spot") && kinds("L2-3").includes("decode") && kinds("L2-3").includes("root_spotter"));
   assert.ok(kinds("L2-4").includes("join_or_break") && kinds("L2-4").includes("root_spotter"));
 });
 
@@ -2074,8 +2076,8 @@ test("L2-1 ear contrast: the أَلَم / عَلَم minimal pair (owner-supplie
   assert.equal(ttsText(AUDIO_CLIPS_BY_KEY.get("contrast_alam_ayn")!), "عَلَمْ.");
   assert.deepEqual([copyText("{contrast:alam} vs. {contrast:alam_ayn}"), copyText("({middle:ayn})")], ["أَلَم vs. عَلَم", "(‍ع‍)"]);
   assert.throws(() => resolveCopy("{contrast:nope}"), /unknown contrast/);
-  // The old one-syllable pair is gone (clips and files), and only the two contrast clips exist.
-  assert.deepEqual(AUDIO_CLIPS.filter((c) => c.kind === "contrast").map((c) => c.key), ["contrast_alam", "contrast_alam_ayn"]);
+  // The old one-syllable pair is gone (clips and files); the only other pair is L2-3's ذَلَّ / ظَلَّ.
+  assert.deepEqual(AUDIO_CLIPS.filter((c) => c.kind === "contrast").map((c) => c.key), ["contrast_alam", "contrast_alam_ayn", "contrast_dhalla", "contrast_zalla"]);
   for (const old of ["contrast_alif_a", "contrast_ayn_a"]) assert.ok(!existsSync(`public/audio/${old}.mp3`), `${old}.mp3 removed`);
   // Onset clips: letter_ayn opens the owner's TTS-only carrier عَامْ. (a long open vowel). glue_wa is a trimmed copy of
   // letter_waw (same vetted وَ), since the ل of the joined
@@ -2358,7 +2360,7 @@ test("L2-2 Beat 11: هٰذَا مَعْلَم مَعْلُوم plays word by wor
   // Old L2-2 introduced no glue word, and L2-3 to L2-P need nothing new from it.
   assert.deepEqual(LESSONS.find((l) => l.id === "L2-2")!.gluesIntroduced, []);
   for (const id of ["L2-3", "L2-4", "L2-P"] as LessonId[]) assert.deepEqual(compileLesson(id).autoTaught, [], id);
-  assert.equal(AUDIO_CLIPS.length, 94, "no new clip was needed");
+  assert.equal(AUDIO_CLIPS.length, 96, "no new clip was needed (the 2 added since are L2-3's ear contrast)");
 });
 
 test("L2-2 Beat 12: ع-ل-م, ك-ت-ب and ف-ت-ح line up strictly by pattern (action, person, place, already done), an empty slot for ف-ت-ح's place", () => {
@@ -2421,6 +2423,232 @@ test("L2-2 QA review: Office gloss, tap-to-play only audio, the vowel change in 
   assert.equal(LESSON_UI.familyEmpty, "Not covered here");
   // Beat 11: هٰذَا has a glossary entry, so its phrase tile gets a lookup.
   assert.ok(isGlossaryId("hatha") && GLOSSARY.hatha.arabicSymbol === GLUE_WORDS.hatha.text);
+});
+
+test("L2-3: the 12-beat blueprint, in order (preview → ظ / حـ cards + ذَلَّ/ظَلَّ ear contrast → spot ظ → spot حـ → spell حَفِظَ by ear → deduce حَافِظ → place ا → deduce مَحْفُوظ → root spotter → ح-ف-ظ payoff → phrase → ح-ف-ظ family)", () => {
+  const { steps, autoTaught } = compileLesson("L2-3");
+  assert.deepEqual(autoTaught, [], "the manifest teaches everything itself");
+  assert.equal(steps.length, 12);
+  const [preview, cards, spotZ, spotH, build, decodePerson, analogy, decodeDone, rootSpot, payoff, phrase, grid] = steps;
+  assert.ok(preview.kind === "story" && preview.display.type === "words" && preview.display.wordIds.join() === "hafiza,hafiz,mahfuz", "1: حَفِظَ first (rightmost, played first)");
+  assert.ok(preview.kind === "story" && preview.teaches.includes("root:hfz"), "1: the preview's copy names the new root, so it teaches ح-ف-ظ");
+  assert.ok(cards.kind === "teach" && cards.card.topic === "letters" && cards.card.letters.join() === "ظ,ح" && cards.card.contrast === "dha" && cards.card.isolatedOnly === true, "2: ظ and ح cards + the ظ ear contrast");
+  assert.ok(cards.kind === "teach" && cards.card.topic === "letters" && !cards.card.wordId && !cards.card.dots, "2: no extra widget inside the cards");
+  assert.ok(spotZ.kind === "letter_spot" && spotZ.wordId === "hafiza" && spotZ.targets.join() === "2" && spotZ.joined === true && !spotZ.spotlight, "3: tap ظ at the end of حَفِظَ");
+  assert.ok(spotH.kind === "letter_spot" && spotH.wordId === "hafiza" && spotH.targets.join() === "0" && spotH.joined === true, "4: tap the start-of-word حـ");
+  assert.notEqual(spotZ.kind === "letter_spot" && spotZ.id, spotH.kind === "letter_spot" && spotH.id, "3 / 4: two spots on one word keep unique ids");
+  assert.ok(build.kind === "word_build" && build.wordId === "hafiza" && build.bare && build.hideTarget === true && build.meaning === "He guarded / kept safe", "5: spell حَفِظَ by ear");
+  assert.ok(decodePerson.kind === "decode" && decodePerson.wordId === "hafiz" && decodePerson.compareWith?.join() === "katib,alim" && decodePerson.plainUntilCheck === true, "6: deduce حَافِظ");
+  assert.equal(decodePerson.kind === "decode" && decodePerson.choices?.[decodePerson.correctIndex], "A guardian (keeper)");
+  assert.ok(analogy.kind === "analogy" && analogy.fromId === "hafiza" && analogy.wordId === "hafiz" && analogy.insert === LETTERS.alif.glyph && !analogy.tapOnly, "7: place the ا (plays حَافِظ on Check)");
+  assert.ok(decodeDone.kind === "decode" && decodeDone.wordId === "mahfuz" && decodeDone.compareWith?.join() === "maktub,malum" && decodeDone.plainUntilCheck === true, "8: deduce مَحْفُوظ");
+  assert.equal(decodeDone.kind === "decode" && decodeDone.choices?.[decodeDone.correctIndex], "Protected (kept safe)");
+  assert.ok(rootSpot.kind === "root_spotter" && rootSpot.wordId === "mahfuz", "9: root spotter on مَحْفُوظ");
+  assert.ok(payoff.kind === "payoff_run" && payoff.tapOnly === true && payoff.rounds.map((r) => r.wordId).sort().join() === "hafiz,hafiza,mahfuz", "10: one round per ح-ف-ظ word");
+  for (const r of payoff.kind === "payoff_run" ? payoff.rounds : []) assert.deepEqual([...r.options].sort(), ["alim", "fataha", "hafiz", "hafiza", "mahfuz", "malum"], "10: the foils on every round");
+  assert.ok(phrase.kind === "story" && phrase.display.type === "phrase" && phrase.display.wordId === "mahfuz" && phrase.teaches.length === 0, "11: the vetted phrase, no new glue word");
+  assert.ok(grid.kind === "story" && grid.display.type === "families" && grid.display.families.map((f) => f.rootId).join() === "hfz", "12: the ح-ف-ظ family");
+  assert.deepEqual(steps.filter(isGradedStep).map((s) => s.kind), ["letter_spot", "letter_spot", "word_build", "decode", "analogy", "decode", "root_spotter", "payoff_run"]);
+  assert.equal(LESSONS.find((l) => l.id === "L2-3")!.kind, "guided");
+});
+
+test("L2-3: every line of copy is the human brief, verbatim (Arabic as tokens); popovers only on supporting words", () => {
+  const norm = (line: string) => copyText(line).replace(/[‍ـ]/g, "");
+  const brief = (line: string) => line.replace(/[‍ـ]/g, "");
+  const steps = LESSON_MANIFESTS["L2-3"].steps;
+  const want: Array<Partial<Record<"note" | "hint" | "onCorrect" | "footnote", string>> & { choices?: string[] }> = [
+    { note: "Time for a new root: ح-ف-ظ, built around guarding and keeping things safe. Tap each word to hear it." },
+    { note: "Meet one new letter—ẓa (ظ)—and see how ḥa (ح) changes when it starts a word. Tap each letter to hear it." },
+    {
+      note: "Tap the ẓa inside حَفِظَ.",
+      hint: "Look on the left end of the word for the loop with a tall vertical stick and one dot above it.",
+      onCorrect: "Nice—ẓa keeps its tall stick and single dot no matter where it sits in a word.",
+    },
+    {
+      note: "Tap the ḥa inside حَفِظَ.",
+      hint: "Look on the right side of the word—at the start, ḥa drops its lower curve and sits flat as حـ with no dots.",
+      onCorrect: "Right—without its tail, ḥa sits flat on the line as حـ, still with zero dots.",
+    },
+    {
+      note: "Tap the letters to build the Arabic word for he guarded. Remember, the first slot is on the right.",
+      footnote: "In pronunciation guides, a dot underneath like ẓ or ḥ marks a deep sound. Even though it's written ẓ, it sounds like a heavy th in standard Arabic—and shifts to a heavy z in many everyday dialects.",
+      hint: "Start on the right with ḥa, then fa (from فَتَحَ), and finish on the left with ẓa.",
+      onCorrect: "Nice—حَفِظَ means to guard or keep safe, including keeping words safe in your memory.",
+    },
+    {
+      note: "Compare كَاتِب and عَالِم with حَافِظ. Same pattern, new root—what does حَافِظ mean?",
+      choices: ["A guardian (keeper)", "Something protected", "A landmark"],
+      hint: "Look at the green alif right after the first root letter—that pattern names the person who does the action.",
+      onCorrect: "Exactly—someone who guards or keeps something safe, including someone who has memorized a text by heart.",
+    },
+    {
+      note: "Turn حَفِظَ into the word for guardian by adding one pattern letter.",
+      hint: "Drop alif right after ḥa to shift from the action to the person doing it.",
+      onCorrect: "Right—adding alif turns the action (حَفِظَ) into the person (حَافِظ).",
+    },
+    {
+      note: "Compare مَكْتُوب and مَعْلُوم with مَحْفُوظ. What does مَحْفُوظ mean?",
+      choices: ["Protected (kept safe)", "A guardian", "He guarded"],
+      hint: "Look for مَـ at the start and waw near the end—that pattern describes something already done.",
+      onCorrect: "Spot on—something already guarded or kept safe, with ḥa sitting flat in the middle as ـحـ.",
+    },
+    {
+      note: "Tap the three root letters inside مَحْفُوظ.",
+      hint: "Skip the pattern letters مَـ at the front and waw near the end—look for ḥa, fa, and ẓa.",
+      onCorrect: "Sharp eye—مَـ and waw are the green pattern, while ḥa, fa, and ẓa are gold ح-ف-ظ.",
+    },
+    {
+      note: "Which word did you hear?",
+      hint: "Listen for breathy ḥa and heavy ẓa, then check whether you hear short vowels, a long ā, or a long ū.",
+      onCorrect: "Got it!",
+    },
+    { note: "Read this phrase from right to left. Tap any word or hear the whole phrase, then check the English." },
+    { note: "You just unlocked the ح-ف-ظ family—three words built from one root and patterns you already knew. Next, heavy ẓa comes right back in Lesson 2-4 with one new letter." },
+  ];
+  assert.equal(steps.length, want.length);
+  steps.forEach((spec, i) => {
+    const w = want[i];
+    const s = spec as typeof spec & { choices?: readonly string[] };
+    for (const key of ["note", "hint", "onCorrect", "footnote"] as const) assert.equal(s[key] && norm(s[key]!), w[key] && brief(w[key]!), `beat ${i + 1} ${key}`);
+    assert.deepEqual(s.choices ? [...s.choices] : undefined, w.choices, `beat ${i + 1} choices`);
+  });
+  // Beat 2's card copy, verbatim (its Arabic as tokens).
+  const cards = (steps[1] as Extract<(typeof steps)[number], { kind: "teach_letter" }>).cards!;
+  assert.equal(copyText(cards.dha!), "Like the th in this (and in هٰذَا), but deep and heavy—pull the back of your tongue down slightly.");
+  assert.equal(norm(cards.hha!), brief("You met ḥa at the end of فَتَحَ. At the start or middle of a word, it drops its tail and stays flat: حـ / ـحـ."));
+  // Beat 5's footnote spells nothing (no spelling leak before Check).
+  assert.ok(!/\p{Script=Arabic}/u.test(copyText(steps[4].footnote!)), "Beat 5 footnote spells nothing");
+  // Supporting words are popovers; the drill words never are before Check.
+  const plan = buildLessonPlan("L2-3").steps;
+  for (const step of plan) assert.deepEqual(wordRefSpoilers(step), [], step.id);
+  const preCheck = (i: number) => {
+    const s = steps[i] as { note?: string; prompt?: string; footnote?: string };
+    return `${s.note ?? ""} ${s.prompt ?? ""} ${s.footnote ?? ""}`;
+  };
+  for (let i = 0; i < 8; i++) assert.doesNotMatch(preCheck(i), /\{wordref:(hafiz|mahfuz)\}/, `beat ${i + 1}: no popover on a word still to be deduced`);
+  assert.doesNotMatch(preCheck(8), /\{wordref:mahfuz\}/, "beat 9: no popover on the Root Spotter word");
+  assert.match(preCheck(5), /\{wordref:katib\}.*\{wordref:alim\}/);
+  assert.match(preCheck(7), /\{wordref:maktub\}.*\{wordref:malum\}/);
+  // Glossary terms by their vetted ids: ظ is letter and glossary term `dha` (never a made-up `zaa`).
+  assert.ok(JSON.stringify(steps).includes("{dha}") && !JSON.stringify(steps).includes("{zaa}"));
+  assert.ok(!/[0-9](hafiz|mahfuz)/.test(JSON.stringify(steps)), "no chat-slang numerals");
+});
+
+test("L2-3 spoilers: Beats 1 / 6 / 8 never give a meaning away (New word tiles and labels, plain ink until Check, no spoiler in the ظ glossary card)", () => {
+  const steps = buildLessonPlan("L2-3").steps;
+  const [preview, , , , , decodePerson, , decodeDone] = steps;
+  // Beat 1: حَفِظَ reads "He guarded"; حَافِظ and مَحْفُوظ read "New word" (also their aria-label: "Hear New word").
+  assert.ok(preview.kind === "story" && preview.display.type === "words");
+  assert.deepEqual(preview.kind === "story" && preview.display.type === "words" ? preview.display.hideGloss : [], ["hafiz", "mahfuz"]);
+  assert.equal(WORDS.hafiza.english, "He guarded");
+  assert.equal(LESSON_UI.newWord, "New word");
+  // Beats 6 and 8: the new word keeps its colors until Check; no choice line is a popover.
+  for (const d of [decodePerson, decodeDone]) {
+    assert.ok(d.kind === "decode" && d.plainUntilCheck === true);
+    for (const line of d.kind === "decode" ? (d.choices ?? []) : []) assert.deepEqual(wordRefIds(line), []);
+  }
+  // Root popovers never list a word still to be deduced.
+  const at = (i: number) => rootRefInfo("hfz", { known: wordsTaughtBefore("L2-3", steps, i), hidden: new Set([...stepDrillWords(steps[i]), ...wordsDeducedAfter(steps, i)]) }).wordIds;
+  assert.deepEqual(at(5), ["hafiza"], "Beat 6");
+  assert.deepEqual(at(7), ["hafiza", "hafiz"], "Beat 8");
+  // The ظ glossary card shows the ear-contrast word ظَلَّ, never حَافِظ or مَحْفُوظ.
+  const dha = GLOSSARY.dha;
+  assert.deepEqual([dha.displayName, dha.arabicSymbol, dha.example.arabic, dha.example.caption, dha.audioKey], ["ẓa", "ظ", ["ظَلَّ"], "ẓalla (stayed)", "letter_dha"]);
+  for (const id of ["hafiza", "hafiz", "mahfuz"] as const) assert.ok(!JSON.stringify(dha).includes(WORDS[id].voweled), `no ${id} in the ظ card`);
+  assert.doesNotMatch(dha.shortDef, /voiced|fricative|emphatic|dental/i, "plain English, no textbook jargon");
+});
+
+test("L2-3 ẓ: quote-free in every check (no quotation mark touches ẓ, no quoted word carries it); heavy th card labels; one-character strip symbol", () => {
+  assert.deepEqual(transliterationQuoteErrors("'ẓ'").length, 1);
+  assert.deepEqual(transliterationQuoteErrors("“ḥāfiẓ”").length, 1);
+  assert.deepEqual(transliterationQuoteErrors("the word ḥāfiẓ, said 'heavy'").length, 0);
+  assert.deepEqual(transliterationQuoteErrors("Written ẓ in guides."), []);
+  assert.ok(soundLabelErrors("'ẓalla'").length > 0);
+  assert.deepEqual([letterCardLabel(LETTERS.dha), letterCardLabel(LETTERS.hha)], ["heavy th", "breathy h"]);
+  assert.deepEqual([`${LETTERS.dha.name} · ${letterCardLabel(LETTERS.dha)}`, `${LETTERS.hha.name} · ${letterCardLabel(LETTERS.hha)}`], ["ẓāʼ · heavy th", "ḥāʼ · breathy h"]);
+  assert.deepEqual([LETTERS.dha.latin, LETTERS.hha.latin], ["ẓ", "ḥ"], "one character each for 390px letter strips");
+  assert.deepEqual((["hafiza", "hafiz", "mahfuz"] as const).map(wordTransliteration), ["ḥafiẓa", "ḥāfiẓ", "maḥfūẓ"]);
+  // The validator runs the ẓ rule on every copy line: a quoted ẓ in a manifest line fails it.
+  const errors: string[] = [];
+  const line = "Say 'ẓa' with a heavy th.";
+  for (const msg of transliterationQuoteErrors(line)) errors.push(msg);
+  assert.equal(errors.length, 1);
+});
+
+test("L2-3 ear contrast: ذَلَّ / ظَلَّ is a real minimal pair (owner-supplied words, own clips, pausal TTS), labeled light th / heavy th, tap-to-play only", () => {
+  const pair = EAR_CONTRASTS.dha;
+  assert.deepEqual([pair.plain.text, pair.hard.text], ["ذَلَّ", "ظَلَّ"]);
+  assert.deepEqual([pair.plain.translit, pair.plain.cue, pair.plain.meaning, pair.hard.translit, pair.hard.cue, pair.hard.meaning], ["dhalla", "light th", "yielded", "ẓalla", "heavy th", "stayed"]);
+  const [hard, plain] = [letterClusters(pair.hard.text), letterClusters(pair.plain.text)];
+  assert.equal(hard[0].base, LETTERS.dha.glyph);
+  assert.deepEqual(hard.slice(1).map((c) => c.text), plain.slice(1).map((c) => c.text));
+  assert.deepEqual([contrastAudioKey(pair.plain.id), contrastAudioKey(pair.hard.id)], ["contrast_dhalla", "contrast_zalla"]);
+  // The verb-final fatha stays: ذَلَّ. / ظَلَّ. (a full stop, no added sukun).
+  assert.equal(ttsText(AUDIO_CLIPS_BY_KEY.get("contrast_dhalla")!), "ذَلَّ.");
+  assert.equal(ttsText(AUDIO_CLIPS_BY_KEY.get("contrast_zalla")!), "ظَلَّ.");
+  for (const key of ["contrast_dhalla", "contrast_zalla", "letter_dha"]) assert.ok(existsSync(`public/audio/${key}.mp3`) && !CLIPS_AWAITING_VOICE.has(key), `${key}.mp3 exists`);
+  assert.deepEqual(copyText("{contrast:dhalla} vs. {contrast:zalla}"), "ذَلَّ vs. ظَلَّ");
+});
+
+test("L2-3 highlights: semantic roles by base-letter cluster on حَفِظَ, حَافِظ and مَحْفُوظ (root gold, pattern green)", () => {
+  const roles = (id: WordId) => wordLetterRoles(id).map((r) => `${r.base}:${r.role}`);
+  assert.deepEqual(roles("hafiza"), ["ح:root", "ف:root", "ظ:root"]);
+  assert.deepEqual(roles("hafiz"), ["ح:root", "ا:pattern", "ف:root", "ظ:root"]);
+  assert.deepEqual(roles("mahfuz"), ["م:pattern", "ح:root", "ف:root", "و:pattern", "ظ:root"]);
+  assert.deepEqual(getWordClusterRoles(WORDS.mahfuz.voweled, ROOTS.hfz.letters, { template: wordTemplate("mahfuz") }).map((c) => c.role), ["pattern", "root", "root", "pattern", "root"]);
+  // Beat 9: the three root letters sit at clusters 1, 2 and 4 (the middle ـحـ and the final ظ).
+  const rootIdx = wordLetterRoles("mahfuz").flatMap((r, i) => (r.role === "root" ? [i] : []));
+  assert.deepEqual(rootIdx, [1, 2, 4]);
+  const tap = (...idx: number[]) => idx.reduce((s, i) => rootSpotToggle(s, i, 3), { picked: [] as number[], hinted: [] as number[] } as { picked: readonly number[]; hinted: readonly number[] });
+  assert.deepEqual(rootSpotResult(tap(1, 2, 4), rootIdx, 3), { ready: true, correct: true });
+  assert.deepEqual(rootSpotResult(tap(0, 1, 2), rootIdx, 3), { ready: true, correct: false }, "the pattern مَـ is not a root letter");
+  // Beat 8's ـحـ and Beats 2 / 4's حـ are ZWJ-built shapes of the vetted letter.
+  assert.equal(formBaseLetters(LETTERS.hha.medial), LETTERS.hha.glyph);
+  assert.equal(formBaseLetters(LETTERS.hha.initial), LETTERS.hha.glyph);
+  assert.equal(copyText("{middle:hha}"), LETTERS.hha.medial);
+});
+
+test("L2-3 Beat 11: الكِتَاب مَحْفُوظ فِي المَكْتَب plays word by word in logical reading order (index 0 first, shown rightmost), existing clips only", async () => {
+  const words = phraseWords(WORDS.mahfuz.phraseVoweled);
+  assert.deepEqual(words.map((w) => w.index), [0, 1, 2, 3]);
+  assert.equal(words[1].token, WORDS.mahfuz.voweled);
+  const keys = words.map((w) => w.key!);
+  assert.deepEqual(keys, ["passage_L1-P_s2_w0", "mahfuz", "glue_fi", "passage_L1-P_s0_w2"]);
+  for (const k of keys) assert.ok(AUDIO_CLIPS_BY_KEY.has(k) && existsSync(`public/audio/${k}.mp3`), `${k} is an existing clip`);
+  assert.deepEqual(phraseChunks(words).map((c) => c.text), words.map((w) => w.token), "no joined chunk: no وَ in this phrase");
+  const played: string[] = [];
+  const marks: Array<number | null> = [];
+  const how = await playPhrase(words, { play: async (key) => (played.push(key), "ended"), pause: async () => {}, alive: () => true, onWord: (i) => marks.push(i) });
+  assert.deepEqual(played, keys);
+  assert.deepEqual(marks, [0, 1, 2, 3, null]);
+  assert.equal(how, "done");
+  // Old L2-3 introduced no glue word: L2-4 teaches مِنْ itself and L2-P needs only L2-3's words.
+  assert.deepEqual(LESSONS.find((l) => l.id === "L2-3")!.gluesIntroduced, []);
+  assert.equal(GLUE_WORDS.min.lessonId, "L2-4");
+  for (const id of ["L2-4", "L2-P"] as LessonId[]) assert.deepEqual(compileLesson(id).autoTaught, [], id);
+});
+
+test("L2-3 Beat 12: the ح-ف-ظ family lines up one pattern per row (action, person, already done), every word tap-to-hear with both colors where it has a pattern", () => {
+  const beat12 = LESSON_MANIFESTS["L2-3"].steps[11];
+  assert.ok(beat12.kind === "family_compare");
+  const rows = familyPatternRows(beat12.families);
+  assert.deepEqual(rows.map((r) => [r.key, ...r.cells]), [["verb", "hafiza"], ["faail", "hafiz"], ["mafool", "mahfuz"]]);
+  assert.deepEqual(rows.slice(1).map((r) => PATTERN_ENTITIES[r.key as "faail"].tagLabel), ["Person", "Already done"]);
+  for (const id of beat12.families.flatMap((f) => f.wordIds)) {
+    assert.ok(AUDIO_CLIPS_BY_KEY.has(id) && existsSync(`public/audio/${id}.mp3`), `${id} has a clip`);
+    if (WORDS[id].pattern) assert.ok(wordLetterRoles(id).some((r) => r.role === "pattern") && wordLetterRoles(id).some((r) => r.role === "root"), id);
+  }
+});
+
+test("L2-3 FSRS: the payoff grades حَفِظَ, حَافِظ and مَحْفُوظ; finishing the lesson unlocks all three, foils untouched", () => {
+  const steps = buildLessonPlan("L2-3").steps;
+  const graded = new Set(steps.flatMap((s) => (s.kind === "payoff_run" ? s.rounds.map((r) => r.wordId) : s.kind === "blind_audio" ? [s.wordId] : [])));
+  assert.deepEqual([...graded].sort(), ["hafiz", "hafiza", "mahfuz"]);
+  let st = createInitialState();
+  for (const id of ["L1-1", "L1-2", "L1-3", "L1-P", "L2-1", "L2-2"] as LessonId[]) st = must(completeLesson(st, id, T0));
+  const next = must(completeLesson(st, "L2-3", T0 + 60_000, { hafiza: CLEAN, hafiz: CLEAN, mahfuz: CLEAN }));
+  assert.ok(next.unlockedWords.hafiza && next.unlockedWords.hafiz && next.unlockedWords.mahfuz, "the lesson's words unlock");
+  assert.deepEqual(next.unlockedWords.malum, st.unlockedWords.malum, "a foil is never reviewed");
 });
 
 /* ---------- Report ---------- */

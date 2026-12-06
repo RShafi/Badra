@@ -307,13 +307,19 @@ export const ACOUSTIC_DUELS: Readonly<Record<AcousticDuelId, AcousticDuel>> = {
  * its first letter, the hard letter against the plain sound a learner tends to collapse it into. Shown as a
  * full-width "Hear the difference" strip under the letter cards (tap-to-play only). The Arabic is
  * owner-supplied verbatim (never computed); `id` doubles as the clip suffix (`contrast_{id}`). A future
- * hard letter (ق, ص, ط, ظ) adds one entry here, keyed by its letter id, and its teach beat sets `contrast`.
+ * hard letter (ق, ص, ط) adds one entry here, keyed by its letter id, and its teach beat sets `contrast`.
  */
 export const EAR_CONTRASTS: Readonly<Record<EarContrastLetter, EarContrastPair>> = {
   ayn: {
     letter: "ayn",
     plain: { id: "alam", text: "أَلَم", translit: "alam", meaning: "pain" },
     hard: { id: "alam_ayn", text: "عَلَم", translit: "ʿalam", meaning: "flag" },
+  },
+  // Owner-supplied, L2-3 Beat 2 brief (2026-12-06): light ذ vs. heavy ظ, shown with their sound cues.
+  dha: {
+    letter: "dha",
+    plain: { id: "dhalla", text: "ذَلَّ", translit: "dhalla", meaning: "yielded", cue: "light th" },
+    hard: { id: "zalla", text: "ظَلَّ", translit: "ẓalla", meaning: "stayed", cue: "heavy th" },
   },
 };
 

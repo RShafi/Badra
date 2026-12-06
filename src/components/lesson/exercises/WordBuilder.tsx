@@ -56,7 +56,7 @@ export function WordBuilder({ step, onComplete }: ExerciseProps<Step>) {
               />
               <SurfacePlate padding="sm" className="flex items-center justify-center gap-2 px-4" data-qa="build-meaning">
                 <span className="text-sm font-semibold text-ink-muted">{LESSON_UI.meaning}</span>
-                <span className="text-[17px] font-bold text-ink">{firstGloss(step.wordId)}</span>
+                <span className="text-[17px] font-bold text-ink">{step.meaning ?? firstGloss(step.wordId)}</span>
               </SurfacePlate>
             </div>
           ) : (

@@ -120,7 +120,7 @@ export interface AcousticDuel {
 }
 
 /** A hard letter that has a one-tap ear contrast (SPEC §12N), by letter id. */
-export type EarContrastLetter = "ayn";
+export type EarContrastLetter = "ayn" | "dha";
 
 /**
  * One side of an ear contrast: an owner-supplied voweled word (shown and voiced verbatim; TTS adds only the
@@ -135,6 +135,11 @@ export interface EarContrastSide {
   translit: string;
   /** Its plain English meaning. */
   meaning: string;
+  /**
+   * Optional plain-English sound cue shown under the button in place of the meaning (`light th`, `heavy th`),
+   * for a pair whose meanings say nothing about the sound. The meaning still goes into the button's label.
+   */
+  cue?: string;
 }
 
 /**

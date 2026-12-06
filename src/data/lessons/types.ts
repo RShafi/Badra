@@ -93,8 +93,11 @@ export interface FamilyExtras {
 export type StepSpec = StepText &
   (
     /* ---------- Teach (ungraded) ---------- */
-    /** One sentence naming what the lesson builds: its words, or its root. */
-    | { kind: "preview"; words: readonly WordId[] }
+    /**
+     * One sentence naming what the lesson builds: its words, or its root. `introducesRoot`: the words preview's
+     * own copy names a brand-new root (a `{root:id}` popover with its letters), so the step teaches that root.
+     */
+    | { kind: "preview"; words: readonly WordId[]; introducesRoot?: RootId }
     | { kind: "preview"; rootId: RootId }
     /** Tap-to-hear letter cards; `dots` adds the shared base shape; `wordId` adds the letters marked in that word. */
     /**
@@ -185,8 +188,9 @@ export type StepSpec = StepText &
      * Spell a word from its letters (foundational), or forge it from its root (pattern words).
      * `tiles: "letters"` spells any word, pattern words included, from its bare letters (no vowel marks), right to left.
      * `hideTarget`: spell it from its sound and meaning only; the spelled word shows after the last tile.
+     * `meaning`: human copy for the meaning a `hideTarget` build shows (default: the word's first vetted meaning).
      */
-    | ({ kind: "word_build"; wordId: WordId; tiles?: "letters"; hideTarget?: boolean; callout?: VowelCalloutSpec } & TeachesPattern & TeachesRoot)
+    | ({ kind: "word_build"; wordId: WordId; tiles?: "letters"; hideTarget?: boolean; meaning?: string; callout?: VowelCalloutSpec } & TeachesPattern & TeachesRoot)
     /** Turn `from` into `wordId` by placing one letter (`insert`) in the right gap. */
     | ({ kind: "analogy_mirror"; from: WordId; wordId: WordId; insert: LetterId } & TeachesPattern & TapToPlayOnly)
     | ({ kind: "root_spot"; wordId: WordId } & TeachesPattern)

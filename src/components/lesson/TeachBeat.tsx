@@ -306,7 +306,7 @@ function LetterPlate({ letter, note, isolatedOnly }: { letter: string; note?: Co
 /**
  * One-tap ear contrast for a hard letter (`EAR_CONTRASTS`): a full-width strip under the letter cards with a
  * real minimal pair as two side-by-side tap-to-play ceramic buttons (the plain word on the right, as Arabic
- * reads), each with its transliteration and meaning. Each plays its own owner-supplied clip; nothing plays
+ * reads), each with its transliteration and its sound cue (`light th`) or, without one, its meaning. Each plays its own owner-supplied clip; nothing plays
  * until tapped.
  */
 function EarContrast({ contrast }: { contrast: EarContrastLetter }) {
@@ -320,7 +320,7 @@ function EarContrast({ contrast }: { contrast: EarContrastLetter }) {
             key={side.id}
             variant="neutral"
             onClick={() => void playAudio(contrastAudioKey(side.id))}
-            aria-label={`Hear ${side.translit}, ${side.meaning}`}
+            aria-label={side.cue ? `Hear ${side.translit}, ${side.cue}, ${side.meaning}` : `Hear ${side.translit}, ${side.meaning}`}
             data-qa="contrast-play"
             data-side={side === pair.hard ? "hard" : "plain"}
             className="h-auto min-w-0 flex-col gap-0 px-2 py-1.5"
@@ -331,7 +331,7 @@ function EarContrast({ contrast }: { contrast: EarContrastLetter }) {
             </span>
             <span dir="ltr" className="flex items-baseline gap-1 text-xs font-semibold text-ink-muted">
               <i className="pr-px">{side.translit}</i>
-              <span>({side.meaning})</span>
+              <span>({side.cue ?? side.meaning})</span>
             </span>
           </CeramicButton>
         ))}

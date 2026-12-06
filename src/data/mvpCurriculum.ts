@@ -299,14 +299,14 @@ export const LESSONS: readonly LessonNode[] = [
     inkReward: 25,
   },
   {
-    id: "L2-3", order: 7, chapter: 2, kind: "standard",
+    id: "L2-3", order: 7, chapter: 2, kind: "guided",
     title: "Guardians",
     summary: "One new letter, ẓāʼ, and a root about guarding: he guarded, a guardian, and protected.",
-    approxMinutes: [2.5, 3.5],
+    approxMinutes: [4, 6],
     focusLetters: ["ظ"], rootFocus: "hfz",
     wordIds: ["hafiza", "hafiz", "mahfuz"],
     gluesIntroduced: [],
-    exercises: ["sound_dot_match", "morph_craft", "phrase_fill"],
+    exercises: ["sound_dot_match", "root_spotter"],
     inkReward: 25,
   },
   {

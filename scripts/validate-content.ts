@@ -24,7 +24,7 @@
  *    (“the writing root”: use `{root:id}`); and no English gloss in brackets right after an Arabic word in
  *    manifest copy (`كَاتِب (writer)`: use a `{wordref:id}` popover; letter-sound glosses like `(k)` or
  *    `('ma-')` are fine).
- *  - Transliteration (SPEC §12N): no quotation mark touches ʿ or ḥ in any copy line, entity note or label (`transliterationQuoteErrors`), no lone ʿ as a sound label (card headers, glossary names / captions, ear-contrast captions: `soundLabelErrors`), and no component wraps a `latin` symbol in quotes.
+ *  - Transliteration (SPEC §12N): no quotation mark touches ʿ, ḥ or ẓ in any copy line, entity note or label (`transliterationQuoteErrors`), no lone ʿ as a sound label (card headers, glossary names / captions, ear-contrast captions: `soundLabelErrors`), and no component wraps a `latin` symbol in quotes.
  *  - Code: no lesson ID literal in LessonRunner or the lesson step components / compiler.
  */
 import assert from "node:assert/strict";
@@ -152,7 +152,8 @@ for (const [id, pair] of Object.entries(EAR_CONTRASTS)) {
     check(side.text !== stripHarakat(side.text), where, `"${side.text}" must carry its harakat`);
     check(side.translit.trim() && !ARABIC.test(side.translit), where, `transliteration "${side.translit}" must be Latin script`);
     check(/^[a-z][a-z ,/-]*$/.test(side.meaning), where, `meaning "${side.meaning}" must be short lowercase English`);
-    for (const msg of [...soundLabelErrors(side.translit), ...soundLabelErrors(side.meaning)]) fail(where, msg);
+    if (side.cue !== undefined) check(/^[a-z][a-z ]*$/.test(side.cue), where, `sound cue "${side.cue}" must be short lowercase English`);
+    for (const msg of [...soundLabelErrors(side.translit), ...soundLabelErrors(side.meaning), ...soundLabelErrors(side.cue ?? "")]) fail(where, msg);
     check(AUDIO_CLIPS_BY_KEY.get(contrastAudioKey(side.id))?.text === side.text, where, `clip ${contrastAudioKey(side.id)} is missing or voices other text`);
   }
 }
@@ -362,7 +363,7 @@ function checkSpecRefs(where: string, spec: StepSpec) {
   for (const w of words) check(WORDS[w], where, `unknown word "${w}"`);
   for (const l of letters) check(LETTERS[l as keyof typeof LETTERS], where, `unknown letter "${l}"`);
   const s = spec as unknown as Record<string, unknown>;
-  if (typeof s.rootId === "string") check(ROOTS[s.rootId as keyof typeof ROOTS], where, `unknown root "${s.rootId}"`);
+  for (const r of [s.rootId, s.introducesRoot]) if (typeof r === "string") check(ROOTS[r as keyof typeof ROOTS], where, `unknown root "${r}"`);
   if (typeof s.pattern === "string") check(PATTERN_ENTITIES[s.pattern as keyof typeof PATTERN_ENTITIES], where, `unknown pattern "${s.pattern}"`);
   if (typeof s.pair === "string") check(VOWEL_PAIRS[s.pair as keyof typeof VOWEL_PAIRS], where, `unknown vowel pair "${s.pair}"`);
   if (typeof s.duel === "string") check(ACOUSTIC_DUELS[s.duel as keyof typeof ACOUSTIC_DUELS], where, `unknown duel "${s.duel}"`);
@@ -413,7 +414,7 @@ function checkSpecRefs(where: string, spec: StepSpec) {
 const ID_KEYS: ReadonlySet<string> = new Set([
   "kind", "wordId", "from", "lookAlikeId", "compareWith", "words", "wordIds", "options", "target", "show", "pair",
   "letter", "insert", "letters", "marks", "rootId", "pattern", "duel", "setId", "family", "dots", "glue", "introduces",
-  "extras", "families", "vowel", "tiles", "tone", "contrast", "foils", "lookAlike", "forms",
+  "extras", "families", "vowel", "tiles", "tone", "contrast", "foils", "lookAlike", "forms", "introducesRoot",
 ]);
 
 /**
