@@ -307,6 +307,11 @@
   - Screen readers: word-option tiles are named by their Arabic (`lang="ar"`), the English only after Check (no more "Option 1").
   - Beat 11: هٰذَا gets a "this" glossary lookup under its tile (any phrase glue word with a glossary entry). Beat 12: each root heading opens its root popover; empty cells read "Not covered here"; the copy says "words you've learned so far".
   - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 101/101, Vault 22/22, tsc, eslint, `npm run build`, crawls of L2-2, L2-1, L1-P, L1-2: 0 problems.
+- [x] `S9-28` L2-2 landmark copy refinement (owner copy, verbatim).
+  - Beat 4 right answer: "Right—a landmark is something that helps you know where you are, built on the {root:alm} idea of knowing."
+  - Beat 5 footnote (under the build, before Check, meaning only, no spelled word): "A landmark marks a spot so you know where you are—literally a place of knowing from {root:alm}."
+  - Beats 1–3 and Beat 4's prompt / hint stay unchanged (test-enforced).
+  - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 101/101, Vault 22/22, tsc, eslint, `npm run build`, `npm run crawl -- L2-2` 0 problems.
 
 ## QA & Bug Queue
 - [x] `QA-01` (verified in S2-06: automated clip checks pass on WordTiles, phrases, morph stage and option tiles in both fonts at both viewports) Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles. Home chips, seal words, root rows, and the Tier 3 label pass automated clip checks in S1-06. `WordTile` still has no rendering surface until S2-03.
@@ -477,6 +482,8 @@
   7. **Analogy Mirror** (L2-1 Beat 7 and Chapter 1): plays the finished word when you press Check. It was a deliberate design; should it be tap-only instead?
   8. **Auto-play:** the opt-in "Auto-play listening drills" setting plays drills as they open, as CLAUDE.md allows. Keep it?
   9. **Long English choices** on 390px phones wrap into 3 narrow columns (Beat 6). Should they use a full-width row each?
+
+- [ ] `QA-33` (found in S9-28) A `{root:..}` token inside wrapping prose can break at its hyphens: on desktop the L2-2 Beat 5 footnote shows `ع-` at the end of line 1 and `ل-م` on line 2. `RootRef`'s trigger needs `whitespace-nowrap` (a shared component, so it was left for a separate change). Also, the footnote is one sentence but two lines at 390 px and 1440 px, because the owner copy is longer than one line at 14 px.
 
 ## Deferred Backlog (`v0.2+`)
 - [ ] Supabase Auth & cloud sync (swap `src/store/storage.ts` adapter)

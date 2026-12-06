@@ -49,7 +49,7 @@ export const L2_2: LessonManifest = {
       fixedOrder: true,
       note: "Compare {wordref:maktab} with {word:malam}. Same {pattern}, now with {root:alm}—what does {word:malam} mean?",
       hint: "Remember what the {pattern} did in {wordref:maktab}—it turned the action into a place.",
-      onCorrect: "Right—in Arabic it means a landmark or notable site.",
+      onCorrect: "Right—a landmark is something that helps you know where you are, built on the {root:alm} idea of knowing.",
     },
     // 5. Build مَعْلَم by ear from its bare letters: sound + meaning only, the spelling shows after the last tile.
     {
@@ -60,6 +60,8 @@ export const L2_2: LessonManifest = {
       note: "Tap the letters to build the Arabic word for landmark. Remember, the first slot is on the right.",
       hint: "Start on the right with the {pattern} letter {mim}, then add the three {root:alm} letters ({ayn}, {lam}, {mim}).",
       onCorrect: "Exactly—the whole {pattern} makes a place, and {ayn}, {lam}, and the final {mim} carry the {root:alm} meaning.",
+      // One line under the build, before Check: the meaning only, never the spelled word.
+      footnote: "A landmark marks a spot so you know where you are—literally a place of knowing from {root:alm}.",
     },
     // 6. Deduction: مَكْتُوب and مَفْتُوح above مَعْلُوم (already-done pattern); the new word stays ink until Check.
     {

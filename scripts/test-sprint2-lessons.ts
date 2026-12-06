@@ -2197,7 +2197,7 @@ test("L2-2: every line of copy is the human brief, verbatim (Arabic as tokens); 
   const norm = (line: string) => copyText(line).replace(/[‍ـ]/g, "");
   const brief = (line: string) => line.replace(/[‍ـ]/g, "");
   const steps = LESSON_MANIFESTS["L2-2"].steps;
-  const want: Array<Partial<Record<"note" | "hint" | "onCorrect", string>> & { choices?: string[] }> = [
+  const want: Array<Partial<Record<"note" | "hint" | "onCorrect" | "footnote", string>> & { choices?: string[] }> = [
     { note: "Two more words from ع-ل-م are up next—built with patterns you already know. Tap each word to hear it." },
     { note: "When ʿayn connects on both sides, its open curve closes into a small flat loop: ـعـ. Tap to hear it inside a word." },
     {
@@ -2209,12 +2209,13 @@ test("L2-2: every line of copy is the human brief, verbatim (Arabic as tokens); 
       note: "Compare مَكْتَب with مَعْلَم. Same pattern, now with ع-ل-م—what does مَعْلَم mean?",
       choices: ["A landmark", "A scholar", "Something already known"],
       hint: "Remember what the pattern did in مَكْتَب—it turned the action into a place.",
-      onCorrect: "Right—in Arabic it means a landmark or notable site.",
+      onCorrect: "Right—a landmark is something that helps you know where you are, built on the ع-ل-م idea of knowing.",
     },
     {
       note: "Tap the letters to build the Arabic word for landmark. Remember, the first slot is on the right.",
       hint: "Start on the right with the pattern letter mim, then add the three ع-ل-م letters (ʿayn, lam, mim).",
       onCorrect: "Exactly—the whole pattern makes a place, and ʿayn, lam, and the final mim carry the ع-ل-م meaning.",
+      footnote: "A landmark marks a spot so you know where you are—literally a place of knowing from ع-ل-م.",
     },
     {
       note: "Compare مَكْتُوب and مَفْتُوح with مَعْلُوم. What does مَعْلُوم mean?",
@@ -2249,9 +2250,13 @@ test("L2-2: every line of copy is the human brief, verbatim (Arabic as tokens); 
   steps.forEach((spec, i) => {
     const w = want[i];
     const s = spec as typeof spec & { choices?: readonly string[] };
-    for (const key of ["note", "hint", "onCorrect"] as const) assert.equal(s[key] && norm(s[key]!), w[key] && brief(w[key]!), `beat ${i + 1} ${key}`);
+    for (const key of ["note", "hint", "onCorrect", "footnote"] as const) assert.equal(s[key] && norm(s[key]!), w[key] && brief(w[key]!), `beat ${i + 1} ${key}`);
     assert.deepEqual(s.choices ? [...s.choices] : undefined, w.choices, `beat ${i + 1} choices`);
   });
+  // The landmark explanation lives only in Beat 4's feedback and Beat 5's footnote (no Arabic: no spelling leak).
+  assert.ok(!/\p{Script=Arabic}/u.test(copyText(steps[4].footnote!).replace(copyText("{root:alm}"), "")), "Beat 5 footnote spells nothing");
+  for (const i of [0, 1, 2]) assert.doesNotMatch(JSON.stringify(steps[i]), /where you are/, `beat ${i + 1} stays crisp`);
+  assert.doesNotMatch(`${steps[3].note} ${steps[3].hint}`, /where you are/, "beat 4 prompt / hint stay crisp");
   // The drill words never appear as popovers before Check, and مَعْلَم / مَعْلُوم stay plain until their deductions are done.
   const plan = buildLessonPlan("L2-2").steps;
   for (const step of plan) assert.deepEqual(wordRefSpoilers(step), [], step.id);
