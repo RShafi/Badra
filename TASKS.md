@@ -445,7 +445,7 @@
      - there is a clear throat squeeze, not a plain "a";
      - the vowel fades out smoothly, with no `m`.
      If it is off, re-run `npx tsx scripts/generate-audio.ts --force --keys=letter_ayn` (a new take; timing differs per take).
-  1b. Owner ear check 2026-12-06: `wa_al_katib` (1.49 s) and `letter_ayn` approved. `glue_wa` is now a trimmed copy of `letter_waw` (0.55 s, speech about 0–0.38 s, natural decay). Re-listen: a full *wa* that dies away, with no `l`. If `letter_waw` is re-voiced, re-run `--force --keys=glue_wa` afterward.
+  1b. ~~Ear check~~ approved by the owner 2026-12-06: `wa_al_katib` (1.49 s), `letter_ayn` (0.50 s) and `glue_wa` (0.55 s, a trimmed copy of `letter_waw`). If `letter_waw` is re-voiced, re-run `--force --keys=glue_wa` afterward.
   2. Listen to `contrast_alam` (1.10 s) vs. `contrast_alam_ayn` (1.02 s). They should differ only in the first sound, with a clean final `m` and no trailing vowel.
   3. Header spelling: Beat 2's card header shows `lām` (the letter entity's name, as the brief asked), while the intro's glossary term shows `lam` (`GLOSSARY.lam.displayName`). Should they match?
 - [x] `QA-32` (resolved 2026-12-06 in `S9-24`) owner decisions from the first `/qa-lesson L2-1` review:
