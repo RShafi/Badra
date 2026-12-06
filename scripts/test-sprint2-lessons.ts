@@ -3,12 +3,12 @@
  * Run: npx tsx scripts/test-sprint2-lessons.ts — pure Node, no browser, exits non-zero on failure.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { ARTICLE_AUDIO_KEY, AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, CLIPS_AWAITING_VOICE, contrastAudioKey } from "../src/data/audioManifest";
 import { AUDIO_VERSION, staticClipUrl } from "../src/lib/audio";
-import { pausalForm, ttsText } from "./generate-audio";
+import { onsetEnd, onsetSource, pausalForm, ttsText } from "./generate-audio";
 import { copyText, glossaryTerms, glossaryTokenErrors, resolveCopy, rootTokenErrors, rootTokens, wordRefIds, wordTokenErrors } from "../src/data/copy";
-import { gameTermErrors, gerundRootErrors, parentheticalGlossErrors } from "../src/data/copyLint";
+import { gameTermErrors, gerundRootErrors, parentheticalGlossErrors, soundLabelErrors, transliterationQuoteErrors } from "../src/data/copyLint";
 import { STORIES, lexText } from "../src/data/entities/lexicon";
 import { rootRefInfo } from "../src/data/entities/rootRef";
 import { ROOT_ENTITIES } from "../src/data/entities/roots";
@@ -26,7 +26,7 @@ import {
   type StepQueueState,
 } from "../src/engine/stepQueue";
 import { GLOSSARY, GLOSSARY_IDS, glossaryEntryErrors } from "../src/data/entities/glossary";
-import { LETTERS } from "../src/data/entities/letters";
+import { LETTERS, LETTER_IDS, letterCardLabel } from "../src/data/entities/letters";
 import { PATTERN_ENTITIES, familyPatternRows, wordClusterRoles, wordLetterRoles, wordTemplate } from "../src/data/entities/patterns";
 import { wordRefInfo, wordTransliteration } from "../src/data/entities/wordRef";
 import { ROLE_TONE } from "../src/components/ceramic/ArabicText";
@@ -128,6 +128,8 @@ for (const g of Object.values(GLUE_WORDS)) corpus.push(g.text, ...(g.variants ??
 for (const d of Object.values(ACOUSTIC_DUELS)) corpus.push(...d.contrast, ...d.pairs.flat());
 for (const r of Object.values(ROOTS)) corpus.push(r.letters.join(""), ...r.letters);
 for (const l of LESSONS) corpus.push(...(l.focusLetters ?? []), l.passage?.text ?? "", ...(l.story?.sentences.map((x) => x.text) ?? []));
+// The owner-supplied ear-contrast minimal pairs (SPEC §12N, L2-1 Beat 2 brief).
+corpus.push(...Object.values(EAR_CONTRASTS).flatMap((p) => [p.plain.text, p.hard.text]));
 // The article on its own: its display text and its owner-supplied spoken form (the `al` clip).
 corpus.push(DEFINITE_PREFIX.text, DEFINITE_PREFIX.tts);
 corpus.push(...Object.values(PATTERNS), ...DOT_FAMILIES.flatMap((f) => [f.base, ...f.members.map((m) => m.letter)]), ...Object.keys(LETTER_NOTES), ...Object.values(LETTER_NOTES).flatMap((n) => (n.tts ? [n.tts] : [])), [...NON_CONNECTORS].join(" "));
@@ -1130,7 +1132,7 @@ test("L1-P story: every word plays its own clip in logical reading order; only �
   const storyClips = AUDIO_CLIPS.filter((c) => c.key.startsWith("story_"));
   assert.deepEqual(storyClips.map((c) => [c.key, c.text]), [["story_L1-P_s3_w1", "المَكْتُوب"]]);
   assert.deepEqual([...CLIPS_AWAITING_VOICE], [], "voiced in the v7 audio pass");
-  assert.equal(AUDIO_CLIPS.length, 93, "the story clip and the article clip (al) since v7, the two L2-1 ear-contrast clips since §12N");
+  assert.equal(AUDIO_CLIPS.length, 93, "the story clip and the article clip (al) since v7, the two L2-1 ear-contrast clips (now the أَلَم / عَلَم pair) since §12N");
 });
 
 test("Shape-shifter spotlights: ك and م show the isolated letter and a different joined start shape (ZWJ only)", () => {
@@ -1754,8 +1756,8 @@ test("Mastery Test (/roots): clean pass promotes one star now; a miss changes no
 /* ---------- v7 audio pass, the al clip, pattern rows, every copy slot ---------- */
 
 test("audio v7: cache-busted URLs, an al clip for الـ, and every clip on disk", () => {
-  assert.equal(AUDIO_VERSION, 7, "bumped after the pausal re-voice (v6 was already live)");
-  assert.equal(staticClipUrl("bab"), "/audio/bab.mp3?v=7");
+  assert.equal(AUDIO_VERSION, 8, "7 after the pausal re-voice; 8 since letter_ayn was re-cut and the أَلَم / عَلَم pair voiced (§12N)");
+  assert.equal(staticClipUrl("bab"), "/audio/bab.mp3?v=8");
   const al = AUDIO_CLIPS_BY_KEY.get(ARTICLE_AUDIO_KEY);
   assert.deepEqual([ARTICLE_AUDIO_KEY, al?.kind, al?.text], ["al", "article", DEFINITE_PREFIX.tts]);
   assert.equal(contextFor("article")?.previous, TTS_CONTEXT.previous, "voiced like any isolated word");
@@ -1856,13 +1858,17 @@ test("every copy slot: L1-P names its words with popovers, and the validator wal
 
 /* ---------- Lesson 2-1 (§12N) ---------- */
 
-test("L2-1: the 12-beat blueprint, in order (preview → ع/ل cards + أَ/عَ ear contrast → ل/ا trap → ع spotlight → spell عَلِمَ → deduce عَالِم → place ا → contrast → root spotter → payoff with Ch1 foils → phrase with وَ → مَعْلُوم teaser)", () => {
+test("L2-1: the 12-beat blueprint, in order (preview → ع/ل cards + أَلَم/عَلَم ear contrast → ل/ا trap → ع spotlight → spell عَلِمَ → deduce عَالِم → place ا → contrast → root spotter → payoff with Ch1 foils → phrase with وَ → مَعْلُوم teaser)", () => {
   const { steps, autoTaught } = compileLesson("L2-1");
   assert.deepEqual(autoTaught, [], "the manifest teaches everything itself");
   assert.equal(steps.length, 12);
   const [preview, letters, trap, spot, build, decode, analogy, contrast, rootSpot, payoff, phrase, teaser] = steps;
   assert.ok(preview.kind === "story" && preview.display.type === "words" && preview.display.wordIds.join() === "alima,alim", "1: tap-to-hear tiles");
   assert.ok(letters.kind === "teach" && letters.card.topic === "letters" && letters.card.letters.join("") === "عل" && letters.card.contrast === "ayn" && !letters.card.wordId, "2: ع and ل with the ear contrast");
+  // Beat 2 (Option A): a one-line intro as the title (no template title, no body), own copy on each card, isolated letters only.
+  assert.ok(letters.kind === "teach" && letters.card.topic === "letters" && letters.card.isolatedOnly === true, "2: no Start / Middle / End strip (ـعـ waits for L2-2)");
+  assert.deepEqual(letters.kind === "teach" && letters.card.topic === "letters" ? Object.keys(letters.card.cardNotes ?? {}) : [], ["ع", "ل"], "2: card copy by glyph");
+  assert.ok(letters.kind === "teach" && letters.text.body === undefined && letters.text.title === LESSON_MANIFESTS["L2-1"].steps[1].note, "2: the intro is the title, nothing repeats it");
   assert.ok(trap.kind === "letter_spot" && trap.wordId === "alima" && trap.targets.join() === "1" && trap.spotlight === "ل", "3: tap the ل in the middle");
   assert.deepEqual(trap.kind === "letter_spot" && trap.lookAlike, { gappedLetter: "ا", gapped: "اتِ", joinedLetter: "ل", joined: "لِمَ" }, "3: ا leaves a gap (كَاتِب), ل joins forward (عَلِمَ)");
   assert.ok(spot.kind === "letter_spot" && spot.targets.join() === "0" && spot.spotlight === "ع" && !spot.lookAlike, "4: ع next to عـ, tap it at the start");
@@ -1888,9 +1894,7 @@ test("L2-1: every line of copy is the human brief, verbatim (Arabic as tokens); 
   const steps = LESSON_MANIFESTS["L2-1"].steps;
   const want: Array<Partial<Record<"note" | "prompt" | "hint" | "onCorrect" | "callout" | "footnote", string>> & { choices?: string[] }> = [
     { note: "Welcome to Chapter 2. You'll add two new letters—ʿayn (ع) and lam (ل)—and combine them with mim to unlock a brand-new root: ع-ل-م. Tap each word to hear it." },
-    {
-      note: "Ayn (ع) is made in the exact same deep spot in your throat as ḥa (ح)—just with your voice turned on instead of breath. Gently squeeze the back of your throat as you voice it for a deep, warm ring, never a plain English 'a'. Lam (ل) makes a clear 'l' sound and looks tall like alif, with a curved hook at the bottom. Tap each letter—and compare أَ vs. عَ—to hear it.",
-    },
+    { note: "Meet two new letters: ʿayn (ع) and lam (ل). Tap each card to hear it." },
     {
       prompt: "Easy trap to avoid: lam looks tall just like alif, except lam connects to the letter after it—no gap. Tap the lam in the middle of عَلِمَ.",
       hint: "Look for the tall vertical stroke in the middle that stays connected on both sides—alif would leave a gap after it.",
@@ -1903,7 +1907,7 @@ test("L2-1: every line of copy is the human brief, verbatim (Arabic as tokens); 
     },
     {
       note: "You already know mim from Chapter 1. Tap the three root letters from right to left to spell عَلِمَ—he knew.",
-      callout: "Notice the kasra under لِ instead of a fatha? That gives عَلِمَ its 'ʿalima' sound—where ʿ marks the throat squeeze of ʿayn so you never skip it like a plain 'a'.",
+      callout: "Notice the kasra under لِ instead of a fatha? That gives عَلِمَ its ʿalima sound—where ʿ marks the deep throat squeeze of ʿayn so you never skip it like a plain a.",
       hint: "Start on the right with ʿayn, then lam, and finish with mim on the left.",
       onCorrect: "Got it!",
     },
@@ -1953,6 +1957,13 @@ test("L2-1: every line of copy is the human brief, verbatim (Arabic as tokens); 
     if (i === 10) assert.equal(norm(s.note!), `Meet one new glue word: ${GLUE_WORDS.wa.text} means 'and'. ${brief(w.note!)}`, "beat 11 note");
     else assert.equal(s.note && norm(s.note), w.note && brief(w.note), `beat ${i + 1} note`);
   });
+  // Beat 2's two card bodies, verbatim.
+  const beat2 = steps[1];
+  assert.ok(beat2.kind === "teach_letter");
+  assert.deepEqual(beat2.kind === "teach_letter" ? Object.fromEntries(Object.entries(beat2.cards ?? {}).map(([k, v]) => [k, copyText(v!)])) : {}, {
+    ayn: "Say 'aah' while gently squeezing the back of your throat—same spot as ḥa, just hummed instead of whispered.",
+    lam: "Clear 'l' sound. Tall like alif, but connects forward with no gap.",
+  });
   // Roots by their letters, the drill words never as popovers before Check.
   const plan = buildLessonPlan("L2-1").steps;
   for (const step of plan) assert.deepEqual(wordRefSpoilers(step), [], step.id);
@@ -1997,21 +2008,66 @@ test("ʿayn standard: ʿ in transliterations and one-character strip labels; glo
   assert.doesNotMatch(LETTERS.ayn.sound, /say “ah”|plain “a” sound/, "ʿayn is never taught as an 'a' sound");
 });
 
-test("L2-1 ear contrast: أَ vs. عَ are owner-supplied syllables with their own clips, voiced with a full stop, tap-to-play only", () => {
+test("L2-1 ear contrast: the أَلَم / عَلَم minimal pair (owner-supplied words, own clips, pausal TTS), a full-width strip, tap-to-play only", () => {
   const pair = EAR_CONTRASTS.ayn;
-  assert.deepEqual([pair.plain.text, pair.hard.text], ["أَ", "عَ"]);
-  assert.equal(pair.hard.text, LETTERS.ayn.tts, "the hard side is ʿayn's own open syllable");
-  assert.deepEqual([contrastAudioKey(pair.plain.id), contrastAudioKey(pair.hard.id)], ["contrast_alif_a", "contrast_ayn_a"]);
+  assert.deepEqual([pair.plain.text, pair.hard.text], ["أَلَم", "عَلَم"]);
+  assert.deepEqual([pair.plain.translit, pair.plain.meaning, pair.hard.translit, pair.hard.meaning], ["alam", "pain", "ʿalam", "flag"]);
+  // A real minimal pair: only the first letter differs, and the hard side starts with ع.
+  const [hard, plain] = [letterClusters(pair.hard.text), letterClusters(pair.plain.text)];
+  assert.equal(hard[0].base, LETTERS.ayn.glyph);
+  assert.deepEqual(hard.slice(1).map((c) => c.text), plain.slice(1).map((c) => c.text));
+  assert.deepEqual([contrastAudioKey(pair.plain.id), contrastAudioKey(pair.hard.id)], ["contrast_alam", "contrast_alam_ayn"]);
+  const SUKUN = "\u0652";
   for (const side of [pair.plain, pair.hard]) {
     const clip = AUDIO_CLIPS_BY_KEY.get(contrastAudioKey(side.id))!;
     assert.deepEqual([clip.kind, clip.text], ["contrast", side.text]);
-    assert.equal(ttsText(clip), `${side.text}.`, "explicit harakat + a full stop");
+    assert.equal(ttsText(clip), `${side.text}${SUKUN}.`, "explicit harakat + a pausal sukun + a full stop");
     assert.ok(readFileSync(`public/audio/${clip.key}.mp3`).length > 0, `${clip.key}.mp3 exists`);
   }
-  assert.deepEqual([copyText("{contrast:alif_a} vs. {contrast:ayn_a}"), copyText("({middle:ayn})")], ["أَ vs. عَ", "(‍ع‍)"]);
+  assert.equal(ttsText(AUDIO_CLIPS_BY_KEY.get("contrast_alam")!), "أَلَمْ.");
+  assert.equal(ttsText(AUDIO_CLIPS_BY_KEY.get("contrast_alam_ayn")!), "عَلَمْ.");
+  assert.deepEqual([copyText("{contrast:alam} vs. {contrast:alam_ayn}"), copyText("({middle:ayn})")], ["أَلَم vs. عَلَم", "(‍ع‍)"]);
   assert.throws(() => resolveCopy("{contrast:nope}"), /unknown contrast/);
-  // The Chapter 1 clips are untouched: no new key replaces an existing one.
-  assert.deepEqual(AUDIO_CLIPS.filter((c) => c.kind === "contrast").map((c) => c.key), ["contrast_alif_a", "contrast_ayn_a"]);
+  // The old one-syllable pair is gone (clips and files), and only the two contrast clips exist.
+  assert.deepEqual(AUDIO_CLIPS.filter((c) => c.kind === "contrast").map((c) => c.key), ["contrast_alam", "contrast_alam_ayn"]);
+  for (const old of ["contrast_alif_a", "contrast_ayn_a"]) assert.ok(!existsSync(`public/audio/${old}.mp3`), `${old}.mp3 removed`);
+  // letter_ayn is cut from the onset of عَلَمْ. (the letter + its fatha), so the throat squeeze comes through;
+  // the clip text stays the vetted letter + fatha, and every other letter is still voiced on its own.
+  assert.equal(onsetSource(AUDIO_CLIPS_BY_KEY.get("letter_ayn")!, true)?.key, "contrast_alam_ayn");
+  assert.equal(AUDIO_CLIPS_BY_KEY.get("letter_ayn")?.text, LETTERS.ayn.tts);
+  for (const id of ["ba", "lam", "hha", "mim"] as const) assert.equal(onsetSource(AUDIO_CLIPS_BY_KEY.get(LETTERS[id].audioKey!)!, true), null, id);
+  assert.equal(onsetSource(AUDIO_CLIPS_BY_KEY.get("letter_ayn")!, false), null, "--no-onset");
+  const alignment = { characters: [..."عَلَمْ."], character_start_times_seconds: [0, 0.1, 0.24, 0.3, 0.4, 0.5, 0.6], character_end_times_seconds: [0.1, 0.24, 0.3, 0.4, 0.5, 0.6, 0.62] };
+  assert.equal(onsetEnd(alignment), 0.24, "the cut lands where ل starts");
+  // The strip is declarative on the step (`contrast`) and renders under the cards, never inside one.
+  const src = readFileSync("src/components/lesson/TeachBeat.tsx", "utf8");
+  assert.match(src, /<\/div>\s*\{contrast \? <EarContrast contrast=\{contrast\} \/> : null\}/);
+  assert.doesNotMatch(src, /function LetterPlate\([^)]*contrast/);
+});
+
+test("Quote-free ʿ / ḥ (SPEC §12N): the lint, card labels, and every shipped line", () => {
+  assert.deepEqual(transliterationQuoteErrors("its ʿalima sound"), []);
+  assert.deepEqual(transliterationQuoteErrors("where ʿ marks the deep throat squeeze"), [], "a bare ʿ in prose that explains the symbol is fine");
+  assert.ok(transliterationQuoteErrors("its 'ʿalima' sound").length > 0);
+  assert.ok(transliterationQuoteErrors("ʿayn · “ʿ”").length > 0);
+  assert.ok(transliterationQuoteErrors("the ‘fataḥa’ sound").length > 0, "a quoted word carrying ḥ");
+  assert.ok(transliterationQuoteErrors("Place the dots to make ح (“ḥ”).").length > 0);
+  assert.ok(transliterationQuoteErrors("a deep sound (ʿ)").length > 0, "a bracketed lone ʿ is a sound label");
+  assert.deepEqual(transliterationQuoteErrors("Say 'aah' while gently squeezing"), [], "quotes away from ʿ / ḥ are fine");
+  assert.ok(soundLabelErrors("ʿ").length > 0 && soundLabelErrors("ʿayn · ʿ").length > 0, "a lone ʿ is never a label");
+  assert.deepEqual([...soundLabelErrors("ʿayn"), ...soundLabelErrors("ʿālim (scholar)"), ...soundLabelErrors("deep throat")], []);
+  // Card headers: name · sound label, quote-free; ʿayn reads "deep throat", never a lone ʿ.
+  assert.deepEqual([`${LETTERS.ayn.name} · ${letterCardLabel(LETTERS.ayn)}`, `${LETTERS.lam.name} · ${letterCardLabel(LETTERS.lam)}`], ["ʿayn · deep throat", "lām · l"]);
+  for (const id of LETTER_IDS) assert.deepEqual(soundLabelErrors(letterCardLabel(LETTERS[id])), [], id);
+  assert.equal(LETTERS.ayn.latin, "ʿ", "the strip label stays one character");
+  // No component renders a letter's symbol in quotes any more.
+  for (const file of ["src/components/lesson/TeachBeat.tsx", "src/components/lesson/exercises/DotPlacer.tsx"]) {
+    assert.doesNotMatch(readFileSync(file, "utf8"), /[“"'‘]\$?\{[^}]*\blatin\b[^}]*\}[”"'’]/, file);
+  }
+  // Every L2-1 copy line (any slot, card copy included) is quote-free around ʿ / ḥ.
+  const copyLines = (value: unknown): string[] =>
+    typeof value === "string" ? (/s/.test(value) ? [value] : []) : Array.isArray(value) ? value.flatMap(copyLines) : value && typeof value === "object" ? Object.values(value).flatMap(copyLines) : [];
+  for (const line of copyLines(LESSON_MANIFESTS["L2-1"].steps)) assert.deepEqual(transliterationQuoteErrors(copyText(line)), [], line);
 });
 
 test("L2-1 Beat 11: عَلِمَ العَالِم وَ الكَاتِب plays word by word in logical reading order (index 0 first, shown rightmost)", async () => {

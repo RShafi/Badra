@@ -12,7 +12,7 @@ import type { CopyLine } from "./copy";
 export const PROMPT_TEMPLATES = {
   preview_words: "In this lesson you'll learn to read {{words}}.",
   preview_root: "This lesson's root is {{root}} ({{rootLatin}}), which is all about “{{core}}”.",
-  dot_place: "Place the dots to make {{letter}} (“{{latin}}”).",
+  dot_place: "Place the dots to make {{name}} ({{letter}}).",
   connect_break: "Reading right to left, does {{first}} connect to {{second}}?",
   letter_spot: "Tap the {{letters}} in {{word}} ({{english}}).",
   shape_shifter: "When {{letter}} joins the next letter, it changes shape to {{start}}. It's still the same letter.",

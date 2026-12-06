@@ -57,3 +57,39 @@ function plainText(line: CopyLine): string {
     return line;
   }
 }
+
+/* ---------- Transliteration symbols (SPEC §12N) ---------- */
+
+/** Straight and curly quotation marks. */
+const QUOTES = `'"‘’“”`;
+/** A quotation mark right before or right after `ʿ` / `ḥ` (`'ʿalima'`, `“ʿ”`). */
+const QUOTE_TOUCHING = new RegExp(`[${QUOTES}][ʿḥ]|[ʿḥ][${QUOTES}]`, "u");
+/** A whole quoted word that carries `ʿ` / `ḥ` (`'fataḥa'`): the symbol marks a sound, never a quoted label. */
+const QUOTED_SYMBOL_WORD = new RegExp(`[${QUOTES}][^\s${QUOTES}]*[ʿḥ][^\s${QUOTES}]*[${QUOTES}]`, "u");
+/** A lone `ʿ` in brackets (`(ʿ)`), used as a sound label. */
+const BRACKETED_AYN = /[([]\s*ʿ\s*[)\]]/u;
+/** A lone `ʿ` with no letters joined to it. */
+const LONE_AYN = /(^|[^\p{L}])ʿ(?![\p{L}])/u;
+
+/**
+ * Quote-free `ʿ` / `ḥ` (SPEC §12N): no quotation mark touches either symbol, no quoted word carries one, and a lone
+ * `ʿ` is never used as a bracketed sound label. (A bare `ʿ` in running prose that explains the symbol, like the
+ * L2-1 kasra footnote's “where ʿ marks…”, is fine.) For any English text: copy lines, entity notes, labels.
+ */
+export function transliterationQuoteErrors(text: string): string[] {
+  const out: string[] = [];
+  if (QUOTE_TOUCHING.test(text) || QUOTED_SYMBOL_WORD.test(text)) out.push("quotation marks touch ʿ or ḥ (write ʿalima, never 'ʿalima')");
+  if (BRACKETED_AYN.test(text)) out.push("a lone ʿ used as a sound label (name the sound in plain English, e.g. deep throat)");
+  return out;
+}
+
+/**
+ * A short label (a card header's sound label, a button caption, a glossary name or caption): on top of the quote
+ * rule, a lone `ʿ` is never the label, or part of it, on its own. `ʿ` belongs only inside a whole word (ʿayn, ʿālim)
+ * or a one-character RTL letter strip.
+ */
+export function soundLabelErrors(label: string): string[] {
+  const out = transliterationQuoteErrors(label);
+  if (LONE_AYN.test(label)) out.push(`a lone ʿ as a label ("${label}"): use a plain-English sound label`);
+  return out;
+}

@@ -2,8 +2,9 @@
 
 import type { ReactNode } from "react";
 import { ArabicRoles, ArabicSegments, ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
+import type { CopyLine } from "@/data/copy";
 import { ARTICLE_AUDIO_KEY, contrastAudioKey, duelAudioKey, glueAudioKey, letterAudioKey, phraseAudioKey, wordAudioKey } from "@/data/audioManifest";
-import { LETTERS, letterByGlyph } from "@/data/entities/letters";
+import { letterByGlyph, letterCardLabel } from "@/data/entities/letters";
 import { wordLetterRoles } from "@/data/entities/patterns";
 import { VOWEL_SIGN_NOTES } from "@/data/entities/vowels";
 import { DOT_FAMILIES, type DotFamilyId } from "@/data/mvpCurriculum";
@@ -125,13 +126,17 @@ function FormsStrip({ letter }: { letter: string }) {
 /**
  * Letters as tap-to-hear ceramic cards (each plays its letter clip). With `dots`, the family's bare base
  * shape sits above them and each card says where its dots go; with `wordId`, the letters are marked in
- * that word too. Nothing plays until a card is tapped.
+ * that word too. Side by side, the cards share one row height (the grid stretches them). With `contrast`,
+ * a full-width "Hear the difference" strip sits under the cards, never inside one of them. Nothing plays
+ * until something is tapped.
  */
 function LettersCard({
   letters,
   wordId,
   dots,
   contrast,
+  cardNotes,
+  isolatedOnly,
   text,
   onContinue,
 }: {
@@ -139,12 +144,12 @@ function LettersCard({
   wordId?: WordId;
   dots?: DotFamilyId;
   contrast?: EarContrastLetter;
+  cardNotes?: Readonly<Record<string, CopyLine>>;
+  isolatedOnly?: boolean;
   text: TeachText;
   onContinue: () => void;
 }) {
   const family = dots ? DOT_FAMILIES.find((f) => f.id === dots) : undefined;
-  // The hard letter whose card carries the one-tap ear contrast, by glyph.
-  const contrastGlyph = contrast ? LETTERS[EAR_CONTRASTS[contrast].letter].glyph : null;
   return (
     <CardFrame text={text} onContinue={onContinue} qa="letters-card">
       {family ? (
@@ -159,9 +164,10 @@ function LettersCard({
       ) : null}
       <div className={cn("grid gap-3", letters.length > 1 && (family ? "grid-cols-2" : "sm:grid-cols-2"))} aria-label="Letters">
         {letters.map((l) =>
-          family ? <DotLetterCard key={l} letter={l} /> : <LetterPlate key={l} letter={l} contrast={l === contrastGlyph ? contrast : undefined} />,
+          family ? <DotLetterCard key={l} letter={l} /> : <LetterPlate key={l} letter={l} note={cardNotes?.[l]} isolatedOnly={isolatedOnly} />,
         )}
       </div>
+      {contrast ? <EarContrast contrast={contrast} /> : null}
       {wordId ? (
         <>
           <div className="flex justify-center">
@@ -205,9 +211,7 @@ function DotLetterCard({ letter }: { letter: string }) {
   return (
     <SurfacePlate tone="elevated" padding="sm" className="flex flex-col items-center gap-2 px-3 text-center" data-letter={letter}>
       <LetterButton letter={letter} className="w-full" />
-      <p className="text-[15px] font-extrabold text-ink">
-        {entity?.name} · “{entity?.latin}”
-      </p>
+      <p className="text-[15px] font-extrabold text-ink">{entity ? `${entity.name} · ${letterCardLabel(entity)}` : null}</p>
       {entity ? (
         <p className="text-sm font-semibold text-learn" data-qa="letter-dots">
           {describeDots({ zone: entity.dotPosition, count: entity.dotCount })}
@@ -218,38 +222,47 @@ function DotLetterCard({ letter }: { letter: string }) {
 }
 
 /**
- * A letter with its name, sound and shape note (and its start / middle / end forms if it changes shape).
- * With `contrast`, a "Hear the difference" pair sits right under it.
+ * A letter with its name and sound label (quote-free: `ʿayn · deep throat`, `lām · l`), then either its own
+ * card copy (`note`, from the manifest) or its default sound and shape notes, and its start / middle / end
+ * forms if it changes shape (unless `isolatedOnly`).
  */
-function LetterPlate({ letter, contrast }: { letter: string; contrast?: EarContrastLetter }) {
+function LetterPlate({ letter, note, isolatedOnly }: { letter: string; note?: CopyLine; isolatedOnly?: boolean }) {
   const entity = letterByGlyph(letter);
   return (
-    <SurfacePlate tone="elevated" padding="sm" className="flex flex-col gap-2 px-4" data-letter={letter}>
+    <SurfacePlate tone="elevated" padding="sm" className="flex flex-col gap-2 px-4" data-letter={letter} data-qa="letter-card">
       <div className="flex items-center gap-4">
         <LetterButton letter={letter} className="w-20 shrink-0" />
         <div className="min-w-0 flex-1 text-[15px]">
-          <p className="font-extrabold text-ink">
-            {entity?.name} · “{entity?.latin}”
+          <p className="font-extrabold text-ink" data-qa="letter-card-label">
+            {entity ? `${entity.name} · ${letterCardLabel(entity)}` : null}
           </p>
-          <p className="text-ink">{entity?.sound}</p>
-          <p className="text-sm text-ink-muted">{entity?.shapeNote}</p>
+          {note ? (
+            <p className="leading-relaxed text-ink" data-qa="letter-card-note">
+              <CopyText line={note} />
+            </p>
+          ) : (
+            <>
+              <p className="text-ink">{entity?.sound}</p>
+              <p className="text-sm text-ink-muted">{entity?.shapeNote}</p>
+            </>
+          )}
         </div>
       </div>
-      {entity?.isShapeShifter ? <FormsStrip letter={letter} /> : null}
-      {contrast ? <EarContrast contrast={contrast} /> : null}
+      {entity?.isShapeShifter && !isolatedOnly ? <FormsStrip letter={letter} /> : null}
     </SurfacePlate>
   );
 }
 
 /**
- * One-tap ear contrast for a hard letter (`EAR_CONTRASTS`): the plain sound and the hard letter's own
- * syllable as two side-by-side tap-to-play ceramic buttons (plain on the right, as Arabic reads). Each plays
- * its own owner-supplied clip; nothing plays until tapped.
+ * One-tap ear contrast for a hard letter (`EAR_CONTRASTS`): a full-width strip under the letter cards with a
+ * real minimal pair as two side-by-side tap-to-play ceramic buttons (the plain word on the right, as Arabic
+ * reads), each with its transliteration and meaning. Each plays its own owner-supplied clip; nothing plays
+ * until tapped.
  */
 function EarContrast({ contrast }: { contrast: EarContrastLetter }) {
   const pair = EAR_CONTRASTS[contrast];
   return (
-    <div className="flex flex-col gap-2 border-t border-divider pt-2" data-qa="ear-contrast" data-letter={pair.letter}>
+    <SurfacePlate padding="sm" className="flex flex-col gap-2 px-3" data-qa="ear-contrast" data-letter={pair.letter}>
       <p className="text-center text-sm font-bold text-ink">{LESSON_UI.hearDifference}</p>
       <div dir="rtl" className="grid grid-cols-2 gap-2">
         {[pair.plain, pair.hard].map((side) => (
@@ -257,7 +270,7 @@ function EarContrast({ contrast }: { contrast: EarContrastLetter }) {
             key={side.id}
             variant="neutral"
             onClick={() => void playAudio(contrastAudioKey(side.id))}
-            aria-label={`Hear ${side.label}`}
+            aria-label={`Hear ${side.translit}, ${side.meaning}`}
             data-qa="contrast-play"
             data-side={side === pair.hard ? "hard" : "plain"}
             className="h-auto min-w-0 flex-col gap-0 px-2 py-1.5"
@@ -266,13 +279,14 @@ function EarContrast({ contrast }: { contrast: EarContrastLetter }) {
               <CustomGlyph name="speaker" size={16} className="text-ink-muted" />
               <ArabicText className={cn("text-[34px]", side === pair.hard ? "text-learn" : "text-ink")}>{side.text}</ArabicText>
             </span>
-            <span dir="ltr" className="text-xs font-semibold text-ink-muted">
-              {side.label}
+            <span dir="ltr" className="flex items-baseline gap-1 text-xs font-semibold text-ink-muted">
+              <i className="pr-px">{side.translit}</i>
+              <span>({side.meaning})</span>
             </span>
           </CeramicButton>
         ))}
       </div>
-    </div>
+    </SurfacePlate>
   );
 }
 
@@ -561,7 +575,18 @@ function SunLetterCard({ wordId, tokenIndex, text, onContinue }: { wordId: WordI
 export function TeachBeat({ card, text, onContinue }: { card: TeachCard; text: TeachText; onContinue: () => void }) {
   switch (card.topic) {
     case "letters":
-      return <LettersCard letters={card.letters} wordId={card.wordId} dots={card.dots} contrast={card.contrast} text={text} onContinue={onContinue} />;
+      return (
+        <LettersCard
+          letters={card.letters}
+          wordId={card.wordId}
+          dots={card.dots}
+          contrast={card.contrast}
+          cardNotes={card.cardNotes}
+          isolatedOnly={card.isolatedOnly}
+          text={text}
+          onContinue={onContinue}
+        />
+      );
     case "joins":
       return <JoinsCard letters={card.letters} wordId={card.wordId} text={text} onContinue={onContinue} />;
     case "connect_rule":

@@ -87,10 +87,21 @@ export type StepSpec = StepText &
     | { kind: "preview"; rootId: RootId }
     /** Tap-to-hear letter cards; `dots` adds the shared base shape; `wordId` adds the letters marked in that word. */
     /**
-     * `contrast`: a hard letter (one of `letters`) gets a one-tap "Hear the difference" pair right under its
-     * card: its own open syllable next to the plain sound it must never collapse into (`EAR_CONTRASTS`).
+     * `contrast`: a hard letter (one of `letters`) gets a one-tap "Hear the difference" strip, full width
+     * under the letter cards: a real minimal pair that differs only in that letter (`EAR_CONTRASTS`).
+     * `cards`: human copy for a letter's card body (replaces its default sound and shape notes); with it,
+     * `note` is the beat's one-line intro (shown as its title) and must not repeat the cards.
+     * `isolatedOnly`: each card shows only the isolated letter (no Start / Middle / End strip).
      */
-    | { kind: "teach_letter"; letters: readonly LetterId[]; wordId?: WordId; dots?: DotFamilyId; contrast?: EarContrastLetter }
+    | {
+        kind: "teach_letter";
+        letters: readonly LetterId[];
+        wordId?: WordId;
+        dots?: DotFamilyId;
+        contrast?: EarContrastLetter;
+        cards?: Partial<Record<LetterId, CopyLine>>;
+        isolatedOnly?: boolean;
+      }
     /** A letter that changes shape when it joins: its own shape next to its start shape, then tap it in the word. */
     /**
      * `lookAlike`: instead of the letter's two shapes, show a look-alike letter leaving a gap after itself

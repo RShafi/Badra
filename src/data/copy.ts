@@ -14,7 +14,7 @@
  *                    core meaning, the root's words taught so far)
  *   {article}      → DEFINITE_PREFIX.text                (الـ)
  *   {cluster:maktab:0} → letter cluster 0 of WORDS.maktab, in its joined shape (مَ + ZWJ; a pure split)
- *   {contrast:ayn_a} → an ear-contrast syllable (EAR_CONTRASTS, owner-supplied), e.g. عَ next to أَ
+ *   {contrast:alam_ayn} → one side of an ear-contrast minimal pair (EAR_CONTRASTS, owner-supplied), e.g. عَلَم next to أَلَم
  * Glossary terms (`entities/glossary.ts`) are English, not Arabic tokens: `{fatha}` renders the entry's
  * display name and `{root|roots}` a custom label; the UI underlines them and opens the entry. A glossary
  * token has no colon, so `{root}` is the glossary term and `{root:ktb}` the root letters.

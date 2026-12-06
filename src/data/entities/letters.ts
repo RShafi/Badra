@@ -21,8 +21,16 @@ export interface LetterEntity {
   glyph: string;
   /** Letter name in plain transliteration. */
   name: string;
-  /** Short sound label used in prompts, e.g. `b`. */
+  /**
+   * One-symbol sound label for RTL letter strips and transliterations, e.g. `b`, `ḥ`, `ʿ` (SPEC §12N). Shown
+   * on its own only where a strip needs one character; a card header uses `letterCardLabel` instead.
+   */
   latin: string;
+  /**
+   * Plain-English sound label for a letter card header when `latin` is a bare transliteration symbol that
+   * means nothing on its own (`ʿ` → "deep throat"). Never in quotes, never a lone `ʿ`.
+   */
+  soundLabel?: string;
   /** Positional forms (ZWJ-built). Non-connecting letters have no separate initial / medial shape. */
   isolated: string;
   initial: string;
@@ -108,8 +116,8 @@ const LETTER_LIST: readonly LetterEntity[] = [
     shapeNote: "A small round shape on its own. Its start, middle and end forms look very different.",
   }),
   defineLetter({
-    id: "ayn", glyph: "ع", tts: "عَ", name: "ʿayn", latin: "ʿ", isShapeShifter: true, dotCount: 0, dotPosition: "none",
-    sound: "The voiced twin of ḥ, made in the same deep throat spot: a gentle squeeze with your voice on, never a plain “a”.",
+    id: "ayn", glyph: "ع", tts: "عَ", name: "ʿayn", latin: "ʿ", soundLabel: "deep throat", isShapeShifter: true, dotCount: 0, dotPosition: "none",
+    sound: "A deep throat sound: say “aah” while gently squeezing the back of your throat, the same spot as ḥāʼ. Never a plain “a”.",
     shapeNote: "An open curve with no dots. In the middle of a word it closes into a small loop.",
   }),
   defineLetter({
@@ -172,6 +180,14 @@ export function letterByGlyph(glyph: string): LetterEntity | undefined {
 
 export function isLetterId(value: string): value is LetterId {
   return (LETTER_IDS as readonly string[]).includes(value);
+}
+
+/**
+ * A letter card's sound label, after its name (`ʿayn · deep throat`, `lām · l`): the plain-English
+ * `soundLabel` when the letter has one, otherwise its `latin` symbol. Never wrapped in quotes.
+ */
+export function letterCardLabel(letter: Pick<LetterEntity, "latin" | "soundLabel">): string {
+  return letter.soundLabel ?? letter.latin;
 }
 
 /** Letters that have an isolated clip (a vetted `tts` syllable). */

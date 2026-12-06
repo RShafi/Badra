@@ -46,8 +46,19 @@ export type ChoiceStep = { id: string; correctIndex: number };
 /** A Micro-Teach Beat: the isolated shape / rule + audio + plain English, before anything is asked. */
 export type TeachCard =
   /** Tap-to-hear letter cards; with `dots`, the letters' shared base shape too; with `wordId`, the letters marked in that word. */
-  /** `contrast`: a hard letter (one of `letters`) shows its one-tap ear contrast under its card (`EAR_CONTRASTS`). */
-  | { topic: "letters"; letters: readonly string[]; wordId?: WordId; dots?: DotFamilyId; contrast?: EarContrastLetter }
+  /**
+   * `contrast`: a full-width "Hear the difference" strip under the cards (`EAR_CONTRASTS`). `cardNotes`: a card's
+   * own body copy, by glyph (replaces its sound and shape notes). `isolatedOnly`: no Start / Middle / End strip.
+   */
+  | {
+      topic: "letters";
+      letters: readonly string[];
+      wordId?: WordId;
+      dots?: DotFamilyId;
+      contrast?: EarContrastLetter;
+      cardNotes?: Readonly<Record<string, CopyLine>>;
+      isolatedOnly?: boolean;
+    }
   | { topic: "joins"; letters: readonly string[]; wordId: WordId }
   /** One non-connecting letter: `joined` (the letter before it + it) next to `gapped` (it + the next letter), both pure slices of the word. */
   | { topic: "connect_rule"; letter: string; wordId: WordId; joined?: string; gapped?: string }
@@ -450,6 +461,9 @@ export function teachText(card: TeachCard, note?: CopyLine): TeachText {
   switch (card.topic) {
     case "letters": {
       const tpl = card.letters.length === 1 ? T.letters_one : T.letters_many;
+      // With per-card copy, the note is the beat's one-line intro: it stands as the title (no template title
+      // repeating it, no body), and the cards carry the explanations.
+      if (card.cardNotes && note) return { eyebrow: tpl.eyebrow, title: note };
       return text({ eyebrow: tpl.eyebrow, title: fillTemplate(tpl.title, { count: String(card.letters.length) }), body: tpl.body });
     }
     case "joins":
@@ -978,8 +992,19 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
     case "teach_letter": {
       const glyphs = spec.letters.map((id) => LETTERS[id].glyph);
       if (spec.contrast) need(spec.letters.includes(EAR_CONTRASTS[spec.contrast].letter) ? true : null, `teach_letter: the ${spec.contrast} ear contrast needs ${spec.contrast} among its letters`);
+      const cardEntries = Object.entries(spec.cards ?? {}) as Array<[LetterId, CopyLine]>;
+      for (const [id] of cardEntries) need(spec.letters.includes(id) ? true : null, `teach_letter: card copy for ${id}, which is not among its letters`);
+      const cardNotes = cardEntries.length > 0 ? Object.fromEntries(cardEntries.map(([id, line]) => [LETTERS[id].glyph, line])) : undefined;
       return t.teach(
-        { topic: "letters", letters: glyphs, ...(spec.wordId ? { wordId: spec.wordId } : {}), dots: spec.dots, ...(spec.contrast ? { contrast: spec.contrast } : {}) },
+        {
+          topic: "letters",
+          letters: glyphs,
+          ...(spec.wordId ? { wordId: spec.wordId } : {}),
+          dots: spec.dots,
+          ...(spec.contrast ? { contrast: spec.contrast } : {}),
+          ...(cardNotes ? { cardNotes } : {}),
+          ...(spec.isolatedOnly ? { isolatedOnly: true } : {}),
+        },
         spec.note,
       );
     }
@@ -1094,7 +1119,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
     case "dot_place": {
       const letter = LETTERS[spec.letter];
       const step = need(dotPlacerStep(spec.wordId, letter.glyph, seed), `${spec.letter} in ${spec.wordId} has no dot family`);
-      return t.add({ ...step, copy: copyFor(spec, fillTemplate(P.dot_place, { letter: letterIdTok(spec.letter), latin: letter.latin })) } as LessonStep);
+      return t.add({ ...step, copy: copyFor(spec, fillTemplate(P.dot_place, { name: letter.name, letter: letterIdTok(spec.letter) })) } as LessonStep);
     }
     case "connect_break": {
       const pair = need(letterPairs(spec.wordId)[spec.position], `${spec.wordId} has no letter pair at ${spec.position}`);

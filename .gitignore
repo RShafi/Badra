@@ -17,6 +17,9 @@
 
 # testing
 /coverage
+
+# lesson QA crawl output (npm run crawl)
+/tmp/
 /playwright-report/
 /test-results/
 /.playwright-mcp/

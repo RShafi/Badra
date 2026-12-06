@@ -2,7 +2,7 @@ import type { LessonManifest } from "./types";
 
 /**
  * Lesson 2-1, the Chapter 2 opener: two new letters (ع and ل) unlock the root ع-ل-م (knowing). The learner
- * hears ع against a plain أَ, spots the ل / ا trap and the start shape عـ inside عَلِمَ, spells it from its
+ * hears the minimal pair أَلَم / عَلَم, spots the ل / ا trap and the start shape عـ inside عَلِمَ, spells it from its
  * root letters, deduces عَالِم from كَاتِب and فَاتِح, places the ا, tells عَلِمَ from عَالِم by ear, finds the
  * root inside عَالِم, then a blind payoff (the FSRS signal for both words, with Chapter 1 foils), a phrase
  * that keeps the glue word وَ taught here (the L2-P passage reads it), and an ungraded مَعْلُوم teaser for
@@ -18,12 +18,18 @@ export const L2_1: LessonManifest = {
       words: ["alima", "alim"],
       note: "Welcome to Chapter 2. You'll add two new letters—{ayn} ({letter:ayn}) and {lam} ({letter:lam})—and combine them with {mim} to unlock a brand-new {root}: {root:alm}. Tap each word to hear it.",
     },
-    // 2. Teach ع and ل: tap-to-hear letter cards, with the one-tap أَ / عَ ear contrast under ع.
+    // 2. Teach ع and ل: a one-line intro, two balanced tap-to-hear letter cards (isolated letters only; the
+    // middle shape waits for L2-2), and a full-width أَلَم / عَلَم ear-contrast strip under both cards.
     {
       kind: "teach_letter",
       letters: ["ayn", "lam"],
       contrast: "ayn",
-      note: "{ayn|Ayn} ({letter:ayn}) is made in the exact same deep spot in your throat as {hha} ({letter:hha})—just with your voice turned on instead of breath. Gently squeeze the back of your throat as you voice it for a deep, warm ring, never a plain English 'a'. {lam|Lam} ({letter:lam}) makes a clear 'l' sound and looks tall like {alif}, with a curved hook at the bottom. Tap each letter—and compare {contrast:alif_a} vs. {contrast:ayn_a}—to hear it.",
+      isolatedOnly: true,
+      note: "Meet two new letters: {ayn} ({letter:ayn}) and {lam} ({letter:lam}). Tap each card to hear it.",
+      cards: {
+        ayn: "Say 'aah' while gently squeezing the back of your throat—same spot as {hha}, just hummed instead of whispered.",
+        lam: "Clear 'l' sound. Tall like {alif}, but connects forward with no gap.",
+      },
     },
     // 3. Spot the trap: ا leaves a gap, ل joins forward; tap the ل in the middle of عَلِمَ.
     {
@@ -54,7 +60,7 @@ export const L2_1: LessonManifest = {
       callout: {
         vowel: "kasra",
         wordId: "alima",
-        text: "Notice the {kasra} under {cluster:alima:1} instead of a {fatha}? That gives {word:alima} its 'ʿalima' sound—where ʿ marks the throat squeeze of {ayn} so you never skip it like a plain 'a'.",
+        text: "Notice the {kasra} under {cluster:alima:1} instead of a {fatha}? That gives {word:alima} its ʿalima sound—where ʿ marks the deep throat squeeze of {ayn} so you never skip it like a plain a.",
       },
       hint: "Start on the right with {ayn}, then {lam}, and finish with {mim} on the left.",
       onCorrect: "Got it!",

@@ -300,19 +300,20 @@ export const ACOUSTIC_DUELS: Readonly<Record<AcousticDuelId, AcousticDuel>> = {
   },
 };
 
-/* ---------- §12N: Ear-contrast syllables (owner-supplied, L2-1 brief, 2026-12-05) ---------- */
+/* ---------- §12N: Ear-contrast minimal pairs (owner-supplied, L2-1 Beat 2 brief, 2026-12-06) ---------- */
 
 /**
- * One-tap ear contrasts for hard letters (SPEC §12N): a hard letter's open syllable next to the plain sound
- * a learner tends to collapse it into, each a tap-to-play button on the letter's teach card. The Arabic is
- * owner-supplied verbatim (never computed); `id` doubles as the clip suffix (`contrast_{id}`). A future hard
- * letter (ق, ص, ط, ظ) adds one entry here, keyed by its letter id.
+ * One-tap ear contrasts for hard letters (SPEC §12N): a real two-syllable minimal pair that differs only in
+ * its first letter, the hard letter against the plain sound a learner tends to collapse it into. Shown as a
+ * full-width "Hear the difference" strip under the letter cards (tap-to-play only). The Arabic is
+ * owner-supplied verbatim (never computed); `id` doubles as the clip suffix (`contrast_{id}`). A future
+ * hard letter (ق, ص, ط, ظ) adds one entry here, keyed by its letter id, and its teach beat sets `contrast`.
  */
 export const EAR_CONTRASTS: Readonly<Record<EarContrastLetter, EarContrastPair>> = {
   ayn: {
     letter: "ayn",
-    plain: { id: "alif_a", text: "أَ", label: "Plain 'a'" },
-    hard: { id: "ayn_a", text: "عَ", label: "ʿayn" },
+    plain: { id: "alam", text: "أَلَم", translit: "alam", meaning: "pain" },
+    hard: { id: "alam_ayn", text: "عَلَم", translit: "ʿalam", meaning: "flag" },
   },
 };
 

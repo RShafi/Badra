@@ -72,7 +72,7 @@ export function DotPlacer({ step, onComplete }: ExerciseProps<Step>) {
 
   return (
     <div className="flex flex-col gap-5" data-qa="dot-placer">
-      <ExercisePrompt eyebrow="Dot-Placer" title={promptTitle(step.copy, `Where do the dots go for the “${note?.latin ?? step.letter}” you hear?`)}>
+      <ExercisePrompt eyebrow="Dot-Placer" title={promptTitle(step.copy, `Where do the dots go for the ${note?.name ?? step.letter} you hear?`)}>
         {step.copy?.prompt ? null : "Same base shape, different dots. Pick the number of dots and where they sit."}
       </ExercisePrompt>
       <ListenButton onClick={ex.replay} played={ex.played} />

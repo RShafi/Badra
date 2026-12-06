@@ -229,6 +229,38 @@
   - Verify: validate 0/0, Sprint 1 42/42 (new: default off and progress untouched across on / off / Exit; real locks back with Dev Mode off; the jumper only in ungraded runs), Sprint 2 90/90, Vault 22/22, tsc, eslint, `npm run build`.
   - Playwright (production build) at 390x844 and 1440x900: no Dev UI or bypass by default (locked deep link redirects), `?dev=1` + switch opens every node with 4 "Unlocked (Dev)" badges, Dev Mode survives a reload, the jumper reaches step 12 of L2-1 and L1-P with no overflow and no audio, Finish saves nothing, `/roots` dev previews, Exit Dev from inside L2-3 restores the real locks with progress byte-identical, the 5-tap gesture reveals the drawer, and no console errors.
 
+- [x] `S9-22` L2-1 Beat 2 redesign (SPEC §12N), the أَلَم / عَلَم minimal pair, quote-free ʿayn formatting, and the lesson QA crawler.
+  - Beat 2 has these parts:
+    - a one-line intro, shown as the title;
+    - two balanced letter cards with the owner's card copy, headers `ʿayn · deep throat` and `lām · l`, isolated letters only;
+    - a full-width "Hear the difference" strip under the cards.
+  - New generic step fields: `cards` and `isolatedOnly` on `teach_letter` (compiler + renderer, no lesson-ID branches).
+  - Beat 5 footnote rewritten to the owner's new copy, with no quotes.
+  - `EAR_CONTRASTS` is now a real minimal pair:
+    - `أَلَم` (*alam*, pain) vs. `عَلَم` (*ʿalam*, flag);
+    - each side has a `translit` and a `meaning`;
+    - the validator checks that it is a minimal pair.
+  - Audio:
+    - removed `contrast_alif_a` / `contrast_ayn_a`;
+    - generated `contrast_alam` (`أَلَمْ.`) and `contrast_alam_ayn` (`عَلَمْ.`) in pausal form;
+    - re-cut `letter_ayn` from the onset of the same `عَلَمْ.` take (new onset mode in `generate-audio.ts`, `--no-onset` to opt out);
+    - `AUDIO_VERSION` is now 8.
+    - No Chapter 1 clip touched.
+  - Quote-free ʿ / ḥ:
+    - `transliterationQuoteErrors` / `soundLabelErrors` (`copyLint.ts`) run in the validator on every copy line, entity note, glossary label and contrast caption, and a component scan fails on quoted `latin`;
+    - `letterCardLabel()` + `LETTERS.ayn.soundLabel`;
+    - the ʿayn sound note no longer says "voiced";
+    - the `dot_place` template and the Dot-Placer fallback no longer quote the symbol (it fixed L2-3's `(“ḥ”)` prompt).
+  - QA tooling:
+    - `docs/LESSON_QA_RUBRIC.md`;
+    - `scripts/crawl-lesson.ts` (`npm run crawl -- L2-1`): Dev Mode + step jumper at 1440x900 and 390x844, screenshots + `lesson-dump.md` in `tmp/qa/<id>/` (git-ignored);
+    - `.cursor/commands/qa-lesson.md`;
+    - `playwright` added as a devDependency.
+  - Verify:
+    - validate 0/0, Sprint 1 42/42, Sprint 2 91/91 (new: the minimal pair and onset cut, the quote-free lint and card labels), Vault 22/22;
+    - tsc, eslint, `npm run build`;
+    - `npm run crawl -- L2-1`: 12 steps × 2 viewports, 0 console / hydration / overflow / auto-play problems, 0 clips flagged.
+
 ## QA & Bug Queue
 - [x] `QA-01` (verified in S2-06: automated clip checks pass on WordTiles, phrases, morph stage and option tiles in both fonts at both viewports) Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles. Home chips, seal words, root rows, and the Tier 3 label pass automated clip checks in S1-06. `WordTile` still has no rendering surface until S2-03.
 - [x] `QA-02` (fixed in Sprint 1: `AppShell` now feeds the store milestone) `NavShell` got `SHELL_PREVIEW_MILESTONE = 4` from `src/app/layout.tsx`, so all 4 tabs show. Replace with the store-derived milestone in S1-04/S1-05 (M0 = Home + Learn only).
@@ -370,11 +402,18 @@
   7. L1-P beat 5's hint keeps "That's {fi} ('in')." verbatim: a quoted one-word gloss after a term popover (the validator treats it as a sound gloss).
   8. The glue teach card's `الـ` tile is now a button too, but no current lesson shows it (only a Teacher-inserted article card would).
 - [ ] `QA-30` (awaiting sign-off) S9-20 notes:
-  1. Listen to `letter_ayn`: it was not re-voiced (I can't judge the throat onset by ear). `contrast_ayn_a` sends the same text (`عَ.`). If either sounds like a plain "a", re-voice with `--force --keys=letter_ayn,contrast_ayn_a` and bump `AUDIO_VERSION` to 8.
-  2. Listen to `contrast_alif_a` vs. `contrast_ayn_a`: the difference should be obvious on a phone speaker.
+  1. ~~Listen to `letter_ayn` / `contrast_ayn_a`~~: superseded by S9-22 (`letter_ayn` re-cut, the contrast is now `أَلَم` / `عَلَم`, `AUDIO_VERSION` 8). See `QA-31`.
+  2. ~~Listen to `contrast_alif_a` vs. `contrast_ayn_a`~~: both clips were removed in S9-22.
   3. Beat 9's "on-reveal" line opens with "Nice!", so it is the step's `onCorrect` (shown after a right answer); a wrong answer shows the hint.
   4. Beat 11's note adds the one-sentence `وَ` intro in front of the brief's line: "Meet one new glue word: {wa} means 'and'."
   5. Lam's shape note now reads "Unlike alif, it connects to the letter after it." (letter name in words, not a bare glyph).
+- [ ] `QA-31` (awaiting sign-off) S9-22 ear check, about 10 s on a phone speaker:
+  1. Listen to `letter_ayn` (0.39 s; speech 0–0.24 s, then silence). It is the first 0.240 s of the `عَلَمْ.` take, cut where ElevenLabs' alignment puts the `ل`. Check two things:
+     - there is a clear throat squeeze, not a plain "a";
+     - no `l` bleeds in at the end.
+     If it is cut too early or too late, re-run `npx tsx scripts/generate-audio.ts --force --keys=contrast_alam_ayn,letter_ayn`. That makes a new take; the character timing differs per take.
+  2. Listen to `contrast_alam` (1.10 s) vs. `contrast_alam_ayn` (1.02 s). They should differ only in the first sound, with a clean final `m` and no trailing vowel.
+  3. Header spelling: Beat 2's card header shows `lām` (the letter entity's name, as the brief asked), while the intro's glossary term shows `lam` (`GLOSSARY.lam.displayName`). Should they match?
 
 ## Deferred Backlog (`v0.2+`)
 - [ ] Supabase Auth & cloud sync (swap `src/store/storage.ts` adapter)

@@ -24,6 +24,7 @@
  *    (“the writing root”: use `{root:id}`); and no English gloss in brackets right after an Arabic word in
  *    manifest copy (`كَاتِب (writer)`: use a `{wordref:id}` popover; letter-sound glosses like `(k)` or
  *    `('ma-')` are fine).
+ *  - Transliteration (SPEC §12N): no quotation mark touches ʿ or ḥ in any copy line, entity note or label (`transliterationQuoteErrors`), no lone ʿ as a sound label (card headers, glossary names / captions, ear-contrast captions: `soundLabelErrors`), and no component wraps a `latin` symbol in quotes.
  *  - Code: no lesson ID literal in LessonRunner or the lesson step components / compiler.
  */
 import assert from "node:assert/strict";
@@ -32,9 +33,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, CLIPS_AWAITING_VOICE, contrastAudioKey, passageTokenAudioKey, wordAudioKey } from "../src/data/audioManifest";
 import { copyText, glossaryTerms, glossaryTokenErrors, resolveCopy, rootTokenErrors, wordRefIds, wordTokenErrors, type CopyLine } from "../src/data/copy";
-import { gameTermErrors, gerundRootErrors, parentheticalGlossErrors } from "../src/data/copyLint";
+import { gameTermErrors, gerundRootErrors, parentheticalGlossErrors, soundLabelErrors, transliterationQuoteErrors } from "../src/data/copyLint";
 import { GLOSSARY, GLOSSARY_IDS, glossaryEntryErrors } from "../src/data/entities/glossary";
-import { LETTERS, LETTER_IDS, letterByGlyph } from "../src/data/entities/letters";
+import { LETTERS, LETTER_IDS, letterByGlyph, letterCardLabel } from "../src/data/entities/letters";
 import { PATTERN_ENTITIES, PATTERN_IDS } from "../src/data/entities/patterns";
 import { ROOT_ENTITIES, ROOT_ENTITY_IDS } from "../src/data/entities/roots";
 import { STORIES, lexAudioKey, lexId, lexText } from "../src/data/entities/lexicon";
@@ -129,17 +130,29 @@ for (const id of VOWEL_PAIR_IDS) {
   }
 }
 
-/* Ear contrasts (owner-supplied syllables): the hard side is the letter's own open syllable, both sides are one
- * voweled syllable with a file-safe clip id, and each has a clip in the manifest. */
+/* Ear contrasts (owner-supplied minimal pairs, SPEC §12N): the hard side starts with the letter, the plain side
+ * never contains it, and everything after the first letter is identical (a real minimal pair). Each side is a
+ * voweled word with a file-safe clip id, a quote-free transliteration and a plain-English meaning, and a clip. */
 for (const [id, pair] of Object.entries(EAR_CONTRASTS)) {
   const where = `ear contrast ${id}`;
   check(pair.letter === id && LETTERS[pair.letter], where, "keyed by an unknown letter");
-  check(pair.hard.text === LETTERS[pair.letter].tts, where, `the hard side "${pair.hard.text}" must be the letter's own open syllable`);
+  const glyph = LETTERS[pair.letter].glyph;
+  const hard = letterClusters(pair.hard.text);
+  const plain = letterClusters(pair.plain.text);
+  check(hard[0]?.base === glyph, where, `the hard side "${pair.hard.text}" must start with ${glyph}`);
+  check(!pair.plain.text.includes(glyph), where, `the plain side "${pair.plain.text}" must not contain ${glyph}`);
+  check(
+    hard.length >= 2 && hard.length === plain.length && hard.slice(1).every((c, i) => c.text === plain[i + 1].text),
+    where,
+    "the two sides must be a minimal pair: the same word after the first letter",
+  );
   check(pair.plain.id !== pair.hard.id, where, "the two sides need different clips");
   for (const side of [pair.plain, pair.hard]) {
     check(/^[a-z_]+$/.test(side.id), where, `side id "${side.id}" must be lowercase ASCII`);
-    check(letterClusters(side.text).length === 1 && side.text !== stripHarakat(side.text), where, `"${side.text}" must be one voweled syllable`);
-    check(side.label.trim() && !ARABIC.test(side.label), where, `label "${side.label}" must be plain English or a transliteration`);
+    check(side.text !== stripHarakat(side.text), where, `"${side.text}" must carry its harakat`);
+    check(side.translit.trim() && !ARABIC.test(side.translit), where, `transliteration "${side.translit}" must be Latin script`);
+    check(/^[a-z][a-z ,/-]*$/.test(side.meaning), where, `meaning "${side.meaning}" must be short lowercase English`);
+    for (const msg of [...soundLabelErrors(side.translit), ...soundLabelErrors(side.meaning)]) fail(where, msg);
     check(AUDIO_CLIPS_BY_KEY.get(contrastAudioKey(side.id))?.text === side.text, where, `clip ${contrastAudioKey(side.id)} is missing or voices other text`);
   }
 }
@@ -227,6 +240,8 @@ function checkLine(where: string, line: CopyLine | undefined, opts: LineOptions 
   }
   if (text.trim() !== text) fail(where, `leading or trailing space: "${line}"`);
   if (METAPHORS.test(text)) fail(where, `banned metaphor: "${line}"`);
+  // Quote-free ʿ / ḥ (SPEC §12N), on the line as rendered (glossary terms as their labels).
+  for (const msg of transliterationQuoteErrors(text)) fail(where, `${msg}: "${line}"`);
   // Sentence case: the first letter is a capital (unless the line opens with Arabic or a quote / digit).
   const first = text.replace(/^[“"(‘'0-9\s]+/, "")[0];
   if (!opts.lowerStartOk && first && /[a-z]/.test(first) && !text.startsWith("ARABIC")) fail(where, `should start with a capital: "${line}"`);
@@ -276,6 +291,8 @@ for (const [k, t] of Object.entries(LESSON_UI)) {
   lintLine(`ui ${k}`, t);
 }
 for (const id of LETTER_IDS) {
+  // A card header reads "name · sound label" (`ʿayn · deep throat`): quote-free, never a lone ʿ.
+  for (const msg of [...soundLabelErrors(LETTERS[id].name), ...soundLabelErrors(letterCardLabel(LETTERS[id]))]) fail(`letter ${id} card label`, msg);
   checkLine(`letter ${id} sound`, LETTERS[id].sound, { lowerStartOk: true });
   checkLine(`letter ${id} shape`, LETTERS[id].shapeNote.replace(/[؀-ۿ]/g, "").replace(/\s+/g, " ").trim());
 }
@@ -309,6 +326,9 @@ for (const id of GLOSSARY_IDS) {
   check(!arabicName || (entry.displayName === entry.arabicSymbol && Boolean(entry.englishName)), `glossary ${id}`, "an Arabic name must equal its arabicSymbol and come with an englishName");
   check(!ARABIC.test(entry.shortDef) && !ARABIC.test(entry.englishName ?? ""), `glossary ${id}`, "Arabic belongs in arabicSymbol / example, not the English");
   check(entry.example.caption === undefined || !ARABIC.test(entry.example.caption), `glossary ${id}`, "the example caption is English / transliteration");
+  for (const label of [entry.displayName, entry.englishName, entry.example.caption]) {
+    if (label && !ARABIC.test(label)) for (const msg of soundLabelErrors(label)) fail(`glossary ${id}`, msg);
+  }
 }
 
 /* ---------- Manifests ---------- */
@@ -657,6 +677,18 @@ for (const file of [...walk(path.join(ROOT_DIR, "src", "components", "lesson")),
     .split("\n")
     .forEach((line, i) => {
       if (LESSON_ID_LITERAL.test(line)) fail(`${path.relative(ROOT_DIR, file)}:${i + 1}`, `hard-coded lesson ID: ${line.trim()}`);
+    });
+}
+
+/* ---------- Code: quote-free sound labels (SPEC §12N) ---------- */
+
+// A component never wraps a letter's transliteration symbol in quotes (`“{entity.latin}”` rendered `“ʿ”`).
+const QUOTED_LATIN = /[“"'‘]\$?\{[^}]*\blatin\b[^}]*\}[”"'’]/;
+for (const file of walk(path.join(ROOT_DIR, "src", "components"))) {
+  readFileSync(file, "utf8")
+    .split("\n")
+    .forEach((line, i) => {
+      if (QUOTED_LATIN.test(line)) fail(`${path.relative(ROOT_DIR, file)}:${i + 1}`, `a transliteration symbol in quotes (use letterCardLabel, no quotes): ${line.trim()}`);
     });
 }
 

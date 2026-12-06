@@ -1,6 +1,6 @@
 /**
  * Static MP3 generator (SPEC §8, §10B).
- * Run: npx tsx scripts/generate-audio.ts [--dry-run] [--force] [--keys=bab,kitab,...] [--model=eleven_v4] [--slice]
+ * Run: npx tsx scripts/generate-audio.ts [--dry-run] [--force] [--keys=bab,kitab,...] [--model=eleven_v4] [--slice] [--no-onset]
  *
  * - `--keys=a,b` limits the run to those manifest keys (unknown keys are an error).
  * - `--force` regenerates the selected clips even if their MP3 already exists. Without `--keys` it
@@ -12,6 +12,12 @@
  *   clamped to the source length, 25 ms fade-out). Harakat throw the character alignment off, so slices
  *   can cut mid-syllable: every clip is voiced on its own (context mode) unless you ask for this.
  * - `--dry-run` lists what would be generated (key, mode and the exact TTS text) without calling the API.
+ * - Onset mode (default for a hard letter that has an ear contrast, SPEC §12N; `--no-onset` turns it off): the
+ *   letter's clip (`letter_ayn`) is cut from the start of its ear-contrast word (`عَلَمْ.`): the word is voiced
+ *   via `/with-timestamps`, and ffmpeg keeps everything before the second base letter (the letter + its fatha,
+ *   then a 25 ms fade-out and the usual 100 ms of silence). Voiced alone, `عَ.` tends to soften into a plain
+ *   vowel; inside a real word the throat squeeze comes through. When the contrast word is voiced in the same
+ *   run, the letter is cut from that very take, so the card and the strip sound alike.
  *
  * TTS text (v7): every isolated noun, adjective, `الـ` form and passage / story word is sent in its pausal
  * form (*waqf*): an explicit sukun on a final bare consonant plus a full stop (`بَابْ.`, `البَابْ.`), so the
@@ -27,7 +33,8 @@
  * Every request sends `language_code: "ar"` and voice settings 0.70 / 0.75 / 0.0. Isolated words and
  * syllables also send `previous_text` / `next_text` from TTS_CONTEXT (context mode). Letter clips send
  * the letter's vetted open syllable (letter + fatha, alif = آ), never a bare consonant or a word.
- * Ear-contrast clips (`contrast_{id}`) send their owner-supplied syllable plus a full stop, like letters.
+ * Ear-contrast clips (`contrast_{id}`) are owner-supplied words, sent in their pausal form like any isolated noun
+ * (`أَلَمْ.`, `عَلَمْ.`).
  * Imports the vetted data files directly (via the clip manifest); keeps no Arabic of its own. Writes
  * `/public/audio/{key}.mp3` and rewrites `/public/audio/index.json` (the clips on disk).
  */
@@ -36,7 +43,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { ARTICLE_AUDIO_KEY, AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, contrastAudioKey, type AudioClip } from "../src/data/audioManifest";
-import { LETTERS_WITH_CLIPS } from "../src/data/entities/letters";
+import { LETTERS, LETTERS_WITH_CLIPS } from "../src/data/entities/letters";
 import { LESSONS } from "../src/data/mvpCurriculum";
 import { DEFINITE_PREFIX, EAR_CONTRASTS, WORD_IDS, WORDS } from "../src/data/mvpLexicon";
 import {
@@ -47,6 +54,7 @@ import {
   synthesizeSpeech,
   synthesizeWithTimestamps,
   wordSpan,
+  type CharacterAlignment,
   type ElevenLabsConfig,
 } from "../src/lib/elevenLabs";
 
@@ -68,6 +76,7 @@ const flag = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.sli
 const dryRun = args.includes("--dry-run");
 const force = args.includes("--force");
 const sliceFlag = args.includes("--slice");
+const onsetFlag = !args.includes("--no-onset");
 const modelId = flag("model")?.trim() || ELEVENLABS_MODEL_ID;
 const onlyKeys = flag("keys")?.split(",").map((k) => k.trim()).filter(Boolean) ?? null;
 
@@ -98,14 +107,14 @@ export function pausalForm(text: string): string {
   return `${text}${SUKUN}`;
 }
 
-/** Kinds voiced as one stand-alone word in its pausal form. */
-const PAUSAL_KINDS: ReadonlySet<AudioClip["kind"]> = new Set(["word", "glue", "article", "token"]);
+/** Kinds voiced as one stand-alone word in its pausal form (ear-contrast clips are owner-supplied words). */
+const PAUSAL_KINDS: ReadonlySet<AudioClip["kind"]> = new Set(["word", "glue", "article", "token", "contrast"]);
 
 /** The exact text sent to ElevenLabs for a clip (without the full stop when it sits inside a carrier). */
 export function ttsText(clip: AudioClip, { inCarrier = false }: { inCarrier?: boolean } = {}): string {
   if (PAUSAL_KINDS.has(clip.kind)) return inCarrier ? pausalForm(clip.text) : `${pausalForm(clip.text)}.`;
-  // Letters and ear-contrast syllables are open syllables: voiced as written, plus a full stop.
-  if (clip.kind === "letter" || clip.kind === "contrast") return inCarrier ? clip.text : `${clip.text}.`;
+  // Letters are open syllables: voiced as written, plus a full stop.
+  if (clip.kind === "letter") return inCarrier ? clip.text : `${clip.text}.`;
   return clip.text;
 }
 
@@ -124,7 +133,7 @@ function assertVerbatim() {
     const want = letter.id === "alif" ? "آ" : `${letter.glyph}َ`;
     if (!clip || clip.kind !== "letter" || clip.text !== letter.tts || clip.text !== want) throw new Error(`Letter clip ${letter.audioKey} must send "${want}", got "${clip?.text}".`);
   }
-  // Ear-contrast clips voice each side's owner-supplied syllable verbatim.
+  // Ear-contrast clips voice each side's owner-supplied word verbatim.
   for (const pair of Object.values(EAR_CONTRASTS)) {
     for (const side of [pair.plain, pair.hard]) {
       const clip = AUDIO_CLIPS_BY_KEY.get(contrastAudioKey(side.id));
@@ -228,6 +237,31 @@ async function sliceClip(config: ElevenLabsConfig, clip: AudioClip, ffmpeg: stri
   return finishClip(ffmpeg, audio, { start, duration: span.end + TAIL_PAD_S - start });
 }
 
+/* ---------- Onset mode (a hard letter cut from its ear-contrast word) ---------- */
+
+/**
+ * The ear-contrast word a hard letter's clip is cut from (`letter_ayn` → `contrast_alam_ayn`), or null when the
+ * clip is not a letter, its letter has no ear contrast, or onset mode is off.
+ */
+export function onsetSource(clip: AudioClip, enabled = onsetFlag): AudioClip | null {
+  if (!enabled || clip.kind !== "letter") return null;
+  const pair = Object.values(EAR_CONTRASTS).find((p) => LETTERS[p.letter].audioKey === clip.key);
+  return pair ? (AUDIO_CLIPS_BY_KEY.get(contrastAudioKey(pair.hard.id)) ?? null) : null;
+}
+
+/** Where the first letter cluster ends: the start time of the second base letter in the alignment. */
+export function onsetEnd(alignment: CharacterAlignment): number | null {
+  let seen = 0;
+  for (const [i, ch] of alignment.characters.entries()) {
+    if (!BASE_LETTER.test(ch)) continue;
+    seen += 1;
+    if (seen === 2) return alignment.character_start_times_seconds[i] ?? null;
+  }
+  return null;
+}
+
+type Voiced = { audio: Uint8Array; alignment: CharacterAlignment };
+
 async function main() {
   assertVerbatim();
   mkdirSync(AUDIO_DIR, { recursive: true });
@@ -239,13 +273,15 @@ async function main() {
   }
   const selected = onlyKeys ? AUDIO_CLIPS.filter((c) => onlyKeys.includes(c.key)) : AUDIO_CLIPS;
   const onDisk = selected.filter((c) => existsSync(join(AUDIO_DIR, `${c.key}.mp3`)));
-  const pending = force ? selected : selected.filter((c) => !onDisk.includes(c));
+  const pending = [...(force ? selected : selected.filter((c) => !onDisk.includes(c)))];
   if (sliceFlag && !onlyKeys) {
     console.error("--slice needs --keys (slicing is opt-in, per clip).");
     process.exitCode = 1;
     return;
   }
   const sliceKeys = new Set<string>(sliceFlag ? (onlyKeys ?? []) : []);
+  // Contrast words first, so a hard letter in the same run is cut from the very same take.
+  pending.sort((a, b) => Number(a.kind !== "contrast") - Number(b.kind !== "contrast"));
   const wantSlice = pending.filter((c) => sliceKeys.has(c.key));
   console.log(
     `${AUDIO_CLIPS.length} clips in manifest · ${selected.length} selected · ${onDisk.length} on disk · ${pending.length} to generate${force ? " (--force)" : ""} · model ${modelId} · ${wantSlice.length} to slice`,
@@ -253,8 +289,10 @@ async function main() {
 
   if (dryRun) {
     for (const c of pending) {
-      const mode = sliceKeys.has(c.key) ? "slice" : contextFor(c.kind) ? "context" : "plain";
-      console.log(`  ${c.kind.padEnd(8)} ${mode.padEnd(7)} ${c.key.padEnd(18)} ${ttsText(c, { inCarrier: mode === "slice" })}`);
+      const source = onsetSource(c);
+      const mode = sliceKeys.has(c.key) ? "slice" : source ? "onset" : contextFor(c.kind) ? "context" : "plain";
+      const sent = source ? `${ttsText(source)} (first letter + vowel of ${source.key})` : ttsText(c, { inCarrier: mode === "slice" });
+      console.log(`  ${c.kind.padEnd(8)} ${mode.padEnd(7)} ${c.key.padEnd(18)} ${sent}`);
     }
     console.log(`index.json lists ${writeIndex()} clips.`);
     return;
@@ -275,13 +313,29 @@ async function main() {
   }
 
   let failures = 0;
-  const report = { sliced: [] as string[], context: [] as string[], plain: [] as string[] };
+  const report = { sliced: [] as string[], context: [] as string[], plain: [] as string[], onset: [] as string[] };
+  /** Takes voiced with timestamps in this run (contrast words), by clip key. */
+  const takes = new Map<string, Voiced>();
+  const needsTake = new Set(pending.map((c) => onsetSource(c)?.key).filter((k): k is string => Boolean(k)));
   for (const clip of pending) {
     try {
       let done: ReturnType<typeof finishClip>;
+      const source = onsetSource(clip);
       if (sliceKeys.has(clip.key)) {
         done = await sliceClip(config, clip, ffmpeg!);
         report.sliced.push(clip.key);
+      } else if (source) {
+        const take = takes.get(source.key) ?? (await synthesizeWithTimestamps(config, ttsText(source), { modelId, context: contextFor(source.kind) }));
+        const end = onsetEnd(take.alignment);
+        if (end === null || end <= FADE_OUT_S * 2) throw new Error(`no second letter in the ${source.key} alignment`);
+        done = finishClip(ffmpeg!, take.audio, { start: 0, duration: end });
+        report.onset.push(`${clip.key} ← first ${end.toFixed(3)}s of ${source.key}${takes.has(source.key) ? " (same take)" : ""}`);
+      } else if (needsTake.has(clip.key)) {
+        // A contrast word a hard letter is cut from: voiced once with timestamps, kept whole here.
+        const take = await synthesizeWithTimestamps(config, ttsText(clip), { modelId, context: contextFor(clip.kind) });
+        takes.set(clip.key, take);
+        done = finishClip(ffmpeg!, take.audio);
+        report.context.push(clip.key);
       } else {
         const context = contextFor(clip.kind);
         done = finishClip(ffmpeg!, new Uint8Array(await synthesizeSpeech(config, ttsText(clip), { modelId, context })));
@@ -296,6 +350,7 @@ async function main() {
     }
   }
   console.log(`Sliced: ${report.sliced.join(", ") || "none"}`);
+  if (report.onset.length > 0) console.log(`Onset: ${report.onset.join("; ")}`);
   console.log(`Context mode: ${report.context.join(", ") || "none"}`);
   if (report.plain.length > 0) console.log(`Plain: ${report.plain.length} phrase / sentence / passage clips`);
   console.log(`Done · ${failures} failed · index.json lists ${writeIndex()} clips.`);
