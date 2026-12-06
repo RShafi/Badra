@@ -12,6 +12,7 @@ import { TAB_MILESTONE } from "@/engine/milestones";
 import { PC_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { cn } from "@/lib/cn";
+import { useDevModeOn } from "@/store/devMode";
 import { useBadraStore } from "@/store/useBadraStore";
 import { EarlyCraftModal } from "./EarlyCraftModal";
 import { EverydayWordsShelf } from "./EverydayWordsShelf";
@@ -23,9 +24,12 @@ type Selection = { rootId: RootId | null; wordId: WordId };
 /**
  * Living Root Garden (SPEC §3). Mobile: 2-column Root grid, tapping opens a slide-over Family Tree +
  * Word Inspector. PC: 40/60 Split Codex. The Everyday Words shelf sits directly under the 5-Root grid.
+ * Dev Mode opens the garden before its milestone and every root family, labeled "Dev preview" where the
+ * learner has grown nothing yet (their real counts stay as they are).
  */
 export function RootGarden() {
   const isPc = useMediaQuery(PC_QUERY);
+  const devMode = useDevModeOn();
   const hydrated = useBadraStore((s) => s.hasHydrated);
   const state = useBadraStore();
   const [picked, setPicked] = useState<Selection | null>(null);
@@ -39,7 +43,7 @@ export function RootGarden() {
     );
   }
 
-  if (state.milestone < TAB_MILESTONE.roots) {
+  if (state.milestone < TAB_MILESTONE.roots && !devMode) {
     return (
       <SurfacePlate padding="lg" className="flex items-center gap-3">
         <CustomGlyph name="roots" size={26} className="text-learn" />
@@ -71,7 +75,7 @@ export function RootGarden() {
           <ul className="grid grid-cols-2 gap-3" aria-label="Roots">
             {ROOT_IDS.map((rootId) => (
               <li key={rootId}>
-                <RootTile rootId={rootId} active={selection?.rootId === rootId} onOpen={() => selectRoot(rootId)} />
+                <RootTile rootId={rootId} devMode={devMode} active={selection?.rootId === rootId} onOpen={() => selectRoot(rootId)} />
               </li>
             ))}
           </ul>
@@ -90,7 +94,7 @@ export function RootGarden() {
   );
 }
 
-function RootTile({ rootId, active, onOpen }: { rootId: RootId; active: boolean; onOpen: () => void }) {
+function RootTile({ rootId, devMode, active, onOpen }: { rootId: RootId; devMode: boolean; active: boolean; onOpen: () => void }) {
   const unlockedWords = useBadraStore((s) => s.unlockedWords);
   const root = ROOTS[rootId];
   const words = wordsOfRoot(rootId);
@@ -98,7 +102,7 @@ function RootTile({ rootId, active, onOpen }: { rootId: RootId; active: boolean;
   const mastered = grown === words.length;
   const firstLesson = words[0].lessonId;
 
-  if (grown === 0) {
+  if (grown === 0 && !devMode) {
     return (
       <SurfacePlate padding="sm" className="flex min-h-28 flex-col justify-between gap-1 text-ink-muted" aria-label={`${root.core} root, not grown`} data-root={rootId} data-grown="0">
         <span className="flex items-center justify-between">
@@ -132,6 +136,11 @@ function RootTile({ rootId, active, onOpen }: { rootId: RootId; active: boolean;
       <span className="text-left text-sm font-bold text-ink">
         {root.core} · {grown}/{words.length}
       </span>
+      {grown === 0 ? (
+        <span className="text-left text-xs font-semibold text-gold-lip" data-qa="dev-preview-root">
+          Dev preview
+        </span>
+      ) : null}
     </CeramicButton>
   );
 }

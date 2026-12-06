@@ -1,22 +1,11 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useDevToolsVisible } from "@/store/devMode";
 
 /**
- * `?dev=1` turns the QA harness on for this tab (remembered in sessionStorage so it survives
- * client-side navigation); `?dev=0` turns it off. Always false on the server.
+ * Whether the hidden QA tools are showing (`?dev=1` for this tab, the 5-tap Settings gesture, or Dev Mode on).
+ * The state lives in `src/store/devMode.ts`; always false on the server and the first client render.
  */
-const SESSION_KEY = "badra-dev";
-
-function readDevMode(): boolean {
-  const flag = new URLSearchParams(window.location.search).get("dev");
-  if (flag === "1") window.sessionStorage.setItem(SESSION_KEY, "1");
-  if (flag === "0") window.sessionStorage.removeItem(SESSION_KEY);
-  return window.sessionStorage.getItem(SESSION_KEY) === "1";
-}
-
-const noopSubscribe = () => () => {};
-
 export function useDevMode(): boolean {
-  return useSyncExternalStore(noopSubscribe, readDevMode, () => false);
+  return useDevToolsVisible();
 }

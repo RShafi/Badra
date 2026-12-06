@@ -6,13 +6,16 @@ import { ArabicText, CeramicButton, CustomGlyph, ProgressBar, SurfacePlate } fro
 import { LESSONS, LESSON_REPLAY_INK, lessonLabel, type LessonNode } from "@/data/mvpCurriculum";
 import { WORDS } from "@/data/mvpLexicon";
 import type { LessonId } from "@/data/types";
-import { isLessonUnlocked, nextLessonId } from "@/engine/gameState";
+import { lessonAccess, type LessonAccess } from "@/engine/devAccess";
+import { nextLessonId } from "@/engine/gameState";
 import { PC_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/cn";
 import { VAULTS_PARKED } from "@/lib/featureFlags";
+import { useDevModeOn } from "@/store/devMode";
 import { useBadraStore } from "@/store/useBadraStore";
 
-type NodeStatus = "done" | "next" | "locked";
+/** `dev`: still locked for the learner, open because Dev Mode is on (never shown with a checkmark). */
+type NodeStatus = LessonAccess;
 
 const CHAPTERS = [1, 2] as const;
 
@@ -24,7 +27,8 @@ function minutes(l: LessonNode) {
 /**
  * `/learn` Chapter Path (SPEC §3). Every node is free and unlocks in order (`L1-1` → `L2-P`).
  * Mobile: vertical stepping stones; tapping an open node starts it. PC: 60/40 Master-Detail with a
- * sticky Lesson Preview and a `Start Lesson` CTA.
+ * sticky Lesson Preview and a `Start Lesson` CTA. With Dev Mode on, every node opens; nodes the learner
+ * hasn't reached are marked "Unlocked (Dev)", so real completion still reads at a glance.
  */
 export function LearnPath() {
   const router = useRouter();
@@ -32,6 +36,7 @@ export function LearnPath() {
   const hydrated = useBadraStore((s) => s.hasHydrated);
   const completed = useBadraStore((s) => s.completedLessonIds);
   const state = useBadraStore();
+  const devMode = useDevModeOn();
   const upNext = nextLessonId(state);
   const [selected, setSelected] = useState<LessonId | null>(null);
 
@@ -43,7 +48,7 @@ export function LearnPath() {
     );
   }
 
-  const status = (id: LessonId): NodeStatus => (completed.includes(id) ? "done" : isLessonUnlocked(state, id) ? "next" : "locked");
+  const status = (id: LessonId): NodeStatus => lessonAccess(state, id, devMode);
   const focus = selected ?? upNext ?? LESSONS[LESSONS.length - 1].id;
 
   const open = (id: LessonId) => {
@@ -93,6 +98,7 @@ function NodeBadge({ lesson, status }: { lesson: LessonNode; status: NodeStatus 
         status === "done" && "bg-learn text-surface-elevated",
         status === "next" && "border-[1.5px] border-learn bg-surface-elevated text-learn",
         status === "locked" && "border border-divider bg-canvas text-ink-muted",
+        status === "dev" && "border-[1.5px] border-dashed border-gold-lip bg-surface-elevated text-ink",
       )}
     >
       {status === "done" ? <CustomGlyph name="check" size={20} /> : status === "locked" ? <CustomGlyph name="lock" size={18} /> : lesson.order}
@@ -114,7 +120,11 @@ function PathNode({
   onOpen: () => void;
 }) {
   const sub =
-    status === "done" ? `Lesson ${lessonLabel(lesson.id)} · Done · replay any time` : status === "next" ? `Lesson ${lessonLabel(lesson.id)} · Up next · Free` : `Lesson ${lessonLabel(lesson.id)} · Unlocks in order`;
+    status === "done" ? `Lesson ${lessonLabel(lesson.id)} · Done · replay any time` : status === "next"
+        ? `Lesson ${lessonLabel(lesson.id)} · Up next · Free`
+        : status === "dev"
+          ? `Lesson ${lessonLabel(lesson.id)} · Unlocked (Dev)`
+          : `Lesson ${lessonLabel(lesson.id)} · Unlocks in order`;
   const body = (
     <>
       <NodeBadge lesson={lesson} status={status} />
@@ -199,7 +209,7 @@ function LessonPreview({ lesson, status }: { lesson: LessonNode; status: NodeSta
         </CeramicButton>
       ) : (
         <CeramicButton href={`/learn/${lesson.id}`} variant="learn" size="lg" fullWidth>
-          {status === "done" ? "Replay lesson" : "Start lesson"}
+          {status === "done" ? "Replay lesson" : status === "dev" ? "Preview lesson (Dev)" : "Start lesson"}
           <CustomGlyph name="arrowRight" size={20} />
         </CeramicButton>
       )}

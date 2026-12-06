@@ -104,9 +104,11 @@ type NavShellProps = {
   ink?: number | null;
   /** Opens the Settings drawer (mobile top bar + PC rail). */
   onOpenSettings?: () => void;
+  /** The Dev Mode strip (renders nothing unless Dev Mode is on); lesson routes show their own. */
+  devBanner?: ReactNode;
 };
 
-export function NavShell({ children, milestone, words, ink, onOpenSettings }: NavShellProps) {
+export function NavShell({ children, milestone, words, ink, onOpenSettings, devBanner }: NavShellProps) {
   const pathname = usePathname();
   const [takeover, setTakeover] = useState(false);
   const fullScreenRoute = FULL_SCREEN_ROUTE.test(pathname);
@@ -216,6 +218,7 @@ export function NavShell({ children, milestone, words, ink, onOpenSettings }: Na
           !hidden && "pt-14 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pt-0 lg:pb-0 lg:pl-[220px]",
         )}
       >
+        {fullScreenRoute ? null : devBanner}
         {/* Full-screen routes own their layout; a takeover (e.g. an open Vault) keeps the page frame. */}
         <div className={cn(!fullScreenRoute && "mx-auto w-full max-w-5xl px-4 py-5 lg:px-8 lg:py-8")}>{children}</div>
       </main>

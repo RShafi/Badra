@@ -69,5 +69,14 @@ export function queueNext<O extends QueueOutcome>(q: StepQueueState<O>): StepQue
   return queueCanGoNext(q) ? { ...q, index: q.index + 1 } : q;
 }
 
+/**
+ * Dev Mode step jumper: go straight to step `index` (0-based). Free-navigation runs only (a replay or a Dev
+ * Mode preview, both ungraded), and only while the run is still going; out-of-range targets are ignored.
+ */
+export function queueJump<O extends QueueOutcome>(q: StepQueueState<O>, index: number): StepQueueState<O> {
+  if (!q.replay || queueDone(q) || !Number.isInteger(index) || index < 0 || index >= q.items.length) return q;
+  return { ...q, index };
+}
+
 /** Whether finishing this run saves anything (completion, Ink, FSRS). A replay never does. */
 export const queueCommitsProgress = (q: StepQueueState<QueueOutcome>) => !q.replay;

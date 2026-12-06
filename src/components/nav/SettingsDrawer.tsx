@@ -1,12 +1,18 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
+import { useRef } from "react";
 import { CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
 import { UiLabelText } from "@/components/UiLabelText";
 import type { UiTier } from "@/engine/gameTypes";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { getLabel } from "@/lib/uiLabels";
+import { useDevModeStore } from "@/store/devMode";
 import { selectUiTier, useBadraStore } from "@/store/useBadraStore";
+
+/** The hidden Dev tools gesture: this many taps on the Settings title, each within this gap of the last. */
+const DEV_TAPS = 5;
+const DEV_TAP_GAP_MS = 600;
 
 const TIERS: ReadonlyArray<{ value: UiTier | null; label: string; hint: string }> = [
   { value: null, label: "Auto", hint: "Grows with your word count" },
@@ -18,6 +24,9 @@ const TIERS: ReadonlyArray<{ value: UiTier | null; label: string; hint: string }
 /**
  * Settings (SPEC §9 / S4-02, §12): Sound toggle, "Auto-play listening drills" (default off), manual UI language tier (Auto / 1 / 2 / 3), and an honest
  * note on what Badra teaches. Opens from the PC rail and the mobile top bar.
+ *
+ * Hidden: five quick taps on the "Settings" title reveal the Dev tools for this tab (the QA drawer), and then
+ * the "Dev Mode (Unlock All)" switch shows here too. Nothing about it is visible to a learner otherwise.
  */
 export function SettingsDrawer({ onClose }: { onClose: () => void }) {
   const soundEnabled = useBadraStore((s) => s.soundEnabled);
@@ -28,6 +37,22 @@ export function SettingsDrawer({ onClose }: { onClose: () => void }) {
   const setOverride = useBadraStore((s) => s.setUiTierOverride);
   const tier = useBadraStore(selectUiTier);
   const reduced = useReducedMotion();
+  const toolsRevealed = useDevModeStore((s) => s.toolsRevealed || s.devMode);
+  const revealTools = useDevModeStore((s) => s.revealTools);
+  const devMode = useDevModeStore((s) => s.devMode);
+  const toggleDevMode = useDevModeStore((s) => s.toggleDevMode);
+  // A run of quick taps: a pause longer than the gap starts the count again.
+  const taps = useRef({ count: 0, last: 0 });
+  const onTitleTap = () => {
+    const t = Date.now();
+    const run = taps.current;
+    run.count = t - run.last <= DEV_TAP_GAP_MS ? run.count + 1 : 1;
+    run.last = t;
+    if (run.count >= DEV_TAPS) {
+      run.count = 0;
+      revealTools();
+    }
+  };
   useLessonKeys({ onEscape: onClose, onEnter: onClose }, { modal: true });
 
   return (
@@ -44,7 +69,7 @@ export function SettingsDrawer({ onClose }: { onClose: () => void }) {
         data-qa="settings-drawer"
       >
         <div className="flex items-center justify-between">
-          <h2 id="settings-title" className="text-xl font-extrabold text-ink">
+          <h2 id="settings-title" className="text-xl font-extrabold text-ink select-none" onClick={onTitleTap} data-qa="settings-title">
             Settings
           </h2>
           <button type="button" onClick={onClose} className="flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-[15px] font-bold text-ink-muted hover:text-ink">
@@ -128,6 +153,27 @@ export function SettingsDrawer({ onClose }: { onClose: () => void }) {
             </span>
           </SurfacePlate>
         </section>
+
+        {toolsRevealed ? (
+          <section className="flex flex-col gap-2 border-t border-divider pt-4" aria-labelledby="dev-heading" data-qa="settings-dev">
+            <h3 id="dev-heading" className="text-sm font-bold text-ink">
+              Dev tools
+            </h3>
+            <CeramicButton
+              size="sm"
+              role="switch"
+              aria-checked={devMode}
+              variant={devMode ? "learn" : "neutral"}
+              onClick={toggleDevMode}
+              className="justify-between"
+              data-qa="settings-dev-mode-switch"
+            >
+              <span>Dev Mode (Unlock All)</span>
+              <span className="text-xs font-extrabold">{devMode ? "ON" : "OFF"}</span>
+            </CeramicButton>
+            <p className="text-sm text-ink-muted">Opens every lesson and root for testing. Nothing is saved while it is on; your progress stays as it is.</p>
+          </section>
+        ) : null}
 
         <p className="text-sm text-ink-muted" data-qa="msa-note">
           Badra teaches high-frequency everyday Modern Standard Arabic (MSA) — the shared written and formal Arabic, not a regional dialect.

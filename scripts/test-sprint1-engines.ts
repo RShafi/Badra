@@ -30,6 +30,7 @@ import {
   createInitialState,
   currentClaimableInk,
   devForceDue,
+  isLessonUnlocked,
   earlyCraft,
   finalize,
   passPlacement,
@@ -52,6 +53,12 @@ import {
 import { resolveUiTier } from "../src/engine/milestones";
 import { getLabel, labelText } from "../src/lib/uiLabels";
 import { VAULTS_PARKED } from "../src/lib/featureFlags";
+import { canOpenLesson, lessonAccess } from "../src/engine/devAccess";
+import { buildLessonPlan } from "../src/engine/lessonPlan";
+import { createStepQueue, queueCanGoNext, queueCommitsProgress, queueJump } from "../src/engine/stepQueue";
+import { buildDevFixture } from "../src/store/devFixtures";
+import { useDevModeStore } from "../src/store/devMode";
+import { useBadraStore } from "../src/store/useBadraStore";
 
 let passed = 0;
 const failures: string[] = [];
@@ -472,6 +479,59 @@ test("Labels per tier follow SPEC §4", () => {
   assert.equal(labelText(getLabel("review", 3)), `مُرَاجَعَة${boost}`);
 });
 
+/* ======================= Dev Mode (opt-in, never touches progress) ======================= */
+
+test("Dev Mode defaults to off, and toggles without touching the game store", () => {
+  assert.equal(useDevModeStore.getState().devMode, false, "off by default");
+  assert.equal(useDevModeStore.getState().toolsRevealed, false, "the QA drawer is hidden by default");
+  // A learner with real progress: Chapter 1 + a Vault, FSRS cards and Ink.
+  useBadraStore.setState(buildDevFixture(4, Date.UTC(2026, 0, 1)));
+  const snapshot = (s: ReturnType<typeof useBadraStore.getState>) =>
+    JSON.stringify({ c: s.completedLessonIds, w: s.unlockedWords, m: s.milestone, i: s.ink, ch: s.charms, v: s.highestVaultCleared });
+  const before = snapshot(useBadraStore.getState());
+  useDevModeStore.getState().setDevMode(true);
+  assert.equal(useDevModeStore.getState().devMode, true);
+  assert.equal(snapshot(useBadraStore.getState()), before, "turning Dev Mode on writes nothing to progress");
+  useDevModeStore.getState().toggleDevMode();
+  assert.equal(useDevModeStore.getState().devMode, false);
+  useDevModeStore.getState().setDevMode(true);
+  useDevModeStore.getState().exitDev();
+  assert.deepEqual([useDevModeStore.getState().devMode, useDevModeStore.getState().toolsRevealed], [false, false], "Exit Dev turns both off");
+  assert.equal(snapshot(useBadraStore.getState()), before, "completion, unlocked words, FSRS cards, milestone and Ink are unchanged");
+  assert.ok(!("devMode" in useBadraStore.getState()), "Dev Mode is not part of the persisted game state");
+});
+
+test("Dev Mode opens every lesson; off, the learner's real locks are back exactly", () => {
+  const fresh = createInitialState();
+  const afterCh1 = buildDevFixture(4, Date.UTC(2026, 0, 1));
+  for (const state of [fresh, afterCh1]) {
+    for (const id of LESSON_IDS) {
+      const real = state.completedLessonIds.includes(id) ? "done" : isLessonUnlocked(state, id) ? "next" : "locked";
+      assert.equal(lessonAccess(state, id, false), real, `${id}: Dev Mode off is the normal lock`);
+      assert.equal(lessonAccess(state, id, true), real === "locked" ? "dev" : real, `${id}: Dev Mode marks bypassed nodes "dev", never "done"`);
+      assert.equal(canOpenLesson(state, id, true), true, `${id}: Dev Mode opens it`);
+      assert.equal(canOpenLesson(state, id, false), real !== "locked");
+    }
+  }
+  assert.equal(lessonAccess(fresh, "L2-1", false), "locked");
+  assert.equal(lessonAccess(fresh, "L1-1", true), "next", "a learner's real next lesson stays 'next'");
+  assert.equal(lessonAccess(afterCh1, "L1-P", true), "done", "real completion keeps its checkmark in Dev Mode");
+});
+
+test("Step jumper: free-navigation (ungraded) runs only, in range, and the run never commits progress", () => {
+  const steps = buildLessonPlan("L2-1").steps;
+  assert.equal(steps.length, 12);
+  const preview = createStepQueue(steps, { replay: true });
+  assert.equal(queueJump(preview, 11).index, 11, "jump straight to Beat 12");
+  assert.equal(queueJump(preview, 1).index, 1, "Beat 2 (the ear contrast)");
+  assert.equal(queueJump(preview, 12), preview, "out of range is ignored");
+  assert.equal(queueJump(preview, -1), preview);
+  assert.equal(queueCanGoNext(queueJump(preview, 11)), true, "Next (Finish) works on the last step");
+  assert.equal(queueCommitsProgress(preview), false, "a dev preview saves nothing");
+  const learner = createStepQueue(steps);
+  assert.equal(queueJump(learner, 11), learner, "a normal graded run can't jump");
+  assert.equal(queueCommitsProgress(learner), true);
+});
 /* ======================= Report ======================= */
 
 for (const f of failures) console.error(`✗ ${f}`);

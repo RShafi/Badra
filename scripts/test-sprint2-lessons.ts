@@ -1254,8 +1254,11 @@ test("Replay Mode: a completed lesson starts on step 0 with Back / Next unlocked
   assert.deepEqual(afterReplay, done, "word schedules, Ink and completion are untouched");
   // The runner only reaches completeLesson outside a replay, and re-keys the route on every visit.
   const runner = readFileSync(new URL("../src/components/lesson/LessonRunner.tsx", import.meta.url), "utf8");
-  assert.ok(runner.indexOf("if (start.isReplay)") > 0 && runner.indexOf("if (start.isReplay)") < runner.indexOf("store.completeLesson("), "replay returns before completeLesson");
-  assert.match(readFileSync(new URL("../src/components/lesson/LessonRoute.tsx", import.meta.url), "utf8"), /<LessonRunner key=\{visit\}/);
+  // A Dev Mode preview takes the same early return: it never completes, unlocks or reviews anything.
+  const guard = runner.indexOf("if (start.isReplay || devPreview)");
+  assert.ok(guard > 0 && guard < runner.indexOf("store.completeLesson("), "replay and dev preview return before completeLesson");
+  assert.match(runner, /useStepQueue\(start\.plan\.steps, \{ replay: start\.isReplay \|\| devPreview \}\)/, "a dev preview is ungraded, like a replay");
+  assert.match(readFileSync(new URL("../src/components/lesson/LessonRoute.tsx", import.meta.url), "utf8"), /<LessonRunner key=\{`\$\{visit\}:/);
 });
 
 test("Root popovers ({root:id}): letters, core meaning and only the words taught so far (minus the drill's own)", () => {

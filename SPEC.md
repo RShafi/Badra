@@ -384,9 +384,17 @@ src/
     └── useBadraStore.ts        # monotonic milestones, hasHydrated
 ```
 
-### QA Harness (`?dev=1`)
-Hidden unless `?dev=1` is present in the URL: 1-click buttons to jump to Milestone `0 / 1 / 2 / 3 / 4`, add `+500 Ink`, fast-forward idle clock `+6h`, force `6 FSRS cards due`, switch `UI Tier 1 / 2 / 3`, and `Reset all progress` (two taps: `Reset all progress` → `Confirm reset?`; clears every `badra…` localStorage key, resets the store to the fresh-player state, closes the drawer and routes to `/`).
+### QA Harness (`?dev=1`) & Dev Mode
+Hidden unless opted in (`?dev=1`, or the Settings gesture below): 1-click buttons to jump to Milestone `0 / 1 / 2 / 3 / 4`, add `+500 Ink`, fast-forward idle clock `+6h`, force `6 FSRS cards due`, switch `UI Tier 1 / 2 / 3`, and `Reset all progress` (two taps: `Reset all progress` → `Confirm reset?`; clears every `badra…` localStorage key, resets the store to the fresh-player state, closes the drawer and routes to `/`).
 
+**Dev Mode (Unlock All)** (`src/store/devMode.ts`, kept out of `GameState`): the drawer opens only after an opt-in, either `?dev=1` (per tab; `?dev=0` hides it) or five quick taps on the Settings title. Its prominent **Dev Mode (Unlock All)** switch is off by default and is persisted in its own `badra-dev-mode` localStorage key, so a phone reload stays in Dev Mode. While it is on:
+- A slim **DEV MODE** pill with a one-tap **Exit Dev** shows under the app header and inside the lesson header. Exit Dev turns Dev Mode off, hides the drawer and drops `?dev` from the URL.
+- `/learn` opens every node. Nodes the learner hasn't reached are marked "Unlocked (Dev)", and checkmarks stay only on real completions (`lessonAccess()` in `src/engine/devAccess.ts`).
+- Any lesson deep link opens as an ungraded **dev preview**: free Back / Next like Replay Mode, a **Step jumper** (`1 / 12 · …`, `queueJump`), and nothing completed, unlocked, reviewed or awarded. Finishing offers the next lesson in path order.
+- `/roots` opens before Milestone 2 and shows every root family. Roots and words the learner hasn't grown are labeled "Dev preview", and locked words get a tap-to-play button.
+- The drawer adds quick links to `/learn`, `/roots` and `/battle`; Vaults stay out of the learner nav.
+
+Turning Dev Mode off re-checks the real locks at once: a dev-only lesson returns to `/learn`, and an unlocked one restarts as a normal run. Progress, FSRS cards and completion are never touched. "Reset all progress" keeps the Dev Mode setting.
 ---
 
 ## 10. v0.1.5 Playtest Overhaul: Teach-First Lessons, Final-Ba Audio & Word-Forge Vaults

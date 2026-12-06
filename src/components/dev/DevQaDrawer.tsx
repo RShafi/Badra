@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
 import { currentClaimableInk } from "@/engine/gameState";
@@ -11,6 +11,7 @@ import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { useNow } from "@/hooks/useNow";
 import { cn } from "@/lib/cn";
 import { useDevMode } from "@/lib/devMode";
+import { useDevModeStore } from "@/store/devMode";
 import { DEV_CLOCK_STEP_MS, selectUiTier, selectWordCount, useBadraStore } from "@/store/useBadraStore";
 
 const MILESTONES: Milestone[] = [0, 1, 2, 3, 4];
@@ -27,10 +28,19 @@ function Row({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-/** Hidden QA harness (SPEC §9). Rendered only with `?dev=1`. */
+/**
+ * Hidden QA harness (SPEC §9). Shown only after an opt-in: `?dev=1`, five quick taps on the Settings title, or
+ * Dev Mode already on. Holds the "Dev Mode (Unlock All)" switch and, while it is on, quick links (the parked
+ * Vaults included: `/battle` stays out of the learner nav).
+ */
 export function DevQaDrawer() {
   const enabled = useDevMode();
+  const devMode = useDevModeStore((s) => s.devMode);
+  const setDevMode = useDevModeStore((s) => s.setDevMode);
+  const toggleDevMode = useDevModeStore((s) => s.toggleDevMode);
   const router = useRouter();
+  // Lessons have a sticky footer (Back / Check / Next): the button floats above it there, never over it.
+  const inLesson = /^\/learn\/[^/]+/.test(usePathname());
   const [open, setOpen] = useState(false);
   // "Reset all progress" needs a second tap ("Confirm reset?"); closing the drawer cancels it.
   const [confirmReset, setConfirmReset] = useState(false);
@@ -41,6 +51,8 @@ export function DevQaDrawer() {
   const resetAll = () => {
     if (!confirmReset) return setConfirmReset(true);
     store.dev.reset();
+    // The reset clears every `badra…` key; Dev Mode is a tester setting, not progress, so it stays as it was.
+    setDevMode(devMode);
     toggle(false);
     router.push("/");
   };
@@ -57,7 +69,12 @@ export function DevQaDrawer() {
   const due = now === null ? 0 : quickReviewQueue(store, now).length;
 
   return (
-    <div className="fixed right-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-end gap-2 lg:right-6 lg:bottom-6">
+    <div
+      className={cn(
+        "fixed right-3 z-50 flex flex-col items-end gap-2 lg:right-6",
+        inLesson ? "bottom-[calc(6.5rem+env(safe-area-inset-bottom))]" : "bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-6",
+      )}
+    >
       {open ? (
         <SurfacePlate
           tone="elevated"
@@ -69,6 +86,23 @@ export function DevQaDrawer() {
             <h2 className="font-extrabold text-ink">Dev QA</h2>
             <span className="text-xs text-ink-muted">?dev=1</span>
           </div>
+
+          <section className="mb-3">
+            <CeramicButton
+              size="sm"
+              fullWidth
+              role="switch"
+              aria-checked={devMode}
+              variant={devMode ? "learn" : "neutral"}
+              onClick={toggleDevMode}
+              className="justify-between"
+              data-qa="dev-mode-switch"
+            >
+              <span>Dev Mode (Unlock All)</span>
+              <span className="text-xs font-extrabold">{devMode ? "ON" : "OFF"}</span>
+            </CeramicButton>
+            <p className="mt-1.5 text-xs text-ink-muted">Opens every lesson and root, with free Back / Next and a step jumper. Nothing is saved while it is on.</p>
+          </section>
 
           <dl className="mb-4 flex flex-col gap-1 rounded-xl border border-divider bg-surface p-3 text-xs">
             <Row label="Milestone" value={store.milestone} />
@@ -130,11 +164,22 @@ export function DevQaDrawer() {
             </div>
           </section>
 
-          <section className="mb-3 grid grid-cols-1 gap-1.5">
-            <CeramicButton size="sm" href="/battle?dev=1" data-qa="dev-battle">
-              Vaults (parked)
-            </CeramicButton>
-          </section>
+          {devMode ? (
+            <section className="mb-3" aria-label="Quick links">
+              <h3 className="mb-1.5 text-xs font-bold text-ink-muted">Quick links</h3>
+              <div className="grid grid-cols-3 gap-1.5">
+                <CeramicButton size="sm" href="/learn" onClick={() => toggle(false)} data-qa="dev-link-learn">
+                  Learn
+                </CeramicButton>
+                <CeramicButton size="sm" href="/roots" onClick={() => toggle(false)} data-qa="dev-link-roots">
+                  Roots
+                </CeramicButton>
+                <CeramicButton size="sm" href="/battle" onClick={() => toggle(false)} data-qa="dev-battle">
+                  Vaults
+                </CeramicButton>
+              </div>
+            </section>
+          ) : null}
 
           <CeramicButton
             size="sm"

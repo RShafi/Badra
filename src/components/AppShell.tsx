@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { DevModeBar } from "@/components/dev/DevModeBar";
 import { DevQaDrawer } from "@/components/dev/DevQaDrawer";
 import { NavShell } from "@/components/nav/NavShell";
 import { SettingsDrawer } from "@/components/nav/SettingsDrawer";
 import { useNow } from "@/hooks/useNow";
 import { setAudioEnabled } from "@/lib/audio";
 import { VAULTS_PARKED } from "@/lib/featureFlags";
+import { hydrateDevMode } from "@/store/devMode";
 import { selectWordCount, useBadraStore } from "@/store/useBadraStore";
 
 /** Client root: loads persisted state, keeps time-based milestones fresh, and wires the nav. */
@@ -19,10 +22,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const soundEnabled = useBadraStore((s) => s.soundEnabled);
   const now = useNow();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const pathname = usePathname();
 
   useEffect(() => {
+    // Dev Mode first, so a lesson deep link decides its access with it already known.
+    hydrateDevMode();
     void useBadraStore.persist.rehydrate();
   }, []);
+
+  // Dev Mode / the QA drawer: read after mount (hydration-safe) and again on every route change (`?dev=1`).
+  useEffect(() => {
+    hydrateDevMode();
+  }, [pathname]);
 
   // The audio mutex follows the persisted Sound setting.
   useEffect(() => {
@@ -42,6 +53,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         // Ink only buys things in the Vault game, so its counter is parked with it.
         ink={VAULTS_PARKED ? undefined : hydrated ? ink : null}
         onOpenSettings={hydrated ? () => setSettingsOpen(true) : undefined}
+        devBanner={<DevModeBar className="sticky top-14 z-20 mx-auto w-full max-w-5xl border-b border-divider bg-canvas px-4 py-1 lg:top-0 lg:px-8" />}
       >
         {children}
       </NavShell>

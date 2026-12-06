@@ -15,6 +15,7 @@ import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
 import { charmLabel, tilePowerLine } from "@/lib/vaultInfo";
 import { roleLabel } from "@/lib/uiLabels";
+import { useDevModeOn } from "@/store/devMode";
 import { useBadraStore, useUiTier } from "@/store/useBadraStore";
 import { MasteryTestModal } from "./MasteryTestModal";
 
@@ -33,13 +34,14 @@ export function WordInspector({ wordId, onCraft }: { wordId: WordId; onCraft: (w
   const ink = useBadraStore((s) => s.ink);
   const upgradeLevel = useBadraStore((s) => s.upgradeLevel);
   const state = useBadraStore();
+  const devMode = useDevModeOn();
   const [preview, setPreview] = useState<StarTier>(progress?.starTier ?? 1);
   const [testing, setTesting] = useState(false);
   const root = word.rootId ? ROOTS[word.rootId] : null;
   const role = isPatternRole(word.role) ? word.role : null;
   const leveled = role !== null;
 
-  if (!progress) return <LockedWord wordId={wordId} ink={ink} canCraft={Boolean(word.rootId && isRootUnlocked(state, word.rootId) && isFeatureUnlocked("idleInk", state.milestone))} onCraft={onCraft} />;
+  if (!progress) return <LockedWord wordId={wordId} devMode={devMode} ink={ink} canCraft={Boolean(word.rootId && isRootUnlocked(state, word.rootId) && isFeatureUnlocked("idleInk", state.milestone))} onCraft={onCraft} />;
 
   const cost = leveled ? levelUpgradeCost(progress.level) : null;
   const testStar = masteryTestTarget(state, wordId);
@@ -140,7 +142,8 @@ export function WordInspector({ wordId, onCraft }: { wordId: WordId; onCraft: (w
   );
 }
 
-function LockedWord({ wordId, ink, canCraft, onCraft }: { wordId: WordId; ink: number; canCraft: boolean; onCraft: (id: WordId) => void }) {
+/** A word the learner hasn't grown. In Dev Mode it is a labeled preview with tap-to-play (nothing unlocks). */
+function LockedWord({ wordId, devMode, ink, canCraft, onCraft }: { wordId: WordId; devMode: boolean; ink: number; canCraft: boolean; onCraft: (id: WordId) => void }) {
   const word = WORDS[wordId];
   const cost = word.craftInkCost;
   return (
@@ -148,11 +151,22 @@ function LockedWord({ wordId, ink, canCraft, onCraft }: { wordId: WordId; ink: n
       <div className="flex items-center gap-2 text-ink-muted">
         <CustomGlyph name="lock" size={18} />
         <span className="text-sm font-semibold">Not grown yet</span>
+        {devMode ? (
+          <span className="ml-auto text-xs font-semibold text-gold-lip" data-qa="dev-preview-word">
+            Dev preview
+          </span>
+        ) : null}
       </div>
       <ArabicText variant="calligraphy" className="text-[40px] text-ink-muted">
         {word.voweled}
       </ArabicText>
       <p className="text-[15px] text-ink">{word.english}</p>
+      {devMode ? (
+        <CeramicButton variant="neutral" size="sm" onClick={() => void playAudio(wordAudioKey(wordId))} className="self-start" data-qa="dev-preview-play">
+          <CustomGlyph name="speaker" size={18} />
+          Hear it
+        </CeramicButton>
+      ) : null}
       {cost !== null && canCraft ? (
         <div className="flex flex-col gap-1.5">
           <CeramicButton variant="gold" fullWidth disabled={ink < cost} onClick={() => onCraft(wordId)} data-qa="craft">

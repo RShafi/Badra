@@ -10,6 +10,7 @@ import {
   queueComplete,
   queueCurrent,
   queueDone,
+  queueJump,
   queueNext,
   queueOnLastStep,
   type QueueItem,
@@ -22,7 +23,8 @@ export type { QueueItem };
 /**
  * React wrapper around the pure step queue (`src/engine/stepQueue.ts`). First run: a missed graded step
  * is re-queued once and only the first attempt of each step is kept, so FSRS is never inflated. Replay:
- * free Back / Next, nothing graded or re-queued. A step reached again by Back or Next remounts fresh.
+ * free Back / Next (and, in Dev Mode, the step jumper), nothing graded or re-queued. A step reached again by
+ * Back, Next or a jump remounts fresh.
  */
 export function useStepQueue(steps: readonly LessonStep[], options: { replay?: boolean } = {}) {
   const [state, setState] = useState<StepQueueState<ExerciseOutcome>>(() => createStepQueue<ExerciseOutcome>(steps, options));
@@ -30,6 +32,7 @@ export function useStepQueue(steps: readonly LessonStep[], options: { replay?: b
   const complete = useCallback((outcome: ExerciseOutcome | null) => setState((q) => queueComplete(q, outcome)), []);
   const back = useCallback(() => setState((q) => queueBack(q)), []);
   const next = useCallback(() => setState((q) => queueNext(q)), []);
+  const jump = useCallback((index: number) => setState((q) => queueJump(q, index)), []);
 
   return {
     current: queueCurrent(state),
@@ -41,6 +44,7 @@ export function useStepQueue(steps: readonly LessonStep[], options: { replay?: b
     complete,
     back,
     next,
+    jump,
     canGoBack: queueCanGoBack(state),
     canGoNext: queueCanGoNext(state),
     onLastStep: queueOnLastStep(state),

@@ -5,14 +5,15 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CeramicButton, CustomGlyph, ProgressBar, SurfacePlate, WordTile } from "@/components/ceramic";
 import { LESSON_UI } from "@/data/promptTemplates";
-import { GUIDED_FIRST_CHARMS, LESSONS_BY_ID, lessonLabel } from "@/data/mvpCurriculum";
+import { GUIDED_FIRST_CHARMS, LESSONS, LESSONS_BY_ID, lessonLabel } from "@/data/mvpCurriculum";
 import { ROOTS, WORDS, isPatternRole } from "@/data/mvpLexicon";
 import type { LessonId, WordId } from "@/data/types";
 import type { AttemptSignal } from "@/engine/fsrsEngine";
 import { nextLessonId } from "@/engine/gameState";
 import type { Milestone } from "@/engine/gameTypes";
 import { lessonCompletionInk } from "@/engine/idleEconomy";
-import { buildLessonPlan, lessonWrapUp, stepDrillWords, wordsTaughtBefore } from "@/engine/lessonPlan";
+import { buildLessonPlan, lessonWrapUp, stepDrillWords, wordsTaughtBefore, type LessonStep } from "@/engine/lessonPlan";
+import { DevModeBar } from "@/components/dev/DevModeBar";
 import { CopyScopeProvider } from "@/components/ui/CopyScope";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { stopAudio } from "@/lib/audio";
@@ -28,6 +29,8 @@ import { useStepQueue } from "./useStepQueue";
 interface Summary {
   ink: number;
   isReplay: boolean;
+  /** A Dev Mode preview: nothing was graded or saved. */
+  devPreview?: boolean;
   milestoneBefore: Milestone;
   milestoneAfter: Milestone;
   newWords: WordId[];
@@ -45,17 +48,20 @@ interface Summary {
  * A completed lesson opens in Replay Mode (“Reviewing”): it always starts on the first step, Back and Next
  * move freely, exercises stay playable, and finishing saves nothing (no completion, Ink or FSRS review).
  * “Replay lesson” on the wrap-up starts a fresh session, again on the first step.
+ *
+ * Dev Mode (`devPreview`) runs any lesson the same way as a replay (free Back / Next, nothing graded, nothing
+ * saved: no completion, Ink, unlock or FSRS review) and adds a step jumper to the header.
  */
-export function LessonRunner({ lessonId }: { lessonId: LessonId }) {
+export function LessonRunner({ lessonId, devPreview = false }: { lessonId: LessonId; devPreview?: boolean }) {
   const [session, setSession] = useState(0);
   const replay = () => {
     stopAudio();
     setSession((n) => n + 1);
   };
-  return <LessonSession key={session} lessonId={lessonId} onReplay={replay} />;
+  return <LessonSession key={session} lessonId={lessonId} devPreview={devPreview} onReplay={replay} />;
 }
 
-function LessonSession({ lessonId, onReplay }: { lessonId: LessonId; onReplay: () => void }) {
+function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId; devPreview: boolean; onReplay: () => void }) {
   const router = useRouter();
   const lesson = LESSONS_BY_ID[lessonId];
   const [start] = useState(() => {
@@ -67,7 +73,8 @@ function LessonSession({ lessonId, onReplay }: { lessonId: LessonId; onReplay: (
       plan: buildLessonPlan(lessonId, { starOf: (id) => s.unlockedWords[id]?.starTier }),
     };
   });
-  const queue = useStepQueue(start.plan.steps, { replay: start.isReplay });
+  // A Dev Mode preview navigates like a replay: free Back / Next, nothing graded.
+  const queue = useStepQueue(start.plan.steps, { replay: start.isReplay || devPreview });
   const [summary, setSummary] = useState<Summary | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
   const [footerSlot, setFooterSlot] = useState<HTMLDivElement | null>(null);
@@ -87,16 +94,18 @@ function LessonSession({ lessonId, onReplay }: { lessonId: LessonId; onReplay: (
   useEffect(() => {
     if (!queue.done || finished.current) return;
     finished.current = true;
-    if (start.isReplay) {
+    if (start.isReplay || devPreview) {
       queueMicrotask(() =>
         setSummary({
           ink: 0,
-          isReplay: true,
+          isReplay: start.isReplay,
+          devPreview,
           milestoneBefore: start.milestone,
           milestoneAfter: start.milestone,
           newWords: [],
           masteryChecks: [],
-          next: nextLessonId(useBadraStore.getState()),
+          // A preview offers the next lesson in path order, so Dev Mode can walk the whole path.
+          next: devPreview ? (LESSONS[LESSONS.findIndex((l) => l.id === lessonId) + 1]?.id ?? null) : nextLessonId(useBadraStore.getState()),
         }),
       );
       return;
@@ -129,7 +138,7 @@ function LessonSession({ lessonId, onReplay }: { lessonId: LessonId; onReplay: (
         error: result.ok ? undefined : result.reason,
       }),
     );
-  }, [queue.done, queue.firstOutcomes, lessonId, lesson.wordIds, start]);
+  }, [queue.done, queue.firstOutcomes, lessonId, lesson.wordIds, start, devPreview]);
 
   useLessonKeys({ onEscape: () => (summary ? router.push("/learn") : setConfirmExit(true)) });
 
@@ -144,15 +153,20 @@ function LessonSession({ lessonId, onReplay }: { lessonId: LessonId; onReplay: (
     stopAudio();
     queue.next();
   };
+  const jumpTo = (index: number) => {
+    stopAudio();
+    queue.jump(index);
+  };
   const canGoBack = !summary && queue.canGoBack;
   const canGoNext = !summary && queue.canGoNext;
-  const replay = start.isReplay;
+  const replay = start.isReplay && !devPreview;
+  const freeNav = start.isReplay || devPreview;
 
   const progress = summary ? queue.total : queue.index;
   const finishLabel = queue.onLastStep ? "Finish" : "Next";
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-canvas" data-replay={replay ? "1" : undefined}>
+    <div className="flex min-h-[100dvh] flex-col bg-canvas" data-replay={replay ? "1" : undefined} data-dev-preview={devPreview ? "1" : undefined}>
       {/* Header and footer share the lesson card's centered column, so on desktop they line up with it. */}
       <header className="sticky top-0 z-20 border-b border-divider bg-canvas">
         <div className="mx-auto flex h-14 w-full max-w-2xl items-center gap-3 px-4" data-qa="lesson-header">
@@ -177,6 +191,11 @@ function LessonSession({ lessonId, onReplay }: { lessonId: LessonId; onReplay: (
             </span>
           ) : null}
         </div>
+        {devPreview ? (
+          <div className="mx-auto w-full max-w-2xl border-t border-divider px-4 py-1">
+            <DevModeBar>{summary ? null : <StepJumper steps={start.plan.steps} index={queue.index} onJump={jumpTo} />}</DevModeBar>
+          </div>
+        ) : null}
       </header>
 
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-6 lg:py-10" data-lesson={lessonId}>
@@ -214,7 +233,7 @@ function LessonSession({ lessonId, onReplay }: { lessonId: LessonId; onReplay: (
             </CeramicButton>
             {/* The step's own Check / Continue lands here (FooterAction). */}
             <div ref={setFooterSlot} className="flex min-w-0 flex-1 justify-end gap-3 [&>*]:flex-1" data-qa="lesson-primary" />
-            {replay ? (
+            {freeNav ? (
               <CeramicButton
                 variant="neutral"
                 size="lg"
@@ -233,6 +252,28 @@ function LessonSession({ lessonId, onReplay }: { lessonId: LessonId; onReplay: (
 
       {confirmExit ? <ExitDialog onStay={() => setConfirmExit(false)} onLeave={() => router.push("/learn")} /> : null}
     </div>
+  );
+}
+
+/** Dev Mode step jumper: a compact native picker ("Step 5 / 12 · word build"), one tap on a phone. */
+function StepJumper({ steps, index, onJump }: { steps: readonly LessonStep[]; index: number; onJump: (index: number) => void }) {
+  return (
+    <label className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-ink-muted">
+      Step
+      <select
+        value={index}
+        onChange={(e) => onJump(Number(e.target.value))}
+        aria-label="Jump to step"
+        data-qa="step-jumper"
+        className="h-9 min-w-0 max-w-full rounded-lg border border-divider bg-surface-elevated px-2 text-sm font-bold text-ink"
+      >
+        {steps.map((step, i) => (
+          <option key={step.id} value={i}>
+            {i + 1} / {steps.length} · {step.kind.replace(/_/g, " ")}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 
@@ -273,7 +314,7 @@ function LessonSummary({ lessonId, summary, onReplay }: { lessonId: LessonId; su
   const primaryHref = vaultsUnlocked ? "/battle" : summary.next ? `/learn/${summary.next}` : "/learn";
   const primaryLabel = vaultsUnlocked ? "Crack your first Vault" : summary.next ? `Next: Lesson ${lessonLabel(summary.next)}` : "Back to Learn";
   // Ink belongs to the Vault game: while it is parked, the wrap-up is about the words only.
-  const showInk = !VAULTS_PARKED && !summary.isReplay;
+  const showInk = !VAULTS_PARKED && !summary.isReplay && !summary.devPreview;
 
   useLessonKeys({ onEnter: () => router.push(primaryHref) });
 
@@ -290,10 +331,14 @@ function LessonSummary({ lessonId, summary, onReplay }: { lessonId: LessonId; su
   }
 
   return (
-    <div className="flex flex-col gap-5" data-qa="lesson-summary" data-replay={summary.isReplay ? "1" : undefined}>
+    <div className="flex flex-col gap-5" data-qa="lesson-summary" data-replay={summary.isReplay ? "1" : undefined} data-dev-preview={summary.devPreview ? "1" : undefined}>
       <div className="text-center">
         <p className="text-sm font-semibold text-ink-muted" data-qa="lesson-complete">
-          {summary.isReplay ? `Lesson ${lessonLabel(lessonId)} reviewed` : `Lesson ${lessonLabel(lessonId)} complete`}
+          {summary.devPreview
+            ? `Lesson ${lessonLabel(lessonId)} previewed`
+            : summary.isReplay
+              ? `Lesson ${lessonLabel(lessonId)} reviewed`
+              : `Lesson ${lessonLabel(lessonId)} complete`}
         </p>
         <h1 className="text-[28px] font-extrabold tracking-[-0.02em] text-ink">{lesson.title}</h1>
         {showInk ? (
@@ -309,7 +354,11 @@ function LessonSummary({ lessonId, summary, onReplay }: { lessonId: LessonId; su
         </SurfacePlate>
       ) : null}
 
-      {summary.isReplay ? (
+      {summary.devPreview ? (
+        <p className="text-center text-[15px] text-ink-muted" data-qa="dev-preview-note">
+          Dev preview: nothing was saved. Your progress and review schedule stay as they were.
+        </p>
+      ) : summary.isReplay ? (
         <p className="text-center text-[15px] text-ink-muted" data-qa="replay-note">
           Replays are for practice: your progress and review schedule stay as they were.
         </p>
