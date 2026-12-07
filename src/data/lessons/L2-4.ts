@@ -113,7 +113,7 @@ export const L2_4: LessonManifest = {
       note: "Tap the three {root} letters inside {definite:nazir}.",
       hint: "Skip {al} at the front and the long {alif} pattern letter—look for {nun}, {dha}, and {ra}.",
       // The brief's on-reveal line opens with praise ("Nice work"), so it shows after a right answer only.
-      onCorrect: "Nice work—even with {al} blended onto the front and {alif} stretching the {pattern}, {nun}, {dha}, and {ra} still stand out as gold {root:nzr}.",
+      onCorrect: "Nice work—even with {al} at the front and {alif} in the middle, the core {root:nzr} root is right there inside {definite:nazir}.",
     },
     // 10. Blind payoff: the ن-ظ-ر words (النَّاظِر with its blend) against L2-3 / L2-2 foils; the FSRS signal for all three.
     {

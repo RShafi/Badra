@@ -22,6 +22,8 @@ Human-written lesson copy is used verbatim (CLAUDE.md). A finding on owner copy 
   - A short punchy praise line on a mechanical drill ("Nice!", "Got it!") is fine. A named bridge to a later lesson ("In Lesson 2, you'll unlock the rest of this word family") is fine.
   - Component fallbacks follow the same rule. When a step has its own right-answer line, the component shows that line instead of a generic one.
   - `npm run validate` enforces this on lesson, template and UI copy (`vagueCopyErrors` in `src/data/copyLint.ts`). `test-sprint2-lessons.ts` checks the step components' hardcoded strings.
+- **Describe the Arabic, not the UI paint.** Never narrate highlight colors in success feedback ("stand out as gold", "the green {pattern}"): the highlight already shows them. Say what the letters are or do ("{alif} belongs to the {pattern}"). Never pile up three transliterated letter names right before a `{root:..}` token when naming the root itself is cleaner. Write "the core {root:nzr} root is right there inside {definite:nazir}", not "{nun}, {dha}, and {ra} still stand out as gold {root:nzr}".
+  - A wrong-answer hint may point to a color the learner can see on screen ("Look at the green {alif} right after the first {root} letter"), because that helps a stuck learner. A right-answer line never does.
 - **Only direct teaching terms.** Use: letter, dot, short vowel, long vowel, sukun, connecting / non-connecting letter, 3-letter root, word pattern.
 - **No metaphors.** Not boat, hinge, stopper, mold, bridge or wall.
 - **Sentence case** everywhere, including labels and buttons.

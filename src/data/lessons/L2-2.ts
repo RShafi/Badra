@@ -105,7 +105,7 @@ export const L2_2: LessonManifest = {
       note: "Tap the three {root} letters inside {word:malum}.",
       hint: "Watch the two {mim} letters—the first {cluster:malum:0} belongs to the {pattern}, while the last {mim} belongs to {root:alm}. Skip {waw} too.",
       // The brief's on-reveal line opens with praise ("Sharp eye"), so it shows after a right answer only.
-      onCorrect: "Sharp eye—the first {mim} and {waw} are the green {pattern}, while {ayn}, {lam}, and the final {mim} are gold {root:alm}.",
+      onCorrect: "Sharp eye—the first {mim} and {waw} belong to the {pattern}, while the final {mim} is part of the {root:alm} root.",
     },
     // 10. Blind payoff: the ع-ل-م mix against Chapter 1 / L2-1 foils (the FSRS signal for مَعْلَم and مَعْلُوم).
     {

@@ -365,6 +365,11 @@
   - Beats 8, 11, 12: `مَنْظَر` means "view" everywhere. The lexicon English "View / Lookout" became "View" (SPEC §row too). The Beat 8 answer is "A view" and the stack row reads "Place pattern · A view". A decode step's `compareGloss` now also sets the meaning its word popovers show (`CopyScope.glosses`, from `LessonRunner`), so the `مَكْتَب` popover says "office", like its card.
   - Beat 10: new `payoff` `roundHints`: each round's wrong-answer hint names the cue of the word it played (three short a's in naẓara, the held n in an-nāẓir, the opening ma- in manẓar). The compiler rejects a hint for a word that isn't a round. The shared hint is gone.
   - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 122/122 (new L2-4 review test), Vault 22/22, tsc, eslint, `npm run build`, `npm run crawl -- L2-4` and `-- L2-3`: 0 problems (only the existing `hafiz` clip flagged).
+- [x] `S9-36` Describe the Arabic, not the UI paint (owner copy fix and rubric rule).
+  - L2-4 Beat 9 uses the owner's line verbatim, with its Arabic as a token: "Nice work—even with {al} at the front and {alif} in the middle, the core {root:nzr} root is right there inside {definite:nazir}."
+  - Sweep of L1-1 → L2-4: right-answer lines that narrated highlight colors are rewritten (L2-1, L2-2 and L2-3 Beat 9). Wrong-answer hints that point to a green letter on screen (L1-P, L2-1 Beats 5 / 12, L2-3 Beat 5) stay, because they help a stuck learner.
+  - Rule: `docs/LESSON_QA_RUBRIC.md` §1, "Describe the Arabic, not the UI paint". A Sprint 2 test fails on gold / green in any manifest's `onCorrect`.
+  - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 123/123, Vault 22/22, tsc, eslint, `npm run build`, `npm run crawl -- L2-4`: 0 problems (only the existing `hafiz` clip flagged).
 
 ## QA & Bug Queue
 - [x] `QA-01` (verified in S2-06: automated clip checks pass on WordTiles, phrases, morph stage and option tiles in both fonts at both viewports) Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles. Home chips, seal words, root rows, and the Tier 3 label pass automated clip checks in S1-06. `WordTile` still has no rendering surface until S2-03.

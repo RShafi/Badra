@@ -102,7 +102,7 @@ export const L2_1: LessonManifest = {
       prompt: "This word puts {alif} and {lam} standing right next to each other. Tap the three {root} letters inside {word:alim}.",
       hint: "Remember: {alif} leaves a gap after it and belongs to the {pattern}, while {lam} connects straight into {mim}.",
       // The brief's on-reveal line opens with "Nice!", so it shows after a right answer only.
-      onCorrect: "Nice! {alif} is the green {pattern} letter, and {ayn}, {lam}, and {mim} are the gold {root:alm} letters.",
+      onCorrect: "Nice! {alif} is the {pattern} letter, and the other three letters are the {root:alm} root.",
     },
     // 10. Blind payoff with Chapter 1 foils (the FSRS signal for عَلِمَ and عَالِم).
     {

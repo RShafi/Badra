@@ -1949,7 +1949,7 @@ test("L2-1: every line of copy is the human brief, verbatim (Arabic as tokens); 
     {
       prompt: "This word puts alif and lam standing right next to each other. Tap the three root letters inside عَالِم.",
       hint: "Remember: alif leaves a gap after it and belongs to the pattern, while lam connects straight into mim.",
-      onCorrect: "Nice! alif is the green pattern letter, and ʿayn, lam, and mim are the gold ع-ل-م letters.",
+      onCorrect: "Nice! alif is the pattern letter, and the other three letters are the ع-ل-م root.",
     },
     {
       prompt: "No hints this time. Tap play and pick the word you hear.",
@@ -2246,7 +2246,7 @@ test("L2-2: every line of copy is the human brief, verbatim (Arabic as tokens); 
     {
       note: "Tap the three root letters inside مَعْلُوم.",
       hint: "Watch the two mim letters—the first مَـ belongs to the pattern, while the last mim belongs to ع-ل-م. Skip waw too.",
-      onCorrect: "Sharp eye—the first mim and waw are the green pattern, while ʿayn, lam, and the final mim are gold ع-ل-م.",
+      onCorrect: "Sharp eye—the first mim and waw belong to the pattern, while the final mim is part of the ع-ل-م root.",
     },
     {
       note: "Which word did you hear?",
@@ -2503,7 +2503,7 @@ test("L2-3: every line of copy is the human brief, verbatim (Arabic as tokens); 
     {
       note: "Tap the three root letters inside مَحْفُوظ.",
       hint: "Skip the pattern letters مَـ at the front and waw near the end—look for ḥa, fa, and ẓa.",
-      onCorrect: "Sharp eye—مَـ and waw are the green pattern, while ḥa, fa, and ẓa are gold ح-ف-ظ.",
+      onCorrect: "Sharp eye—مَـ and waw belong to the pattern, and the ح-ف-ظ root sits right between them.",
     },
     {
       note: "Which word did you hear?",
@@ -2938,6 +2938,14 @@ test("L2-4 QA review: spoiler-safe build hint, one sound per blend label, one sh
   assert.match(payoff.roundHints.nazir ?? "", /held n/);
   assert.match(payoff.roundHints.manzar ?? "", /ma-/);
   assert.throws(() => compileManifest({ id: "L2-4", steps: [{ kind: "payoff", words: ["nazara"], roundHints: { nazir: "Listen again." } }] }), /roundHints names nazir/);
+  // Beat 9: the owner's line, verbatim (النَّاظِر as its token).
+  assert.equal(m[8].onCorrect, "Nice work—even with {al} at the front and {alif} in the middle, the core {root:nzr} root is right there inside {definite:nazir}.");
+});
+
+test("Rubric: describe the Arabic, not the UI paint (no highlight colors narrated in any right-answer line)", () => {
+  for (const [id, manifest] of Object.entries(LESSON_MANIFESTS)) {
+    manifest.steps.forEach((st, i) => assert.doesNotMatch(st.onCorrect ?? "", /\b(gold|golden|green)\b/i, `${id} beat ${i + 1}`));
+  }
 });
 
 

@@ -119,7 +119,7 @@ export const L2_3: LessonManifest = {
       note: "Tap the three {root} letters inside {word:mahfuz}.",
       hint: "Skip the {pattern} letters {cluster:mahfuz:0} at the front and {waw} near the end—look for {hha}, {fa}, and {dha}.",
       // The brief's on-reveal line opens with praise ("Sharp eye"), so it shows after a right answer only.
-      onCorrect: "Sharp eye—{cluster:mahfuz:0} and {waw} are the green {pattern}, while {hha}, {fa}, and {dha} are gold {root:hfz}.",
+      onCorrect: "Sharp eye—{cluster:mahfuz:0} and {waw} belong to the {pattern}, and the {root:hfz} root sits right between them.",
     },
     // 10. Blind payoff: the ح-ف-ظ words against L2-1 / L2-2 / Chapter 1 foils (the FSRS signal for all three).
     {
