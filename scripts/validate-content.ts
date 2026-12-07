@@ -48,6 +48,7 @@ import { LESSON_UI, PROMPT_TEMPLATES, TEACH_TEMPLATES } from "../src/data/prompt
 import type { WordId } from "../src/data/types";
 import { NON_CONNECTORS, letterClusters, matchesUnvoweled, splitArabicTokens, splitDefiniteArticle, stripHarakat, stripPunctuation } from "../src/engine/arabicUtils";
 import { DOT_OPTIONS, MAX_SAME_MECHANIC_RUN, compileLesson, isGradedStep, sameDots, stepSpoilerWords, storySentences, type LessonStep } from "../src/engine/lessonPlan";
+import { phraseChunks, phraseWords } from "../src/lib/phrasePlayback";
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const errors: string[] = [];
@@ -196,7 +197,7 @@ for (const key of CLIPS_AWAITING_VOICE) check(AUDIO_CLIPS_BY_KEY.has(key), "audi
 
 /** Capitalized words allowed mid-sentence (proper nouns, product terms, keys). */
 const PROPER = new Set([
-  "Arabic", "English", "French", "Scottish", "I", "Chapter", "Lesson", "Ink", "Vault", "Vaults", "Root", "Garden", "Learn", "Roots",
+  "Arabic", "English", "French", "Scottish", "I", "Chapter", "Chapters", "Lesson", "Lessons", "Ink", "Vault", "Vaults", "Root", "Garden", "Learn", "Roots",
   "Space", "Enter", "Settings", "Quick", "Review", "Boss", "Practice", "Mastery", "Check", "Everyday", "Words", "Badra",
 ]);
 const METAPHORS = /\b(boat|hinge|stopper|mold|bridge|wall)s?\b/i;
@@ -418,7 +419,7 @@ function checkSpecRefs(where: string, spec: StepSpec) {
 const ID_KEYS: ReadonlySet<string> = new Set([
   "kind", "wordId", "from", "lookAlikeId", "compareWith", "words", "wordIds", "options", "target", "show", "pair",
   "letter", "insert", "letters", "marks", "rootId", "pattern", "duel", "setId", "family", "dots", "glue", "introduces",
-  "extras", "families", "vowel", "tiles", "tone", "contrast", "foils", "lookAlike", "forms", "introducesRoot", "contrastWith", "definite", "joins",
+  "extras", "families", "vowel", "tiles", "tone", "contrast", "foils", "lookAlike", "forms", "introducesRoot", "contrastWith", "definite", "joins", "rootIds",
 ]);
 
 /**
@@ -585,7 +586,27 @@ function checkStep(where: string, step: LessonStep) {
     }
     case "story": {
       if (step.display.type === "story") for (const x of storySentences(step.display.lessonId)) checkStoryAudio(where, x.text);
+      if (step.display.type === "sentence") {
+        const sentence = storySentences(step.display.lessonId)[step.display.index];
+        check(sentence, where, `no story sentence ${step.display.index}`);
+        if (sentence) checkStoryAudio(where, sentence.text);
+      }
       if (step.display.type === "families") for (const g of step.display.extras?.glue ?? []) check(AUDIO_CLIPS_BY_KEY.has(lexAudioKey({ glue: g })), where, `no clip for glue ${g}`);
+      break;
+    }
+    case "story_check": {
+      check(step.questions.length > 0, where, "a story check needs at least one question");
+      step.questions.forEach((q, i) => {
+        const at = `${where} question ${i + 1}`;
+        check(q.choices.length >= 2 && q.correctIndex >= 0 && q.correctIndex < q.choices.length, at, "answer index out of range");
+        check(new Set(q.choices.map((l) => l.toLowerCase())).size === q.choices.length, at, "two choices say the same thing");
+        check(storySentences(q.show.lessonId)[q.show.index]?.text === q.show.text, at, "the sentence is not the lesson's story text");
+        check(q.copy.prompt && q.copy.wrongHint && q.copy.onCorrect, at, "needs a prompt, a wrong-answer hint and a right-answer line");
+        checkStoryAudio(at, q.show.text);
+        checkCopyStrings(at, q.copy, "copy", true, false);
+        for (const [k, v] of Object.entries(q.copy)) checkLine(`${at} copy.${k}`, v);
+        q.choices.forEach((line, c) => checkLine(`${at} choice ${c + 1}`, line));
+      });
       break;
     }
     case "cousin": {
@@ -615,9 +636,16 @@ function checkStep(where: string, step: LessonStep) {
 
 /* ---------- Stories (owner-vetted read-along sentences) ---------- */
 
-/** Every word of a story sentence plays a clip (a word, glue, passage or story clip). */
+/**
+ * Every word of a story sentence plays a clip (a word, glue, passage or story clip), and a proclitic وَ is never
+ * a tile of its own: it joins the next word, and that joined word has its own natural clip (`wa_al_katib`).
+ */
 function checkStoryAudio(where: string, sentence: string) {
   for (const token of splitArabicTokens(sentence)) check(passageTokenAudioKey(token) && AUDIO_CLIPS_BY_KEY.has(passageTokenAudioKey(token)!), where, `story word "${token}" has no clip`);
+  for (const chunk of phraseChunks(phraseWords(sentence))) {
+    check(chunk.text !== GLUE_WORDS.wa.text, where, `a lone ${GLUE_WORDS.wa.text} tile (it must join the next word)`);
+    if (chunk.words.length > 1) check(chunk.key && AUDIO_CLIPS_BY_KEY.has(chunk.key), where, `joined word "${chunk.text}" has no clip of its own`);
+  }
 }
 
 /** Vetted text a story word may be: a word, a glue word, a phrase or passage word, or `الـ` + a vetted word. */

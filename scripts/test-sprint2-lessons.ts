@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { ARTICLE_AUDIO_KEY, AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, CLIPS_AWAITING_VOICE, contrastAudioKey, definiteAudioKey } from "../src/data/audioManifest";
+import { ARTICLE_AUDIO_KEY, AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, CLIPS_AWAITING_VOICE, contrastAudioKey, definiteAudioKey, wordAudioKey } from "../src/data/audioManifest";
 import { AUDIO_VERSION, staticClipUrl } from "../src/lib/audio";
 import { ONSET_CUTS, TRIM_COPIES, onsetEnd, onsetSource, pausalForm, ttsText } from "./generate-audio";
 import { copyText, glossaryTerms, glossaryTokenErrors, resolveCopy, rootTokenErrors, rootTokens, wordRefIds, wordTokenErrors } from "../src/data/copy";
@@ -27,7 +27,7 @@ import {
 } from "../src/engine/stepQueue";
 import { GLOSSARY, GLOSSARY_IDS, glossaryEntryErrors, isGlossaryId } from "../src/data/entities/glossary";
 import { LETTERS, LETTER_IDS, letterByGlyph, letterCardLabel } from "../src/data/entities/letters";
-import { PATTERN_ENTITIES, familyPatternRows, wordClusterRoles, wordLetterRoles, wordTemplate } from "../src/data/entities/patterns";
+import { PATTERN_ENTITIES, familyPatternRows, phraseTokenRoles, wordClusterRoles, wordLetterRoles, wordTemplate } from "../src/data/entities/patterns";
 import { definiteTransliteration, wordRefInfo, wordTransliteration } from "../src/data/entities/wordRef";
 import { ROLE_TONE } from "../src/components/ceramic/ArabicText";
 import { VOWEL_PAIRS, exampleAudioKey, exampleText, sliceText, vowelPairExamples, vowelSyllables } from "../src/data/entities/vowels";
@@ -91,7 +91,7 @@ import { rootSpotHint, rootSpotResult, rootSpotSelected, rootSpotToggle } from "
 import { ELEVENLABS_LANGUAGE_CODE, ELEVENLABS_MODEL_ID, ELEVENLABS_VOICE_SETTINGS, carrierText, contextFor, wordSpan } from "../src/lib/elevenLabs";
 import { TTS_CONTEXT } from "../src/data/mvpLexicon";
 import { normalizeState } from "../src/store/storage";
-import { chunkPlayback, phraseChunks, phraseWords, playPhrase } from "../src/lib/phrasePlayback";
+import { SENTENCE_GAP_MS, chunkPlayback, phraseChunks, phraseWords, playPassage, playPhrase, type PhraseChunk } from "../src/lib/phrasePlayback";
 
 const CH1 = ["L1-1", "L1-2", "L1-3", "L1-P"] as const;
 
@@ -1615,16 +1615,14 @@ test("duels play one side of a vetted minimal pair", () => {
   }
 });
 
-test("passages: L2-P passage verbatim with 3 phrase taps; L1-P reads its owner-vetted story (its old passage text and clips stay)", () => {
+test("passages: L1-P and L2-P read their owner-vetted stories; both old passage texts and their clips stay", () => {
   const l1 = buildLessonPlan("L1-P").steps;
   const l2 = buildLessonPlan("L2-P").steps;
-  assert.equal(l1.filter((s) => s.kind === "passage" || s.kind === "comprehension" || s.kind === "phrase_fill").length, 0);
+  for (const steps of [l1, l2]) assert.equal(steps.filter((s) => s.kind === "passage" || s.kind === "comprehension" || s.kind === "phrase_fill").length, 0);
   assert.equal(LESSONS.find((l) => l.id === "L1-P")!.passage!.text, "هٰذَا بَاب المَكْتَب. الكَاتِب فِي المَكْتَب. الكِتَاب عَلَى المَكْتَب.", "the L1-P passage text (and so its clip keys) is unchanged");
+  assert.equal(LESSONS.find((l) => l.id === "L2-P")!.passage!.text, "هٰذَا مِفْتَاح البَاب. فَتَحَ الفَاتِح البَاب وَ الكِتَاب مَفْتُوح. العَالِم فِي المَعْلَم وَ الكِتَاب مَحْفُوظ.", "the L2-P passage text (and so its clip keys) is unchanged");
   for (const key of ["passage_L1-P", "passage_L1-P_s0", "passage_L1-P_s1", "passage_L1-P_s2", "passage_L1-P_s0_w2", "passage_L1-P_s1_w0", "passage_L1-P_s2_w0"]) assert.ok(AUDIO_CLIPS.some((c) => c.key === key), key);
-  assert.equal(l2[0].kind === "passage" && l2[0].text, LESSONS.find((l) => l.id === "L2-P")!.passage!.text);
-  assert.equal(l2.filter((s) => s.kind === "phrase_fill").length, 3);
-  const starred = buildLessonPlan("L2-P", { starOf: () => 2 }).steps.find((s) => s.kind === "phrase_fill");
-  assert.equal(starred?.kind === "phrase_fill" && starred.star, 2);
+  for (const key of ["passage_L2-P", "passage_L2-P_s0_w2", "passage_L2-P_s1_w1", "passage_L2-P_s2_w0", "passage_L2-P_s2_w2"]) assert.ok(AUDIO_CLIPS.some((c) => c.key === key), key);
 });
 
 test("/learn summaries: plain teaching copy, no game terms; L2-3 names ẓāʼ and the root about guarding", () => {
@@ -2660,8 +2658,8 @@ test("L2-3 polish: Beat 2 frames ذَلَّ / ظَلَّ as ear-only (muted {hat
   assert.ok(card?.kind === "teach" && card.card.topic === "letters");
   assert.deepEqual(card.card.cardForms, { [LETTERS.hha.glyph]: ["start", "middle"] });
   assert.equal(card.card.isolatedOnly, true);
-  // No other lesson opts in: L2-1's strip keeps its `translit (meaning)` captions.
-  for (const [id, m] of Object.entries(LESSON_MANIFESTS)) if (id !== "L2-3" && id !== "L2-4") for (const st of m.steps) assert.ok(!("contrastNote" in st) && !("contrastLabels" in st) && !("stack" in st) && !(st.kind === "teach_letter" && st.forms), `${id} unchanged`);
+  // No other lesson opts in: L2-1's strip keeps its `translit (meaning)` captions. (L2-P's Chapter 2 summary is a stack too, §12R.)
+  for (const [id, m] of Object.entries(LESSON_MANIFESTS)) if (id !== "L2-3" && id !== "L2-4") for (const st of m.steps) assert.ok(!("contrastNote" in st) && !("contrastLabels" in st) && !("stack" in st && id !== "L2-P") && !(st.kind === "teach_letter" && st.forms), `${id} unchanged`);
   assert.ok(beat12.kind === "family_compare" && beat12.stack);
   assert.equal(beat12.stack.subtitle, "Guarding · Keeping safe");
   assert.deepEqual(beat12.families[0].wordIds.map((id) => beat12.stack!.rows[id]), [
@@ -2948,6 +2946,189 @@ test("Rubric: describe the Arabic, not the UI paint (no highlight colors narrate
   }
 });
 
+
+/* ---------- L2-P: the 7-beat Chapter 2 mini-passage (SPEC §12R) ---------- */
+
+/** A read-along chunk's highlight roles (the reader colors each of its words by the shared rule). */
+const chunkRoles = (chunk: PhraseChunk) => chunk.words.flatMap((w) => phraseTokenRoles(w.token));
+
+const L2P_STORY = [
+  { text: "النَّاظِر فِي المَعْلَم", english: "The observer is at the landmark.", keys: ["al_nazir", "glue_fi", "passage_L2-P_s2_w2"] },
+  { text: "الكِتَاب مَحْفُوظ فِي المَعْلَم", english: "The book is protected at the landmark.", keys: ["passage_L1-P_s2_w0", "mahfuz", "glue_fi", "passage_L2-P_s2_w2"] },
+  { text: "فَتَحَ النَّاظِر وَ الكَاتِب الكِتَاب", english: "The observer and the writer opened the book.", keys: ["fataha", "al_nazir", "wa_al_katib", "passage_L1-P_s2_w0"] },
+] as const;
+
+test("L2-P: the exact 7-beat blueprint, the owner's copy verbatim, nothing auto-taught and nothing graded", () => {
+  const m = LESSON_MANIFESTS["L2-P"].steps;
+  assert.deepEqual(m.map((st) => st.kind), ["preview", "sentence_read", "sentence_read", "sentence_read", "story_check", "story_read", "family_compare"]);
+  assert.deepEqual(m.map((st) => st.note), [
+    "You've learned every {root} and {pattern} in Chapters 1 and 2. Next, you'll read a short three-sentence Arabic scene—one sentence at a time—using only words you already know.",
+    "Read this first sentence from right to left. Tap any word to hear it, then reveal the English when you're ready.",
+    "Read the next sentence from right to left. Tap any word for a quick reminder, then check the English.",
+    "Read the final sentence from right to left to complete the scene, then check the English.",
+    undefined,
+    "Read the full scene from start to finish. Tap any word if you want a quick reminder, or listen to the whole passage straight through.",
+    "Chapter 2 complete—you just read a connected Arabic passage built from roots and patterns you can now break down on sight.",
+  ]);
+  const compiled = compileLesson("L2-P");
+  assert.equal(compiled.steps.length, 7);
+  assert.deepEqual(compiled.autoTaught, []);
+  assert.equal(compiled.steps.filter(isGradedStep).length, 0, "a reading lesson grades nothing (no FSRS signal, nothing re-queued)");
+  assert.deepEqual(compiled.steps.map((st) => (st.kind === "story" ? `story:${st.display.type}` : st.kind)), [
+    "story:roots", "story:sentence", "story:sentence", "story:sentence", "story_check", "story:story", "story:families",
+  ]);
+  // Beat 1 names the three Chapter 2 roots (needs them, teaches nothing) and shows no word of the story.
+  const opener = compiled.steps[0];
+  assert.ok(opener.kind === "story" && opener.display.type === "roots");
+  assert.deepEqual(opener.display.rootIds, ["alm", "hfz", "nzr"]);
+  assert.deepEqual(stepConcepts(opener), { teaches: [], requires: ["root:alm", "root:hfz", "root:nzr"] });
+  // Beats 2-4: one story sentence each, in order, with their eyebrows.
+  compiled.steps.slice(1, 4).forEach((st, i) => {
+    assert.ok(st.kind === "story" && st.display.type === "sentence" && st.display.index === i && st.display.lessonId === "L2-P", `beat ${i + 2}`);
+    assert.equal(st.kind === "story" && st.eyebrow, `Sentence ${i + 1} of 3`);
+  });
+});
+
+test("L2-P story: three vetted sentences, every word unlocked in Chapters 1–2, every clip already on disk, وَ never a tile of its own", () => {
+  assert.deepEqual(STORIES["L2-P"]!.sentences.map((s) => [s.text, s.english]), L2P_STORY.map((s) => [s.text, s.english]));
+  const known = conceptsAfter("L2-4");
+  // Every word only from L1-1..L2-4 (with الـ taught in L1-2, glue فِي in L1-2, وَ in L2-1, and the an-nāẓir blend in L2-4).
+  const pathWords = new Set(LESSONS.filter((l) => l.id !== "L2-P").flatMap((l) => l.wordIds));
+  for (const { text } of L2P_STORY) {
+    for (const token of splitArabicTokens(text)) {
+      const glue = Object.values(GLUE_WORDS).find((g) => g.text === token);
+      const { stem } = splitDefiniteArticle(token);
+      const word = WORD_IDS.find((id) => WORDS[id].voweled.replace(/ّ/gu, "") === stem.replace(/ّ/gu, ""));
+      assert.ok(glue ? known.has(`glue:${glue.id}`) : word && pathWords.has(word) && known.has(`word:${word}`), `${token} is unlocked by L2-4`);
+      if (hasDefiniteArticle(token)) assert.ok(known.has("article") && (!isSunLetterArticle(token) || known.has("article:sun")), `${token}: الـ (and its sun-letter blend) taught`);
+    }
+  }
+  assert.equal(L2P_STORY[0].text.split(" ")[0], definiteForm("nazir"), "النَّاظِر keeps its shadda + fatha, exactly as vetted");
+  // Every word plays an existing clip; the joined وَالكَاتِب plays its own natural clip, never a lone وَ.
+  for (const { text, keys } of L2P_STORY) {
+    const chunks = phraseChunks(phraseWords(text));
+    assert.ok(chunks.every((c) => c.text !== GLUE_WORDS.wa.text), `${text}: no standalone وَ tile`);
+    assert.deepEqual(chunkPlayback(chunks).map((w) => w.key), [...keys]);
+    for (const key of keys) assert.ok(AUDIO_CLIPS_BY_KEY.has(key) && existsSync(`public/audio/${key}.mp3`), `${key} is an existing clip`);
+  }
+  const joined = phraseChunks(phraseWords(L2P_STORY[2].text))[2];
+  assert.deepEqual([joined.text, joined.key, joined.words.map((w) => w.token)], [`${GLUE_WORDS.wa.text}الكَاتِب`, "wa_al_katib", [GLUE_WORDS.wa.text, "الكَاتِب"]]);
+  // The story adds no clip: النَّاظِر keeps `al_nazir` (definite forms are keyed before story words).
+  assert.equal(definiteAudioKey("nazir"), "al_nazir");
+  assert.ok(!AUDIO_CLIPS.some((c) => c.key.startsWith("story_L2-P")), "no new story clip");
+  assert.deepEqual([...CLIPS_AWAITING_VOICE], []);
+});
+
+test("L2-P playback: Beats 2–4 play each sentence word 0 → last (shown rightmost first); Beat 6 plays every sentence in order", async () => {
+  const steps = compileLesson("L2-P").steps;
+  for (const [i, st] of steps.slice(1, 4).entries()) {
+    assert.ok(st.kind === "story" && st.display.type === "sentence");
+    const playable = chunkPlayback(phraseChunks(phraseWords(STORIES["L2-P"]!.sentences[st.display.index].text)));
+    const played: string[] = [];
+    const marks: Array<number | null> = [];
+    await playPhrase(playable, { play: async (key) => (played.push(key), "ended"), pause: async () => {}, alive: () => true, onWord: (n) => marks.push(n) });
+    assert.deepEqual(played, [...L2P_STORY[i].keys], `beat ${i + 2}`);
+    assert.deepEqual(marks.at(-1), null);
+    assert.deepEqual(marks.slice(0, -1), [...marks.slice(0, -1)].sort((a, b) => (a ?? 0) - (b ?? 0)), "marks run in reading order");
+  }
+  const beat6 = steps[5];
+  assert.ok(beat6.kind === "story" && beat6.display.type === "story" && beat6.display.fullPassage && beat6.display.highlight);
+  const played: string[] = [];
+  const marks: Array<{ sentence: number; index: number } | null> = [];
+  const pauses: number[] = [];
+  const how = await playPassage(
+    STORIES["L2-P"]!.sentences.map((s) => chunkPlayback(phraseChunks(phraseWords(s.text)))),
+    { play: async (key) => (played.push(key), "ended"), pause: async (ms) => void pauses.push(ms), alive: () => true, onWord: (mark) => marks.push(mark) },
+  );
+  assert.equal(how, "done");
+  assert.deepEqual(played, L2P_STORY.flatMap((s) => [...s.keys]));
+  assert.deepEqual(marks.slice(0, 3), [{ sentence: 0, index: 0 }, { sentence: 0, index: 1 }, { sentence: 0, index: 2 }]);
+  assert.equal(marks.at(-1), null);
+  assert.equal(pauses.filter((ms) => ms === SENTENCE_GAP_MS).length, 2, "a pause between sentences");
+  // A cut-off clip stops the whole passage and clears the mark.
+  const stopped: string[] = [];
+  const cut = await playPassage([[{ index: 0, token: "x", key: "a" }], [{ index: 0, token: "y", key: "b" }]], { play: async (key) => (stopped.push(key), "aborted"), pause: async () => {}, alive: () => true, onWord: () => {} });
+  assert.deepEqual([cut, stopped], ["cancelled", ["a"]]);
+});
+
+test("L2-P toggles: English hidden at first everywhere; the highlight starts off and the Root / Pattern key shows only while it is on", () => {
+  const src = readFileSync("src/components/lesson/ReadAlong.tsx", "utf8");
+  // Beats 2-4 (one sentence) and Beat 6 (the whole story) both start with English hidden.
+  assert.match(src, /const \[shown, setShown\] = useState\(false\);/);
+  assert.match(src, /const \[english, setEnglish\] = useState\(false\);/);
+  assert.match(src, /\{english !== undefined \? <EnglishToggle shown=\{shown\}/);
+  // The highlight starts off; the key is rendered only while it is on; the words switch to role colors only then.
+  assert.match(src, /const \[roles, setRoles\] = useState\(false\);/);
+  assert.match(src, /\{roles \? <RoleKey \/> : null\}/);
+  assert.equal((src.match(/<RoleKey/g) ?? []).length, 2, "one key for the word pair, one for the highlight toggle");
+  assert.match(src, /highlight=\{roles\}/);
+  assert.match(src, /\{highlight \? \(\s*<ArabicRoles/);
+  assert.match(src, /labels=\{\[LESSON_UI\.highlightRoles, LESSON_UI\.hideHighlights\]\}/);
+  assert.deepEqual([LESSON_UI.highlightRoles, LESSON_UI.hideHighlights, LESSON_UI.hearPassage], ["Highlight roots & patterns", "Hide highlights", "Hear the full passage"]);
+  // With the highlight on, the passage shows both colors (so the key belongs there): roots gold, patterns green, الـ and glue words plain.
+  const roles = STORIES["L2-P"]!.sentences.flatMap((s) => phraseChunks(phraseWords(s.text)).flatMap(chunkRoles));
+  assert.ok(roles.some((r) => r.role === "root") && roles.some((r) => r.role === "pattern"));
+  const nazir = chunkRoles(phraseChunks(phraseWords(L2P_STORY[0].text))[0]);
+  assert.deepEqual(nazir.map((r) => r.role), ["prefix", "prefix", "root", "pattern", "root", "root"]);
+  assert.deepEqual(chunkRoles(phraseChunks(phraseWords(L2P_STORY[0].text))[1]).map((r) => r.role), ["plain", "plain"], "فِي stays plain");
+  const waKatib = chunkRoles(phraseChunks(phraseWords(L2P_STORY[2].text))[2]);
+  assert.deepEqual(waKatib.map((r) => r.role), ["plain", "prefix", "prefix", "root", "pattern", "root", "root"], "a joined وَ stays plain");
+  assert.equal(waKatib.map((r) => r.text).join(""), `${GLUE_WORDS.wa.text}الكَاتِب`, "the colored word is the joined text, unchanged");
+});
+
+test("L2-P Beat 5: two story questions, each above its sentence (no English before Check), with a hint that points back to the Arabic and a natural why", () => {
+  const step = compileLesson("L2-P").steps[4];
+  assert.ok(step.kind === "story_check");
+  assert.equal(step.questions.length, 2);
+  assert.deepEqual(step.questions.map((q) => q.show.index), [1, 2]);
+  for (const [i, q] of step.questions.entries()) {
+    const spec = LESSON_MANIFESTS["L2-P"].steps[4];
+    assert.ok(spec.kind === "story_check");
+    assert.equal(q.choices[q.correctIndex], spec.questions[i].choices[0], "the first listed choice is the answer");
+    assert.equal(q.show.text, L2P_STORY[q.show.index].text);
+    // No choice is the sentence's own English translation, and no line before Check opens a word popover.
+    for (const line of [q.copy.prompt!, ...q.choices]) assert.deepEqual(wordRefIds(line), [], line);
+    assert.ok(!q.choices.some((c) => `${c}.` === L2P_STORY[q.show.index].english));
+    // The hint points back to the Arabic (a word popover or a root), the why describes the story, not the paint.
+    assert.ok(wordRefIds(q.copy.wrongHint!).length > 0 && rootTokens(q.copy.wrongHint!).length > 0, q.copy.wrongHint);
+    assert.doesNotMatch(q.copy.onCorrect!, /\b(gold|golden|green|highlight)/i);
+    for (const line of [q.copy.prompt!, q.copy.wrongHint!, q.copy.onCorrect!, ...q.choices]) {
+      assert.deepEqual([...vagueCopyErrors(line), ...transliterationQuoteErrors(line), ...parentheticalGlossErrors(line), ...gameTermErrors(line)], [], line);
+    }
+  }
+  assert.deepEqual(stepConcepts(step).teaches, []);
+  const src = readFileSync("src/components/lesson/ReadAlong.tsx", "utf8");
+  assert.match(src, /eyebrow=\{`Question \$\{index \+ 1\} of \$\{count\}`\}/);
+  assert.match(src, /continueLabel=\{last \? undefined : LESSON_UI\.nextQuestion\}/);
+});
+
+test("L2-P Beat 7: the three Chapter 2 families as one single-column root-to-family stack (no grid, no overflow), every word tap-to-hear", () => {
+  const spec = LESSON_MANIFESTS["L2-P"].steps[6];
+  assert.ok(spec.kind === "family_compare" && spec.stack && typeof spec.stack.subtitle === "object");
+  assert.deepEqual(spec.families.map((f) => f.rootId), ["alm", "hfz", "nzr"]);
+  // Every Chapter 2 path word has a row (مِنْظَار left the path in L2-4).
+  const ch2 = LESSONS.filter((l) => l.chapter === 2).flatMap((l) => l.wordIds);
+  assert.deepEqual(spec.families.flatMap((f) => f.wordIds).sort(), [...ch2].sort());
+  for (const id of ch2) assert.ok(spec.stack.rows[id] && AUDIO_CLIPS_BY_KEY.has(wordAudioKey(id)), id);
+  assert.equal(spec.stack.rows.nazir?.definite, true);
+  // The L2-3 / L2-4 rows keep their own labels.
+  for (const id of ["hafiza", "hafiz", "mahfuz"] as const) assert.deepEqual(spec.stack.rows[id], (LESSON_MANIFESTS["L2-3"].steps[11] as { stack: { rows: Record<string, unknown> } }).stack.rows[id]);
+  for (const id of ["nazara", "nazir", "manzar"] as const) assert.deepEqual(spec.stack.rows[id], (LESSON_MANIFESTS["L2-4"].steps[11] as { stack: { rows: Record<string, unknown> } }).stack.rows[id]);
+  const story = compileLesson("L2-P").steps[6];
+  assert.ok(story.kind === "story" && story.display.type === "families" && story.display.stack === spec.stack);
+  // A multi-family stack needs one subtitle per root, and never takes extras.
+  assert.throws(() => compileManifest({ id: "L2-P", steps: [{ kind: "family_compare", families: [{ rootId: "alm", wordIds: ["alima"] }, { rootId: "hfz", wordIds: ["hafiza"] }], stack: { subtitle: "One line", rows: { alima: { role: "Action", gloss: "He knew" }, hafiza: { role: "Action", gloss: "He guarded" } } }, note: "Done." }] }), /no subtitle for alm/);
+  // One column at every width: stacked sections, full-width rows that can shrink, one key under all of them.
+  const src = readFileSync("src/components/lesson/GuidedSteps.tsx", "utf8");
+  const view = src.slice(src.indexOf("function FamilyStackView"), src.indexOf("function EverydayWords"));
+  assert.doesNotMatch(view, /\bgrid\b|grid-cols|gridTemplateColumns/);
+  assert.match(view, /className=\{cn\("flex w-full max-w-xl min-w-0 flex-col items-stretch"/);
+  assert.match(view, /className="h-auto min-h-22 w-full min-w-0 justify-between! gap-3 px-4! py-2"/);
+  assert.equal((view.match(/<RoleKey/g) ?? []).length, 1);
+  // The completion handoff: L2-P is the last lesson, so the summary offers Back to Learn (and Home for the daily review).
+  assert.equal(LESSONS.at(-1)!.id, "L2-P");
+  assert.equal(LESSON_MANIFESTS["L2-P"].wrapUp, "That's Chapter 2 done. Keep every word fresh with a quick daily review.");
+});
 
 /* ---------- Report ---------- */
 

@@ -31,6 +31,7 @@ export const PROMPT_TEMPLATES = {
   comprehension: "What does this line mean?",
   read_check: "Read the Arabic, then pick what it means.",
   story_read: "Read the whole story from right to left. Tap any word to hear it.",
+  sentence_read: "Read this sentence from right to left. Tap any word to hear it, then check the English.",
   payoff: "Now all of them, with no hints. Listen and tap each word.",
   /** A spelling build, right after a wrong tap: one clue for the slot being filled (slot 1 is the rightmost). */
   slot_clue: "Not that one. Slot {{slot}} needs {{letter}}.",
@@ -95,6 +96,8 @@ export const TEACH_TEMPLATES = {
   phrase_read: { eyebrow: "Read a phrase" },
   families: { eyebrow: "Word families" },
   story: { eyebrow: "The whole story" },
+  /** Followed by "n of count" (`Sentence 2 of 3`). */
+  sentence: { eyebrow: "Sentence" },
 } as const satisfies Record<string, { eyebrow: string; title?: CopyLine; body?: CopyLine }>;
 
 /** Small UI strings shared by lesson components. */
@@ -120,6 +123,13 @@ export const LESSON_UI = {
   gapAfter: "Gap after it",
   joinsNext: "Joins the next letter",
   hearSentence: "Hear the whole sentence",
+  /** A read-along story with one play button for every sentence, in reading order. */
+  hearPassage: "Hear the full passage",
+  /** A read-along story's highlight toggle: root letters gold and pattern letters green while it is on. */
+  highlightRoles: "Highlight roots & patterns",
+  hideHighlights: "Hide highlights",
+  /** A story comprehension check, one question at a time ("Question 1 of 2" is built where it shows). */
+  nextQuestion: "Next question",
   /** The default title of a listening pick. */
   whichWord: "Which word did you hear?",
   /** A letter-shapes strip (right to left): the letter on its own, then joined at the start / middle / end of a word. */

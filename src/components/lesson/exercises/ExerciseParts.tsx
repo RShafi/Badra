@@ -229,6 +229,7 @@ export function ExerciseFooter({
   feedback,
   headline,
   children,
+  continueLabel = "Continue",
 }: {
   ex: ChoiceExercise;
   /** Extra copy shown after checking (e.g. the explanation). */
@@ -236,6 +237,8 @@ export function ExerciseFooter({
   /** A punchy line (“Nice!”) that replaces the generic right-answer headline (`guidedHeadline`). */
   headline?: ReactNode;
   children?: ReactNode;
+  /** The button after Check (e.g. "Next question" inside a multi-question step). */
+  continueLabel?: string;
 }) {
   if (ex.instant) return null;
   return (
@@ -257,7 +260,7 @@ export function ExerciseFooter({
       <FooterAction>
         {ex.checked ? (
           <CeramicButton variant="learn" size="lg" fullWidth onClick={ex.proceed} data-qa="exercise-continue">
-            Continue
+            {continueLabel}
             <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
               Enter
             </span>

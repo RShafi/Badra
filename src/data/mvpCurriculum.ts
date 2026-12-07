@@ -324,11 +324,13 @@ export const LESSONS: readonly LessonNode[] = [
   {
     id: "L2-P", order: 9, chapter: 2, kind: "passage",
     title: "Courtyard Reading II",
-    summary: "A longer passage that brings Chapter 2 together.",
+    summary: "A short three-sentence scene that brings Chapter 2 together.",
     approxMinutes: [3, 4],
     wordIds: [],
     gluesIntroduced: [],
     exercises: ["phrase_fill"],
+    // The old passage stays verbatim (SPEC §7C): its clip keys (البَاب, العَالِم, المَعْلَم …) are shared with
+    // other lessons' stories and phrases. Since §12R, L2-P reads its story instead.
     passage: {
       text: "هٰذَا مِفْتَاح البَاب. فَتَحَ الفَاتِح البَاب وَ الكِتَاب مَفْتُوح. العَالِم فِي المَعْلَم وَ الكِتَاب مَحْفُوظ.",
       phraseTaps: 3,
@@ -337,6 +339,16 @@ export const LESSONS: readonly LessonNode[] = [
         "This is the door key.",
         "The opener opened the door, and the book is open.",
         "The scholar is at the landmark, and the book is protected.",
+      ],
+    },
+    // §12R: every token is vetted text (a word, a glue word, or a vetted phrase's الـ form: النَّاظِر, المَعْلَم,
+    // الكِتَاب, الكَاتِب), and every word already has a clip. وَ is stored as its own token, as in vetted phrases;
+    // the reader shows it joined to the next word (وَالكَاتِب, one clip: `wa_al_katib`).
+    story: {
+      sentences: [
+        { text: "النَّاظِر فِي المَعْلَم", english: "The observer is at the landmark." },
+        { text: "الكِتَاب مَحْفُوظ فِي المَعْلَم", english: "The book is protected at the landmark." },
+        { text: "فَتَحَ النَّاظِر وَ الكَاتِب الكِتَاب", english: "The observer and the writer opened the book." },
       ],
     },
     inkReward: 60,

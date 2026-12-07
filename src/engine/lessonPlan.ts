@@ -162,8 +162,23 @@ export type StoryDisplay =
   /** Word families side by side: one column per root, words in matching rows (tap to hear); `extras` below. */
   /** `stack`: one root as a top anchor and one full-width row per word (`FamilyStack`), instead of the grid. */
   | { type: "families"; families: ReadonlyArray<{ rootId: RootId; wordIds: readonly WordId[] }>; extras?: FamilyExtras; stack?: FamilyStack }
-  /** A lesson's whole read-along story (`LessonNode.story`), sentence by sentence. */
-  | { type: "story"; lessonId: LessonId };
+  /**
+   * A lesson's whole read-along story (`LessonNode.story`), sentence by sentence. `fullPassage`: one "Hear the
+   * full passage" button instead of one per sentence. `highlight`: a roots-and-patterns toggle (off at first).
+   */
+  | { type: "story"; lessonId: LessonId; fullPassage?: true; highlight?: true }
+  /** One sentence of a lesson's story (`index`, 0-based) with "Hear the whole sentence" and Show / Hide English. */
+  | { type: "sentence"; lessonId: LessonId; index: number }
+  /** Several root families named in neutral ink (each a root popover), for a calm opener. */
+  | { type: "roots"; rootIds: readonly RootId[] };
+
+/** One compiled `story_check` question: its story sentence, English choices and copy. */
+export interface StoryQuestion {
+  show: Extract<ReadShow, { type: "sentence" }>;
+  choices: readonly CopyLine[];
+  correctIndex: number;
+  copy: StepCopy;
+}
 
 /**
  * What a `read_check` shows above its choices: two words side by side (root gold, pattern green), or one
@@ -240,7 +255,9 @@ export type LessonStep =
    * Read two words or a story sentence, pick the English meaning (`correctIndex` into `choices`). Ungraded
    * like `guess`: feedback after Check, never re-queued, graded or scheduled.
    */
-  | ({ kind: "read_check"; show: ReadShow; choices: readonly CopyLine[] } & ChoiceStep & WithCopy);
+  | ({ kind: "read_check"; show: ReadShow; choices: readonly CopyLine[] } & ChoiceStep & WithCopy)
+  /** Story comprehension: `questions` one at a time, each above its tap-to-hear sentence. Ungraded like `read_check`. */
+  | { kind: "story_check"; id: string; lessonId: LessonId; questions: readonly StoryQuestion[] };
 
 export type LessonStepKind = LessonStep["kind"];
 
@@ -250,7 +267,7 @@ const GRADED_KINDS: ReadonlySet<LessonStepKind> = new Set<LessonStepKind>([
 ]);
 
 /** Steps the learner answers (and that can be re-queued when missed). */
-export type GradedStep = Exclude<LessonStep, { kind: "teach" | "root_reveal" | "passage" | "story" | "guess" | "read_check" }>;
+export type GradedStep = Exclude<LessonStep, { kind: "teach" | "root_reveal" | "passage" | "story" | "guess" | "read_check" | "story_check" }>;
 
 export function isGradedStep(step: LessonStep): step is GradedStep {
   return GRADED_KINDS.has(step.kind);
@@ -423,6 +440,8 @@ function ownConcepts(step: LessonStep): { teaches: string[]; requires: string[] 
     }
     case "read_check":
       return { teaches: [], requires: step.show.type === "pair" ? step.show.wordIds.map((id) => `word:${id}`) : sentenceNeeds(step.show.text) };
+    case "story_check":
+      return { teaches: [], requires: unique(step.questions.flatMap((q) => sentenceNeeds(q.show.text))) };
     case "dot_placer":
       return { teaches: [], requires: [`letter:${step.letter}`, `dots:${step.familyId}`] };
     case "join_or_break":
@@ -1059,6 +1078,19 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         const copy = spec.note ?? fillTemplate(P.preview_root, { root: tok.root(spec.rootId), rootLatin: root.latin, core: root.coreMeaning.toLowerCase() });
         return t.add({ kind: "story", id: `${seed}:story:preview`, eyebrow: T.preview.eyebrow, copy, display: { type: "root", rootId: spec.rootId }, teaches: [`root:${spec.rootId}`] });
       }
+      if ("rootIds" in spec) {
+        // A recap opener: it names roots the learner already knows, so it teaches nothing and needs them all.
+        need(spec.rootIds.length > 0 && new Set(spec.rootIds).size === spec.rootIds.length ? true : null, "preview: rootIds must list distinct roots");
+        return t.add({
+          kind: "story",
+          id: `${seed}:story:preview`,
+          eyebrow: T.preview.eyebrow,
+          copy: need(spec.note, "preview with rootIds needs a note"),
+          display: { type: "roots", rootIds: spec.rootIds },
+          teaches: [],
+          requires: spec.rootIds.map((id) => `root:${id}`),
+        });
+      }
       const words = listJoin(spec.words.map((id) => `${tok.word(id)} (${gloss(id)})`));
       if (spec.introducesRoot) need(spec.words.some((id) => WORDS[id].rootId === spec.introducesRoot) ? true : null, `preview: no word of ${spec.introducesRoot}`);
       return t.add({
@@ -1205,8 +1237,12 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
       const x = spec.extras;
       const stackNeeds: string[] = [];
       if (spec.stack) {
-        need(spec.families.length === 1 ? true : null, "family_compare: a stack shows exactly one family");
-        for (const id of spec.families[0].wordIds) {
+        const { subtitle } = spec.stack;
+        // One family takes one subtitle line; several families (stacked one under another) take one per root.
+        if (spec.families.length === 1) need(typeof subtitle === "string" ? true : null, "family_compare: a one-family stack has one subtitle line");
+        else for (const f of spec.families) need(typeof subtitle === "object" && subtitle[f.rootId] ? true : null, `family_compare: the stack has no subtitle for ${f.rootId}`);
+        need(spec.extras ? null : true, "family_compare: a stack has no extras");
+        for (const id of spec.families.flatMap((f) => f.wordIds)) {
           const row = need(spec.stack.rows[id], `family_compare: the stack has no row for ${id}`);
           if (!row.definite) continue;
           need(definiteForm(id) && definiteAudioKey(id) ? true : null, `family_compare: ${id} has no vetted definite form with a clip`);
@@ -1237,10 +1273,38 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         id: `${seed}:story-read`,
         eyebrow: T.story.eyebrow,
         copy: spec.note ?? P.story_read,
-        display: { type: "story", lessonId: lesson.id },
+        display: { type: "story", lessonId: lesson.id, ...(spec.fullPassage ? { fullPassage: true as const } : {}), ...(spec.highlight ? { highlight: true as const } : {}) },
         teaches: [],
         requires: unique(sentences.flatMap((x) => sentenceNeeds(x.text))),
       });
+    }
+    case "sentence_read": {
+      const text = need(storySentences(lesson.id)[spec.sentence]?.text, `${lesson.id} has no story sentence ${spec.sentence}`);
+      return t.add({
+        kind: "story",
+        id: `${seed}:sentence:s${spec.sentence}`,
+        eyebrow: `${T.sentence.eyebrow} ${spec.sentence + 1} of ${storySentences(lesson.id).length}`,
+        copy: spec.note ?? P.sentence_read,
+        display: { type: "sentence", lessonId: lesson.id, index: spec.sentence },
+        teaches: [],
+        requires: sentenceNeeds(text),
+      });
+    }
+    case "story_check": {
+      need(spec.questions.length > 0 ? true : null, "story_check needs at least one question");
+      const id = `${seed}:story-check`;
+      const questions = spec.questions.map((q, i): StoryQuestion => {
+        const text = need(storySentences(lesson.id)[q.sentence]?.text, `${lesson.id} has no story sentence ${q.sentence}`);
+        // The first listed choice is the answer; the order is shuffled with the seed.
+        const choices = seededShuffle(q.choices, `${id}:q${i}:choices`);
+        return {
+          show: { type: "sentence", lessonId: lesson.id, index: q.sentence, text },
+          choices,
+          correctIndex: choices.indexOf(q.choices[0]),
+          copy: { prompt: q.prompt, wrongHint: q.hint, onCorrect: q.onCorrect },
+        };
+      });
+      return t.add({ kind: "story_check", id, lessonId: lesson.id, questions });
     }
     case "passage_read": {
       const passage = need(lesson.passage, `${lesson.id} has no passage`);

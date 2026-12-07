@@ -97,6 +97,29 @@ export async function playPhrase(words: readonly PhraseWord[], player: PhrasePla
   return end(player, "done");
 }
 
+/** Silence between two sentences of a passage played straight through. */
+export const SENTENCE_GAP_MS = 600;
+
+/** A passage player marks the word playing by its sentence and its index in that sentence. */
+export interface PassagePlayer extends Omit<PhrasePlayer, "onWord"> {
+  onWord: (mark: { sentence: number; index: number } | null) => void;
+}
+
+/**
+ * "Hear the full passage": sentence 0 → last, each one word 0 → last (`playPhrase`), with a short pause
+ * between sentences. Stops at once on the same conditions as `playPhrase`, clearing the mark.
+ */
+export async function playPassage(sentences: ReadonlyArray<readonly PhraseWord[]>, player: PassagePlayer): Promise<"done" | "cancelled"> {
+  let how: "done" | "cancelled" = "done";
+  for (const [s, words] of sentences.entries()) {
+    if (s > 0) await player.pause(SENTENCE_GAP_MS);
+    how = player.alive() ? await playPhrase(words, { ...player, onWord: (i) => (i === null ? undefined : player.onWord({ sentence: s, index: i })) }) : "cancelled";
+    if (how === "cancelled") break;
+  }
+  player.onWord(null);
+  return how;
+}
+
 function end(player: PhrasePlayer, how: "done" | "cancelled") {
   player.onWord(null);
   return how;

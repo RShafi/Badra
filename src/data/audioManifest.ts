@@ -80,13 +80,14 @@ const PASSAGE_TOKEN_KEYS: ReadonlyMap<string, string> = (() => {
       }),
     );
   for (const passage of Object.values(PASSAGES)) if (passage) collect(`passage_${passage.lessonId}`, passage.sentences);
-  for (const story of Object.values(STORIES)) if (story) collect(`story_${story.lessonId}`, story.sentences.map((s) => s.text));
-  // A definite form a lesson shows on its own (`DEFINITE_FORM_WORDS`) that no passage or story clip covers
-  // gets its own clip, `al_{wordId}` (النَّاظِر → `al_nazir`), so every phrase card with that token plays it too.
+  // A definite form a lesson shows on its own (`DEFINITE_FORM_WORDS`) that no passage clip covers gets its own
+  // clip, `al_{wordId}` (النَّاظِر → `al_nazir`), so every phrase card with that token plays it too. It comes
+  // before the stories, so a story that reads the form (L2-P's النَّاظِر) reuses that clip and never renames it.
   for (const id of DEFINITE_FORM_WORDS) {
     const token = definiteForm(id);
     if (token && !existingTokenKey(token) && !keys.has(token)) keys.set(token, `al_${id}`);
   }
+  for (const story of Object.values(STORIES)) if (story) collect(`story_${story.lessonId}`, story.sentences.map((s) => s.text));
   return keys;
 })();
 

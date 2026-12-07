@@ -27,7 +27,7 @@ import { CopyText, guidedFeedback, promptTitle } from "./CopyText";
 import { PatternLegend, PatternWord } from "./PatternWord";
 import { RoleKey } from "@/components/ui/RoleKey";
 import { AnalogyMirror, Comprehension, Decode, EnglishToggle, LetterSpot, ListenContrast, MeaningPick, PayoffRun, StoryCard, ArticleContrast } from "./GuidedSteps";
-import { ListenPick, ReadCheck, SightWordCard } from "./ReadAlong";
+import { ListenPick, ReadCheck, SightWordCard, StoryCheck } from "./ReadAlong";
 
 type StepViewProps = {
   step: LessonStep;
@@ -118,6 +118,8 @@ function StepBody({ step, onComplete, retry }: StepViewProps) {
       return <Decode step={step} onComplete={() => onComplete(null)} />;
     case "read_check":
       return <ReadCheck step={step} onComplete={() => onComplete(null)} />;
+    case "story_check":
+      return <StoryCheck step={step} onComplete={() => onComplete(null)} />;
     case "listen_pick":
       return <ListenPick step={step} onComplete={onComplete} />;
     case "letter_spot":

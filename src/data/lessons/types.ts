@@ -94,9 +94,19 @@ export interface EarContrastLabels {
  * on the right), then the Root / Pattern key. Every family word needs a row (human copy).
  */
 export interface FamilyStack {
-  subtitle: CopyLine;
+  /** One family's muted line under its root; with several families, one line per root (`{ alm: …, hfz: … }`). */
+  subtitle: CopyLine | Partial<Record<RootId, CopyLine>>;
   /** `definite`: the row shows and plays the word's definite form (النَّاظِر, `definiteForm`) instead of the bare word. */
   rows: Partial<Record<WordId, { role: CopyLine; gloss: CopyLine; definite?: boolean }>>;
+}
+
+/** One `story_check` question: its sentence (0-based), its copy, and English choices (the first one right). */
+export interface StoryQuestionSpec {
+  sentence: number;
+  prompt: CopyLine;
+  choices: readonly CopyLine[];
+  hint: CopyLine;
+  onCorrect: CopyLine;
 }
 
 /** Tiles under a `family_compare` grid, in this order: words outside any root family, `الـ`, glue words. */
@@ -116,6 +126,8 @@ export type StepSpec = StepText &
      */
     | { kind: "preview"; words: readonly WordId[]; introducesRoot?: RootId }
     | { kind: "preview"; rootId: RootId }
+    /** A calm opener naming several root families (letters in neutral ink, each its own root popover); teaches nothing. */
+    | { kind: "preview"; rootIds: readonly RootId[] }
     /** Tap-to-hear letter cards; `dots` adds the shared base shape; `wordId` adds the letters marked in that word. */
     /**
      * `contrast`: a hard letter (one of `letters`) gets a one-tap "Hear the difference" strip, full width
@@ -190,8 +202,21 @@ export type StepSpec = StepText &
     /**
      * The lesson's whole read-along story (`LessonNode.story`): every sentence in reading order, each with
      * its own "Hear the sentence" (word by word), every word tap-to-hear, and one Show / Hide English toggle.
+     * `fullPassage`: one "Hear the full passage" button (every sentence in order) instead of one per sentence.
+     * `highlight`: a "Highlight roots & patterns" toggle (off at first); while on, root letters are gold,
+     * pattern letters green, and the “● Root ● Pattern” key shows.
      */
-    | { kind: "story_read" }
+    | { kind: "story_read"; fullPassage?: boolean; highlight?: boolean }
+    /**
+     * One sentence of the lesson's story (0-based), read on its own: every word tap-to-hear (a proclitic وَ
+     * joined to the next word), "Hear the whole sentence" in reading order, and Show / Hide English (hidden at first).
+     */
+    | { kind: "sentence_read"; sentence: number }
+    /**
+     * Story comprehension: plain-English questions, one at a time, each above its story sentence (tap-to-hear,
+     * no English before Check). Ungraded like `read_check`; each question's first choice is the right one.
+     */
+    | { kind: "story_check"; questions: readonly StoryQuestionSpec[] }
 
     /* ---------- Graded ---------- */
     | { kind: "dot_place"; wordId: WordId; letter: LetterId }

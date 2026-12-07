@@ -370,6 +370,12 @@
   - Sweep of L1-1 → L2-4: right-answer lines that narrated highlight colors are rewritten (L2-1, L2-2 and L2-3 Beat 9). Wrong-answer hints that point to a green letter on screen (L1-P, L2-1 Beats 5 / 12, L2-3 Beat 5) stay, because they help a stuck learner.
   - Rule: `docs/LESSON_QA_RUBRIC.md` §1, "Describe the Arabic, not the UI paint". A Sprint 2 test fails on gold / green in any manifest's `onCorrect`.
   - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 123/123, Vault 22/22, tsc, eslint, `npm run build`, `npm run crawl -- L2-4`: 0 problems (only the existing `hafiz` clip flagged).
+- [x] `S9-37` L2-P is a 7-beat Chapter 2 mini-passage (SPEC §12R): a root opener, three guided sentence reads, two story questions, the whole scene, and a Chapter 2 family stack.
+  - Scene (`LessonNode.story`): `النَّاظِر فِي المَعْلَم` (The observer is at the landmark.) · `الكِتَاب مَحْفُوظ فِي المَعْلَم` (The book is protected at the landmark.) · `فَتَحَ النَّاظِر وَ الكَاتِب الكِتَاب` (The observer and the writer opened the book.). Every word is unlocked by L2-4 and is vetted text with an existing clip. `وَ` always shows joined (`وَالكَاتِب`, clip `wa_al_katib`). The old L2-P passage stays verbatim, because its clips are shared.
+  - New opt-in features: `preview` `rootIds`, `sentence_read`, `story_check` (questions one at a time, ungraded), `story_read` `fullPassage` / `highlight` (`playPassage`, `phraseTokenRoles`, the key only while the highlight is on), and a multi-family `stack` (one subtitle per root). Read-along views render `phraseChunks`, so a story `وَ` is never a lone tile (L1-P has no `وَ`, so it renders as before). `ExerciseFooter` takes an optional `continueLabel`.
+  - Audio: no clip generated or overwritten; `AUDIO_VERSION` stays `10`. Definite forms are keyed before story words, so `النَّاظِر` keeps `al_nazir`. The validator fails on a lone `وَ` tile or a joined word without a clip.
+  - Crawl: `npm run crawl` also captures the highlight-on state (and checks the key) and later `story_check` questions.
+  - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 129/129 (6 new L2-P tests; the old L2-P passage test now checks that both passages stay verbatim), Vault 22/22, tsc, eslint (`src`, `scripts`, `next.config.ts`), `npm run build`, `npm run crawl -- L2-P`: 0 problems. Regression crawls of L1-P, L2-3 and L2-4 also show 0 problems; the only flagged clip is the existing `hafiz`. L1-1 to L2-4 compile byte-identical to before.
 
 ## QA & Bug Queue
 - [x] `QA-01` (verified in S2-06: automated clip checks pass on WordTiles, phrases, morph stage and option tiles in both fonts at both viewports) Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles. Home chips, seal words, root rows, and the Tier 3 label pass automated clip checks in S1-06. `WordTile` still has no rendering surface until S2-03.
@@ -545,7 +551,13 @@
 - [ ] `QA-34` (found in S9-29) Owner ear check of the new L2-3 ear-contrast clips `contrast_dhalla` (`ذَلَّ`, light th) and `contrast_zalla` (`ظَلَّ`, heavy th), both 1.019 s. They were voiced with the account's only Arabic voice (Yousef, `ZCXYdzd5Evtsll2EdoCi`), assumed to match the existing clips. Check the `ظ` is clearly heavy (never a plain z or a light ذ), the two differ only in that sound, and each ends cleanly (no added vowel or breath). `letter_dha` (0.862 s) is unchanged.
 
 - [x] `QA-35` Captured the current Home, Learn, Roots, Quick Review, and four active L2-4 beats in `tmp/ui-audit/` at 1440×900 and 390×844. Verified 21 PNGs and zero console errors, page errors, hydration warnings, or horizontal overflow on the clean capture run. The existing server on port 3100 returned HTTP 500 for static assets, so the pack was captured on a separate local dev server.
-- [ ] `QA-36` (found in S9-35) Owner ear check of the re-voiced `manzar` clip (`مَنْظَرْ.`, 1.100 s): it should end on a clean r with no vowel after it. The same pre-pausal Sprint 4 batch still holds the Chapter 2 word clips `alim`, `alima`, `hafiz` (1.52 s, flagged by every crawl), `hafiza`, `mahfuz`, `malam`, `malum`, `minzar`, `nazara`, `nazir`, every `*_phrase` clip, `glue_min` and the duel clips. Ear-check them, and re-voice any with a trailing vowel (`--force --keys=…`, then bump `AUDIO_VERSION`).
+- [ ] `QA-36` (found in S9-35) Owner ear check of the re-voiced `manzar` clip (`مَنْظَرْ.`, 1.100 s): it should end on a clean r with no vowel after it.
+- [ ] `QA-37` (awaiting sign-off, S9-37) Owner review of the L2-P copy and story that were not in the brief:
+  - the three story sentences and their English (SPEC §12R);
+  - the two Beat 5 questions, their choices, hints and right-answer lines;
+  - the `ع-ل-م` stack rows ("Knowing · Knowledge"; Action / He knew, Person / A scholar, Place pattern / A landmark, Already done / Known);
+  - the wrap-up line ("That's Chapter 2 done. Keep every word fresh with a quick daily review.").
+  Ear check `wa_al_katib` inside sentence 3 ("Hear the whole sentence"). The same pre-pausal Sprint 4 batch still holds the Chapter 2 word clips `alim`, `alima`, `hafiz` (1.52 s, flagged by every crawl), `hafiza`, `mahfuz`, `malam`, `malum`, `minzar`, `nazara`, `nazir`, every `*_phrase` clip, `glue_min` and the duel clips. Ear-check them, and re-voice any with a trailing vowel (`--force --keys=…`, then bump `AUDIO_VERSION`).
 
 ## Deferred Backlog (`v0.2+`)
 - [ ] Supabase Auth & cloud sync (swap `src/store/storage.ts` adapter)

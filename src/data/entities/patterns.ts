@@ -3,7 +3,7 @@
  * The Arabic template comes from the vetted `PATTERNS` table; the rest is plain English for the
  * `pattern_intro` card (a lesson can still pass a `note` when a specific remark helps).
  */
-import { getWordClusterRoles, type RoleCluster } from "@/engine/arabicUtils";
+import { getWordClusterRoles, letterClusters, splitDefiniteArticle, stripPunctuation, type RoleCluster } from "@/engine/arabicUtils";
 import { PATTERNS as VETTED_TEMPLATES, PATTERN_FOR_ROLE, ROOTS, WORD_IDS, WORDS } from "../mvpLexicon";
 import type { PatternId, PatternRole, WordId } from "../types";
 
@@ -97,6 +97,21 @@ export function wordLetterRoles(wordId: WordId, text: string = WORDS[wordId].vow
 
 /** Every vetted pattern template, for text whose word is not known (a phrase token, a tile). */
 const ALL_TEMPLATES: readonly string[] = Object.values(VETTED_TEMPLATES);
+
+const SHADDA = String.fromCharCode(0x651);
+const withoutShadda = (s: string) => s.split(SHADDA).join("");
+
+/**
+ * The roles of one token of vetted sentence text (a read-along highlight): a vetted word, bare or behind
+ * `الـ` (a sun letter's added shadda aside, النَّاظِر), by the shared rule (`wordLetterRoles`, its `الـ` a
+ * prefix); anything else (a glue word, a proclitic وَ) all plain. A pure split: the text is never changed.
+ */
+export function phraseTokenRoles(token: string): RoleCluster[] {
+  const text = stripPunctuation(token);
+  const stem = withoutShadda(splitDefiniteArticle(text).stem);
+  const word = WORD_IDS.find((id) => withoutShadda(WORDS[id].voweled) === stem);
+  return word ? wordLetterRoles(word, text) : letterClusters(text).map((c, index): RoleCluster => ({ index, text: c.text, base: c.base, role: "plain" }));
+}
 
 /**
  * Roles for any vetted text and its root letters when the word id is unknown (e.g. a WordTile given only

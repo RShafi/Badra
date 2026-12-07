@@ -32,7 +32,8 @@ import { letterByGlyph } from "../src/data/entities/letters";
 import { LESSON_IDS } from "../src/data/mvpCurriculum";
 import { EAR_CONTRASTS, GLUE_IDS, WORD_IDS, WORDS } from "../src/data/mvpLexicon";
 import type { LessonId, WordId } from "../src/data/types";
-import { buildLessonPlan, type LessonStep } from "../src/engine/lessonPlan";
+import { buildLessonPlan, storySentences, type LessonStep } from "../src/engine/lessonPlan";
+import { phraseChunks, phraseWords } from "../src/lib/phrasePlayback";
 
 const ROOT = join(__dirname, "..");
 const args = process.argv.slice(2);
@@ -146,6 +147,13 @@ function stepAudioKeys(step: LessonStep): string[] {
   const s = step as unknown as { kind: string; card?: { contrast?: keyof typeof EAR_CONTRASTS }; display?: { type: string; wordId?: WordId } };
   if (s.card?.contrast) for (const side of [EAR_CONTRASTS[s.card.contrast].plain, EAR_CONTRASTS[s.card.contrast].hard]) add(contrastAudioKey(side.id));
   if (s.display?.type === "phrase" && s.display.wordId) add(phraseAudioKey(s.display.wordId));
+  // Story sentences: each word's own clip, and a joined وَ word's single clip (`wa_al_katib`).
+  const sentences: string[] = [];
+  if (step.kind === "story" && step.display.type === "story") sentences.push(...storySentences(step.display.lessonId).map((x) => x.text));
+  if (step.kind === "story" && step.display.type === "sentence") sentences.push(storySentences(step.display.lessonId)[step.display.index]?.text ?? "");
+  if (step.kind === "read_check" && step.show.type === "sentence") sentences.push(step.show.text);
+  if (step.kind === "story_check") sentences.push(...step.questions.map((q) => q.show.text));
+  for (const text of sentences) for (const chunk of phraseChunks(phraseWords(text))) for (const key of [chunk.key, ...chunk.words.map((w) => w.key)]) add(key);
   return [...keys].sort();
 }
 
@@ -193,10 +201,19 @@ function idList(step: LessonStep): string[] {
 
 /* ---------- Browser ---------- */
 
+interface StepState {
+  name: string;
+  file: string;
+  text: string;
+  roleKey: boolean;
+}
+
 interface StepCapture {
   heading: string;
   text: string;
   warnings: string[];
+  /** Extra states after a tap (a highlight switched on, a later question), each with its own screenshot. */
+  states: StepState[];
 }
 
 const AUDIO_HOOK = () => {
@@ -284,10 +301,71 @@ async function crawl(browser: Browser, base: string, id: LessonId, viewport: (ty
     pending = [];
     if (info.overflow) warnings.push(`horizontal overflow: ${info.overflow}`);
     if (info.played.length) warnings.push(`auto-play on entry: ${info.played.join(", ")}`);
-    steps.push({ heading: info.heading, text: info.text, warnings });
+    const states = await captureStates(page, i, `step-${n}-${viewport.name}`, outDir, warnings);
+    warnings.push(...pending);
+    pending = [];
+    steps.push({ heading: info.heading, text: info.text, warnings, states });
   }
   await ctx.close();
   return { count, loadWarnings, steps };
+}
+
+/** One extra state of a step (after a tap): screenshot, rendered text, overflow, and any sound the tap played. */
+async function snapState(page: Page, index: number, file: string, outDir: string, name: string, warnings: string[]): Promise<StepState> {
+  await page.waitForTimeout(300);
+  const info = await page.evaluate(
+    ({ index, hide }) => {
+      const root = document.querySelector(`[data-step-index="${index}"]`) as HTMLElement | null;
+      const doc = document.documentElement;
+      const played = (window as unknown as { __qaAudio: string[] }).__qaAudio.splice(0).filter((src) => !src.startsWith("data:audio/wav"));
+      const style = document.createElement("style");
+      style.id = "qa-hide";
+      style.textContent = hide;
+      document.head.appendChild(style);
+      return {
+        text: root?.innerText.trim() ?? "",
+        overflow: doc.scrollWidth > doc.clientWidth ? `${doc.scrollWidth} > ${doc.clientWidth}` : null,
+        played,
+        roleKey: Boolean(root?.querySelector("[data-qa=role-key]")),
+      };
+    },
+    { index, hide: HIDE_DEV_CHROME },
+  );
+  await page.screenshot({ path: join(outDir, `${file}-${name}.png`), fullPage: true });
+  await page.evaluate(() => document.getElementById("qa-hide")?.remove());
+  if (info.overflow) warnings.push(`${name}: horizontal overflow: ${info.overflow}`);
+  if (info.played.length) warnings.push(`${name}: sound played without a play tap: ${info.played.join(", ")}`);
+  return { name, file: `${file}-${name}.png`, text: info.text, roleKey: info.roleKey };
+}
+
+/**
+ * States a step's first screen doesn't show: a roots-and-patterns highlight switched on (the Root / Pattern key
+ * must appear only then), and each later question of a multi-question step (answered with its first choice).
+ */
+async function captureStates(page: Page, index: number, file: string, outDir: string, warnings: string[]): Promise<StepState[]> {
+  const root = page.locator(`[data-step-index="${index}"]`);
+  const states: StepState[] = [];
+  const toggle = root.locator("[data-qa=highlight-toggle]");
+  if (await toggle.count()) {
+    if (await root.locator("[data-qa=role-key]").count()) warnings.push("the Root / Pattern key shows before the highlight is on");
+    await toggle.click();
+    const state = await snapState(page, index, file, outDir, "highlight", warnings);
+    if (!state.roleKey) warnings.push("highlight: the Root / Pattern key is missing");
+    states.push(state);
+    await toggle.click();
+  }
+  const check = root.locator("[data-qa=story-check]");
+  if (await check.count()) {
+    const total = Number(await check.getAttribute("data-questions"));
+    for (let q = 1; q < total; q++) {
+      await root.locator("[data-qa=option]").first().click();
+      await page.locator("[data-qa=exercise-check]").filter({ visible: true }).first().click();
+      await page.locator("[data-qa=exercise-continue]").filter({ visible: true }).first().click();
+      await root.locator(`[data-qa=story-check][data-question="${q}"]`).waitFor();
+      states.push(await snapState(page, index, file, outDir, `q${q + 1}`, warnings));
+    }
+  }
+  return states;
 }
 
 /* ---------- Main ---------- */
@@ -350,6 +428,11 @@ async function main() {
     body.push(`**Rendered heading:** ${desk?.heading || "(none)"}`, "");
     body.push("**Rendered text (desktop):**", "", "```text", desk?.text ?? "", "```", "");
     if (mob && desk && mob.text !== desk.text) body.push("**Rendered text (mobile, differs):**", "", "```text", mob.text, "```", "");
+    for (const [s, state] of (desk?.states ?? []).entries()) {
+      const mobile = mob?.states[s];
+      body.push(`**After a tap: ${state.name}** · [desktop](${state.file})${mobile ? ` · [mobile](${mobile.file})` : ""} · Root / Pattern key ${state.roleKey ? "shown" : "hidden"}`, "");
+      body.push("```text", state.text, "```", "");
+    }
     if (step) {
       const lines = copyLines(step);
       body.push("**Compiled copy (every slot, incl. card text, footnotes, choices, right / wrong feedback):**", "");
