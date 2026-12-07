@@ -2106,7 +2106,7 @@ test("L2-1 ear contrast: the أَلَم / عَلَم minimal pair (owner-supplie
   assert.deepEqual(chunkPlayback(chunks).map((w) => [w.index, w.key]), [[0, "alima"], [1, phraseWords(WORDS.alima.phraseVoweled)[1].key], [2, "wa_al_katib"]], "عَلِمَ first, the joined word as one clip");
   // The strip is declarative on the step (`contrast`) and renders under the cards, never inside one.
   const src = readFileSync("src/components/lesson/TeachBeat.tsx", "utf8");
-  assert.match(src, /<\/div>\s*\{contrast \? <EarContrast contrast=\{contrast\} \/> : null\}/);
+  assert.match(src, /<\/div>\s*\{contrast \? <EarContrast contrast=\{contrast\}[^/>]* \/> : null\}/);
   assert.doesNotMatch(src, /function LetterPlate\([^)]*contrast/);
 });
 
@@ -2638,6 +2638,27 @@ test("L2-3 Beat 12: the ح-ف-ظ family lines up one pattern per row (action, pe
     assert.ok(AUDIO_CLIPS_BY_KEY.has(id) && existsSync(`public/audio/${id}.mp3`), `${id} has a clip`);
     if (WORDS[id].pattern) assert.ok(wordLetterRoles(id).some((r) => r.role === "pattern") && wordLetterRoles(id).some((r) => r.role === "root"), id);
   }
+});
+
+test("L2-3 polish: Beat 2 frames ذَلَّ / ظَلَّ as ear-only (muted {hatha} subline, light th / heavy th (new) labels); Beat 12 is a root-to-family stack", () => {
+  const [beat2, beat12] = [LESSON_MANIFESTS["L2-3"].steps[1], LESSON_MANIFESTS["L2-3"].steps[11]];
+  assert.ok(beat2.kind === "teach_letter" && beat2.contrast === "dha");
+  assert.equal(beat2.contrastNote, "Just listen for the light vs. heavy th—you've heard the light one in {hatha}.");
+  assert.deepEqual(beat2.contrastLabels, { plain: "light th", hard: "heavy th (new)" });
+  const card = compileLesson("L2-3").steps.find((st) => st.kind === "teach" && st.card.topic === "letters");
+  assert.ok(card?.kind === "teach" && card.card.topic === "letters" && card.card.contrastNote === beat2.contrastNote && card.card.contrastLabels === beat2.contrastLabels);
+  // No other lesson opts in: L2-1's strip keeps its `translit (meaning)` captions.
+  for (const [id, m] of Object.entries(LESSON_MANIFESTS)) if (id !== "L2-3") for (const st of m.steps) assert.ok(!("contrastNote" in st) && !("contrastLabels" in st) && !("stack" in st), `${id} unchanged`);
+  assert.ok(beat12.kind === "family_compare" && beat12.stack);
+  assert.equal(beat12.stack.subtitle, "Guarding · Keeping safe");
+  assert.deepEqual(beat12.families[0].wordIds.map((id) => beat12.stack!.rows[id]), [
+    { role: "Action", gloss: "He guarded" },
+    { role: "Person", gloss: "A guardian" },
+    { role: "Already done", gloss: "Protected" },
+  ]);
+  const story = compileLesson("L2-3").steps.find((st) => st.kind === "story" && st.display.type === "families");
+  assert.ok(story?.kind === "story" && story.display.type === "families" && story.display.stack === beat12.stack);
+  assert.equal(story.copy, beat12.note, "the Beat 12 intro copy is unchanged");
 });
 
 test("L2-3 QA review: target letters plain until Check, no visual tell on Beats 6 / 8, silent Check on Beat 7, no game words, separate glossary captions", () => {

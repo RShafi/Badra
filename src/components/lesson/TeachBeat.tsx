@@ -12,7 +12,7 @@ import { ACOUSTIC_DUELS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_WORDS, PATTERNS, R
 import { LESSON_UI } from "@/data/promptTemplates";
 import type { EarContrastLetter, GlueId, PatternId, RootId, WordId } from "@/data/types";
 import { NON_CONNECTORS, letterClusters, letterForms, segmentLetters, splitArabicTokens, splitDefiniteArticle, vowelSign, type VowelSign } from "@/engine/arabicUtils";
-import type { LetterFormId } from "@/data/lessons";
+import type { EarContrastLabels, LetterFormId } from "@/data/lessons";
 import type { TeachCard, TeachText } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
@@ -185,6 +185,8 @@ function LettersCard({
   wordId,
   dots,
   contrast,
+  contrastNote,
+  contrastLabels,
   cardNotes,
   isolatedOnly,
   text,
@@ -194,6 +196,8 @@ function LettersCard({
   wordId?: WordId;
   dots?: DotFamilyId;
   contrast?: EarContrastLetter;
+  contrastNote?: CopyLine;
+  contrastLabels?: EarContrastLabels;
   cardNotes?: Readonly<Record<string, CopyLine>>;
   isolatedOnly?: boolean;
   text: TeachText;
@@ -217,7 +221,7 @@ function LettersCard({
           family ? <DotLetterCard key={l} letter={l} /> : <LetterPlate key={l} letter={l} note={cardNotes?.[l]} isolatedOnly={isolatedOnly} />,
         )}
       </div>
-      {contrast ? <EarContrast contrast={contrast} /> : null}
+      {contrast ? <EarContrast contrast={contrast} note={contrastNote} labels={contrastLabels} /> : null}
       {wordId ? (
         <>
           <div className="flex justify-center">
@@ -308,20 +312,30 @@ function LetterPlate({ letter, note, isolatedOnly }: { letter: string; note?: Co
  * One-tap ear contrast for a hard letter (`EAR_CONTRASTS`): a full-width strip under the letter cards with a
  * real minimal pair as two side-by-side tap-to-play ceramic buttons (the plain word on the right, as Arabic
  * reads), each with its transliteration and its sound cue (`light th`) or, without one, its meaning. Each plays its own owner-supplied clip; nothing plays
- * until tapped.
+ * until tapped. A lesson may add a muted `note` under the header (ear-only framing) and its own per-side
+ * `labels`, shown as `translit · label` (e.g. `ẓalla · heavy th (new)`).
  */
-function EarContrast({ contrast }: { contrast: EarContrastLetter }) {
+function EarContrast({ contrast, note, labels }: { contrast: EarContrastLetter; note?: CopyLine; labels?: EarContrastLabels }) {
   const pair = EAR_CONTRASTS[contrast];
   return (
     <SurfacePlate padding="sm" className="flex flex-col gap-2 px-3" data-qa="ear-contrast" data-letter={pair.letter}>
-      <p className="text-center text-sm font-bold text-ink">{LESSON_UI.hearDifference}</p>
+      <div className="flex flex-col gap-0.5 text-center">
+        <p className="text-sm font-bold text-ink">{LESSON_UI.hearDifference}</p>
+        {note ? (
+          <p className="text-xs leading-relaxed text-ink-muted" data-qa="ear-contrast-note">
+            <CopyText line={note} />
+          </p>
+        ) : null}
+      </div>
       <div dir="rtl" className="grid grid-cols-2 gap-2">
-        {[pair.plain, pair.hard].map((side) => (
+        {[pair.plain, pair.hard].map((side) => {
+          const label = labels ? (side === pair.hard ? labels.hard : labels.plain) : undefined;
+          return (
           <CeramicButton
             key={side.id}
             variant="neutral"
             onClick={() => void playAudio(contrastAudioKey(side.id))}
-            aria-label={side.cue ? `Hear ${side.translit}, ${side.cue}, ${side.meaning}` : `Hear ${side.translit}, ${side.meaning}`}
+            aria-label={`Hear ${side.translit}, ${label ?? side.cue ?? side.meaning}${label || side.cue ? `, ${side.meaning}` : ""}`}
             data-qa="contrast-play"
             data-side={side === pair.hard ? "hard" : "plain"}
             className="h-auto min-w-0 flex-col gap-0 px-2 py-1.5"
@@ -330,12 +344,21 @@ function EarContrast({ contrast }: { contrast: EarContrastLetter }) {
               <CustomGlyph name="speaker" size={16} className="text-ink-muted" />
               <ArabicText className="text-[34px] text-ink">{side.text}</ArabicText>
             </span>
-            <span dir="ltr" className="flex items-baseline gap-1 text-xs font-semibold text-ink-muted">
-              <i className="pr-px">{side.translit}</i>
-              <span>({side.cue ?? side.meaning})</span>
-            </span>
+            {label ? (
+              <span dir="ltr" className="flex items-baseline justify-center gap-x-1 text-center text-xs font-semibold whitespace-nowrap text-ink-muted" data-qa="contrast-label">
+                <i className="pr-px">{side.translit}</i>
+                <span aria-hidden>·</span>
+                <CopyText line={label} />
+              </span>
+            ) : (
+              <span dir="ltr" className="flex items-baseline gap-1 text-xs font-semibold text-ink-muted">
+                <i className="pr-px">{side.translit}</i>
+                <span>({side.cue ?? side.meaning})</span>
+              </span>
+            )}
           </CeramicButton>
-        ))}
+          );
+        })}
       </div>
     </SurfacePlate>
   );
@@ -632,6 +655,8 @@ export function TeachBeat({ card, text, onContinue }: { card: TeachCard; text: T
           wordId={card.wordId}
           dots={card.dots}
           contrast={card.contrast}
+          contrastNote={card.contrastNote}
+          contrastLabels={card.contrastLabels}
           cardNotes={card.cardNotes}
           isolatedOnly={card.isolatedOnly}
           text={text}

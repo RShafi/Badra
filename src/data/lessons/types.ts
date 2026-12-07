@@ -82,6 +82,22 @@ export interface FamilySpec {
 
 export type { LexRef };
 
+/** Per-side labels for a teach beat's ear-contrast strip (human copy, e.g. `light th` / `heavy th (new)`). */
+export interface EarContrastLabels {
+  plain: CopyLine;
+  hard: CopyLine;
+}
+
+/**
+ * `family_compare` as a single-root stack instead of the side-by-side grid: the root on top with a muted
+ * `subtitle`, then one full-width row per word (its `role` label and `gloss` on the left, the tap-to-hear word
+ * on the right), then the Root / Pattern key. Every family word needs a row (human copy).
+ */
+export interface FamilyStack {
+  subtitle: CopyLine;
+  rows: Partial<Record<WordId, { role: CopyLine; gloss: CopyLine }>>;
+}
+
 /** Tiles under a `family_compare` grid, in this order: words outside any root family, `الـ`, glue words. */
 export interface FamilyExtras {
   words?: readonly WordId[];
@@ -106,6 +122,8 @@ export type StepSpec = StepText &
      * `cards`: human copy for a letter's card body (replaces its default sound and shape notes); with it,
      * `note` is the beat's one-line intro (shown as its title) and must not repeat the cards.
      * `isolatedOnly`: each card shows only the isolated letter (no Start / Middle / End strip).
+     * `contrastNote`: a muted one-line subline under the strip's header (ear-only framing, human copy).
+     * `contrastLabels`: each side's label, shown as `translit · label` (default: `translit (cue or meaning)`).
      */
     | {
         kind: "teach_letter";
@@ -113,6 +131,8 @@ export type StepSpec = StepText &
         wordId?: WordId;
         dots?: DotFamilyId;
         contrast?: EarContrastLetter;
+        contrastNote?: CopyLine;
+        contrastLabels?: EarContrastLabels;
         cards?: Partial<Record<LetterId, CopyLine>>;
         isolatedOnly?: boolean;
       }
@@ -154,7 +174,7 @@ export type StepSpec = StepText &
      * Word families side by side (one column per root, words in matching rows), every word a tap-to-hear
      * tile with its root letters gold and its pattern letters green, so the shared patterns line up.
      */
-    | { kind: "family_compare"; families: readonly FamilySpec[]; extras?: FamilyExtras }
+    | { kind: "family_compare"; families: readonly FamilySpec[]; extras?: FamilyExtras; stack?: FamilyStack }
     /**
      * The lesson's whole read-along story (`LessonNode.story`): every sentence in reading order, each with
      * its own "Hear the sentence" (word by word), every word tap-to-hear, and one Show / Hide English toggle.

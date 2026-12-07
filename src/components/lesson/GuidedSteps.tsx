@@ -17,6 +17,7 @@ import type { GlueId, PatternId, RootId, WordId } from "@/data/types";
 import { copyText } from "@/data/copy";
 import { wordLetterRoles } from "@/data/entities/patterns";
 import { contextualCluster, letterClusters, letterForms, splitDefiniteArticle, stripPunctuation } from "@/engine/arabicUtils";
+import type { FamilyStack } from "@/data/lessons";
 import { passageSentences, type LessonStep, type LookAlikePair, type StoryDisplay } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
@@ -83,7 +84,11 @@ function StoryBody({ display }: { display: StoryDisplay }) {
     case "phrase":
       return <PhrasePlate wordId={display.wordId} />;
     case "families":
-      return <FamilyGrid families={display.families} extras={display.extras} />;
+      return display.stack ? (
+        <FamilyStackView rootId={display.families[0].rootId} wordIds={display.families[0].wordIds} stack={display.stack} />
+      ) : (
+        <FamilyGrid families={display.families} extras={display.extras} />
+      );
     case "story":
       return <StoryPassage lessonId={display.lessonId} />;
   }
@@ -156,6 +161,64 @@ function FamilyGrid({ families, extras }: Pick<Extract<StoryDisplay, { type: "fa
       </div>
       <PatternLegend showRoot />
       {extras ? <EverydayWords extras={extras} /> : null}
+    </div>
+  );
+}
+
+/**
+ * One root family as a scannable stack (same layout at every width): the gold root on top with a muted
+ * subtitle, then one full-width tap-to-hear row per word (role label and gloss on the left, the word on the
+ * right, root letters gold and pattern letters green, with a speaker), then the Root / Pattern key. The
+ * labels are the manifest's human copy. Nothing plays until a row is tapped.
+ */
+function FamilyStackView({ rootId, wordIds, stack }: { rootId: RootId; wordIds: readonly WordId[]; stack: FamilyStack }) {
+  return (
+    <div className="flex w-full max-w-xl flex-col items-stretch gap-3" data-qa="family-stack">
+      <SurfacePlate padding="sm" className="flex flex-col items-center gap-0.5 px-4 text-center" data-qa="family-root" data-root={rootId}>
+        {/* The root letters, right to left, with an English-font separator so the dots never read as nuqta. */}
+        <span dir="rtl" className="flex items-center justify-center gap-3" aria-label={`Root ${ROOTS[rootId].letters.join(" ")}`}>
+          {ROOTS[rootId].letters.map((l, i) => (
+            <span key={`${l}-${i}`} className="flex items-center gap-3">
+              {i > 0 ? (
+                <span aria-hidden className="text-lg font-bold text-gold-lip">
+                  ·
+                </span>
+              ) : null}
+              <ArabicText className="text-[36px] text-gold-lip lg:text-[42px]">{l}</ArabicText>
+            </span>
+          ))}
+        </span>
+        <CopyText line={stack.subtitle} className="text-sm font-semibold text-ink-muted" />
+      </SurfacePlate>
+      {/* Rows follow the shared pattern order (verb, then each pattern), like every family wrap-up. */}
+      {familyPatternRows([{ wordIds }]).flatMap((r) => r.cells.filter((id): id is WordId => id !== null)).map((id) => {
+        const row = stack.rows[id];
+        return (
+          <CeramicButton
+            key={id}
+            variant="neutral"
+            onClick={() => void playAudio(wordAudioKey(id))}
+            aria-label={`Hear ${WORDS[id].english}`}
+            data-qa="family-word"
+            data-word={id}
+            className="h-auto min-h-22 w-full min-w-0 justify-between! gap-3 px-4! py-2"
+          >
+            <span dir="ltr" className="flex min-w-0 flex-col items-start text-left">
+              <span className="text-xs font-bold text-ink-muted" data-qa="family-role">
+                {row ? <CopyText line={row.role} /> : null}
+              </span>
+              <span className="text-[15px] font-bold text-ink lg:text-base" data-qa="family-gloss">
+                {row ? <CopyText line={row.gloss} /> : null}
+              </span>
+            </span>
+            <span className="flex shrink-0 items-center gap-2">
+              <CustomGlyph name="speaker" size={18} className="text-ink-muted" />
+              <ArabicRoles className="text-[36px] text-ink lg:text-[44px]" roles={wordLetterRoles(id)} show={["root", "pattern"]} />
+            </span>
+          </CeramicButton>
+        );
+      })}
+      <RoleKey className="pt-1" />
     </div>
   );
 }

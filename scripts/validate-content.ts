@@ -247,7 +247,8 @@ function checkLine(where: string, line: CopyLine | undefined, opts: LineOptions 
   const first = text.replace(/^[“"(‘'0-9\s]+/, "")[0];
   if (!opts.lowerStartOk && first && /[a-z]/.test(first) && !text.startsWith("ARABIC")) fail(where, `should start with a capital: "${line}"`);
   // No Title Case: after a sentence's first word, a capitalized word must be a proper noun or a K-T-B spelling.
-  const sentences = text.split(/(?<=[.!?])\s+/);
+  // A ` · ` joins short labels (`Guarding · Keeping safe`), so each side starts fresh.
+  const sentences = text.split(/(?<=[.!?])\s+|\s+·\s+/);
   for (const sentence of sentences) {
     // Dashes split words too, so “{word:x}—a key” reads as Arabic, then “a”.
     const words = sentence.replace(/[“”"‘’()[\],;:!?.—–]/g, " ").split(/\s+/).filter(Boolean);
@@ -431,7 +432,8 @@ export function checkCopyStrings(where: string, value: unknown, path = "", copy 
       check(!ARABIC.test(value), `${where} ${path}`, `typed Arabic in an ID field: "${value}"`);
       return;
     }
-    checkLine(`${where} ${path}`, value);
+    // Ear-contrast side labels are sound cues, lowercase like the lexicon's own `cue` (`light th`).
+    checkLine(`${where} ${path}`, value, path.startsWith("contrastLabels.") ? { lowerStartOk: true } : {});
     lintLine(`${where} ${path}`, value, { glosses });
     return;
   }

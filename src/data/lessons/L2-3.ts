@@ -28,6 +28,9 @@ export const L2_3: LessonManifest = {
       kind: "teach_letter",
       letters: ["dha", "hha"],
       contrast: "dha",
+      // Ear-only framing: the learner hears light vs. heavy th, and is not expected to know ذ yet.
+      contrastNote: "Just listen for the light vs. heavy th—you've heard the light one in {hatha}.",
+      contrastLabels: { plain: "light th", hard: "heavy th (new)" },
       isolatedOnly: true,
       note: "Meet one new letter—{dha} ({letter:dha})—and see how {hha} ({letter:hha}) changes when it starts a word. Tap each letter to hear it.",
       cards: {
@@ -132,10 +135,18 @@ export const L2_3: LessonManifest = {
       wordId: "mahfuz",
       note: "Read this phrase from right to left. Tap any word or hear the whole phrase, then check the English.",
     },
-    // 12. Wrap-up: the ح-ف-ظ family, one pattern per row (action, person, already done).
+    // 12. Wrap-up: the ح-ف-ظ family as a root-to-family stack (root on top, one row per word, then the key).
     {
       kind: "family_compare",
       families: [{ rootId: "hfz", wordIds: ["hafiza", "hafiz", "mahfuz"] }],
+      stack: {
+        subtitle: "Guarding · Keeping safe",
+        rows: {
+          hafiza: { role: "Action", gloss: "He guarded" },
+          hafiz: { role: "Person", gloss: "A guardian" },
+          mahfuz: { role: "Already done", gloss: "Protected" },
+        },
+      },
       note: "Tap each word to hear how the same three {root} letters sound in all three. Next, heavy {dha} comes right back in Lesson 2-4 with one new letter.",
     },
   ],

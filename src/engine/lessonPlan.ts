@@ -18,7 +18,7 @@ import { PATTERN_ENTITIES } from "@/data/entities/patterns";
 import { ROOT_ENTITIES } from "@/data/entities/roots";
 import { MARK_DISPLAY, SUKUN_DISPLAY, VOWEL_PAIRS, vowelPairConcepts, type ShortMarkId, type VowelPairId } from "@/data/entities/vowels";
 import { lexId, type LexRef } from "@/data/entities/lexicon";
-import { LESSON_MANIFESTS, type CompareWith, type FamilyExtras, type LessonManifest, type LetterFormId, type StepSpec, type StepText, type VowelCalloutSpec } from "@/data/lessons";
+import { LESSON_MANIFESTS, type CompareWith, type EarContrastLabels, type FamilyExtras, type FamilyStack, type LessonManifest, type LetterFormId, type StepSpec, type StepText, type VowelCalloutSpec } from "@/data/lessons";
 import { LESSONS, LESSONS_BY_ID, PLACEMENT_GATE, dotFamilyOf, type DotConfig, type DotFamilyId, type LessonNode } from "@/data/mvpCurriculum";
 import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_IDS, GLUE_WORDS, PATTERNS, ROOTS, WORD_IDS, WORDS, isPatternRole } from "@/data/mvpLexicon";
 import { PROMPT_TEMPLATES as P, TEACH_TEMPLATES as T } from "@/data/promptTemplates";
@@ -57,6 +57,9 @@ export type TeachCard =
       wordId?: WordId;
       dots?: DotFamilyId;
       contrast?: EarContrastLetter;
+      /** A muted subline under the strip's header, and per-side labels (`translit · label`). */
+      contrastNote?: CopyLine;
+      contrastLabels?: EarContrastLabels;
       cardNotes?: Readonly<Record<string, CopyLine>>;
       isolatedOnly?: boolean;
     }
@@ -145,7 +148,8 @@ export type StoryDisplay =
   | { type: "phrase"; wordId: WordId }
   | { type: "pattern"; pattern: PatternId; wordIds: readonly WordId[]; rootId: RootId | null }
   /** Word families side by side: one column per root, words in matching rows (tap to hear); `extras` below. */
-  | { type: "families"; families: ReadonlyArray<{ rootId: RootId; wordIds: readonly WordId[] }>; extras?: FamilyExtras }
+  /** `stack`: one root as a top anchor and one full-width row per word (`FamilyStack`), instead of the grid. */
+  | { type: "families"; families: ReadonlyArray<{ rootId: RootId; wordIds: readonly WordId[] }>; extras?: FamilyExtras; stack?: FamilyStack }
   /** A lesson's whole read-along story (`LessonNode.story`), sentence by sentence. */
   | { type: "story"; lessonId: LessonId };
 
@@ -1036,6 +1040,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
     case "teach_letter": {
       const glyphs = spec.letters.map((id) => LETTERS[id].glyph);
       if (spec.contrast) need(spec.letters.includes(EAR_CONTRASTS[spec.contrast].letter) ? true : null, `teach_letter: the ${spec.contrast} ear contrast needs ${spec.contrast} among its letters`);
+      if (spec.contrastNote || spec.contrastLabels) need(spec.contrast ? true : null, "teach_letter: contrastNote / contrastLabels need a contrast");
       const cardEntries = Object.entries(spec.cards ?? {}) as Array<[LetterId, CopyLine]>;
       for (const [id] of cardEntries) need(spec.letters.includes(id) ? true : null, `teach_letter: card copy for ${id}, which is not among its letters`);
       const cardNotes = cardEntries.length > 0 ? Object.fromEntries(cardEntries.map(([id, line]) => [LETTERS[id].glyph, line])) : undefined;
@@ -1046,6 +1051,8 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
           ...(spec.wordId ? { wordId: spec.wordId } : {}),
           dots: spec.dots,
           ...(spec.contrast ? { contrast: spec.contrast } : {}),
+          ...(spec.contrastNote ? { contrastNote: spec.contrastNote } : {}),
+          ...(spec.contrastLabels ? { contrastLabels: spec.contrastLabels } : {}),
           ...(cardNotes ? { cardNotes } : {}),
           ...(spec.isolatedOnly ? { isolatedOnly: true } : {}),
         },
@@ -1132,12 +1139,16 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
     }
     case "family_compare": {
       const x = spec.extras;
+      if (spec.stack) {
+        need(spec.families.length === 1 ? true : null, "family_compare: a stack shows exactly one family");
+        for (const id of spec.families[0].wordIds) need(spec.stack.rows[id] ? true : null, `family_compare: the stack has no row for ${id}`);
+      }
       return t.add({
         kind: "story",
         id: `${seed}:families:${spec.families.map((f) => f.rootId).join("-")}`,
         eyebrow: T.families.eyebrow,
         copy: need(spec.note, "family_compare needs a note"),
-        display: { type: "families", families: spec.families, ...(x ? { extras: x } : {}) },
+        display: { type: "families", families: spec.families, ...(x ? { extras: x } : {}), ...(spec.stack ? { stack: spec.stack } : {}) },
         teaches: [],
         requires: unique([
           ...spec.families.flatMap((f) => [`root:${f.rootId}`, ...f.wordIds.map((id) => `word:${id}`)]),
