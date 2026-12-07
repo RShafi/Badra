@@ -356,6 +356,15 @@
     - `SunLetterCard` no longer calls a hook conditionally.
   - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 121/121, Vault 22/22, tsc, eslint (`src`, `scripts`, `next.config.ts`), `npm run build`, and `npm run crawl -- L2-4` with 0 problems. The crawl flags only the existing L2-3 `hafiz` clip.
   - Open: the lexicon English for `nazir` is still "Watcher", while the owner's copy says "observer". The lexicon was left unchanged.
+- [x] `S9-35` L2-4 QA review fixes, plus a re-voiced `manzar` clip (owner report: it sounded like "manzarii").
+  - Audio: `manzar.mp3` dated from Sprint 4, before the pausal pass (S9-17 / `b46e9c6`), so the voice added a vowel after the final `ر`. Re-voiced from `مَنْظَرْ.` (1.100 s). The old take stays loud to the end; the new one decays by about 0.55 s. `AUDIO_VERSION` 9 → 10. See `QA-36`.
+  - Beat 4: the prompt is now "Listen, then fill the slots from right to left." A glossary card leaves out any example word the current drill asks for (`GlossaryTerm` checks `CopyScope.hidden`), so the `{nun}` card in the wrong-answer hint no longer shows `نَظَرَ` mid-build. This applies to every lesson.
+  - Beat 2: a `teach_letter` step's picked shapes (`forms`) are one full-width strip under all the letter cards (`LetterShapesStrip`, "nūn inside a word"), never inside one card. The ن card no longer repeats `{start:nun}` / `{middle:nun}` inline. L2-3's ḥa strip moved the same way; its owner copy is unchanged.
+  - Beats 6–7: the note says you skip the l and hold the n (no "silent" / "blended"), with one explanation of the mark. The footnote is cut. Labels: "Hear the l" / "Hold the n". The Beat 7 hint and right-answer line say "held n", not "doubled an-n".
+  - Beat 5: the answer is "An observer". The hint and right-answer line name the whole pattern shared by `كَاتِب`, `حَافِظ` and `نَاظِر` (long ā, then short i), not "adding alif".
+  - Beats 8, 11, 12: `مَنْظَر` means "view" everywhere. The lexicon English "View / Lookout" became "View" (SPEC §row too). The Beat 8 answer is "A view" and the stack row reads "Place pattern · A view". A decode step's `compareGloss` now also sets the meaning its word popovers show (`CopyScope.glosses`, from `LessonRunner`), so the `مَكْتَب` popover says "office", like its card.
+  - Beat 10: new `payoff` `roundHints`: each round's wrong-answer hint names the cue of the word it played (three short a's in naẓara, the held n in an-nāẓir, the opening ma- in manẓar). The compiler rejects a hint for a word that isn't a round. The shared hint is gone.
+  - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 122/122 (new L2-4 review test), Vault 22/22, tsc, eslint, `npm run build`, `npm run crawl -- L2-4` and `-- L2-3`: 0 problems (only the existing `hafiz` clip flagged).
 
 ## QA & Bug Queue
 - [x] `QA-01` (verified in S2-06: automated clip checks pass on WordTiles, phrases, morph stage and option tiles in both fonts at both viewports) Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles. Home chips, seal words, root rows, and the Tier 3 label pass automated clip checks in S1-06. `WordTile` still has no rendering surface until S2-03.
@@ -531,6 +540,7 @@
 - [ ] `QA-34` (found in S9-29) Owner ear check of the new L2-3 ear-contrast clips `contrast_dhalla` (`ذَلَّ`, light th) and `contrast_zalla` (`ظَلَّ`, heavy th), both 1.019 s. They were voiced with the account's only Arabic voice (Yousef, `ZCXYdzd5Evtsll2EdoCi`), assumed to match the existing clips. Check the `ظ` is clearly heavy (never a plain z or a light ذ), the two differ only in that sound, and each ends cleanly (no added vowel or breath). `letter_dha` (0.862 s) is unchanged.
 
 - [x] `QA-35` Captured the current Home, Learn, Roots, Quick Review, and four active L2-4 beats in `tmp/ui-audit/` at 1440×900 and 390×844. Verified 21 PNGs and zero console errors, page errors, hydration warnings, or horizontal overflow on the clean capture run. The existing server on port 3100 returned HTTP 500 for static assets, so the pack was captured on a separate local dev server.
+- [ ] `QA-36` (found in S9-35) Owner ear check of the re-voiced `manzar` clip (`مَنْظَرْ.`, 1.100 s): it should end on a clean r with no vowel after it. The same pre-pausal Sprint 4 batch still holds the Chapter 2 word clips `alim`, `alima`, `hafiz` (1.52 s, flagged by every crawl), `hafiza`, `mahfuz`, `malam`, `malum`, `minzar`, `nazara`, `nazir`, every `*_phrase` clip, `glue_min` and the duel clips. Ear-check them, and re-voice any with a trailing vowel (`--force --keys=…`, then bump `AUDIO_VERSION`).
 
 ## Deferred Backlog (`v0.2+`)
 - [ ] Supabase Auth & cloud sync (swap `src/store/storage.ts` adapter)

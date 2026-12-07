@@ -228,7 +228,7 @@ export type LessonStep =
   | ({ kind: "meaning_pick"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy)
   /** Payoff: hear each word in turn and pick it, no hints. Reports one outcome per word. */
   /** `definite`: words heard and shown in their definite form (النَّاظِر), graded as the word itself. */
-  | ({ kind: "payoff_run"; id: string; rounds: ReadonlyArray<{ wordId: WordId; options: readonly WordId[]; correctIndex: number }>; definite?: readonly WordId[] } & WithCopy & WithTapOnly)
+  | ({ kind: "payoff_run"; id: string; rounds: ReadonlyArray<{ wordId: WordId; options: readonly WordId[]; correctIndex: number }>; definite?: readonly WordId[]; roundHints?: Partial<Record<WordId, CopyLine>> } & WithCopy & WithTapOnly)
   /** A passage sentence → pick its plain-English meaning from every sentence's meaning. */
   | ({ kind: "comprehension"; lessonId: LessonId; sentence: number; options: readonly number[] } & ChoiceStep & WithCopy)
   /**
@@ -1430,11 +1430,14 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
       // Foils are extra tiles only: every round offers them, none is ever a round (so none is graded).
       const tiles = unique([...words, ...(spec.foils ?? [])]);
       for (const id of spec.definite ?? []) need(words.includes(id) && definiteForm(id) && definiteAudioKey(id) ? true : null, `payoff: definite ${id} must be a round word with a vetted definite form and clip`);
+      // A round's own wrong-answer hint (the cue of the word actually played) replaces the step's shared `hint`.
+      for (const id of Object.keys(spec.roundHints ?? {}) as WordId[]) need(words.includes(id) ? true : null, `payoff: roundHints names ${id}, which is not a round word`);
       return t.add({
         kind: "payoff_run",
         id: `${seed}:payoff`,
         rounds: (spec.inOrder ? words : seededShuffle(words, `${seed}:payoff-order`)).map((wordId, i) => ({ wordId, ...pick(wordId, tiles, `payoff:${i}`) })),
         ...(spec.definite?.length ? { definite: [...spec.definite] } : {}),
+        ...(spec.roundHints ? { roundHints: spec.roundHints } : {}),
         copy: copyFor(spec, P.payoff),
         ...tapOnly,
       });

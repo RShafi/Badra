@@ -129,6 +129,24 @@ function FormsStrip({ letter, only }: { letter: string; only?: readonly LetterFo
   );
 }
 
+/**
+ * A `teach_letter` step's picked joined shapes (`forms`) as one full-width strip under all the letter cards
+ * (never inside one card, so side-by-side cards keep balanced heights): per letter, its name, then the
+ * labeled shapes in neutral ink.
+ */
+function LetterShapesStrip({ forms }: { forms: Readonly<Record<string, readonly LetterFormId[]>> }) {
+  return (
+    <SurfacePlate padding="sm" className="flex flex-col gap-2 px-3" data-qa="letter-shapes">
+      {Object.entries(forms).map(([letter, only]) => (
+        <div key={letter} className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5" data-letter={letter}>
+          <p className="text-sm font-bold text-ink">{`${letterByGlyph(letter)?.name ?? ""} inside a word`}</p>
+          <FormsStrip letter={letter} only={only} />
+        </div>
+      ))}
+    </SurfacePlate>
+  );
+}
+
 const FORM_LABEL: Readonly<Record<LetterFormId, string>> = {
   alone: LESSON_UI.formAlone,
   start: LESSON_UI.formStart,
@@ -224,9 +242,10 @@ function LettersCard({
       ) : null}
       <div className={cn("grid gap-3", letters.length > 1 && (family ? "grid-cols-2" : "sm:grid-cols-2"))} aria-label="Letters">
         {letters.map((l) =>
-          family ? <DotLetterCard key={l} letter={l} /> : <LetterPlate key={l} letter={l} note={cardNotes?.[l]} forms={cardForms?.[l]} isolatedOnly={isolatedOnly} />,
+          family ? <DotLetterCard key={l} letter={l} /> : <LetterPlate key={l} letter={l} note={cardNotes?.[l]} isolatedOnly={isolatedOnly} />,
         )}
       </div>
+      {cardForms ? <LetterShapesStrip forms={cardForms} /> : null}
       {contrast ? <EarContrast contrast={contrast} note={contrastNote} labels={contrastLabels} /> : null}
       {wordId ? (
         <>
@@ -287,7 +306,7 @@ function DotLetterCard({ letter }: { letter: string }) {
  * card copy (`note`, from the manifest) or its default sound and shape notes, and its start / middle / end
  * forms if it changes shape (unless `isolatedOnly`).
  */
-function LetterPlate({ letter, note, forms, isolatedOnly }: { letter: string; note?: CopyLine; forms?: readonly LetterFormId[]; isolatedOnly?: boolean }) {
+function LetterPlate({ letter, note, isolatedOnly }: { letter: string; note?: CopyLine; isolatedOnly?: boolean }) {
   const entity = letterByGlyph(letter);
   return (
     <SurfacePlate tone="elevated" padding="sm" className="flex flex-col gap-2 px-4" data-letter={letter} data-qa="letter-card">
@@ -309,11 +328,7 @@ function LetterPlate({ letter, note, forms, isolatedOnly }: { letter: string; no
           )}
         </div>
       </div>
-      {forms ? (
-        <div className="flex justify-center">
-          <FormsStrip letter={letter} only={forms} />
-        </div>
-      ) : entity?.isShapeShifter && !isolatedOnly ? (
+      {entity?.isShapeShifter && !isolatedOnly ? (
         <FormsStrip letter={letter} />
       ) : null}
     </SurfacePlate>

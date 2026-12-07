@@ -2,7 +2,7 @@
 
 import { ArabicRoles, ArabicText, CustomGlyph, SurfacePlate } from "@/components/ceramic";
 import { resolveCopy } from "@/data/copy";
-import { GLOSSARY, type GlossaryId } from "@/data/entities/glossary";
+import { GLOSSARY, type GlossaryExample, type GlossaryId } from "@/data/entities/glossary";
 import { wordLetterRoles } from "@/data/entities/patterns";
 import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
@@ -44,7 +44,20 @@ export function GlossaryTerm({ termId, label }: { termId: GlossaryId; label: str
 /** The card: name + Arabic symbol, the plain definition, the example (and its tap-to-play speaker). */
 function GlossaryCard({ termId }: { termId: GlossaryId }) {
   const entry = GLOSSARY[termId];
-  const { example, audioKey } = entry;
+  const { audioKey } = entry;
+  // Spoiler rule: an example word the current drill asks for (`hidden`, e.g. the word being spelled) stays off
+  // the card, with its caption, while that step runs.
+  const { hidden } = useCopyScope();
+  const spoils = (entry.example.wordIds ?? []).some((id) => hidden?.has(id));
+  const example: GlossaryExample = spoils
+    ? {
+        arabic: entry.example.arabic.filter((_, i) => {
+          const id = entry.example.wordIds?.[i];
+          return !(id && hidden?.has(id));
+        }),
+        wordIds: entry.example.wordIds?.filter((id) => !hidden?.has(id)),
+      }
+    : entry.example;
   const arabicName = ARABIC.test(entry.displayName);
   // Gold = root and green = pattern everywhere; every other symbol is ink.
   const symbolTone = termId === "root" ? "text-gold-lip" : termId === "pattern" ? "text-learn" : "text-ink";
@@ -75,8 +88,8 @@ function GlossaryCard({ termId }: { termId: GlossaryId }) {
           ),
         )}
       </span>
-      <span className="flex flex-wrap items-center gap-x-2 border-t border-divider pt-1.5 text-ink-muted" data-qa="glossary-example">
-        <span className="text-xs font-bold">Example</span>
+      <span className={cn("flex flex-wrap items-center gap-x-2 border-t border-divider pt-1.5 text-ink-muted", example.arabic.length === 0 && !audioKey && "hidden")} data-qa="glossary-example">
+        {example.arabic.length > 0 ? <span className="text-xs font-bold">Example</span> : null}
         {example.arabic.map((text, i) => {
           const wordId = example.wordIds?.[i];
           return roleShow && wordId ? (

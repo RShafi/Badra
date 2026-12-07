@@ -70,6 +70,7 @@ import {
   buildLessonPlan,
   buildMasteryTestSteps,
   compileLesson,
+  compileManifest,
   conceptsAfter,
   isGradedStep,
   sunLetterToken,
@@ -1774,8 +1775,8 @@ test("Mastery Test (/roots): clean pass promotes one star now; a miss changes no
 /* ---------- v7 audio pass, the al clip, pattern rows, every copy slot ---------- */
 
 test("audio v7: cache-busted URLs, an al clip for الـ, and every clip on disk", () => {
-  assert.equal(AUDIO_VERSION, 9, "7 after the pausal re-voice; 8 for the أَلَم / عَلَم pair; 9 for wa_al_katib, the re-cut glue_wa and letter_ayn");
-  assert.equal(staticClipUrl("bab"), "/audio/bab.mp3?v=9");
+  assert.equal(AUDIO_VERSION, 10, "7 after the pausal re-voice; 8 for the أَلَم / عَلَم pair; 9 for wa_al_katib, the re-cut glue_wa and letter_ayn; 10 for the pausal manzar");
+  assert.equal(staticClipUrl("bab"), "/audio/bab.mp3?v=10");
   const al = AUDIO_CLIPS_BY_KEY.get(ARTICLE_AUDIO_KEY);
   assert.deepEqual([ARTICLE_AUDIO_KEY, al?.kind, al?.text], ["al", "article", DEFINITE_PREFIX.tts]);
   assert.equal(contextFor("article")?.previous, TTS_CONTEXT.previous, "voiced like any isolated word");
@@ -2113,7 +2114,7 @@ test("L2-1 ear contrast: the أَلَم / عَلَم minimal pair (owner-supplie
   assert.deepEqual(chunkPlayback(chunks).map((w) => [w.index, w.key]), [[0, "alima"], [1, phraseWords(WORDS.alima.phraseVoweled)[1].key], [2, "wa_al_katib"]], "عَلِمَ first, the joined word as one clip");
   // The strip is declarative on the step (`contrast`) and renders under the cards, never inside one.
   const src = readFileSync("src/components/lesson/TeachBeat.tsx", "utf8");
-  assert.match(src, /<\/div>\s*\{contrast \? <EarContrast contrast=\{contrast\}[^/>]* \/> : null\}/);
+  assert.match(src, /<\/div>\s*(?:\{cardForms \? <LetterShapesStrip forms=\{cardForms\} \/> : null\}\s*)?\{contrast \? <EarContrast contrast=\{contrast\}[^/>]* \/> : null\}/);
   assert.doesNotMatch(src, /function LetterPlate\([^)]*contrast/);
 });
 
@@ -2799,8 +2800,8 @@ test("L2-4 Beats 1 / 5 / 8: no deduction spoiler in preview labels, aria-labels,
   assert.match(readFileSync("src/components/lesson/PatternWord.tsx", "utf8"), /aria-label=\{caption \?\? WORDS\[wordId\]\.english\}/);
   const answers: Record<string, RegExp> = { nazir: /observer|watcher|onlooker/i, manzar: /view|scene|sight/i };
   for (const [step, wordId, compare, answer] of [
-    [decodeNazir, "nazir", ["katib", "hafiz"], "An observer (someone looking)"],
-    [decodeManzar, "manzar", ["maktab", "malam"], "A view or scene"],
+    [decodeNazir, "nazir", ["katib", "hafiz"], "An observer"],
+    [decodeManzar, "manzar", ["maktab", "malam"], "A view"],
   ] as const) {
     assert.ok(step.kind === "decode" && step.wordId === wordId && step.plainUntilCheck === true, wordId);
     assert.deepEqual(step.compareWith, compare);
@@ -2835,7 +2836,7 @@ test("L2-4 Beat 7: hear نَاظِر or النَّاظِر, pick which played (A
   assert.ok(stepConcepts(step).requires.includes("article:sun"), "the blend is taught first (Beat 6)");
   const blend = buildLessonPlan("L2-4").steps[5];
   assert.ok(blend.kind === "teach" && blend.card.topic === "sun_letter" && blend.card.contrastWith === "katib");
-  assert.deepEqual(blend.card.contrastLabels, { plain: "clear l", hard: "blended l" });
+  assert.deepEqual(blend.card.contrastLabels, { plain: "Hear the l", hard: "Hold the n" });
 });
 
 test("L2-4 Beat 11: هٰذَا مَنْظَر مَعْلُوم plays word by word in logical reading order (index 0 first, shown rightmost), existing clips only", async () => {
@@ -2863,7 +2864,7 @@ test("L2-4 Beat 12: a root-to-family stack (Action / Person / Place), the Person
   assert.deepEqual(beat12.families[0].wordIds.map((id) => beat12.stack!.rows[id]), [
     { role: "Action", gloss: "He looked" },
     { role: "Person", gloss: "The observer", definite: true },
-    { role: "Place", gloss: "A view or scene" },
+    { role: "Place pattern", gloss: "A view" },
   ]);
   assert.deepEqual(familyPatternRows(beat12.families).map((r) => [r.key, ...r.cells]), [["verb", "nazara"], ["faail", "nazir"], ["mafal", "manzar"]]);
   const story = compileLesson("L2-4").steps.find((st) => st.kind === "story" && st.display.type === "families");
@@ -2893,11 +2894,50 @@ test("L2-4: ر's joining rule is taught by its own card (joins: [ra]); the human
     "article_contrast", "decode_word", "root_spot", "payoff", "phrase_read", "family_compare",
   ]);
   assert.equal(beat2.cards?.ra, "A light, quick tap of the tip of your tongue—like the quick tt in butter. Like {alif} and {waw}, {ra} connects on the right but leaves a clean break after it.");
-  assert.equal(m[5].note, "When {al} sits before {nun}, the {lam} goes silent and blends straight into {nun}—so {definite:nazir} sounds like an-nāẓir, not al-nāẓir. That small w-shaped mark above {nun} tells you to hold the n sound slightly longer, like the double n in unnatural.");
+  assert.equal(m[5].note, "When {al} sits before {nun}, you skip the {lam} sound and go straight to {nun}—so {definite:nazir} sounds like an-nāẓir, not al-nāẓir. The small w-shaped mark above {nun} tells you to hold the n a little longer.");
   assert.equal(m[11].note, "You just completed the {root:nzr} family and finished every new {root} in Chapter 2. Next up, you'll read a short Arabic passage combining everything you've learned so far.");
   // Every transliteration is quote-free (no quote touches ẓ).
   for (const id of ["nazara", "nazir", "manzar"] as const) assert.doesNotMatch(wordTransliteration(id), /['"‘’“”]/, id);
   assert.deepEqual((["nazara", "nazir", "manzar"] as const).map(wordTransliteration), ["naẓara", "nāẓir", "manẓar"]);
+});
+
+
+test("L2-4 QA review: spoiler-safe build hint, one sound per blend label, one shapes strip, a whole-pattern why, one meaning for مَنْظَر, a cue per payoff round", () => {
+  const m = LESSON_MANIFESTS["L2-4"].steps;
+  const steps = buildLessonPlan("L2-4").steps;
+  // Beat 4: a short prompt; the ن card in the hint never shows نَظَرَ while it is being spelled (the drill word is hidden).
+  assert.equal(m[3].note, "Listen, then fill the slots from right to left.");
+  assert.ok(stepDrillWords(steps[3]).has("nazara"));
+  assert.deepEqual(GLOSSARY.nun.example.wordIds, ["nazara"]);
+  const glossSrc = readFileSync("src/components/ui/GlossaryTerm.tsx", "utf8");
+  assert.match(glossSrc, /const spoils = \(entry\.example\.wordIds \?\? \[\]\)\.some\(\(id\) => hidden\?\.has\(id\)\);/);
+  // Beat 2: the ن card copy no longer repeats its shapes inline; they sit in one full-width strip under both cards.
+  const beat2 = m[1];
+  assert.ok(beat2.kind === "teach_letter" && !/\{(start|middle):nun\}/.test(beat2.cards?.nun ?? ""));
+  const teachSrc = readFileSync("src/components/lesson/TeachBeat.tsx", "utf8");
+  assert.match(teachSrc, /<\/div>\s*\{cardForms \? <LetterShapesStrip forms=\{cardForms\} \/> : null\}/);
+  assert.doesNotMatch(teachSrc, /<FormsStrip letter=\{letter\} only=\{forms\} \/>\s*<\/div>\s*\) : entity/, "no shapes inside a letter card");
+  // Beats 6-7: the l is not heard, only the n is held; one note, no footnote.
+  const blend = m[5];
+  assert.ok(blend.kind === "teach_sun_letter" && blend.footnote === undefined);
+  assert.doesNotMatch(blend.note ?? "", /silent|blend|doubl/i);
+  for (const line of [m[6].hint, m[6].onCorrect]) assert.doesNotMatch(line ?? "", /doubled|an-n /i);
+  // Beat 5: the why names the whole pattern (long ā, short i), never "adding alif"; the answer is short.
+  assert.match(m[4].onCorrect ?? "", /long ā then short i/);
+  assert.doesNotMatch(m[4].onCorrect ?? "", /adding \{alif\}/);
+  // Beats 8 / 11 / 12: مَنْظَر is "view" everywhere (lexicon, decode answer, stack row); the Office popover matches its card.
+  assert.equal(WORDS.manzar.english, "View");
+  assert.equal(wordRefInfo("maktab", "Office").meaning, "office");
+  assert.match(readFileSync("src/components/lesson/LessonRunner.tsx", "utf8"), /const glosses = currentStep\.kind === "decode" \? currentStep\.compareGloss : undefined;/);
+  assert.match(readFileSync("src/components/ui/WordRef.tsx", "utf8"), /const gloss = useCopyScope\(\)\.glosses\?\.\[wordId\];/);
+  // Beat 10: each round has its own cue; the shared hint is gone.
+  const payoff = steps[9];
+  assert.ok(payoff.kind === "payoff_run" && payoff.roundHints && payoff.copy?.wrongHint === undefined);
+  for (const r of payoff.rounds) assert.ok(payoff.roundHints[r.wordId], r.wordId);
+  assert.match(payoff.roundHints.nazara ?? "", /short a/);
+  assert.match(payoff.roundHints.nazir ?? "", /held n/);
+  assert.match(payoff.roundHints.manzar ?? "", /ma-/);
+  assert.throws(() => compileManifest({ id: "L2-4", steps: [{ kind: "payoff", words: ["nazara"], roundHints: { nazir: "Listen again." } }] }), /roundHints names nazir/);
 });
 
 

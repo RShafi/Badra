@@ -259,8 +259,11 @@ export type StepSpec = StepText &
      * Every listed word once, no hints (defaults to the lesson's words). `inOrder` plays the rounds in the listed
      * order; `foils` adds known words as extra Arabic-only tiles in every round (never graded), a real ear check.
      */
-    /** `definite`: words heard and shown in their definite form (النَّاظِر) in every round; still graded as the word. */
-    | { kind: "payoff"; words?: readonly WordId[]; inOrder?: boolean; foils?: readonly WordId[]; definite?: readonly WordId[] } & TapToPlayOnly
+    /**
+     * `definite`: words heard and shown in their definite form (النَّاظِر) in every round; still graded as the word.
+     * `roundHints`: a round's own wrong-answer hint, the cue of the word that round plays (replaces `hint` there).
+     */
+    | { kind: "payoff"; words?: readonly WordId[]; inOrder?: boolean; foils?: readonly WordId[]; definite?: readonly WordId[]; roundHints?: Partial<Record<WordId, CopyLine>> } & TapToPlayOnly
   );
 
 export type StepSpecKind = StepSpec["kind"];

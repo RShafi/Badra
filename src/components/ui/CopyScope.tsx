@@ -17,6 +17,11 @@ export interface CopyScopeValue {
    * target letter, and before Check the card would show that letter's shape. Set only until Check.
    */
   plainTerms?: ReadonlySet<GlossaryId>;
+  /**
+   * The sense a step gives a word (a decode step's `compareGloss`, e.g. مَكْتَب "Office"): its word popovers show
+   * the same meaning as its card instead of the lexicon's first gloss.
+   */
+  glosses?: Readonly<Partial<Record<WordId, string>>>;
 }
 
 const CopyScopeContext = createContext<CopyScopeValue>({});

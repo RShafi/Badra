@@ -226,7 +226,7 @@ const WORD_LIST: readonly WordEntity[] = [
   }),
   defineWord({
     id: "manzar", rootId: "nzr", role: "place", pattern: "mafal",
-    voweled: "مَنْظَر", partial: "مَنظَر", unvoweled: "منظر", english: "View / Lookout",
+    voweled: "مَنْظَر", partial: "مَنظَر", unvoweled: "منظر", english: "View",
     ttsOverride: "مَنْظَر",
     phraseVoweled: "هٰذَا مَنْظَر مَعْلُوم", phrasePartial: "هذا مَنظَر معلوم", phraseTargetIndex: 1,
     phraseEnglish: "This is a known view",

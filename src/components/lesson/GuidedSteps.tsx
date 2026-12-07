@@ -817,7 +817,9 @@ export function PayoffRun({ step, onComplete }: ExerciseProps<Step<"payoff_run">
   // Each round shows the step's feedback lines (the prompt stays above the rounds). A prompt that only repeats
   // the round's own title ("Which word did you hear?") becomes that title, so it never shows twice.
   const asTitle = step.copy?.prompt !== undefined && copyText(step.copy.prompt) === LESSON_UI.whichWord;
-  const roundCopy = step.copy ? { onCorrect: step.copy.onCorrect, wrongHint: step.copy.wrongHint, ...(asTitle ? { prompt: step.copy.prompt } : {}) } : undefined;
+  // A round's own hint (`roundHints`) names the cue of the word it played, instead of the step's shared hint.
+  const wrongHint = step.roundHints?.[current.wordId] ?? step.copy?.wrongHint;
+  const roundCopy = step.copy ? { onCorrect: step.copy.onCorrect, wrongHint, ...(asTitle ? { prompt: step.copy.prompt } : {}) } : undefined;
   const done = (outcome: ExerciseOutcome) => {
     results.current[current.wordId] = outcome;
     if (round + 1 < step.rounds.length) return setRound((r) => r + 1);

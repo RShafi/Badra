@@ -105,13 +105,14 @@ export interface WordRefInfo {
 }
 
 /** Everything a word popover shows. */
-export function wordRefInfo(wordId: WordId): WordRefInfo {
+export function wordRefInfo(wordId: WordId, gloss?: string): WordRefInfo {
   const word = WORDS[wordId];
   return {
     wordId,
     voweled: word.voweled,
     transliteration: wordTransliteration(wordId),
-    meaning: word.english.split(" / ")[0].toLowerCase(),
+    // `gloss`: the sense the step gives the word (a decode step's caption), so popover and card agree.
+    meaning: (gloss ?? word.english.split(" / ")[0]).toLowerCase(),
     audioKey: wordAudioKey(wordId),
     letters: wordLetterStrip(wordId),
     ...(word.pattern ? { patternTag: `Pattern: ${PATTERN_ENTITIES[word.pattern].tagLabel}` } : {}),

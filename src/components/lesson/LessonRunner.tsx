@@ -88,7 +88,13 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
     if (!currentStep) return {};
     const index = start.plan.steps.findIndex((s) => s.id === currentStep.id);
     // Words a later step asks the learner to deduce stay out of the lists until then (spoiler rule).
-    return { known: wordsTaughtBefore(lessonId, start.plan.steps, index), hidden: new Set([...stepDrillWords(currentStep), ...wordsDeducedAfter(start.plan.steps, index)]) };
+    // A compared word's caption (`compareGloss`) is also the meaning its word popovers show on this step.
+    const glosses = currentStep.kind === "decode" ? currentStep.compareGloss : undefined;
+    return {
+      known: wordsTaughtBefore(lessonId, start.plan.steps, index),
+      hidden: new Set([...stepDrillWords(currentStep), ...wordsDeducedAfter(start.plan.steps, index)]),
+      ...(glosses ? { glosses } : {}),
+    };
   }, [currentStep, lessonId, start.plan.steps]);
 
   // Deploy & Bloom: commit the lesson once every step (and gentle retry) is done. A replay commits nothing.

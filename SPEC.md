@@ -266,7 +266,7 @@ interface WordEntity {
 | `nazara` | `nzr` | `verb` | `نَظَرَ` | `نَظَر` | `نظر` | He looked | `نَظَرَ النَّاظِر مِنَ البَاب` | The watcher looked from the door | Hand tile (30) | `null` | `نَظَرَ` | `نَظَر الناظر من الباب` | `0` |
 | `nazir` | `nzr` | `unit` (`فَاعِل`) | `نَاظِر` | `ناظِر` | `ناظر` | Watcher | `النَّاظِر فِي المَنْظَر` | The watcher is at the lookout | Hand tile (40) | `null` | `نَاظِر` | `الناظِر في المنظر` | `0` |
 | `minzar` | `nzr` | `tool` (`مِفْعَال`) | `مِنْظَار` | `مِنظار` | `منظار` | Lens / Spyglass | `هٰذَا مِنْظَار النَّاظِر` | This is the watcher's spyglass | Hand tile (40) · Tool charm: `+35` on 2★ / 3★ tiles | `null` | `مِنْظَار` | `هذا مِنظار الناظر` | `1` |
-| `manzar` | `nzr` | `place` (`مَفْعَل`) | `مَنْظَر` | `مَنظَر` | `منظر` | View / Lookout | `هٰذَا مَنْظَر مَعْلُوم` | This is a known view | Hand tile (40) · Place charm: `+25` per `nzr` tile | `null` | `مَنْظَر` | `هذا مَنظَر معلوم` | `1` |
+| `manzar` | `nzr` | `place` (`مَفْعَل`) | `مَنْظَر` | `مَنظَر` | `منظر` | View | `هٰذَا مَنْظَر مَعْلُوم` | This is a known view | Hand tile (40) · Place charm: `+25` per `nzr` tile | `null` | `مَنْظَر` | `هذا مَنظَر معلوم` | `1` |
 
 ### C. Glue Words, Acoustic Duels & Mini-Passages
 - **5 Glue Words:** `فِي` (*in*), `مِنْ` (*from*), `عَلَى` (*on*), `هٰذَا` (*this*), `وَ` (*and*), plus prefix `الـ` (*the*).

@@ -6,6 +6,7 @@ import { wordRefInfo } from "@/data/entities/wordRef";
 import type { WordId } from "@/data/types";
 import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
+import { useCopyScope } from "./CopyScope";
 import { InlinePopover } from "./InlinePopover";
 import { RoleKey } from "./RoleKey";
 
@@ -22,7 +23,8 @@ const TONE_CLASS: Readonly<Record<NonNullable<(typeof ROLE_TONE)[keyof typeof RO
  * is answered (spoiler rule).
  */
 export function WordRef({ wordId, text, arClassName, label }: { wordId: WordId; text: string; arClassName?: string; label?: string }) {
-  const info = wordRefInfo(wordId);
+  const gloss = useCopyScope().glosses?.[wordId];
+  const info = wordRefInfo(wordId, gloss);
   return (
     <InlinePopover
       trigger={
@@ -36,13 +38,13 @@ export function WordRef({ wordId, text, arClassName, label }: { wordId: WordId; 
       data={{ "data-word": wordId }}
       triggerClassName="cursor-pointer"
     >
-      <WordRefCard wordId={wordId} />
+      <WordRefCard wordId={wordId} gloss={gloss} />
     </InlinePopover>
   );
 }
 
-function WordRefCard({ wordId }: { wordId: WordId }) {
-  const info = wordRefInfo(wordId);
+function WordRefCard({ wordId, gloss }: { wordId: WordId; gloss?: string }) {
+  const info = wordRefInfo(wordId, gloss);
   return (
     <SurfacePlate tone="elevated" padding="sm" className="flex flex-col gap-2 text-sm leading-snug font-normal text-ink normal-case">
       <span className="flex items-center gap-3">

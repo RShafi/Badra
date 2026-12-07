@@ -33,7 +33,7 @@ export const L2_4: LessonManifest = {
       joins: ["ra"],
       note: "Meet two clean, familiar sounds to complete {root:nzr}. Tap each letter to hear it.",
       cards: {
-        nun: "Sounds just like the n in noon. At the start or middle of a word, {nun} shrinks to a small tooth with one dot above: {start:nun} / {middle:nun} (opposite of {ba}, whose dot sits below).",
+        nun: "Sounds just like the n in noon. At the start or middle of a word, {nun} shrinks to a small tooth with one dot above (opposite of {ba}, whose dot sits below).",
         ra: "A light, quick tap of the tip of your tongue—like the quick tt in butter. Like {alif} and {waw}, {ra} connects on the right but leaves a clean break after it.",
       },
     },
@@ -54,7 +54,7 @@ export const L2_4: LessonManifest = {
       tiles: "letters",
       hideTarget: true,
       meaning: "He looked",
-      note: "Tap the letters to build the Arabic word for he looked. Remember, the first slot is on the right.",
+      note: "Listen, then fill the slots from right to left.",
       hint: "Start on the right with {nun}, add heavy {dha} in the middle, and finish on the left with {ra}.",
       onCorrect: "Right—{word:nazara} combines {nun}, heavy {dha}, and {ra} to carry the core idea of looking.",
     },
@@ -65,21 +65,20 @@ export const L2_4: LessonManifest = {
       compareWith: ["katib", "hafiz"],
       plainUntilCheck: true,
       // The answer is never first and never in the same slot twice (middle here, last in Beat 8).
-      choices: ["A view or scene", "An observer (someone looking)", "He looked"],
-      answer: "An observer (someone looking)",
+      choices: ["A view", "An observer", "He looked"],
+      answer: "An observer",
       fixedOrder: true,
       note: "Compare {wordref:katib} and {wordref:hafiz} with {word:nazir}. Same {pattern}, new {root}—what does {word:nazir} mean?",
-      hint: "Look for the green {alif} right after the first {root} letter—that {pattern} names the person doing the action.",
-      onCorrect: "Exactly—adding {alif} after {nun} turns the action of looking into an observer or onlooker.",
+      hint: "Look at the whole {pattern} {wordref:katib} and {wordref:hafiz} share: a long ā after the first {root} letter and a short i after the second. That {pattern} names the person doing the action.",
+      onCorrect: "Exactly—{word:nazir} has the same whole {pattern} as {wordref:katib} and {wordref:hafiz}, long ā then short i, so it names the person who looks: an observer.",
     },
     // 6. The sun-letter blend: الكَاتِب (clear l) next to النَّاظِر (blended l), both tap-to-hear in neutral ink.
     {
       kind: "teach_sun_letter",
       wordId: "nazir",
       contrastWith: "katib",
-      contrastLabels: { plain: "clear l", hard: "blended l" },
-      note: "When {al} sits before {nun}, the {lam} goes silent and blends straight into {nun}—so {definite:nazir} sounds like an-nāẓir, not al-nāẓir. That small w-shaped mark above {nun} tells you to hold the n sound slightly longer, like the double n in unnatural.",
-      footnote: "The {lam} is still written in {article} so you can always spot the word 'the' on the page—your voice just glides straight into {nun}.",
+      contrastLabels: { plain: "Hear the l", hard: "Hold the n" },
+      note: "When {al} sits before {nun}, you skip the {lam} sound and go straight to {nun}—so {definite:nazir} sounds like an-nāẓir, not al-nāẓir. The small w-shaped mark above {nun} tells you to hold the n a little longer.",
     },
     // 7. Sound and sight: hear النَّاظِر, pick it next to نَاظِر (Arabic only until Check).
     {
@@ -88,8 +87,8 @@ export const L2_4: LessonManifest = {
       fixedOrder: true,
       tapToPlayOnly: true,
       note: "Listen closely—which word did you hear?",
-      hint: "Listen at the very start for the doubled an-n sound—that tells you {al} is attached to {word:nazir}, even though the {lam} stays silent.",
-      onCorrect: "Sharp ear—that held an-n opening is {al} blending smoothly into {word:nazir} to mean the observer.",
+      hint: "Listen at the very start for a held n—that tells you {al} is attached to {word:nazir}, even though you never hear the {lam}.",
+      onCorrect: "Sharp ear—that held n at the start is {al} on {word:nazir}, so it means the observer.",
     },
     // 8. Deduction: مَكْتَب and مَعْلَم above مَنْظَر (place pattern); the new word stays ink until Check.
     {
@@ -99,12 +98,12 @@ export const L2_4: LessonManifest = {
       plainUntilCheck: true,
       // مَكْتَب is captioned by its place sense (as in L2-2's place deduction), never "Desk".
       compareGloss: { maktab: "Office" },
-      choices: ["An observer", "He looked", "A view or scene"],
-      answer: "A view or scene",
+      choices: ["An observer", "He looked", "A view"],
+      answer: "A view",
       fixedOrder: true,
       note: "Compare {wordref:maktab} and {wordref:malam} with {word:manzar}. What does {word:manzar} mean?",
-      hint: "Look at the {cluster:manzar:0} prefix at the front—just like in {wordref:maktab} and {wordref:malam}, that {pattern} points to a place tied to the action.",
-      onCorrect: "Right—literally a place you look at, which in Arabic means a view, sight, or scene.",
+      hint: "Look at the {cluster:manzar:0} prefix at the front—just like in {wordref:maktab} and {wordref:malam}, that {pattern} points to the place of the action—here, what you look at.",
+      onCorrect: "Right—{word:manzar} is what you look at: a view.",
     },
     // 9. Root spotter on النَّاظِر: الـ plain ink, the held نَّ / ظِ / ر gold root, the ا green pattern.
     {
@@ -124,7 +123,12 @@ export const L2_4: LessonManifest = {
       foils: ["hafiza", "hafiz", "malam"],
       tapToPlayOnly: true,
       note: "Which word did you hear?",
-      hint: "Listen for {nun}, heavy {dha}, and {ra}—then check whether you hear short vowels, the blended an-n opening, or the {cluster:manzar:0} prefix.",
+      // Each round's hint names the cue of the word it played.
+      roundHints: {
+        nazara: "Listen for three quick short a sounds in a row: naẓara.",
+        nazir: "Listen for the held n at the very start: an-nāẓir.",
+        manzar: "Listen for the opening ma- before the n: manẓar.",
+      },
       onCorrect: "Nice ear!",
     },
     // 11. Phrase payoff: the vetted هٰذَا مَنْظَر مَعْلُوم (no new glue word; every word has its own clip).
@@ -142,7 +146,7 @@ export const L2_4: LessonManifest = {
         rows: {
           nazara: { role: "Action", gloss: "He looked" },
           nazir: { role: "Person", gloss: "The observer", definite: true },
-          manzar: { role: "Place", gloss: "A view or scene" },
+          manzar: { role: "Place pattern", gloss: "A view" },
         },
       },
       note: "You just completed the {root:nzr} family and finished every new {root} in Chapter 2. Next up, you'll read a short Arabic passage combining everything you've learned so far.",
