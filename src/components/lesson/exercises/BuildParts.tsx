@@ -131,15 +131,20 @@ export function BuildHelpers({ onHint, onReplay, children }: { onHint: () => voi
   );
 }
 
-/** Built / forged feedback + Continue. */
-/** `headline` replaces the clean-build line (a punchy guided `onCorrect`). */
+/**
+ * Build feedback + Continue. `headline` (the lesson's own `onCorrect`) replaces the clean-build line. Every
+ * fallback is a whole, self-contained sentence (no status fragments, no "it" without a subject, no talk of
+ * later steps); the finished word and its meaning sit right under it (`children`).
+ */
 export function BuildDone({ mistakes, hints, onContinue, headline, children }: { mistakes: number; hints: number; onContinue: () => void; headline?: ReactNode; children?: ReactNode }) {
   const clean = mistakes === 0;
   return (
     <div className="flex flex-col gap-3" aria-live="polite">
       <p className={cn("flex items-center justify-center gap-2 text-center text-[15px] font-bold", clean ? "text-learn-lip" : "text-ink")}>
         {clean ? <CustomGlyph name="check" size={18} /> : null}
-        {clean ? (headline ?? (hints > 0 ? "Built — with a little help." : "Built in one go.")) : "Built. It comes back once more at the end."}
+        {clean
+          ? (headline ?? (hints > 0 ? "You spelled the whole word, with help from a hint." : "You spelled the whole word correctly."))
+          : "Not quite in one go—here is the finished word and its meaning."}
       </p>
       {children}
       <FooterAction>

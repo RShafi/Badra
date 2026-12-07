@@ -14,6 +14,26 @@ export function gameTermErrors(line: CopyLine): string[] {
 }
 
 /**
+ * Self-contained, natural sentences (docs/LESSON_QA_RUBRIC.md §1). Three robotic patterns fail:
+ * - a one-word status fragment as a sentence ("Built.", "Matched.", "Spotted.", "Done.", "Placed.");
+ * - a line that opens on a bare "It" / "It's", with nothing in the line for it to point back to;
+ * - meta-filler about later steps ("comes back once more", "see it again", "at the end of the lesson").
+ * A named bridge to a later lesson ("In Lesson 2, you'll unlock…") is concrete and passes.
+ */
+const STATUS_FRAGMENT = /(?:^|[.!?—]\s*)(Built|Matched|Spotted|Done|Placed|Solved|Finished|Forged)[.!](?=\s|$)/g;
+const BARE_IT_OPENER = /^\s*(It|It's|It’s)\b/;
+const META_FILLER = /\b(comes? back (?:once more|again|later)|once more at the end|(?:see|meet|hear) (?:it|this|that) again|at the end of (?:the|this) lesson|later in (?:the|this) lesson)\b/gi;
+
+export function vagueCopyErrors(line: CopyLine): string[] {
+  const text = plainText(line);
+  return [
+    ...[...text.matchAll(STATUS_FRAGMENT)].map(([, word]) => `status fragment "${word}." (write a whole sentence)`),
+    ...(BARE_IT_OPENER.test(text) ? [`opens on a bare "${text.match(BARE_IT_OPENER)![1]}" (name the word, letter or root)`] : []),
+    ...[...text.matchAll(META_FILLER)].map(([phrase]) => `meta-filler "${phrase}" (reinforce the word or meaning instead)`),
+  ];
+}
+
+/**
  * A root named by what it means (“the writing root”, “the opening root”) instead of by its letters:
  * any `<…ing> root(s)`. Name it with a `{root:id}` token.
  */

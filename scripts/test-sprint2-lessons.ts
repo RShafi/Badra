@@ -8,7 +8,7 @@ import { ARTICLE_AUDIO_KEY, AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, 
 import { AUDIO_VERSION, staticClipUrl } from "../src/lib/audio";
 import { ONSET_CUTS, TRIM_COPIES, onsetEnd, onsetSource, pausalForm, ttsText } from "./generate-audio";
 import { copyText, glossaryTerms, glossaryTokenErrors, resolveCopy, rootTokenErrors, rootTokens, wordRefIds, wordTokenErrors } from "../src/data/copy";
-import { gameTermErrors, gerundRootErrors, parentheticalGlossErrors, soundLabelErrors, transliterationQuoteErrors } from "../src/data/copyLint";
+import { gameTermErrors, gerundRootErrors, parentheticalGlossErrors, soundLabelErrors, transliterationQuoteErrors, vagueCopyErrors } from "../src/data/copyLint";
 import { STORIES, lexText } from "../src/data/entities/lexicon";
 import { rootRefInfo } from "../src/data/entities/rootRef";
 import { ROOT_ENTITIES } from "../src/data/entities/roots";
@@ -373,7 +373,7 @@ test("L1-1: every line of copy is the human brief, verbatim", () => {
       "Look closely at كَتَبَ and كِتَاب. They share the exact same three letters: ك, ت, and ب. Arabic builds whole word families from three-letter roots like this—while short everyday words like بَاب you just learn on sight.",
     ],
     [guess.kind === "guess" ? text(guess.copy?.prompt) : "", "Quick guess before Lesson 2: listen to مَكْتُوب. Since it uses those same three letters (ك - ت - ب), what do you think it means?"],
-    [guess.kind === "guess" ? text(guess.copy?.onCorrect) : "", "Right—it means written. In Lesson 2, you'll unlock the rest of this word family."],
+    [guess.kind === "guess" ? text(guess.copy?.onCorrect) : "", "Right—مَكْتُوب means written. In Lesson 2, you'll unlock the rest of this word family."],
   ];
   for (const [actual, brief] of lines) assert.equal(actual, brief);
   // The vowel and root words are glossary terms (dotted underline + definition).
@@ -2473,7 +2473,7 @@ test("L2-3: every line of copy is the human brief, verbatim (Arabic as tokens); 
       note: "Listen, then tap the letters. Start on the right.",
       footnote: "In pronunciation guides, a dot underneath like ẓ or ḥ marks a deep sound. Even though it's written ẓ, it sounds like a heavy th in standard Arabic—and shifts to a heavy z in many everyday dialects.",
       hint: "Start on the right with ḥa, then fa (from فَتَحَ), and finish on the left with ẓa.",
-      onCorrect: "Nice—حَفِظَ means he guarded or kept safe, including keeping words safe in your memory.",
+      onCorrect: "Nice—حَفِظَ means to guard or keep safe, including keeping words safe in your memory.",
     },
     {
       note: "Compare كَاتِب and عَالِم with حَافِظ. Same pattern, new root—what does حَافِظ mean?",
@@ -2664,6 +2664,31 @@ test("L2-3 polish: Beat 2 frames ذَلَّ / ظَلَّ as ear-only (muted {hat
   const story = compileLesson("L2-3").steps.find((st) => st.kind === "story" && st.display.type === "families");
   assert.ok(story?.kind === "story" && story.display.type === "families" && story.display.stack === beat12.stack);
   assert.equal(story.copy, beat12.note, "the Beat 12 intro copy is unchanged");
+});
+
+test("Self-contained copy (rubric §1): no status fragments, no bare-It openers, no meta-filler in lessons, templates or step components", () => {
+  // The lint catches the strings it was written for.
+  for (const bad of ["Built. It comes back once more at the end.", "Matched.", "Nice! Spotted.", "It means written: it shares the three letters.", "You'll see it again later.", "It comes back at the end of the lesson."]) {
+    assert.ok(vagueCopyErrors(bad).length > 0, `flags "${bad}"`);
+  }
+  // ...and passes natural lines, named lesson bridges and punchy praise.
+  for (const ok of ["Nice!", "Got it!", "Right—{word:maktub} means written. In Lesson 2, you'll unlock the rest of this word family.", "You spelled the whole word correctly.", "This letter is {kaf} ({letter:kaf}), and it makes a 'k' sound.", "Next, heavy {dha} comes right back in Lesson 2-4 with one new letter."]) {
+    assert.deepEqual(vagueCopyErrors(ok), [], ok);
+  }
+  // Hardcoded feedback in step components (not reached by the validator) passes the same fragment / filler checks.
+  const files = ["exercises/BuildParts.tsx", "exercises/WordBuilder.tsx", "exercises/MorphCraft.tsx", "exercises/ExerciseParts.tsx", "QuickReviewModal.tsx", "GuidedSteps.tsx", "TeachBeat.tsx", "StepView.tsx", "ReadAlong.tsx", "LessonRunner.tsx"];
+  for (const f of files) {
+    const src = readFileSync(`src/components/lesson/${f}`, "utf8");
+    const literals = [...src.matchAll(/"([^"\n]{3,})"|>([^<>{}\n]{3,})</g)].map((m) => (m[1] ?? m[2]).trim()).filter((t) => /[a-z]/.test(t) && !/^[\w-]+(\s[\w:/[\]!.-]+)*$/.test(t) || /[.!]$/.test(t));
+    for (const t of literals) assert.deepEqual(vagueCopyErrors(t).filter((m) => !m.startsWith("opens on")), [], `${f}: "${t}"`);
+    assert.ok(!src.includes("comes back once more") && !src.includes("Once more, gently") && !src.includes("this one covers"), f);
+  }
+  // A clean build shows the lesson's own right-answer line as the headline; the L2-3 Beat 5 line is the locked copy.
+  const beat5 = LESSON_MANIFESTS["L2-3"].steps[4];
+  assert.ok(beat5.kind === "word_build");
+  assert.equal(beat5.onCorrect, "Nice—{word:hafiza} means to guard or keep safe, including keeping words safe in your memory.");
+  assert.match(readFileSync("src/components/lesson/exercises/WordBuilder.tsx", "utf8"), /headline=\{clean && step\.copy\?\.onCorrect \? <CopyText line=\{step\.copy\.onCorrect\} \/> : undefined\}/);
+  assert.equal(LESSON_UI.correct, "Yes, that's the right answer.");
 });
 
 test("L2-3 QA review: target letters plain until Check, no visual tell on Beats 6 / 8, silent Check on Beat 7, no game words, separate glossary captions", () => {

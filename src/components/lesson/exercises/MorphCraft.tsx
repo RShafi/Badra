@@ -135,7 +135,14 @@ function Deduce({ step, onComplete }: ExerciseProps<DeduceStep>) {
 
       <ExerciseFooter
         ex={ex}
-        feedback={drift ? `Meanings can drift a little from the root: this one covers “${word.english}”.` : undefined}
+        feedback={
+          drift ? (
+            <>
+              Meanings can drift a little from the root:{" "}
+              <ArabicText className="mx-0.5 align-middle text-[1.35em] text-ink">{word.voweled}</ArabicText> means “{word.english}”.
+            </>
+          ) : undefined
+        }
       />
     </div>
   );

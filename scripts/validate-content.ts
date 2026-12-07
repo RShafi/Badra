@@ -19,7 +19,8 @@
  *    nouns) and avoids the banned metaphors. Every `{root:id}` names a vetted root (it reads as its letters
  *    for the case checks). There is no length / sentence cap and no style word list: human-written lesson
  *    copy is used verbatim, so the validator only guards integrity and case.
- *  - Guardrails (`src/data/copyLint.ts`): no leaked game terms (garden, planted, forge, vault, ink, glaze) in
+ *  - Guardrails (`src/data/copyLint.ts`): self-contained sentences (no status fragments like "Built.", no
+ *    line opening on a bare "It", no "comes back once more" filler: `vagueCopyErrors`), no leaked game terms (garden, planted, forge, vault, ink, glaze) in
  *    active lesson manifests, prompt / teach templates or lesson UI lines; no root named by its meaning
  *    (“the writing root”: use `{root:id}`); and no English gloss in brackets right after an Arabic word in
  *    manifest copy (`كَاتِب (writer)`: use a `{wordref:id}` popover; letter-sound glosses like `(k)` or
@@ -33,7 +34,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, CLIPS_AWAITING_VOICE, contrastAudioKey, passageTokenAudioKey, wordAudioKey } from "../src/data/audioManifest";
 import { copyText, glossaryTerms, glossaryTokenErrors, resolveCopy, rootTokenErrors, wordRefIds, wordTokenErrors, type CopyLine } from "../src/data/copy";
-import { gameTermErrors, gerundRootErrors, parentheticalGlossErrors, soundLabelErrors, transliterationQuoteErrors } from "../src/data/copyLint";
+import { gameTermErrors, gerundRootErrors, parentheticalGlossErrors, soundLabelErrors, transliterationQuoteErrors, vagueCopyErrors } from "../src/data/copyLint";
 import { GLOSSARY, GLOSSARY_IDS, glossaryEntryErrors } from "../src/data/entities/glossary";
 import { LETTERS, LETTER_IDS, letterByGlyph, letterCardLabel } from "../src/data/entities/letters";
 import { PATTERN_ENTITIES, PATTERN_IDS } from "../src/data/entities/patterns";
@@ -268,6 +269,7 @@ function lintLine(where: string, line: CopyLine | undefined, opts: { glosses?: b
   if (line === undefined) return;
   for (const msg of gameTermErrors(line)) fail(where, `${msg}: "${line}"`);
   for (const msg of gerundRootErrors(line)) fail(where, `${msg}: "${line}"`);
+  for (const msg of vagueCopyErrors(line)) fail(where, `${msg}: "${line}"`);
   if (opts.glosses) for (const msg of parentheticalGlossErrors(line)) fail(where, `${msg}: "${line}"`);
 }
 

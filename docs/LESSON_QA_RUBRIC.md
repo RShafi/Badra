@@ -17,6 +17,11 @@ Human-written lesson copy is used verbatim (CLAUDE.md). A finding on owner copy 
 - **Short intros.** At most 1–2 short sentences, about 25–30 words, above the exercise or the cards.
 - **Say each thing once.** The intro never repeats what a card, callout or footnote explains. The intro names what is new and says what to tap. The cards explain.
 - **One idea per line.** Feedback is one line.
+- **Self-contained, natural sentences.** Every prompt, hint, footnote and feedback line must sound like natural everyday English and make complete sense on its own. Never use robotic one-word status fragments ("Built.", "Matched."), ambiguous pronouns ("It" without clearly naming the word, letter or root), or vague meta-filler ("It comes back once more at the end"). Reinforce the actual Arabic concept or meaning instead.
+  - Write "{word:maktub} means written", not "It means written".
+  - A short punchy praise line on a mechanical drill ("Nice!", "Got it!") is fine. A named bridge to a later lesson ("In Lesson 2, you'll unlock the rest of this word family") is fine.
+  - Component fallbacks follow the same rule. When a step has its own right-answer line, the component shows that line instead of a generic one.
+  - `npm run validate` enforces this on lesson, template and UI copy (`vagueCopyErrors` in `src/data/copyLint.ts`). `test-sprint2-lessons.ts` checks the step components' hardcoded strings.
 - **Only direct teaching terms.** Use: letter, dot, short vowel, long vowel, sukun, connecting / non-connecting letter, 3-letter root, word pattern.
 - **No metaphors.** Not boat, hinge, stopper, mold, bridge or wall.
 - **Sentence case** everywhere, including labels and buttons.

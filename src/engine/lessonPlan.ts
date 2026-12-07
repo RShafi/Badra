@@ -511,7 +511,7 @@ export function teachText(card: TeachCard, note?: CopyLine): TeachText {
     case "glue":
       return text(T.glue);
     case "article":
-      return text({ ...T.article, title: fillTemplate(T.article.title, { article: "{article}" }) });
+      return text({ ...T.article, title: fillTemplate(T.article.title, { article: "{article}" }), body: fillTemplate(T.article.body, { article: "{article}" }) });
     case "sun_letter":
       return text(T.sun_letter);
   }

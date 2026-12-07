@@ -51,7 +51,7 @@ export const L1_3: LessonManifest = {
       fixedOrder: true,
       note: "Look at {wordref:katib} from Lesson 2, then look at {word:fatih}. Same {pattern}, new {root}—what does {word:fatih} mean?",
       onCorrect: "Right—an opener. Just like adding '-er' in English turned 'write' into 'writer', it turns 'open' into 'opener'.",
-      hint: "It has the same {pattern} as {wordref:katib}, so it names the one who does the action: an opener.",
+      hint: "{word:fatih} has the same {pattern} as {wordref:katib}, so it names the one who does the action: an opener.",
     },
     // 6. Analogy Mirror: place the ا in فَتَحَ to make فَاتِح.
     {

@@ -71,7 +71,7 @@ export const L2_3: LessonManifest = {
       // The one footnote that explains the under-dot symbols ẓ / ḥ (no Arabic: no spelling leak).
       footnote: "In pronunciation guides, a dot underneath like ẓ or ḥ marks a deep sound. Even though it's written ẓ, it sounds like a heavy th in standard Arabic—and shifts to a heavy z in many everyday dialects.",
       hint: "Start on the right with {hha}, then {fa} (from {wordref:fataha}), and finish on the left with {dha}.",
-      onCorrect: "Nice—{wordref:hafiza} means he guarded or kept safe, including keeping words safe in your memory.",
+      onCorrect: "Nice—{word:hafiza} means to guard or keep safe, including keeping words safe in your memory.",
     },
     // 6. Deduction: كَاتِب and عَالِم above حَافِظ (person pattern, new root); the new word stays ink until Check.
     {

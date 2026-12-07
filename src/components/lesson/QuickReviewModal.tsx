@@ -89,7 +89,7 @@ export function QuickReviewModal({ onClose }: { onClose: () => void }) {
         <ReviewSummary result={result} onClose={onClose} />
       ) : run.current ? (
         <div key={run.current.key} data-step={run.current.step.kind}>
-          {run.current.retry ? <p className="mb-3 text-center text-sm font-semibold text-learn">Once more, gently.</p> : null}
+          {run.current.retry ? <p className="mb-3 text-center text-sm font-semibold text-learn">Here&apos;s a second try at a card you missed.</p> : null}
           <StepView step={run.current.step} retry={run.current.retry} onComplete={run.complete} />
         </div>
       ) : null}

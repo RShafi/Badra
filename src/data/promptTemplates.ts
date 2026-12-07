@@ -29,7 +29,7 @@ export const PROMPT_TEMPLATES = {
   phrase_read: "Read the phrase out loud. Tap any word to hear it.",
   passage_read: "Read each line to yourself first, then tap to listen and check.",
   comprehension: "What does this line mean?",
-  read_check: "Read it, then pick what it means.",
+  read_check: "Read the Arabic, then pick what it means.",
   story_read: "Read the whole story from right to left. Tap any word to hear it.",
   payoff: "Now all of them, with no hints. Listen and tap each word.",
   /** A spelling build, right after a wrong tap: one clue for the slot being filled (slot 1 is the rightmost). */
@@ -85,7 +85,7 @@ export const TEACH_TEMPLATES = {
     title: "Why you won't hear the “l” here",
     body: "In an-nāẓir (“the watcher”), the “l” of “the” blends into the “n” after it. That's normal Arabic, not an audio glitch.",
   },
-  article: { eyebrow: "The word for “the”", title: "{{article}} means “the”", body: "It joins the front of a word, and it's never written on its own." },
+  article: { eyebrow: "The word for “the”", title: "{{article}} means “the”", body: "{{article}} joins the front of a word, and it's never written on its own." },
   root_reveal: {
     eyebrow: "Root reveal",
     title: "The 3-letter root {{root}}",
@@ -129,7 +129,7 @@ export const LESSON_UI = {
   formEnd: "End",
   /** A spelling-by-ear build: the word's meaning, shown instead of its spelling. */
   meaning: "Meaning",
-  correct: "That's it.",
+  correct: "Yes, that's the right answer.",
   wrong: "Not quite. The right answer is highlighted.",
   retry: "One more try. You've got this.",
 } as const;

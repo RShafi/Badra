@@ -12,7 +12,7 @@ import { segmentLetters } from "@/engine/arabicUtils";
 import { baseLetters, slotClue, type LessonStep } from "@/engine/lessonPlan";
 import { BuildDone, BuildHelpers, SlotRow, TileTray } from "./BuildParts";
 import { ExercisePrompt, ListenButton } from "./ExerciseParts";
-import { CopyText, guidedFeedback, guidedHeadline, promptTitle } from "../CopyText";
+import { CopyText, guidedFeedback, promptTitle } from "../CopyText";
 import { VowelCalloutPlate } from "../VowelCallout";
 import type { ExerciseProps } from "./useChoiceExercise";
 import { useTapSequence } from "./useTapSequence";
@@ -29,6 +29,10 @@ export function WordBuilder({ step, onComplete }: ExerciseProps<Step>) {
   const expected = step.bare ? baseLetters(step.wordId) : segmentLetters(word.voweled);
   const audioKey = wordAudioKey(step.wordId);
   const seq = useTapSequence({ tiles: step.tiles, expected, onComplete, audioKey });
+  const clean = seq.mistakes === 0;
+  // A clean build shows the lesson's own right-answer line as the headline (so it isn't repeated below);
+  // after a mistake, the wrong-answer hint explains. A `reveal` shows either way.
+  const feedback = guidedFeedback(clean ? { ...step.copy, onCorrect: undefined } : step.copy, clean);
   const slots = expected.map((_, i) => (i < seq.placed.length ? step.tiles[seq.placed[i]] : null));
   const [played, setPlayed] = useState(false);
 
@@ -80,8 +84,8 @@ export function WordBuilder({ step, onComplete }: ExerciseProps<Step>) {
       )}
 
       {seq.done ? (
-        <BuildDone mistakes={seq.mistakes} hints={seq.hints} onContinue={seq.proceed} headline={guidedHeadline(step.copy, seq.mistakes === 0)}>
-          {guidedFeedback(step.copy, seq.mistakes === 0) ? <div className="text-center text-[15px] text-ink-muted">{guidedFeedback(step.copy, seq.mistakes === 0)}</div> : null}
+        <BuildDone mistakes={seq.mistakes} hints={seq.hints} onContinue={seq.proceed} headline={clean && step.copy?.onCorrect ? <CopyText line={step.copy.onCorrect} /> : undefined}>
+          {feedback ? <div className="text-center text-[15px] text-ink-muted">{feedback}</div> : null}
           <p className="text-center text-[15px] text-ink-muted">
             <ArabicText variant="calligraphy" className="text-2xl text-ink">
               {word.voweled}
