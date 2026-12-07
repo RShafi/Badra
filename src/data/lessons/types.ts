@@ -124,6 +124,8 @@ export type StepSpec = StepText &
      * `isolatedOnly`: each card shows only the isolated letter (no Start / Middle / End strip).
      * `contrastNote`: a muted one-line subline under the strip's header (ear-only framing, human copy).
      * `contrastLabels`: each side's label, shown as `translit · label` (default: `translit (cue or meaning)`).
+     * `forms`: a letter's card shows a labeled strip of just these shapes (e.g. `hha: ["start", "middle"]`),
+     * even with `isolatedOnly` (which then applies to the other cards).
      */
     | {
         kind: "teach_letter";
@@ -133,6 +135,7 @@ export type StepSpec = StepText &
         contrast?: EarContrastLetter;
         contrastNote?: CopyLine;
         contrastLabels?: EarContrastLabels;
+        forms?: Partial<Record<LetterId, readonly LetterFormId[]>>;
         cards?: Partial<Record<LetterId, CopyLine>>;
         isolatedOnly?: boolean;
       }

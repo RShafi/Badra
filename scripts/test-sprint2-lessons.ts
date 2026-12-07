@@ -2647,8 +2647,13 @@ test("L2-3 polish: Beat 2 frames ذَلَّ / ظَلَّ as ear-only (muted {hat
   assert.deepEqual(beat2.contrastLabels, { plain: "light th", hard: "heavy th (new)" });
   const card = compileLesson("L2-3").steps.find((st) => st.kind === "teach" && st.card.topic === "letters");
   assert.ok(card?.kind === "teach" && card.card.topic === "letters" && card.card.contrastNote === beat2.contrastNote && card.card.contrastLabels === beat2.contrastLabels);
+  // The ḥa card's copy names its start / middle shapes, so only that card shows them (ظ stays isolated-only).
+  assert.deepEqual(beat2.forms, { hha: ["start", "middle"] });
+  assert.ok(card?.kind === "teach" && card.card.topic === "letters");
+  assert.deepEqual(card.card.cardForms, { [LETTERS.hha.glyph]: ["start", "middle"] });
+  assert.equal(card.card.isolatedOnly, true);
   // No other lesson opts in: L2-1's strip keeps its `translit (meaning)` captions.
-  for (const [id, m] of Object.entries(LESSON_MANIFESTS)) if (id !== "L2-3") for (const st of m.steps) assert.ok(!("contrastNote" in st) && !("contrastLabels" in st) && !("stack" in st), `${id} unchanged`);
+  for (const [id, m] of Object.entries(LESSON_MANIFESTS)) if (id !== "L2-3") for (const st of m.steps) assert.ok(!("contrastNote" in st) && !("contrastLabels" in st) && !("stack" in st) && !(st.kind === "teach_letter" && st.forms), `${id} unchanged`);
   assert.ok(beat12.kind === "family_compare" && beat12.stack);
   assert.equal(beat12.stack.subtitle, "Guarding · Keeping safe");
   assert.deepEqual(beat12.families[0].wordIds.map((id) => beat12.stack!.rows[id]), [

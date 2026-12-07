@@ -61,6 +61,8 @@ export type TeachCard =
       contrastNote?: CopyLine;
       contrastLabels?: EarContrastLabels;
       cardNotes?: Readonly<Record<string, CopyLine>>;
+      /** A card's own shape strip, by glyph (e.g. Start · Middle), shown even when `isolatedOnly`. */
+      cardForms?: Readonly<Record<string, readonly LetterFormId[]>>;
       isolatedOnly?: boolean;
     }
   | { topic: "joins"; letters: readonly string[]; wordId: WordId }
@@ -1044,6 +1046,12 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
       const cardEntries = Object.entries(spec.cards ?? {}) as Array<[LetterId, CopyLine]>;
       for (const [id] of cardEntries) need(spec.letters.includes(id) ? true : null, `teach_letter: card copy for ${id}, which is not among its letters`);
       const cardNotes = cardEntries.length > 0 ? Object.fromEntries(cardEntries.map(([id, line]) => [LETTERS[id].glyph, line])) : undefined;
+      const formEntries = Object.entries(spec.forms ?? {}) as Array<[LetterId, readonly LetterFormId[]]>;
+      for (const [id, forms] of formEntries) {
+        need(spec.letters.includes(id) ? true : null, `teach_letter: forms for ${id}, which is not among its letters`);
+        need(forms.length > 0 && !forms.includes("alone") ? true : null, `teach_letter: forms for ${id} must be joined shapes (start, middle, end)`);
+      }
+      const cardForms = formEntries.length > 0 ? Object.fromEntries(formEntries.map(([id, forms]) => [LETTERS[id].glyph, forms])) : undefined;
       return t.teach(
         {
           topic: "letters",
@@ -1054,6 +1062,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
           ...(spec.contrastNote ? { contrastNote: spec.contrastNote } : {}),
           ...(spec.contrastLabels ? { contrastLabels: spec.contrastLabels } : {}),
           ...(cardNotes ? { cardNotes } : {}),
+          ...(cardForms ? { cardForms } : {}),
           ...(spec.isolatedOnly ? { isolatedOnly: true } : {}),
         },
         spec.note,

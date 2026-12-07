@@ -32,6 +32,8 @@ export const L2_3: LessonManifest = {
       contrastNote: "Just listen for the light vs. heavy th—you've heard the light one in {hatha}.",
       contrastLabels: { plain: "light th", hard: "heavy th (new)" },
       isolatedOnly: true,
+      // The ḥa card's copy names its start / middle shapes, so its card shows them as a labeled strip too.
+      forms: { hha: ["start", "middle"] },
       note: "Meet one new letter—{dha} ({letter:dha})—and see how {hha} ({letter:hha}) changes when it starts a word. Tap each letter to hear it.",
       cards: {
         dha: "Start with the th in this. Keep your tongue tip at your teeth and draw the back of your tongue slightly back.",

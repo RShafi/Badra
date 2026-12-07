@@ -102,21 +102,23 @@ function MarkedWord({ wordId, mark, className }: { wordId: WordId; mark: (base: 
 /* ---------- Topics ---------- */
 
 /** Start / Middle / End strip for a letter whose shape changes in a word (ZWJ-built, no added letters). */
-function FormsStrip({ letter }: { letter: string }) {
+function FormsStrip({ letter, only }: { letter: string; only?: readonly LetterFormId[] }) {
   const forms = letterForms(letter);
-  const cells: Array<[string, string]> = [
-    ["Start", forms.start],
-    ["Middle", forms.middle],
-    ["End", forms.end],
+  const all: Array<[LetterFormId, string, string]> = [
+    ["start", "Start", forms.start],
+    ["middle", "Middle", forms.middle],
+    ["end", "End", forms.end],
   ];
+  const cells = all.filter(([id]) => !only || only.includes(id)).map(([, label, form]): [string, string] => [label, form]);
   return (
-    <div dir="rtl" className="flex gap-1.5" aria-label="Start, middle and end forms" data-qa="forms-strip">
+    <div dir="rtl" className={cn("flex", only ? "gap-2" : "gap-1.5")} aria-label={`${cells.map(([label]) => label).join(", ")} forms`} data-qa="forms-strip">
       {cells.map(([label, form]) => (
-        <span key={label} className="flex w-12 flex-col items-center rounded-lg border border-divider bg-surface py-1">
-          <ArabicText variant="calligraphy" className="text-[26px] text-ink">
+        // A card's own picked shapes (`only`) are its teaching point, so they get larger cells.
+        <span key={label} className={cn("flex flex-col items-center rounded-lg border border-divider bg-surface", only ? "w-20 py-1.5" : "w-12 py-1")}>
+          <ArabicText variant="calligraphy" className={cn("text-ink", only ? "text-[40px]" : "text-[26px]")}>
             {form}
           </ArabicText>
-          <span className="text-[10px] font-semibold text-ink-muted" dir="ltr">
+          <span className={cn("font-semibold text-ink-muted", only ? "text-xs" : "text-[10px]")} dir="ltr">
             {label}
           </span>
         </span>
@@ -188,6 +190,7 @@ function LettersCard({
   contrastNote,
   contrastLabels,
   cardNotes,
+  cardForms,
   isolatedOnly,
   text,
   onContinue,
@@ -199,6 +202,7 @@ function LettersCard({
   contrastNote?: CopyLine;
   contrastLabels?: EarContrastLabels;
   cardNotes?: Readonly<Record<string, CopyLine>>;
+  cardForms?: Readonly<Record<string, readonly LetterFormId[]>>;
   isolatedOnly?: boolean;
   text: TeachText;
   onContinue: () => void;
@@ -218,7 +222,7 @@ function LettersCard({
       ) : null}
       <div className={cn("grid gap-3", letters.length > 1 && (family ? "grid-cols-2" : "sm:grid-cols-2"))} aria-label="Letters">
         {letters.map((l) =>
-          family ? <DotLetterCard key={l} letter={l} /> : <LetterPlate key={l} letter={l} note={cardNotes?.[l]} isolatedOnly={isolatedOnly} />,
+          family ? <DotLetterCard key={l} letter={l} /> : <LetterPlate key={l} letter={l} note={cardNotes?.[l]} forms={cardForms?.[l]} isolatedOnly={isolatedOnly} />,
         )}
       </div>
       {contrast ? <EarContrast contrast={contrast} note={contrastNote} labels={contrastLabels} /> : null}
@@ -281,7 +285,7 @@ function DotLetterCard({ letter }: { letter: string }) {
  * card copy (`note`, from the manifest) or its default sound and shape notes, and its start / middle / end
  * forms if it changes shape (unless `isolatedOnly`).
  */
-function LetterPlate({ letter, note, isolatedOnly }: { letter: string; note?: CopyLine; isolatedOnly?: boolean }) {
+function LetterPlate({ letter, note, forms, isolatedOnly }: { letter: string; note?: CopyLine; forms?: readonly LetterFormId[]; isolatedOnly?: boolean }) {
   const entity = letterByGlyph(letter);
   return (
     <SurfacePlate tone="elevated" padding="sm" className="flex flex-col gap-2 px-4" data-letter={letter} data-qa="letter-card">
@@ -303,7 +307,13 @@ function LetterPlate({ letter, note, isolatedOnly }: { letter: string; note?: Co
           )}
         </div>
       </div>
-      {entity?.isShapeShifter && !isolatedOnly ? <FormsStrip letter={letter} /> : null}
+      {forms ? (
+        <div className="flex justify-center">
+          <FormsStrip letter={letter} only={forms} />
+        </div>
+      ) : entity?.isShapeShifter && !isolatedOnly ? (
+        <FormsStrip letter={letter} />
+      ) : null}
     </SurfacePlate>
   );
 }
@@ -658,6 +668,7 @@ export function TeachBeat({ card, text, onContinue }: { card: TeachCard; text: T
           contrastNote={card.contrastNote}
           contrastLabels={card.contrastLabels}
           cardNotes={card.cardNotes}
+          cardForms={card.cardForms}
           isolatedOnly={card.isolatedOnly}
           text={text}
           onContinue={onContinue}
