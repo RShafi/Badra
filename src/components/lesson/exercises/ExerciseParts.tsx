@@ -145,12 +145,15 @@ export function WordOption({
   state: OptionState;
   onPick: (i: number) => void;
   wordId: WordId;
+  /** Vetted text to show instead of the bare word (its definite form, النَّاظِر). */
+  text?: string;
   /** After checking: show the gloss and root colors. */
   reveal?: boolean;
   speaker?: boolean;
 }) {
   const word = WORDS[wordId];
-  return <TextTileOption {...rest} voweled={word.voweled} english={word.english} rootLetters={word.rootId ? ROOTS[word.rootId].letters : undefined} />;
+  const { text, ...tile } = rest;
+  return <TextTileOption {...tile} voweled={text ?? word.voweled} english={word.english} rootLetters={word.rootId ? ROOTS[word.rootId].letters : undefined} />;
 }
 
 export function OptionGrid({ count, children }: { count: number; children: ReactNode }) {

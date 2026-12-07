@@ -21,7 +21,7 @@ import { LETTERS } from "./letters";
 import { PATTERN_ENTITIES } from "./patterns";
 import { MARK_DISPLAY, SUKUN_DISPLAY, VOWEL_PAIRS, exampleAudioKey, exampleText } from "./vowels";
 
-export const GLOSSARY_IDS = ["fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "fa", "hha", "ayn", "lam", "dha", "root", "pattern", "al", "fi", "hatha", "wa"] as const;
+export const GLOSSARY_IDS = ["fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "fa", "hha", "ayn", "lam", "dha", "nun", "ra", "root", "pattern", "al", "fi", "hatha", "wa"] as const;
 export type GlossaryId = (typeof GLOSSARY_IDS)[number];
 
 /** A concrete example: vetted Arabic, optionally inside a vetted word, with a transliteration or meaning. */
@@ -204,6 +204,25 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     // The ear-contrast word ظَلَّ (stayed), never a lesson's quiz word (حَافِظ / مَحْفُوظ are L2-3's deductions).
     example: { arabic: [EAR_CONTRASTS.dha.hard.text], caption: `${EAR_CONTRASTS.dha.hard.translit} (${EAR_CONTRASTS.dha.hard.meaning})` },
     audioKey: letterIdAudioKey("dha"),
+    audioOf: "letter",
+  },
+  {
+    id: "nun",
+    displayName: "nun",
+    arabicSymbol: LETTERS.nun.glyph,
+    shortDef: "Sounds just like the n in noon. At the start or middle of a word, it shrinks to a small tooth with one dot above: {start:nun} / {middle:nun}.",
+    // نَظَرَ (he looked) is spelled in plain view in L2-4 before any drill; نَاظِر / مَنْظَر are its deductions, never examples.
+    example: { arabic: [WORDS.nazara.voweled], caption: "naẓara (he looked)", wordIds: ["nazara"] },
+    audioKey: letterIdAudioKey("nun"),
+    audioOf: "letter",
+  },
+  {
+    id: "ra",
+    displayName: "ra",
+    arabicSymbol: LETTERS.ra.glyph,
+    shortDef: "A light, quick tap of the tip of your tongue, like the tt in butter. This letter never joins the letter after it.",
+    example: { arabic: [WORDS.nazara.voweled], caption: "naẓara (he looked)", wordIds: ["nazara"] },
+    audioKey: letterIdAudioKey("ra"),
     audioOf: "letter",
   },
   {

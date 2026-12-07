@@ -44,6 +44,7 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
   // The shared role rule (root / pattern / الـ prefix); roots stay ink until the learner checks.
   const segments = getWordClusterRoles(word, rootLetters, { template }).map((c) => ({ text: c.text, role: c.role, isRoot: c.role === "root" }));
   const rootIdx = segments.flatMap((s, i) => (s.isRoot ? [i] : []));
+  const tight = segments.length > 5;
   // Picks, hints and the check all work on base-letter cluster indices (`rootSpot.ts`), never on letter
   // equality, so a repeated letter (the pattern مَـ and the root م of مَعْلُوم) is graded by its position.
   const [tray, setTray] = useState<RootSpotState>({ picked: [], hinted: [] });
@@ -103,7 +104,8 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
       {/* After Check the word shows both colors (root gold, pattern green), so the micro-key explains them. */}
       {checked && segments.some((s) => s.role === "pattern") ? <RoleKey /> : null}
 
-      <div dir="rtl" className="flex flex-wrap justify-center gap-2" role="group" aria-label="Letters">
+      {/* A word longer than 5 letters (النَّاظِر: الـ + 4) gets narrower tiles on phones, so one row still fits 390px. */}
+      <div dir="rtl" className={cn("flex flex-wrap justify-center", tight ? "gap-1.5 lg:gap-2" : "gap-2")} role="group" aria-label="Letters">
         {segments.map((s, i) => {
           const on = selected.includes(i);
           const state = checked ? (s.isRoot ? "correct" : on ? "wrong" : "dim") : on ? "selected" : "idle";
@@ -116,7 +118,8 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
                 data-state={state}
                 onClick={() => toggle(i)}
                 className={cn(
-                  "h-[72px] w-16 px-0",
+                  "h-[72px] px-0",
+                  tight ? "w-[52px] lg:w-16" : "w-16",
                   state === "selected" && "translate-y-[2px] bg-surface shadow-[0_1px_0_var(--ink)]",
                   state === "correct" && "bg-[color-mix(in_srgb,var(--learn)_14%,var(--surface-elevated))]",
                   state === "wrong" && "bg-[color-mix(in_srgb,var(--error)_14%,var(--surface-elevated))]",

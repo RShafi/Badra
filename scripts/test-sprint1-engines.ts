@@ -186,9 +186,10 @@ test("craftInkCost is non-null only on maktub 45, miftah 55, maftuh 55, malam 60
   assert.deepEqual(priced, { maktub: 45, miftah: 55, maftuh: 55, malam: 60, malum: 60 });
 });
 
-test("Every word is taught by exactly the lesson it names; lessons cover all 21 words", () => {
+test("Every word is taught by exactly the lesson it names; lessons cover 20 of the 21 words (minzar is parked with the Vaults)", () => {
   const taught = LESSONS.flatMap((l) => l.wordIds.map((w) => [w, l.id] as const));
-  assert.equal(taught.length, 21);
+  assert.equal(taught.length, 20);
+  assert.deepEqual(WORD_IDS.filter((id) => !taught.some(([w]) => w === id)), ["minzar"], "the L2-4 blueprint drops مِنْظَار from the path");
   for (const [w, l] of taught) assert.equal(WORDS[w].lessonId, l, w);
   assert.deepEqual(LESSON_IDS, ["L1-1", "L1-2", "L1-3", "L1-P", "L2-1", "L2-2", "L2-3", "L2-4", "L2-P"]);
   assert.deepEqual(LESSONS.map((l) => l.order), [1, 2, 3, 4, 5, 6, 7, 8, 9]);

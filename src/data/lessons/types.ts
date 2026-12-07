@@ -95,7 +95,8 @@ export interface EarContrastLabels {
  */
 export interface FamilyStack {
   subtitle: CopyLine;
-  rows: Partial<Record<WordId, { role: CopyLine; gloss: CopyLine }>>;
+  /** `definite`: the row shows and plays the word's definite form (النَّاظِر, `definiteForm`) instead of the bare word. */
+  rows: Partial<Record<WordId, { role: CopyLine; gloss: CopyLine; definite?: boolean }>>;
 }
 
 /** Tiles under a `family_compare` grid, in this order: words outside any root family, `الـ`, glue words. */
@@ -126,6 +127,8 @@ export type StepSpec = StepText &
      * `contrastLabels`: each side's label, shown as `translit · label` (default: `translit (cue or meaning)`).
      * `forms`: a letter's card shows a labeled strip of just these shapes (e.g. `hha: ["start", "middle"]`),
      * even with `isolatedOnly` (which then applies to the other cards).
+     * `joins`: non-connecting letters whose card copy states their joining rule (connects on the right, a clean
+     * break after it); the beat then teaches that rule as well as the letter.
      */
     | {
         kind: "teach_letter";
@@ -137,6 +140,7 @@ export type StepSpec = StepText &
         contrastLabels?: EarContrastLabels;
         forms?: Partial<Record<LetterId, readonly LetterFormId[]>>;
         cards?: Partial<Record<LetterId, CopyLine>>;
+        joins?: readonly LetterId[];
         isolatedOnly?: boolean;
       }
     /** A letter that changes shape when it joins: its own shape next to its start shape, then tap it in the word. */
@@ -164,7 +168,12 @@ export type StepSpec = StepText &
     | { kind: "teach_article"; wordId: WordId }
     | { kind: "teach_sounds"; duel: AcousticDuelId }
     | { kind: "teach_cousins"; rootId: RootId; wordIds: readonly WordId[]; lookAlikeId?: WordId }
-    | { kind: "teach_sun_letter"; wordId: WordId }
+    /**
+     * The sun-letter `الـ` blend (an-nāẓir): `wordId`'s definite form. `contrastWith` adds a full-width strip of two
+     * tap-to-hear definite forms in neutral ink, the clear-l word on the right, each labeled `translit · label`
+     * (`contrastLabels`: plain = the clear word, hard = the blended one). `footnote` sits under the card.
+     */
+    | { kind: "teach_sun_letter"; wordId: WordId; contrastWith?: WordId; contrastLabels?: EarContrastLabels }
     /** A word pattern: its template, example words with the root marked, the plain rule + English bridge. */
     | { kind: "pattern_intro"; pattern: PatternId; wordIds: readonly WordId[] }
     /** Words side by side with the 3 root letters highlighted (`tone: "gold"` for the gold highlight). */
@@ -208,6 +217,11 @@ export type StepSpec = StepText &
     /** Two (or more) look-alike words: hear one, pick it. */
     | ({ kind: "vowel_contrast"; wordId: WordId; options: readonly WordId[]; callout?: VowelCalloutSpec } & FixedOrder & TapToPlayOnly)
     /**
+     * Hear one word, bare or with a sun-letter `الـ` blended on (نَاظِر vs. النَّاظِر), and pick which one played.
+     * `target`: the form that plays (default `definite`). Options are the two forms, Arabic only until Check.
+     */
+    | ({ kind: "article_contrast"; wordId: WordId; target?: "bare" | "definite" } & FixedOrder & TapToPlayOnly)
+    /**
      * Spell a word from its letters (foundational), or forge it from its root (pattern words).
      * `tiles: "letters"` spells any word, pattern words included, from its bare letters (no vowel marks), right to left.
      * `hideTarget`: spell it from its sound and meaning only; the spelled word shows after the last tile.
@@ -216,7 +230,8 @@ export type StepSpec = StepText &
     | ({ kind: "word_build"; wordId: WordId; tiles?: "letters"; hideTarget?: boolean; meaning?: string; callout?: VowelCalloutSpec } & TeachesPattern & TeachesRoot)
     /** Turn `from` into `wordId` by placing one letter (`insert`) in the right gap. */
     | ({ kind: "analogy_mirror"; from: WordId; wordId: WordId; insert: LetterId } & TeachesPattern & TapToPlayOnly)
-    | ({ kind: "root_spot"; wordId: WordId } & TeachesPattern)
+    /** `definite`: the target is the word's definite form (النَّاظِر), so the `الـ` letters sit in front as plain ink. */
+    | ({ kind: "root_spot"; wordId: WordId; definite?: boolean } & TeachesPattern)
     /**
      * Hear a new word from a known root + pattern; pick its meaning before being told. Options are word
      * meanings, or `choices`: English answers, the first one right. `compareWith` shows one or more known words with
@@ -244,7 +259,8 @@ export type StepSpec = StepText &
      * Every listed word once, no hints (defaults to the lesson's words). `inOrder` plays the rounds in the listed
      * order; `foils` adds known words as extra Arabic-only tiles in every round (never graded), a real ear check.
      */
-    | { kind: "payoff"; words?: readonly WordId[]; inOrder?: boolean; foils?: readonly WordId[] } & TapToPlayOnly
+    /** `definite`: words heard and shown in their definite form (النَّاظِر) in every round; still graded as the word. */
+    | { kind: "payoff"; words?: readonly WordId[]; inOrder?: boolean; foils?: readonly WordId[]; definite?: readonly WordId[] } & TapToPlayOnly
   );
 
 export type StepSpecKind = StepSpec["kind"];

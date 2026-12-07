@@ -26,7 +26,7 @@ import { TeachBeat, TeachFrame } from "./TeachBeat";
 import { CopyText, guidedFeedback, promptTitle } from "./CopyText";
 import { PatternLegend, PatternWord } from "./PatternWord";
 import { RoleKey } from "@/components/ui/RoleKey";
-import { AnalogyMirror, Comprehension, Decode, EnglishToggle, LetterSpot, ListenContrast, MeaningPick, PayoffRun, StoryCard } from "./GuidedSteps";
+import { AnalogyMirror, Comprehension, Decode, EnglishToggle, LetterSpot, ListenContrast, MeaningPick, PayoffRun, StoryCard, ArticleContrast } from "./GuidedSteps";
 import { ListenPick, ReadCheck, SightWordCard } from "./ReadAlong";
 
 type StepViewProps = {
@@ -45,7 +45,9 @@ type StepViewProps = {
  * a sight word shows it on a tap-to-hear card under its intro.
  */
 export function StepView(props: StepViewProps) {
-  const footnote = "copy" in props.step && typeof props.step.copy === "object" ? props.step.copy?.footnote : undefined;
+  // A teach card carries its footnote on its text; every other step on its copy.
+  const footnote =
+    props.step.kind === "teach" ? props.step.text.footnote : "copy" in props.step && typeof props.step.copy === "object" ? props.step.copy?.footnote : undefined;
   if (!footnote) return <StepWithIntro {...props} />;
   return (
     <div className="flex flex-col gap-4">
@@ -122,6 +124,8 @@ function StepBody({ step, onComplete, retry }: StepViewProps) {
       return <LetterSpot step={step} onComplete={onComplete} />;
     case "listen_contrast":
       return <ListenContrast step={step} onComplete={onComplete} />;
+    case "article_contrast":
+      return <ArticleContrast step={step} onComplete={onComplete} />;
     case "analogy":
       return <AnalogyMirror step={step} onComplete={onComplete} />;
     case "decode":
@@ -145,12 +149,13 @@ function StepBody({ step, onComplete, retry }: StepViewProps) {
       return <MorphCraft step={step} onComplete={onComplete} />;
     case "root_spotter": {
       const word = WORDS[step.wordId];
+      // A definite-form target (النَّاظِر) brings its own text and clip; its الـ stays plain ink.
       return (
         <RootSpotter
-          word={word.voweled}
+          word={step.text ?? word.voweled}
           rootLetters={ROOTS[word.rootId!].letters}
           template={wordTemplate(step.wordId)}
-          audioKey={wordAudioKey(step.wordId)}
+          audioKey={step.audioKey ?? wordAudioKey(step.wordId)}
           onComplete={onComplete}
           title={promptTitle(step.copy, retry ? "Try again: tap the 3 root letters" : "Tap the 3 root letters")}
           feedback={(correct) => guidedFeedback(step.copy, correct)}

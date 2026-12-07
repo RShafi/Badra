@@ -15,6 +15,7 @@
  *   {article}      → DEFINITE_PREFIX.text                (الـ)
  *   {cluster:maktab:0} → letter cluster 0 of WORDS.maktab, in its joined shape (مَ + ZWJ; a pure split)
  *   {contrast:alam_ayn} → one side of an ear-contrast minimal pair (EAR_CONTRASTS, owner-supplied), e.g. عَلَم next to أَلَم
+ *   {definite:nazir} → the word's definite form as vetted text writes it (`definiteForm`, a pure split), النَّاظِر
  * Glossary terms (`entities/glossary.ts`) are English, not Arabic tokens: `{fatha}` renders the entry's
  * display name and `{root|roots}` a custom label; the UI underlines them and opens the entry. A glossary
  * token has no colon, so `{root}` is the glossary term and `{root:ktb}` the root letters.
@@ -26,6 +27,7 @@ import { GLOSSARY_TOKEN_SOURCE, glossaryLabel, isGlossaryId, type GlossaryId } f
 import { LETTERS, isLetterId } from "./entities/letters";
 import { LONG_DISPLAY, MARK_DISPLAY, SUKUN_DISPLAY } from "./entities/vowels";
 import { DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_WORDS, ROOTS, WORDS } from "./mvpLexicon";
+import { definiteForm } from "./entities/lexicon";
 import type { GlueId, RootId, WordId } from "./types";
 
 /** A copy line: English with `{kind:id}` tokens for any Arabic. */
@@ -45,7 +47,7 @@ export type CopyPart =
  * The guards keep a template's `{{param}}` slot from matching.
  */
 const TOKEN = new RegExp(
-  String.raw`(?<!\{)\{(?:(word|wordref|letter|start|middle|vowel|long|glue|root|cluster|contrast):([A-Za-z_-]+(?::\d+)?)|(article)|${GLOSSARY_TOKEN_SOURCE})\}(?!\})`,
+  String.raw`(?<!\{)\{(?:(word|wordref|letter|start|middle|vowel|long|glue|root|cluster|contrast|definite):([A-Za-z_-]+(?::\d+)?)|(article)|${GLOSSARY_TOKEN_SOURCE})\}(?!\})`,
   "g",
 );
 
@@ -69,6 +71,11 @@ export function resolveToken(kind: string, id: string | undefined): string {
       const word = WORDS[id as WordId];
       if (!word) throw new Error(`copy: unknown word token "${id}"`);
       return word.voweled;
+    }
+    case "definite": {
+      const form = WORDS[id as WordId] ? definiteForm(id as WordId) : null;
+      if (!form) throw new Error(`copy: no vetted definite form for "${id}"`);
+      return form;
     }
     case "letter":
       return letterToken(id).glyph;

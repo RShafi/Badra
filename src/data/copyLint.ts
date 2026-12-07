@@ -43,6 +43,9 @@ export function gerundRootErrors(line: CopyLine): string[] {
   return [...plainText(line).matchAll(GERUND_ROOT)].map(([phrase]) => `root named by meaning ("${phrase}"): use a {root:id} token`);
 }
 
+/** Marks a glossary term's label in the resolved text (never shown). */
+const TERM_MARK = "\u0001";
+
 /** Arabic (and the joiners a cluster token keeps) right before an English parenthetical. */
 const ARABIC_THEN_PAREN = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿‌‍]\s*\(([^)]*)\)/g;
 /** A letter-sound gloss is fine: `(k)`, `(m)`, `(ḥ)`, `('ma-')`, `(“b”)`. */
@@ -51,19 +54,20 @@ const SOUND_GLOSS = /^\s*['‘’“”"]?[a-zāīūḥẓʿ]{1,2}-?['‘’“�
 /**
  * An English gloss in brackets right after an Arabic word (`كَاتِب (writer)`): the meaning belongs in a
  * word popover or the word's own tile instead. Letter-sound glosses are exempt, and so is Arabic inside
- * the brackets (`fatha (ـَ)`).
+ * the brackets (`fatha (ـَ)`), and so is an aside that names a glossary term (`نـ / ـنـ (opposite of {ba}, …)`):
+ * a word's meaning never names a term.
  */
 export function parentheticalGlossErrors(line: CopyLine): string[] {
   let text: string;
   try {
     text = resolveCopy(line)
-      .map((p) => p.text)
+      .map((p) => (p.lang === "term" ? `${p.text}${TERM_MARK}` : p.text))
       .join("");
   } catch {
     return []; // An unresolvable token is reported by the token checks.
   }
   return [...text.matchAll(ARABIC_THEN_PAREN)]
-    .filter(([, inner]) => /^\s*[A-Za-z]/.test(inner) && !SOUND_GLOSS.test(inner))
+    .filter(([, inner]) => /^\s*[A-Za-z]/.test(inner) && !SOUND_GLOSS.test(inner) && !inner.includes(TERM_MARK))
     .map(([, inner]) => `English gloss "(${inner})" after an Arabic word: use a {wordref:id} popover or drop it`);
 }
 

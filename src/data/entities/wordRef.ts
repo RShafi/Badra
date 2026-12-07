@@ -8,7 +8,8 @@
  * - `wordLetterStrip`: the word's base letters on their own (a pure split), each with a short sound label
  *   and its semantic role from the shared highlighting rule (`wordLetterRoles`).
  */
-import { letterClusters, type LetterRole } from "@/engine/arabicUtils";
+import { isSunLetterArticle, letterClusters, splitDefiniteArticle, type LetterRole } from "@/engine/arabicUtils";
+import { definiteForm } from "./lexicon";
 import { wordAudioKey } from "../audioKeys";
 import { WORDS } from "../mvpLexicon";
 import type { WordId } from "../types";
@@ -42,6 +43,19 @@ function latinOf(base: string): string {
   const letter = letterByGlyph(base);
   if (!letter) throw new Error(`wordRef: no letter entity for "${base}"`);
   return letter.latin;
+}
+
+/**
+ * The transliteration of the word's definite form (`definiteForm`): `al-kātib`, or for a sun-letter blend the
+ * doubled first letter, `an-nāẓir`. Derived from the vetted text, never typed; `null` without a definite form.
+ */
+export function definiteTransliteration(wordId: WordId): string | null {
+  const form = definiteForm(wordId);
+  if (!form) return null;
+  const word = wordTransliteration(wordId);
+  if (!isSunLetterArticle(form)) return `al-${word}`;
+  const first = letterClusters(splitDefiniteArticle(form).stem)[0];
+  return `a${latinOf(first.base)}-${word}`;
 }
 
 /** The word's transliteration from its vetted harakat: `كَاتِب` → `kātib`, `مَفْتُوح` → `maftūḥ`. */

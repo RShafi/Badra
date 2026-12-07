@@ -3,8 +3,10 @@
 import type { ReactNode } from "react";
 import { ArabicRoles, ArabicSegments, ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
 import type { CopyLine } from "@/data/copy";
-import { ARTICLE_AUDIO_KEY, contrastAudioKey, duelAudioKey, glueAudioKey, letterAudioKey, phraseAudioKey, wordAudioKey } from "@/data/audioManifest";
+import { ARTICLE_AUDIO_KEY, contrastAudioKey, definiteAudioKey, duelAudioKey, glueAudioKey, letterAudioKey, phraseAudioKey, wordAudioKey } from "@/data/audioManifest";
 import { letterByGlyph, letterCardLabel } from "@/data/entities/letters";
+import { definiteForm } from "@/data/entities/lexicon";
+import { definiteTransliteration } from "@/data/entities/wordRef";
 import { wordLetterRoles } from "@/data/entities/patterns";
 import { VOWEL_SIGN_NOTES } from "@/data/entities/vowels";
 import { DOT_FAMILIES, type DotFamilyId } from "@/data/mvpCurriculum";
@@ -631,7 +633,69 @@ function ArticleCard({ wordId, tokenIndex, text, onContinue }: { wordId: WordId;
  * so it is said *an-nāẓir*. Shown before the first phrase whose audio has it, so the learner never
  * mistakes the missing “l” for an audio bug.
  */
-function SunLetterCard({ wordId, tokenIndex, text, onContinue }: { wordId: WordId; tokenIndex: number; text: TeachText; onContinue: () => void }) {
+/**
+ * The sun-letter blend as a heard contrast: two definite forms side by side in neutral ink (the clear-l word on
+ * the right, as Arabic reads), each tap-to-hear with its own clip and labeled `translit · label`
+ * (`al-kātib · clear l`, `an-nāẓir · blended l`). Nothing plays until tapped.
+ */
+function ArticleBlendStrip({ clear, blended, labels }: { clear: WordId; blended: WordId; labels?: EarContrastLabels }) {
+  const sides = [
+    { wordId: clear, label: labels?.plain, side: "clear" },
+    { wordId: blended, label: labels?.hard, side: "blended" },
+  ];
+  return (
+    <SurfacePlate padding="sm" className="flex flex-col gap-2 px-3" data-qa="article-blend">
+      <p className="text-center text-sm font-bold text-ink">{LESSON_UI.hearDifference}</p>
+      <div dir="rtl" className="grid grid-cols-2 gap-2">
+        {sides.map(({ wordId, label, side }) => {
+          const form = definiteForm(wordId) ?? WORDS[wordId].voweled;
+          const translit = definiteTransliteration(wordId) ?? "";
+          const key = definiteAudioKey(wordId);
+          return (
+            <CeramicButton
+              key={side}
+              variant="neutral"
+              onClick={() => (key ? void playAudio(key) : undefined)}
+              aria-label={`Hear ${translit}${label ? `, ${label}` : ""}`}
+              data-qa="blend-play"
+              data-side={side}
+              className="h-auto min-w-0 flex-col gap-0 px-2 py-1.5"
+            >
+              <span className="flex items-center gap-1.5">
+                <CustomGlyph name="speaker" size={16} className="text-ink-muted" />
+                <ArabicText className="text-[34px] text-ink">{form}</ArabicText>
+              </span>
+              <span dir="ltr" className="flex items-baseline justify-center gap-x-1 text-center text-xs font-semibold whitespace-nowrap text-ink-muted" data-qa="blend-label">
+                <i className="pr-px">{translit}</i>
+                {label ? (
+                  <>
+                    <span aria-hidden>·</span>
+                    <CopyText line={label} />
+                  </>
+                ) : null}
+              </span>
+            </CeramicButton>
+          );
+        })}
+      </div>
+    </SurfacePlate>
+  );
+}
+
+function SunLetterCard({ card, text, onContinue }: { card: Extract<TeachCard, { topic: "sun_letter" }>; text: TeachText; onContinue: () => void }) {
+  if (card.contrastWith) {
+    return (
+      <CardFrame text={text} onContinue={onContinue} qa="sun-letter">
+        <ArticleBlendStrip clear={card.contrastWith} blended={card.wordId} labels={card.contrastLabels} />
+      </CardFrame>
+    );
+  }
+  return <SunLetterPhraseCard card={card} text={text} onContinue={onContinue} />;
+}
+
+/** The sun-letter card without an ear contrast: the phrase token with الـ marked, tap-to-hear in its phrase. */
+function SunLetterPhraseCard({ card, text, onContinue }: { card: Extract<TeachCard, { topic: "sun_letter" }>; text: TeachText; onContinue: () => void }) {
+  const { wordId, tokenIndex } = card;
   const token = splitArabicTokens(WORDS[wordId].phraseVoweled)[tokenIndex] ?? "";
   const { article, stem } = splitDefiniteArticle(token);
   const audioKey = phraseAudioKey(wordId);
@@ -701,6 +765,6 @@ export function TeachBeat({ card, text, onContinue }: { card: TeachCard; text: T
     case "article":
       return <ArticleCard wordId={card.wordId} tokenIndex={card.tokenIndex} text={text} onContinue={onContinue} />;
     case "sun_letter":
-      return <SunLetterCard wordId={card.wordId} tokenIndex={card.tokenIndex} text={text} onContinue={onContinue} />;
+      return <SunLetterCard card={card} text={text} onContinue={onContinue} />;
   }
 }

@@ -418,7 +418,7 @@ function checkSpecRefs(where: string, spec: StepSpec) {
 const ID_KEYS: ReadonlySet<string> = new Set([
   "kind", "wordId", "from", "lookAlikeId", "compareWith", "words", "wordIds", "options", "target", "show", "pair",
   "letter", "insert", "letters", "marks", "rootId", "pattern", "duel", "setId", "family", "dots", "glue", "introduces",
-  "extras", "families", "vowel", "tiles", "tone", "contrast", "foils", "lookAlike", "forms", "introducesRoot",
+  "extras", "families", "vowel", "tiles", "tone", "contrast", "foils", "lookAlike", "forms", "introducesRoot", "contrastWith", "definite", "joins",
 ]);
 
 /**

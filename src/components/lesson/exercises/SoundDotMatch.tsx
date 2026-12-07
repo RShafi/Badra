@@ -1,6 +1,7 @@
 "use client";
 
-import { wordAudioKey } from "@/data/audioManifest";
+import { definiteAudioKey, wordAudioKey } from "@/data/audioManifest";
+import { definiteForm } from "@/data/entities/lexicon";
 import { LESSON_UI } from "@/data/promptTemplates";
 import type { LessonStep } from "@/engine/lessonPlan";
 import { ExerciseFooter, ExercisePrompt, ListenButton, OptionGrid, WordOption } from "./ExerciseParts";
@@ -21,7 +22,8 @@ export function SoundDotMatch({ step, onComplete, instant, eyebrow }: ExercisePr
     optionCount: step.options.length,
     correctIndex: step.correctIndex,
     onComplete,
-    audioKey: wordAudioKey(step.wordId),
+    // A definite-form word (النَّاظِر) plays and shows its own vetted form.
+    audioKey: (step.definite?.includes(step.wordId) ? definiteAudioKey(step.wordId) : null) ?? wordAudioKey(step.wordId),
     // A tap-to-play-only step never plays as it opens, even with "Auto-play listening drills" on.
     drill: !step.tapOnly,
     instant,
@@ -33,7 +35,7 @@ export function SoundDotMatch({ step, onComplete, instant, eyebrow }: ExercisePr
       <ListenButton onClick={ex.replay} played={ex.played} prominent />
       <OptionGrid count={step.options.length}>
         {step.options.map((wordId, i) => (
-          <WordOption key={wordId} index={i} wordId={wordId} state={ex.optionState(i)} onPick={ex.pick} reveal={ex.checked && !instant} />
+          <WordOption key={wordId} index={i} wordId={wordId} text={step.definite?.includes(wordId) ? (definiteForm(wordId) ?? undefined) : undefined} state={ex.optionState(i)} onPick={ex.pick} reveal={ex.checked && !instant} />
         ))}
       </OptionGrid>
       <ExerciseFooter ex={ex} headline={guidedHeadline(step.copy, ex.correct)} feedback={ex.checked ? guidedFeedback(step.copy, ex.correct) : undefined} />

@@ -323,6 +323,16 @@ export const EAR_CONTRASTS: Readonly<Record<EarContrastLetter, EarContrastPair>>
   },
 };
 
+/* ---------- Definite forms shown on their own (L2-4 brief, 2026-12-06) ---------- */
+
+/**
+ * Words whose definite form (`الـ` + the word, e.g. النَّاظِر) a lesson shows and plays on its own: a blend
+ * contrast tile, a listening option, a Root Spotter target or a family row. The Arabic is never typed: it is
+ * the word's own token in a vetted phrase (`definiteForm()`, a pure split). A form that no passage or story
+ * clip already covers gets one clip, `al_{wordId}` (`definiteAudioKey()`).
+ */
+export const DEFINITE_FORM_WORDS: readonly WordId[] = ["nazir"];
+
 /* ---------- §8: TTS prosody context (sent to ElevenLabs only; never shown) ---------- */
 
 /**

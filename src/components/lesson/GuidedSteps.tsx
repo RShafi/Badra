@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArabicRoles, ArabicSegments, ArabicText, CeramicButton, CustomGlyph, ROLE_TONE, SurfacePlate, WordTile } from "@/components/ceramic";
-import { ARTICLE_AUDIO_KEY, glueAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
+import { ARTICLE_AUDIO_KEY, definiteAudioKey, glueAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
+import { definiteForm } from "@/data/entities/lexicon";
 import { PATTERN_ENTITIES, familyPatternRows, type FamilyRowKey } from "@/data/entities/patterns";
 import { letterByGlyph } from "@/data/entities/letters";
 import { LESSONS_BY_ID } from "@/data/mvpCurriculum";
@@ -24,7 +25,7 @@ import { playAudio } from "@/lib/audio";
 import { chunkPlayback, phraseChunks, phraseWords } from "@/lib/phrasePlayback";
 import { cn } from "@/lib/cn";
 import { CopyText, guidedFeedback, guidedHeadline, promptTitle } from "./CopyText";
-import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton, OptionGrid, WordOption } from "./exercises/ExerciseParts";
+import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton, OptionGrid, TextTileOption, WordOption } from "./exercises/ExerciseParts";
 import { SoundDotMatch } from "./exercises/SoundDotMatch";
 import { useChoiceExercise, type ExerciseOutcome, type ExerciseProps } from "./exercises/useChoiceExercise";
 import { PatternLegend, PatternWord, firstGloss } from "./PatternWord";
@@ -193,14 +194,20 @@ function FamilyStackView({ rootId, wordIds, stack }: { rootId: RootId; wordIds: 
       {/* Rows follow the shared pattern order (verb, then each pattern), like every family wrap-up. */}
       {familyPatternRows([{ wordIds }]).flatMap((r) => r.cells.filter((id): id is WordId => id !== null)).map((id) => {
         const row = stack.rows[id];
+        // A definite row shows the vetted definite form (النَّاظِر: الـ plain ink, root gold, pattern green) and plays its clip.
+        const definite = row?.definite ? definiteForm(id) : null;
+        const text = definite ?? WORDS[id].voweled;
+        const key = (definite ? definiteAudioKey(id) : null) ?? wordAudioKey(id);
         return (
           <CeramicButton
             key={id}
             variant="neutral"
-            onClick={() => void playAudio(wordAudioKey(id))}
-            aria-label={`Hear ${WORDS[id].english}`}
+            onClick={() => void playAudio(key)}
+            // The label reads the row's own gloss (e.g. "The observer" for النَّاظِر), as the screen shows it.
+            aria-label={`Hear ${row ? copyText(row.gloss) : WORDS[id].english}`}
             data-qa="family-word"
             data-word={id}
+            data-definite={definite ? "1" : undefined}
             className="h-auto min-h-22 w-full min-w-0 justify-between! gap-3 px-4! py-2"
           >
             <span dir="ltr" className="flex min-w-0 flex-col items-start text-left">
@@ -213,7 +220,7 @@ function FamilyStackView({ rootId, wordIds, stack }: { rootId: RootId; wordIds: 
             </span>
             <span className="flex shrink-0 items-center gap-2">
               <CustomGlyph name="speaker" size={18} className="text-ink-muted" />
-              <ArabicRoles className="text-[36px] text-ink lg:text-[44px]" roles={wordLetterRoles(id)} show={["root", "pattern"]} />
+              <ArabicRoles className="text-[36px] text-ink lg:text-[44px]" roles={wordLetterRoles(id, text)} show={["root", "pattern"]} />
             </span>
           </CeramicButton>
         );
@@ -593,6 +600,36 @@ export function ListenContrast({ step, onComplete }: ExerciseProps<Step<"listen_
   return <SoundDotMatch step={{ ...step, kind: "blind_audio" }} onComplete={onComplete} eyebrow="Sound contrast" />;
 }
 
+/**
+ * One word, bare or with a sun-letter `الـ` blended on (نَاظِر vs. النَّاظِر): hear the step's form, pick its tile.
+ * Arabic only until Check (no meaning, no colors); the definite form is the vetted phrase token and plays its
+ * own clip. Tap-to-play: nothing plays as it opens unless the learner's auto-play setting says so.
+ */
+export function ArticleContrast({ step, onComplete }: ExerciseProps<Step<"article_contrast">>) {
+  const word = WORDS[step.wordId];
+  const definite = definiteForm(step.wordId) ?? word.voweled;
+  const form = (f: "bare" | "definite") => (f === "definite" ? { text: definite, key: definiteAudioKey(step.wordId) ?? wordAudioKey(step.wordId), english: `The ${firstGloss(step.wordId).toLowerCase()}` } : { text: word.voweled, key: wordAudioKey(step.wordId), english: firstGloss(step.wordId) });
+  const ex = useChoiceExercise({
+    optionCount: step.options.length,
+    correctIndex: step.correctIndex,
+    onComplete,
+    audioKey: form(step.options[step.correctIndex]).key,
+    drill: !step.tapOnly,
+  });
+  return (
+    <div className="flex flex-col gap-5" data-qa="article-contrast">
+      <ExercisePrompt eyebrow="Sound contrast" title={promptTitle(step.copy, LESSON_UI.whichWord)} />
+      <ListenButton onClick={ex.replay} played={ex.played} prominent />
+      <OptionGrid count={step.options.length}>
+        {step.options.map((f, i) => (
+          <TextTileOption key={f} index={i} voweled={form(f).text} english={form(f).english} rootLetters={word.rootId ? ROOTS[word.rootId].letters : undefined} state={ex.optionState(i)} onPick={ex.pick} reveal={ex.checked} />
+        ))}
+      </OptionGrid>
+      <ExerciseFooter ex={ex} headline={guidedHeadline(step.copy, ex.correct)} feedback={ex.checked ? guidedFeedback(step.copy, ex.correct) : undefined} />
+    </div>
+  );
+}
+
 /* ---------- Analogy Mirror ---------- */
 
 /**
@@ -802,7 +839,7 @@ export function PayoffRun({ step, onComplete }: ExerciseProps<Step<"payoff_run">
       ) : null}
       <SoundDotMatch
         key={round}
-        step={{ kind: "blind_audio", id: `${step.id}:${round}`, wordId: current.wordId, options: current.options, correctIndex: current.correctIndex, copy: roundCopy, ...(step.tapOnly ? { tapOnly: true as const } : {}) }}
+        step={{ kind: "blind_audio", id: `${step.id}:${round}`, wordId: current.wordId, options: current.options, correctIndex: current.correctIndex, copy: roundCopy, ...(step.definite ? { definite: step.definite } : {}), ...(step.tapOnly ? { tapOnly: true as const } : {}) }}
         onComplete={done}
         eyebrow={`Word ${round + 1} of ${step.rounds.length}`}
       />

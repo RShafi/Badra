@@ -26,7 +26,9 @@
 import { splitDefiniteArticle, stripPunctuation, splitArabicTokens } from "@/engine/arabicUtils";
 import { ARTICLE_AUDIO_KEY, contrastAudioKey, duelAudioKey, glueAudioKey, phraseAudioKey, syllableAudioKey, wordAudioKey } from "./audioKeys";
 import { LETTERS_WITH_CLIPS, letterByGlyph } from "./entities/letters";
-import { ACOUSTIC_DUELS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_IDS, GLUE_WORDS, PASSAGES, STORIES, WORD_IDS, WORDS } from "./entities/lexicon";
+import { ACOUSTIC_DUELS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_IDS, GLUE_WORDS, PASSAGES, STORIES, WORD_IDS, WORDS, definiteForm } from "./entities/lexicon";
+import { DEFINITE_FORM_WORDS } from "./mvpLexicon";
+import type { WordId } from "./types";
 import { sliceText, vowelSyllables } from "./entities/vowels";
 
 export {
@@ -79,6 +81,12 @@ const PASSAGE_TOKEN_KEYS: ReadonlyMap<string, string> = (() => {
     );
   for (const passage of Object.values(PASSAGES)) if (passage) collect(`passage_${passage.lessonId}`, passage.sentences);
   for (const story of Object.values(STORIES)) if (story) collect(`story_${story.lessonId}`, story.sentences.map((s) => s.text));
+  // A definite form a lesson shows on its own (`DEFINITE_FORM_WORDS`) that no passage or story clip covers
+  // gets its own clip, `al_{wordId}` (النَّاظِر → `al_nazir`), so every phrase card with that token plays it too.
+  for (const id of DEFINITE_FORM_WORDS) {
+    const token = definiteForm(id);
+    if (token && !existingTokenKey(token) && !keys.has(token)) keys.set(token, `al_${id}`);
+  }
   return keys;
 })();
 
@@ -118,6 +126,12 @@ export const CLIPS_AWAITING_VOICE: ReadonlySet<string> = new Set<string>();
 /** The clip to play for one tapped passage or phrase word. */
 export function passageTokenAudioKey(token: string): string | null {
   return existingTokenKey(token) ?? PASSAGE_TOKEN_KEYS.get(stripPunctuation(token)) ?? null;
+}
+
+/** The clip for a word's definite form (`definiteForm`): an existing passage / story clip, or its own `al_{wordId}`. */
+export function definiteAudioKey(wordId: WordId): string | null {
+  const token = definiteForm(wordId);
+  return token ? passageTokenAudioKey(token) : null;
 }
 
 function buildClips(): AudioClip[] {

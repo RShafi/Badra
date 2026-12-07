@@ -345,6 +345,18 @@
   - Rule: `docs/LESSON_QA_RUBRIC.md` §1 "Self-contained, natural sentences". `vagueCopyErrors` (`src/data/copyLint.ts`) fails `npm run validate` on status fragments, bare "It" openers and meta-filler in lesson, template and UI copy. A Sprint 2 test runs the same checks on the step components' hardcoded strings.
   - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 113/113, Vault 22/22, tsc, eslint (`src`, `scripts`, `next.config.ts`), `npm run build`, `npm run crawl -- L2-3`: 0 problems (only the existing `hafiz` clip flagged).
 
+- [x] `S9-34` Lock the Lesson 2-4 blueprint (SPEC §12Q): `ن` / `ر`, the `النَّاظِر` blend, and a shadda-safe Root Spotter.
+  - Content: L2-4 is a guided 12-beat lesson on `نَظَرَ`, `نَاظِر` and `مَنْظَر`, using the owner's copy verbatim. `ر` is new here. Its card copy states the joining rule, so `teach_letter` `joins: ["ra"]` teaches `join:ر`. The glossary has 24 entries with `{nun}` / `{ra}`, and both examples are `نَظَرَ`, never a word the learner deduces. `مِنْظَار` and glue `مِنْ` left the path, since L2-P needs neither. `minzar` stays a parked Vault charm.
+  - New features: the `{definite:id}` token and `definiteForm()` (an `الـ` form that is a vetted phrase token, never built); `definiteAudioKey()`; the `teach_sun_letter` `contrastWith` blend strip; the `article_contrast` step; `root_spot` / stack rows / `payoff` `definite`.
+  - Audio: one new clip, `al_nazir` (`النَّاظِرْ.`, 1330 ms). No existing clip was overwritten and `AUDIO_VERSION` is unchanged.
+  - Fixes from the crawl:
+    - the Root Spotter uses narrower phone tiles for words over 5 letters, so `النَّاظِر` fits one row at 390px;
+    - Beat 8 captions `مَكْتَب` "Office", as L2-2 does;
+    - stack rows' aria-labels read the row gloss;
+    - `SunLetterCard` no longer calls a hook conditionally.
+  - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 121/121, Vault 22/22, tsc, eslint (`src`, `scripts`, `next.config.ts`), `npm run build`, and `npm run crawl -- L2-4` with 0 problems. The crawl flags only the existing L2-3 `hafiz` clip.
+  - Open: the lexicon English for `nazir` is still "Watcher", while the owner's copy says "observer". The lexicon was left unchanged.
+
 ## QA & Bug Queue
 - [x] `QA-01` (verified in S2-06: automated clip checks pass on WordTiles, phrases, morph stage and option tiles in both fonts at both viewports) Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles. Home chips, seal words, root rows, and the Tier 3 label pass automated clip checks in S1-06. `WordTile` still has no rendering surface until S2-03.
 - [x] `QA-02` (fixed in Sprint 1: `AppShell` now feeds the store milestone) `NavShell` got `SHELL_PREVIEW_MILESTONE = 4` from `src/app/layout.tsx`, so all 4 tabs show. Replace with the store-derived milestone in S1-04/S1-05 (M0 = Home + Learn only).
@@ -517,6 +529,8 @@
 
 - [x] `QA-33` (found in S9-28; fixed: `RootRef` trigger is `whitespace-nowrap`, the root now wraps whole) A `{root:..}` token inside wrapping prose can break at its hyphens: on desktop the L2-2 Beat 5 footnote shows `ع-` at the end of line 1 and `ل-م` on line 2. `RootRef`'s trigger needs `whitespace-nowrap` (a shared component, so it was left for a separate change). Also, the footnote is one sentence but two lines at 390 px and 1440 px, because the owner copy is longer than one line at 14 px.
 - [ ] `QA-34` (found in S9-29) Owner ear check of the new L2-3 ear-contrast clips `contrast_dhalla` (`ذَلَّ`, light th) and `contrast_zalla` (`ظَلَّ`, heavy th), both 1.019 s. They were voiced with the account's only Arabic voice (Yousef, `ZCXYdzd5Evtsll2EdoCi`), assumed to match the existing clips. Check the `ظ` is clearly heavy (never a plain z or a light ذ), the two differ only in that sound, and each ends cleanly (no added vowel or breath). `letter_dha` (0.862 s) is unchanged.
+
+- [x] `QA-35` Captured the current Home, Learn, Roots, Quick Review, and four active L2-4 beats in `tmp/ui-audit/` at 1440×900 and 390×844. Verified 21 PNGs and zero console errors, page errors, hydration warnings, or horizontal overflow on the clean capture run. The existing server on port 3100 returned HTTP 500 for static assets, so the pack was captured on a separate local dev server.
 
 ## Deferred Backlog (`v0.2+`)
 - [ ] Supabase Auth & cloud sync (swap `src/store/storage.ts` adapter)

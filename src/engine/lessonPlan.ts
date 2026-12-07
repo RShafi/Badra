@@ -17,7 +17,8 @@ import { isGlossaryId } from "@/data/entities/glossary";
 import { PATTERN_ENTITIES } from "@/data/entities/patterns";
 import { ROOT_ENTITIES } from "@/data/entities/roots";
 import { MARK_DISPLAY, SUKUN_DISPLAY, VOWEL_PAIRS, vowelPairConcepts, type ShortMarkId, type VowelPairId } from "@/data/entities/vowels";
-import { lexId, type LexRef } from "@/data/entities/lexicon";
+import { definiteForm, lexId, type LexRef } from "@/data/entities/lexicon";
+import { definiteAudioKey } from "@/data/audioManifest";
 import { LESSON_MANIFESTS, type CompareWith, type EarContrastLabels, type FamilyExtras, type FamilyStack, type LessonManifest, type LetterFormId, type StepSpec, type StepText, type VowelCalloutSpec } from "@/data/lessons";
 import { LESSONS, LESSONS_BY_ID, PLACEMENT_GATE, dotFamilyOf, type DotConfig, type DotFamilyId, type LessonNode } from "@/data/mvpCurriculum";
 import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_IDS, GLUE_WORDS, PATTERNS, ROOTS, WORD_IDS, WORDS, isPatternRole } from "@/data/mvpLexicon";
@@ -29,6 +30,7 @@ import {
   isSunLetterArticle,
   letterClusters,
   matchesUnvoweled,
+  NON_CONNECTORS,
   segmentLetters,
   splitArabicTokens,
   splitDefiniteArticle,
@@ -63,6 +65,8 @@ export type TeachCard =
       cardNotes?: Readonly<Record<string, CopyLine>>;
       /** A card's own shape strip, by glyph (e.g. Start · Middle), shown even when `isolatedOnly`. */
       cardForms?: Readonly<Record<string, readonly LetterFormId[]>>;
+      /** Non-connectors (by glyph) whose card copy states their joining rule. */
+      joins?: readonly string[];
       isolatedOnly?: boolean;
     }
   | { topic: "joins"; letters: readonly string[]; wordId: WordId }
@@ -81,13 +85,19 @@ export type TeachCard =
   /** `الـ` on its own, then marked inside token `tokenIndex` of `wordId`'s 1★ phrase. */
   | { topic: "article"; wordId: WordId; tokenIndex: number }
   /** Sun-letter note: the `ل` of `الـ` blends into the next letter (`النَّاظِر` = *an-nāẓir*). */
-  | { topic: "sun_letter"; wordId: WordId; tokenIndex: number };
+  /**
+   * The sun-letter `الـ` blend in `wordId`'s phrase token. `contrastWith`: instead of the phrase, a strip of two
+   * tap-to-hear definite forms (the clear-l word, then this one), labeled `translit · label` (`contrastLabels`).
+   */
+  | { topic: "sun_letter"; wordId: WordId; tokenIndex: number; contrastWith?: WordId; contrastLabels?: EarContrastLabels };
 
 /** A teach card's resolved copy (templates, or the manifest's `note` as the body). */
 export interface TeachText {
   eyebrow: string;
   title: CopyLine;
   body?: CopyLine;
+  /** A short secondary note on a flat plate under the card (the manifest's `footnote`). */
+  footnote?: CopyLine;
 }
 
 /** Copy a step shows (copy lines, Arabic as tokens): from the prompt templates or the manifest. */
@@ -175,12 +185,15 @@ export type LessonStep =
   | ({ kind: "word_build"; id: string; wordId: WordId; tiles: readonly string[]; bare?: true; hideTarget?: true; meaning?: string } & WithCopy & WithPattern & WithRoot & WithCallout)
   | ({ kind: "morph_craft"; id: string; wordId: WordId; tray: readonly string[] } & WithCopy)
   | ({ kind: "deduce"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy)
-  | ({ kind: "root_spotter"; id: string; wordId: WordId } & WithCopy & WithPattern)
+  /** `text` / `audioKey`: a definite-form target (النَّاظِر) and its clip, in place of the bare word and its clip. */
+  | ({ kind: "root_spotter"; id: string; wordId: WordId; text?: string; audioKey?: string } & WithCopy & WithPattern)
+  /** Hear `wordId` bare or with a sun-letter `الـ` (`definiteForm`), pick which form played. */
+  | ({ kind: "article_contrast"; id: string; wordId: WordId; options: readonly ("bare" | "definite")[] } & ChoiceStep & WithCopy & WithTapOnly)
   | ({ kind: "phrase_fill"; wordId: WordId; star: StarTier; tokens: readonly string[]; targetIndex: number; options: readonly string[] } & ChoiceStep & WithCopy)
   | ({ kind: "acoustic_duel"; duelId: AcousticDuelId; pair: number; playSide: 0 | 1; options: readonly [string, string] } & ChoiceStep & WithCopy)
   /** `explained`: the step's own copy explains true cousins, so the cousins card isn't required. */
   | ({ kind: "cousin"; setId: string; rootId: RootId; anchorId: WordId; options: readonly CousinOption[]; explained?: boolean } & ChoiceStep & WithCopy)
-  | ({ kind: "blind_audio"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy & WithCallout & WithTapOnly)
+  | ({ kind: "blind_audio"; wordId: WordId; options: readonly WordId[]; definite?: readonly WordId[] } & ChoiceStep & WithCopy & WithCallout & WithTapOnly)
   /** Read the word at its test star form (2★ partial / 3★ unvoweled, inside its phrase) and pick its meaning. */
   | ({ kind: "read_meaning"; wordId: WordId; star: StarTier; tokens: readonly string[]; targetIndex: number; options: readonly WordId[] } & ChoiceStep)
   | ({ kind: "passage"; id: string; lessonId: LessonId; text: string } & WithCopy)
@@ -214,7 +227,8 @@ export type LessonStep =
   /** An English meaning → pick the Arabic word that has it. */
   | ({ kind: "meaning_pick"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy)
   /** Payoff: hear each word in turn and pick it, no hints. Reports one outcome per word. */
-  | ({ kind: "payoff_run"; id: string; rounds: ReadonlyArray<{ wordId: WordId; options: readonly WordId[]; correctIndex: number }> } & WithCopy & WithTapOnly)
+  /** `definite`: words heard and shown in their definite form (النَّاظِر), graded as the word itself. */
+  | ({ kind: "payoff_run"; id: string; rounds: ReadonlyArray<{ wordId: WordId; options: readonly WordId[]; correctIndex: number }>; definite?: readonly WordId[] } & WithCopy & WithTapOnly)
   /** A passage sentence → pick its plain-English meaning from every sentence's meaning. */
   | ({ kind: "comprehension"; lessonId: LessonId; sentence: number; options: readonly number[] } & ChoiceStep & WithCopy)
   /**
@@ -232,7 +246,7 @@ export type LessonStepKind = LessonStep["kind"];
 
 const GRADED_KINDS: ReadonlySet<LessonStepKind> = new Set<LessonStepKind>([
   "dot_placer", "join_or_break", "word_build", "morph_craft", "deduce", "root_spotter", "phrase_fill", "acoustic_duel", "cousin", "blind_audio", "read_meaning",
-  "letter_spot", "listen_contrast", "analogy", "decode", "meaning_pick", "payoff_run", "comprehension", "listen_pick",
+  "letter_spot", "listen_contrast", "analogy", "decode", "meaning_pick", "payoff_run", "comprehension", "listen_pick", "article_contrast",
 ]);
 
 /** Steps the learner answers (and that can be re-queued when missed). */
@@ -283,6 +297,11 @@ export function phraseNeeds(wordId: WordId): string[] {
   return unique([...glue.map((g) => `glue:${g}`), ...(tokens.some(hasDefiniteArticle) ? ["article"] : [])]);
 }
 
+/** What a token with `الـ` needs on its own: the article, and the sun-letter sound note when it blends (an-nāẓir). */
+function articleNeeds(token: string): string[] {
+  return hasDefiniteArticle(token) ? ["article", ...(isSunLetterArticle(token) ? ["article:sun"] : [])] : [];
+}
+
 /**
  * What reading one sentence needs: every vetted word in it (also behind `الـ`), every glue word, and `الـ`
  * itself when a word carries it.
@@ -326,7 +345,14 @@ function ownConcepts(step: LessonStep): { teaches: string[]; requires: string[] 
       const c = step.card;
       switch (c.topic) {
         case "letters":
-          return { teaches: [...c.letters.map((l) => `letter:${l}`), ...(c.dots ? [`dots:${c.dots}`] : [])], requires: [] };
+          return {
+            teaches: [
+              ...c.letters.map((l) => `letter:${l}`),
+              ...(c.dots ? [`dots:${c.dots}`] : []),
+              ...(c.joins?.length ? ["join:general", ...c.joins.map((l) => `join:${l}`)] : []),
+            ],
+            requires: [],
+          };
         case "joins":
           return { teaches: ["join:general", ...c.letters.map((l) => `join:${l}`)], requires: [] };
         case "forms":
@@ -385,7 +411,10 @@ function ownConcepts(step: LessonStep): { teaches: string[]; requires: string[] 
         requires: [...(WORDS[step.wordId].rootId ? [`root:${WORDS[step.wordId].rootId}`] : []), ...(step.compareWith ?? []).map((id) => `word:${id}`)],
       };
     case "payoff_run":
-      return { teaches: [], requires: unique(step.rounds.flatMap((r) => r.options).map((id) => `word:${id}`)) };
+      return {
+        teaches: [],
+        requires: unique([...step.rounds.flatMap((r) => r.options).map((id) => `word:${id}`), ...(step.definite ?? []).flatMap((id) => articleNeeds(definiteForm(id) ?? ""))]),
+      };
     case "comprehension":
       return { teaches: [], requires: [] };
     case "listen_pick": {
@@ -416,10 +445,12 @@ function ownConcepts(step: LessonStep): { teaches: string[]; requires: string[] 
       return { teaches: [], requires: [`root:${w.rootId}`, `pattern:${w.pattern}`, `word:${step.wordId}`] };
     }
     case "root_spotter": {
-      // Only the 3 root letters are asked about; the pattern's own letters are just shown.
+      // Only the 3 root letters are asked about; the pattern's own letters (and a `الـ` in front) are just shown.
       const root = WORDS[step.wordId].rootId!;
-      return { teaches: [], requires: [`root:${root}`, ...ROOTS[root].letters.map((l) => `letter:${l}`)] };
+      return { teaches: [], requires: [`root:${root}`, ...ROOTS[root].letters.map((l) => `letter:${l}`), ...(step.text ? articleNeeds(step.text) : [])] };
     }
+    case "article_contrast":
+      return { teaches: [], requires: [`word:${step.wordId}`, ...articleNeeds(definiteForm(step.wordId) ?? "")] };
     case "acoustic_duel":
       return { teaches: [], requires: [`sounds:${step.duelId}`] };
     case "cousin": {
@@ -477,8 +508,8 @@ function cardKey(card: TeachCard): string {
 const letterTok = (glyph: string) => tok.letter(letterByGlyph(glyph)?.id ?? glyph);
 
 /** A teach card's eyebrow, title and body from the shared templates; a manifest `note` replaces the body. */
-export function teachText(card: TeachCard, note?: CopyLine): TeachText {
-  const text = (base: { eyebrow: string; title: CopyLine; body?: CopyLine }): TeachText => ({ ...base, body: note ?? base.body });
+export function teachText(card: TeachCard, note?: CopyLine, footnote?: CopyLine): TeachText {
+  const text = (base: { eyebrow: string; title: CopyLine; body?: CopyLine }): TeachText => ({ ...base, body: note ?? base.body, ...(footnote ? { footnote } : {}) });
   switch (card.topic) {
     case "letters": {
       const tpl = card.letters.length === 1 ? T.letters_one : T.letters_many;
@@ -549,8 +580,8 @@ class Teacher {
     return this.steps.some((s) => "id" in s && s.id === id);
   }
 
-  teach(card: TeachCard, note?: CopyLine) {
-    this.push({ kind: "teach", id: `${this.seed}:teach:${card.topic}:${cardKey(card)}`, card, text: teachText(card, note) });
+  teach(card: TeachCard, note?: CopyLine, footnote?: CopyLine) {
+    this.push({ kind: "teach", id: `${this.seed}:teach:${card.topic}:${cardKey(card)}`, card, text: teachText(card, note, footnote) });
   }
 
   revealRoot(rootId: RootId, wordIds: readonly WordId[], note?: CopyLine, tone?: "gold") {
@@ -1052,6 +1083,11 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         need(forms.length > 0 && !forms.includes("alone") ? true : null, `teach_letter: forms for ${id} must be joined shapes (start, middle, end)`);
       }
       const cardForms = formEntries.length > 0 ? Object.fromEntries(formEntries.map(([id, forms]) => [LETTERS[id].glyph, forms])) : undefined;
+      for (const id of spec.joins ?? []) {
+        need(spec.letters.includes(id) ? true : null, `teach_letter: joins ${id}, which is not among its letters`);
+        need(NON_CONNECTORS.has(LETTERS[id].glyph) ? true : null, `teach_letter: joins ${id}, which is not a non-connecting letter`);
+        need(spec.cards?.[id] ? true : null, `teach_letter: joins ${id} needs its card copy to state the joining rule`);
+      }
       return t.teach(
         {
           topic: "letters",
@@ -1063,6 +1099,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
           ...(spec.contrastLabels ? { contrastLabels: spec.contrastLabels } : {}),
           ...(cardNotes ? { cardNotes } : {}),
           ...(cardForms ? { cardForms } : {}),
+          ...(spec.joins?.length ? { joins: spec.joins.map((id) => LETTERS[id].glyph) } : {}),
           ...(spec.isolatedOnly ? { isolatedOnly: true } : {}),
         },
         spec.note,
@@ -1116,8 +1153,26 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
       return t.teach({ topic: "sounds", duelId: spec.duel }, spec.note);
     case "teach_cousins":
       return t.teach({ topic: "cousins", rootId: spec.rootId, wordIds: spec.wordIds, lookAlikeId: spec.lookAlikeId }, spec.note);
-    case "teach_sun_letter":
-      return t.teach({ topic: "sun_letter", wordId: spec.wordId, tokenIndex: need(sunLetterToken(spec.wordId) >= 0 ? sunLetterToken(spec.wordId) : null, `${spec.wordId}'s phrase has no sun letter`) }, spec.note);
+    case "teach_sun_letter": {
+      const tokenIndex = need(sunLetterToken(spec.wordId) >= 0 ? sunLetterToken(spec.wordId) : null, `${spec.wordId}'s phrase has no sun letter`);
+      if (spec.contrastWith) {
+        // Both sides are vetted definite forms with their own clips; the clear one must not be a sun-letter blend.
+        for (const id of [spec.contrastWith, spec.wordId]) need(definiteForm(id) && definiteAudioKey(id) ? true : null, `teach_sun_letter: ${id} has no vetted definite form with a clip`);
+        need(!isSunLetterArticle(definiteForm(spec.contrastWith)!) ? true : null, `teach_sun_letter: ${spec.contrastWith}'s definite form is a blend too`);
+      }
+      if (spec.contrastLabels) need(spec.contrastWith ? true : null, "teach_sun_letter: contrastLabels need contrastWith");
+      return t.teach(
+        {
+          topic: "sun_letter",
+          wordId: spec.wordId,
+          tokenIndex,
+          ...(spec.contrastWith ? { contrastWith: spec.contrastWith } : {}),
+          ...(spec.contrastLabels ? { contrastLabels: spec.contrastLabels } : {}),
+        },
+        spec.note,
+        spec.footnote,
+      );
+    }
     case "pattern_intro": {
       const p = PATTERN_ENTITIES[spec.pattern];
       const rootId = spec.wordIds.map((id) => WORDS[id].rootId).find((r): r is RootId => Boolean(r)) ?? null;
@@ -1148,9 +1203,15 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
     }
     case "family_compare": {
       const x = spec.extras;
+      const stackNeeds: string[] = [];
       if (spec.stack) {
         need(spec.families.length === 1 ? true : null, "family_compare: a stack shows exactly one family");
-        for (const id of spec.families[0].wordIds) need(spec.stack.rows[id] ? true : null, `family_compare: the stack has no row for ${id}`);
+        for (const id of spec.families[0].wordIds) {
+          const row = need(spec.stack.rows[id], `family_compare: the stack has no row for ${id}`);
+          if (!row.definite) continue;
+          need(definiteForm(id) && definiteAudioKey(id) ? true : null, `family_compare: ${id} has no vetted definite form with a clip`);
+          stackNeeds.push(...articleNeeds(definiteForm(id)!));
+        }
       }
       return t.add({
         kind: "story",
@@ -1164,6 +1225,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
           ...(x?.words ?? []).map((id) => `word:${id}`),
           ...(x?.glue ?? []).map((g) => `glue:${g}`),
           ...(x?.article ? ["article"] : []),
+          ...stackNeeds,
         ]),
       });
     }
@@ -1257,6 +1319,14 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
     }
     case "vowel_contrast":
       return t.add({ kind: "listen_contrast", id: `${seed}:contrast:${spec.wordId}`, wordId: spec.wordId, ...pick(spec.wordId, spec.options, `contrast:${spec.wordId}`), copy: copyFor(spec, P.vowel_contrast), ...callout, ...tapOnly });
+    case "article_contrast": {
+      const form = need(definiteForm(spec.wordId), `article_contrast: ${spec.wordId} has no vetted definite form`);
+      need(isSunLetterArticle(form) && definiteAudioKey(spec.wordId) ? true : null, `article_contrast: ${spec.wordId}'s definite form needs a sun-letter blend and a clip`);
+      const target = spec.target ?? "definite";
+      const forms = ["bare", "definite"] as const;
+      const options = fixed ? [...forms] : seededShuffle(forms, `${seed}:article:${spec.wordId}`);
+      return t.add({ kind: "article_contrast", id: `${seed}:article:${spec.wordId}`, wordId: spec.wordId, options, correctIndex: options.indexOf(target), copy: copyFor(spec, P.vowel_contrast), ...tapOnly });
+    }
     case "word_build": {
       const word = WORDS[spec.wordId];
       if (isDerived(word) && spec.tiles !== "letters") {
@@ -1293,8 +1363,11 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         ...taughtPattern,
       });
     }
-    case "root_spot":
-      return t.add({ kind: "root_spotter", id: `${seed}:rootspot:${spec.wordId}`, wordId: spec.wordId, copy: copyFor(spec, fillTemplate(P.root_spot, { word: tok.word(spec.wordId) })), ...taughtPattern });
+    case "root_spot": {
+      const definite = spec.definite ? { text: need(definiteForm(spec.wordId), `root_spot: ${spec.wordId} has no vetted definite form`), audioKey: need(definiteAudioKey(spec.wordId), `root_spot: ${spec.wordId}'s definite form has no clip`) } : {};
+      const word = spec.definite ? `{definite:${spec.wordId}}` : tok.word(spec.wordId);
+      return t.add({ kind: "root_spotter", id: `${seed}:rootspot:${spec.wordId}`, wordId: spec.wordId, ...definite, copy: copyFor(spec, fillTemplate(P.root_spot, { word })), ...taughtPattern });
+    }
     case "decode_word": {
       const id = `${seed}:decode:${spec.wordId}`;
       const copy = copyFor(spec, fillTemplate(P.decode_word, { word: tok.word(spec.wordId) }));
@@ -1356,10 +1429,12 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
       const words = spec.words ?? lesson.wordIds;
       // Foils are extra tiles only: every round offers them, none is ever a round (so none is graded).
       const tiles = unique([...words, ...(spec.foils ?? [])]);
+      for (const id of spec.definite ?? []) need(words.includes(id) && definiteForm(id) && definiteAudioKey(id) ? true : null, `payoff: definite ${id} must be a round word with a vetted definite form and clip`);
       return t.add({
         kind: "payoff_run",
         id: `${seed}:payoff`,
         rounds: (spec.inOrder ? words : seededShuffle(words, `${seed}:payoff-order`)).map((wordId, i) => ({ wordId, ...pick(wordId, tiles, `payoff:${i}`) })),
+        ...(spec.definite?.length ? { definite: [...spec.definite] } : {}),
         copy: copyFor(spec, P.payoff),
         ...tapOnly,
       });

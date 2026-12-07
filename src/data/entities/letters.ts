@@ -136,7 +136,7 @@ const LETTER_LIST: readonly LetterEntity[] = [
     shapeNote: "A round bowl with one dot above. At the start or middle of a word it shrinks to the same short base as ب, dot above.",
   }),
   defineLetter({
-    id: "ra", glyph: "ر", tts: "رَ", name: "rāʼ", latin: "r", isShapeShifter: false, dotCount: 0, dotPosition: "none",
+    id: "ra", glyph: "ر", tts: "رَ", name: "rāʼ", latin: "r", soundLabel: "tapped r", isShapeShifter: false, dotCount: 0, dotPosition: "none",
     sound: "A quick tapped “r”.",
     shapeNote: "A small downward curve. It is a non-connecting letter: it never joins the letter after it.",
   }),

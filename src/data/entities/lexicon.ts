@@ -3,7 +3,7 @@
  * `patternId`. A wrapper over the vetted `mvpLexicon.ts` / `mvpCurriculum.ts` (still the files SPEC
  * §7 is checked against), so existing imports keep working; new code reads from here.
  */
-import { splitSentences } from "@/engine/arabicUtils";
+import { splitDefiniteArticle, splitSentences, stripPunctuation } from "@/engine/arabicUtils";
 import { glueAudioKey, passageAudioKey, phraseAudioKey, sentenceAudioKey, wordAudioKey } from "../audioKeys";
 import { LESSONS } from "../mvpCurriculum";
 import { GLUE_WORDS, WORD_IDS, WORDS } from "../mvpLexicon";
@@ -100,6 +100,28 @@ export const PASSAGES: Readonly<Partial<Record<LessonId, PassageEntity>>> = Obje
 /* ---------- Word / glue references (Arabic-only tiles, listening picks) ---------- */
 
 /** A vetted word or glue word, by ID. */
+/**
+ * The word's definite form as it is written in vetted text: the first `الـ` token in any vetted phrase,
+ * passage or story whose stem is the word itself (a sun letter's added shadda aside), e.g. `nazir` →
+ * النَّاظِر, `katib` → الكَاتِب. A pure split of vetted text; `null` when no vetted text has one.
+ */
+export function definiteForm(wordId: WordId): string | null {
+  const word = WORDS[wordId];
+  const texts = [
+    ...WORD_IDS.map((id) => WORDS[id].phraseVoweled ?? ""),
+    ...Object.values(PASSAGES).flatMap((p) => (p ? p.sentences : [])),
+    ...Object.values(STORIES).flatMap((s) => (s ? s.sentences.map((x) => x.text) : [])),
+  ];
+  for (const text of texts) {
+    for (const raw of text.split(/\s+/)) {
+      const token = stripPunctuation(raw);
+      const { article, stem } = splitDefiniteArticle(token);
+      if (article && stem.replace(/\u0651/gu, "") === word.voweled.replace(/\u0651/gu, "")) return token;
+    }
+  }
+  return null;
+}
+
 export type LexRef = { word: WordId; glue?: never } | { glue: GlueId; word?: never };
 
 /** The vetted Arabic of a word or glue word. */

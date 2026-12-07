@@ -310,14 +310,15 @@ export const LESSONS: readonly LessonNode[] = [
     inkReward: 25,
   },
   {
-    id: "L2-4", order: 8, chapter: 2, kind: "standard",
+    id: "L2-4", order: 8, chapter: 2, kind: "guided",
     title: "The Lookout",
-    summary: "A root about watching, a non-connecting letter, and a second Tool.",
-    approxMinutes: [2.5, 3.5],
+    summary: "Two new letters, nūn and rāʼ, and a root about looking: he looked, an observer, and a view.",
+    approxMinutes: [4, 6],
     focusLetters: ["ن", "ر"], rootFocus: "nzr",
-    wordIds: ["nazara", "nazir", "minzar", "manzar"],
-    gluesIntroduced: ["min"],
-    exercises: ["join_or_break", "morph_craft", "root_spotter", "phrase_fill"],
+    // L2-4 brief (2026-12-06): three words; old L2-4's مِنْظَار and glue مِنْ are dropped (L2-P needs neither).
+    wordIds: ["nazara", "nazir", "manzar"],
+    gluesIntroduced: [],
+    exercises: ["sound_dot_match", "root_spotter"],
     inkReward: 25,
   },
   {
