@@ -22,6 +22,7 @@ import { SoundDotMatch } from "./exercises/SoundDotMatch";
 import type { ExerciseOutcome } from "./exercises/useChoiceExercise";
 import { WordBuilder } from "./exercises/WordBuilder";
 import { ReadMeaning } from "./exercises/ReadMeaning";
+import { MeaningRecall } from "./exercises/MeaningRecall";
 import { TeachBeat, TeachFrame } from "./TeachBeat";
 import { CopyText, guidedFeedback, promptTitle } from "./CopyText";
 import { PatternLegend, PatternWord } from "./PatternWord";
@@ -172,6 +173,8 @@ function StepBody({ step, onComplete, retry }: StepViewProps) {
       return <AcousticOrCousin step={step} onComplete={onComplete} />;
     case "read_meaning":
       return <ReadMeaning step={step} onComplete={onComplete} />;
+    case "meaning_recall":
+      return <MeaningRecall step={step} onComplete={onComplete} />;
   }
 }
 

@@ -5,12 +5,13 @@
  */
 import type { PersistStorage, StorageValue } from "zustand/middleware";
 import { CURRICULUM_VERSION, normalizeLessonIds } from "@/data/mvpCurriculum";
-import { WORD_IDS } from "@/data/mvpLexicon";
+import { WORDS, WORD_IDS } from "@/data/mvpLexicon";
 import { CHARMS, charmSlotCount } from "@/data/mvpVaults";
-import type { WordId } from "@/data/types";
+import type { LessonId, RootId, WordId } from "@/data/types";
 import { createInitialState } from "@/engine/gameState";
 import type { GameState, Milestone, UiTier, WordProgress } from "@/engine/gameTypes";
 import { isCharmKindUnlocked } from "@/engine/milestones";
+import { normalizeMastery, seedMasteryFromLessons, type MasteryState } from "@/engine/rootMastery";
 
 export const STORAGE_KEY = "badra-storage";
 export const SCHEMA_VERSION = 2;
@@ -193,8 +194,24 @@ export function normalizeState(raw: unknown): GameState {
     soundEnabled: s.soundEnabled !== false,
     devClockOffsetMs: num(s.devClockOffsetMs, 0),
     autoPlayDrills: s.autoPlayDrills === true,
+    mastery: masteryOf((raw as { mastery?: unknown }).mastery, completedLessonIds, unlockedWords),
     curriculumVersion: CURRICULUM_VERSION,
   };
+}
+
+/**
+ * The save's Root Mastery block, normalized. A save from before Root Mastery (no block at all) is seeded from its
+ * completed lessons, dated by each root's most recent review, so the learner keeps the tiers they earned.
+ */
+function masteryOf(raw: unknown, completedLessonIds: readonly LessonId[], words: GameState["unlockedWords"]): MasteryState {
+  if (raw !== undefined) return normalizeMastery(raw);
+  const lastSeenAt = (rootId: RootId) => {
+    const times = (Object.keys(words) as WordId[])
+      .filter((id) => WORDS[id].rootId === rootId)
+      .map((id) => words[id]!.fsrsCard.last_review ?? words[id]!.unlockedAt);
+    return times.length > 0 ? Math.max(...times) : null;
+  };
+  return seedMasteryFromLessons(completedLessonIds, lastSeenAt);
 }
 
 /** zustand `migrate`: v1 → v2, and any v2 save normalized. */

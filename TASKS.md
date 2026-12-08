@@ -389,6 +389,13 @@
   - Docs: SPEC §12T (+ pointers in the lesson map, §12L, §12R), rubric §4 / §5, CLAUDE.md. Crawl: Root lens and root-nudge states per step.
   - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 131/131, Vault 22/22, tsc, eslint (`src`, `scripts`, `next.config.ts`), `npm run build`, `npm run crawl -- L1-P` and `-- L2-P`: 0 console errors, 0 hydration warnings, 0 overflow, 0 auto-play at 1440x900 and 390x844 (only the existing `hafiz` clip flagged). No audio generated; `AUDIO_VERSION` stays `10`.
 
+## Sprint 10: Daily Warm-Up, 2× Root Mastery Boost & Root Mastery tiers (SPEC §13)
+- [x] `S10-1` Root Mastery engine (`rootMastery.ts`): earned 0★–3★ tiers per root, +20% clean-run bonus with no penalty for help, 7-day grace then gentle decay with a 1★ / 2★ floor, Muscle Memory (1.5× back to the peak), stacking capped at 3×, `SessionMasterySummary`; saved in `GameState.mastery` (old saves seeded from their lessons).
+- [x] `S10-2` 60-minute 2× Root Mastery Boost: once per local day from the first finished warm-up, never restarted or extended the same day, honored for a lesson that started while it ran; live `BoostPill` in the top bar, rail and Home card.
+- [x] `S10-3` Daily Warm-Up (`warmUp.ts`, `DailyWarmUpModal`, `meaning_recall` / `MeaningRecall`): 8-card cap (most overdue first), Ear Check / Meaning Recall / Quick Root Spot rotation, invisible Good / Hard / Again grading, one retry after a miss, per-card saves; four entry states on Home and `/learn`; the momentum handoff.
+- [x] `S10-4` Quiet in flow (`SessionSignals` tallies Root lens taps and story-check hints), `RootMasteryPanel` on every lesson, mini-passage and warm-up wrap-up, and the `/roots` tier plus "Ready to sharpen · muscle memory active".
+- [x] `S10-5` Dev QA: Seed 12 overdue, Reset today, Boost 60m / 15s, Simulate 14 days away. Tests: `test-mastery-warmup.ts` (20). Browser walk: `crawl-mastery.ts` (both sizes, 0 problems).
+
 ## QA & Bug Queue
 - [x] `QA-01` (verified in S2-06: automated clip checks pass on WordTiles, phrases, morph stage and option tiles in both fonts at both viewports) Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles. Home chips, seal words, root rows, and the Tier 3 label pass automated clip checks in S1-06. `WordTile` still has no rendering surface until S2-03.
 - [x] `QA-02` (fixed in Sprint 1: `AppShell` now feeds the store milestone) `NavShell` got `SHELL_PREVIEW_MILESTONE = 4` from `src/app/layout.tsx`, so all 4 tabs show. Replace with the store-derived milestone in S1-04/S1-05 (M0 = Home + Learn only).
@@ -578,6 +585,12 @@
   - the L2-P checks ("Where does this first line take place?", "Who opened the book?") with their hints and right-answer lines;
   - the L1-P stack rows and subtitles ("Writing · Written things", "Opening · Unlocking"; Thing / A book, Tool pattern / A key, …).
 - [ ] `QA-39` (found in S9-39) The L2-P framing card's root popover triggers draw a dotted underline through the root letters on mobile (pre-existing since §12R).
+
+- [ ] `QA-41` (awaiting sign-off, S10) Owner review of the warm-up and mastery wording (`MASTERY_UI`) and its numbers:
+  - The brief's names are kept ("Daily Warm-Up", "Start Warm-Up", "2× Mastery · 54m left") with "Warm-Up" and "Boost" added to the sentence-case product names; the handoff clock reads "2× Root Mastery active · 59:58" (sentence case, not "Active").
+  - Lines written here: the boost-active title and body, "Today's warm-up is done", the miss hints ("The word you heard was …", "… comes from …. Tap the root to see its core idea."), "Your roots are sharper", the boost notes on the handoff.
+  - Tuning: tiers at 100 / 250 / 450, gains (lesson 60 + 20 per new word, passage 40, card 15), 7-day grace, 4 points a day, the 3× cap.
+- [ ] `QA-42` (found in S10) Supabase sync is not active (local-first only, see Deferred Backlog): `GameState.mastery` will need a column when sync lands.
 
 ## Deferred Backlog (`v0.2+`)
 - [ ] Supabase Auth & cloud sync (swap `src/store/storage.ts` adapter)

@@ -36,6 +36,8 @@
    - `bab` (no root) sits on the Everyday Words shelf in the Root Garden. Early Craft exists only for the 5 words with non-null `craftInkCost`.
 7. **Teach → Touch → Build (SPEC §10A):** Never quiz an untaught letter, vowel, dot rule, joining rule, root or Word Shape. Planner steps declare their concepts (`stepConcepts`); the `Teacher` in `lessonPlan.ts` inserts Micro-Teach cards, and `test-sprint2-lessons.ts` fails on any untaught concept.
 
+8. **Root Mastery & Daily Warm-Up (SPEC §13):** root tiers, decay and the boost are pure functions of saved timestamps (`src/engine/rootMastery.ts`, `src/engine/warmUp.ts`), never a timer or a background job. Warm-up cards are graded invisibly (no rating buttons, no scheduler words on screen), nothing about points shows during a step, and help (hints, the Root lens) never costs points or shows a penalty line. Its copy lives in `MASTERY_UI`.
+
 ## Dev Mode (testing only)
 - `?dev=1` or five quick taps on the Settings title reveal the QA drawer; its "Dev Mode (Unlock All)" switch (`src/store/devMode.ts`, its own localStorage key, never part of `GameState`) opens every lesson and root, adds a "DEV MODE" pill with 1-tap "Exit Dev", and runs lessons as ungraded previews with free Back / Next and a step jumper (SPEC §9). Dev Mode must never write progress: no completion, unlock, Ink or FSRS change. Gate on `lessonAccess()` / `canOpenLesson()` (`src/engine/devAccess.ts`), never on lesson IDs.
 
@@ -54,6 +56,7 @@ Every chapter that teaches a sound English lacks (`ع`, `ح`, `خ`, `غ`, `ق`, 
 - Type/production check: `npm run build`
 - Engine + vetted-content test (re-checks lexicon/stages against SPEC.md): `npx tsx scripts/test-sprint1-engines.ts`
 - Engine / content tests: `npx tsx scripts/test-sprint1-engines.ts` and `npx tsx scripts/test-sprint2-lessons.ts` (pacing cap, full curriculum option audit, `الـ` alignment, Mastery Test)
+- Root Mastery + Daily Warm-Up test (SPEC §13: 8-card cap, invisible grading, once-a-day 2× boost, decay, Muscle Memory): `npx tsx scripts/test-mastery-warmup.ts`; browser walk of the four Home states, a warm-up to the boost handoff, a lesson's mastery panel and `/roots` at both sizes: `npx tsx scripts/crawl-mastery.ts` (needs `npm run build` first, or `--dev` / `--base=URL`)
 - Deterministic Vault engine test (rules, zero dead hands, anti-random calibration, `migrateV1ToV2`): `npx tsx scripts/test-vault-engine.ts`
 - Content validator (entities, audio keys, copy tokens and sentence case, quote-free `ʿ` / `ḥ`, manifests, option validity, no lesson IDs in `LessonRunner`): `npm run validate`
 - Lesson QA crawl (`docs/LESSON_QA_RUBRIC.md` is the bar): `npm run crawl -- L2-1` (any lesson ID; uses a server on `:3000` or `--base=URL`, otherwise starts `next dev` on `:3217`, `--prod` builds and runs `next start`). It turns on Dev Mode, walks every step with the Step jumper at 1440x900 and 390x844, and writes numbered screenshots plus `lesson-dump.md` (rendered text, compiled copy and feedback, right answer, audio keys with MP3 durations, console / overflow / auto-play warnings) to `tmp/qa/<lessonId>/` (git-ignored); it exits non-zero on any console error, hydration warning, overflow or auto-play. In Cursor, `/qa-lesson L2-1` (`.cursor/commands/qa-lesson.md`) has a critic model review that output without editing files.

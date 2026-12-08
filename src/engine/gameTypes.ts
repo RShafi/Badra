@@ -1,6 +1,7 @@
 /** Persisted game-state shapes. Type-only; shared by engines, store, and UI. */
 import type { LessonId, WordId } from "@/data/types";
 import type { StarTier, StoredCard } from "./fsrsEngine";
+import type { MasteryState } from "./rootMastery";
 
 export type Milestone = 0 | 1 | 2 | 3 | 4;
 export type UiTier = 1 | 2 | 3;
@@ -37,6 +38,8 @@ export interface GameState {
   devClockOffsetMs: number;
   /** Listening drills play their clip once on entry (default off: every sound is tap-to-play, v0.1.8). */
   autoPlayDrills: boolean;
+  /** Root Mastery tiers, decay inputs and the once-a-day 60-minute 2× Root Mastery Boost (SPEC §13). */
+  mastery: MasteryState;
   /** Lesson-map version the save's `completedLessonIds` use (`CURRICULUM_VERSION`). */
   curriculumVersion: number;
 }

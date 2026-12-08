@@ -54,7 +54,7 @@ function Counters({ words, ink, layout }: { words: number | null; ink?: number |
   const hasInk = ink !== undefined;
   if (layout === "inline") {
     return (
-      <p className="flex items-center gap-2 text-sm font-semibold text-ink tabular-nums" aria-label={hasInk ? `${show(words)} words, ${show(ink ?? null)} ink` : `${show(words)} words`}>
+      <p className="flex items-center gap-2 text-sm font-semibold whitespace-nowrap text-ink tabular-nums" aria-label={hasInk ? `${show(words)} words, ${show(ink ?? null)} ink` : `${show(words)} words`}>
         <span className="flex items-center gap-1">
           <CustomGlyph name="seed" size={16} className="text-learn" />
           {show(words)} Words
@@ -106,9 +106,11 @@ type NavShellProps = {
   onOpenSettings?: () => void;
   /** The Dev Mode strip (renders nothing unless Dev Mode is on); lesson routes show their own. */
   devBanner?: ReactNode;
+  /** The live 2× Root Mastery Boost pill (renders nothing while no boost runs). */
+  boostPill?: ReactNode;
 };
 
-export function NavShell({ children, milestone, words, ink, onOpenSettings, devBanner }: NavShellProps) {
+export function NavShell({ children, milestone, words, ink, onOpenSettings, devBanner, boostPill }: NavShellProps) {
   const pathname = usePathname();
   const [takeover, setTakeover] = useState(false);
   const fullScreenRoute = FULL_SCREEN_ROUTE.test(pathname);
@@ -122,7 +124,9 @@ export function NavShell({ children, milestone, words, ink, onOpenSettings, devB
           {/* Mobile: read-only top bar */}
           <header className="fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between border-b border-divider bg-canvas px-4 lg:hidden">
             <Wordmark />
-            <div className="flex items-center gap-1">
+            <div className="flex min-w-0 items-center gap-2">
+              {/* Compact on a phone, so the pill, the counter and Settings share one 390px row. */}
+              <span className="flex empty:hidden [&>*]:h-6 [&>*]:px-2 [&>*]:text-[11px]">{boostPill}</span>
               <Counters words={words} ink={ink} layout="inline" />
               <button
                 type="button"
@@ -197,6 +201,7 @@ export function NavShell({ children, milestone, words, ink, onOpenSettings, devB
               </ul>
             </nav>
             <div className="flex flex-col gap-2">
+              <div className="flex px-1 empty:hidden">{boostPill}</div>
               <Counters words={words} ink={ink} layout="stacked" />
               <button
                 type="button"

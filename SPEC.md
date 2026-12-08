@@ -4,6 +4,8 @@
 >
 > **`v0.1.7` (§11) supersedes the `L1-1a`–`L1-1c` split:** Chapter 1 is four hand-scripted nodes (`L1-1`, `L1-2`, `L1-3`, `L1-P`) with verbatim copy in `src/data/lessonCopy.ts`, a 3-step intro before Lesson 1, Scheherazade New for all Arabic, ElevenLabs `eleven_v4` audio with carrier context, and the Vaults tab **parked** (`/battle` still works by URL). Where §1–§10 still mention `L1-1a`–`L1-1c` or the Vaults tab, §11 wins.
 >
+> **§13 supersedes the Quick Review Sprint for learners:** a capped Daily Warm-Up with invisible grading, earned Root Mastery tiers with gentle decay and Muscle Memory, and a once-a-day 60-minute 2× Root Mastery Boost.
+>
 > **`v0.1.8` (§12) supersedes `lessonCopy.ts` and the intro:** every lesson is a typed manifest in `src/data/lessons/` built from entities in `src/data/entities/` and shared copy in `src/data/promptTemplates.ts`, validated by `npm run validate`. The 3-step intro is gone (a fresh player starts in `L1-1`), audio is tap-to-play only, and the a / u / i vowels are taught as 3-part pair cards. Where §1–§11 disagree, §12 wins.
 
 ## 1. Product Vision & Core Principle
@@ -808,3 +810,38 @@ Turning Dev Mode off re-checks the real locks at once: a dev-only lesson returns
 - **Labels** (`LESSON_UI`): "Hear the sentence" (a beat), "Hear the whole story" (the victory read), "Root lens" / "Off" / "On", "Quick story check", "Core idea". "Highlight roots & patterns", "Hide highlights" and "Next question" are gone.
 - **Copy.** The framing, Beat 3 and Beat 5 lines are the owner's, with "Root lens" in sentence case (the validator's rule), "four-sentence" for `L1-P`, and "…once the scene is complete" for "…at the end" (a vague-filler phrase, §12S). `L1-P` keeps its teaching copy, its sentence-1 why-line and its sentence-4 question, choices and why-line verbatim. Its sentence-1 question changed because the old right answer was the sentence's own English. Its stack rows and subtitles are new routine copy, like the `L2-P` story checks.
 - **Crawl:** `npm run crawl` turns the Root lens on in each step that has one (`-root-lens.png`: it fails if the key is missing, or if the key or the nudge shows before the lens is on), then taps words in reading order until one shows its root (`-root-nudge.png`). The tapped clips are not reported as auto-play.
+
+## 13. Daily Warm-Up, Root Mastery tiers & the 60-minute 2× Boost
+
+> Supersedes §5 *Quick Review Sprint* (6–8 cards, charms first, +30 Ink and a 12-hour Idle Ink boost) for the learner flow. `completeQuickReview` and the Idle Ink boost stay for the parked Vault game.
+
+### A. Root Mastery (`src/engine/rootMastery.ts`, pure)
+- **Earned tiers per root.** Each root keeps `masteryPoints` (0–450), `currentTier` / `peakTier` (`0★`–`3★`), `peakPoints` and `lastPracticedAt` (UTC ISO), saved in `GameState.mastery` (local first; Supabase sync is still a deferred backlog item). Tiers start at 100 / 250 / 450 points.
+- **Gains.** A lesson's first completion: 60 per root it practices, plus 20 per new word of that root. A mini-passage's first completion: 40 per root in its story. A warm-up card answered right on the first try: 15 (8 on its retry win). Replays and Dev Mode previews save nothing. Chapter 1 alone carries `ك-ت-ب` to 2★; the last star comes from warm-ups over several days.
+- **Clean run.** No hints shown (no miss, no hint tap) and no Root lens: +20% on the session's base gain. Using help never subtracts and never shows a scolding line.
+- **Gentle decay, computed, never stored.** `effectiveRoot()` derives today's points from `lastPracticedAt`: no decay for 7 full days, then 4 points a day. A root that reached 1★ never falls below 1★, and a 3★ root never below 2★. No background job.
+- **Muscle Memory.** While a root sits below its peak, the part of a gain that wins back lost points counts 1.5×, up to the peak. Clean run × 2× Boost × Muscle Memory multiply, capped at 3× in total.
+- **The breakdown.** `summarizeSession()` returns a `SessionMasterySummary` (`kind`, per root `pointsBefore` / `pointsAfter` / `pointsGained`, `previousTier` / `newTier`, `tieredUp`, `muscleMemoryApplied`; `boostApplied`, `cleanRunNoHints`, `rootLensCount`). Old saves are seeded from their completed lessons (`seedMasteryFromLessons`).
+
+### B. The 60-minute 2× Root Mastery Boost
+- `mastery.boostExpiresAt` (UTC ISO) and `mastery.lastBoostEarnedDate` (local `YYYY-MM-DD`, from the device's timezone offset). The first finished Daily Warm-Up of a local day sets `now + 60 min`. Later batches that day still review cards and grow roots, but never restart or extend the boost.
+- A lesson snapshots `boostActiveAtStart`: if the hour runs out mid-lesson, that lesson still counts double.
+- `BoostPill` shows `2× Mastery · 54m left` (seconds under a minute) in the mobile top bar, the desktop rail and the Home card, and renders nothing once the hour is over.
+
+### C. Daily Warm-Up (`src/engine/warmUp.ts`, `DailyWarmUpModal`)
+- **Entry states** (`resolveWarmUpEntry`, Home hero and a compact card on `/learn`): *locked* (no cards yet, hidden: the first-word hero keeps a new learner on `L1-1`); *ready* ("Daily Warm-Up · N cards (~1 min)", "Complete to activate 1 hour of 2× Root Mastery.", "Start Warm-Up"); *boost active* (the live pill, "Continue Lesson …", a quiet "Practice K extra cards"); *all caught up* ("All caught up for today—your roots are locked in.", when the next cards are due, "Continue Lesson …"; with cards left after today's boost, "Today's warm-up is done" and the extra-cards link).
+- **The batch.** At most 8 due cards, most overdue first, then lowest stability. Formats rotate Ear Check (tap to play, three Arabic tiles), Meaning Recall (`meaning_recall`: the word in neutral ink, tap to hear, three English meanings, an optional Root lens that starts off and shows the key only while on and both colors show) and Quick Root Spot (the shadda-safe `RootSpotter`); a word with no root skips the Root Spot. Only unlocked words appear, and nothing plays on its own.
+- **Invisible grading.** First try right → Good; right after the Root lens or a hint → Hard; missed → Again, with a one-line popover hint and one retry at the end of the batch. Each card saves its FSRS update and root gain the moment it is answered; only a finished batch earns the boost.
+- **Handoff.** "Daily Warm-Up complete", the live `2× Root Mastery active · 59:58` clock, the Root Mastery panel, "Jump into Lesson …", "Back to Home", and "Review K more cards" while cards are still due.
+
+### D. Quiet in flow, rewarding at the wrap-up
+- Nothing about points shows during steps. Root lens taps and story-check misses are tallied quietly (`SessionSignals`) for the wrap-up only.
+- Every lesson, mini-passage and warm-up wrap-up shows `RootMasteryPanel`: each root as a root popover, an animated bar in the root's gold, `1★ → 2★` with a "New tier" badge, and only the cues that apply: "2× Mastery Boost applied", "Muscle memory rebound · faster climb back to 2★", "Clean run · no hints used".
+- `/roots`: each grown root tile shows its tier today, and a root below its peak says "Ready to sharpen · muscle memory active".
+- Copy lives in `MASTERY_UI` (`promptTemplates.ts`) and is validated like every UI line. "Daily Warm-Up" and "Boost" are product names in the sentence-case list.
+
+### E. Dev QA (`?dev=1` drawer)
+"Seed 12 overdue" (completes lessons until 12 words exist, then makes 12 cards a day apart overdue), "Reset today" (clears today's warm-up / boost lock), "Boost 60m" / "Boost 15s", and "Simulate 14 days away" (a root lifted above 2★ and last practiced 14 days ago). With Dev Mode (Unlock All) on, a warm-up runs as a preview and saves nothing.
+
+### F. Verification
+`npx tsx scripts/test-mastery-warmup.ts` (cap and order, invisible grading and the single retry, per-card saves, the once-a-day boost and anti-farming, graceful expiry, grace / decay / floor, Muscle Memory and the 3× cap, clean-run bonus and no penalty, entry states, persistence, dev hooks, copy). `npx tsx scripts/crawl-mastery.ts` walks the four Home states, a full warm-up to the boost handoff, an extra batch, a lesson's mastery panel and the `/roots` cue at 1440x900 and 390x844 (fails on a console error, hydration warning, overflow or auto-play; screenshots in `tmp/qa/mastery/`).

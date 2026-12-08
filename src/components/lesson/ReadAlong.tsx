@@ -19,6 +19,7 @@ import { CopyText, guidedFeedback, guidedHeadline, promptTitle } from "./CopyTex
 import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton, OptionGrid, TextTileOption } from "./exercises/ExerciseParts";
 import { useChoiceExercise, type ChoiceExercise, type ExerciseProps } from "./exercises/useChoiceExercise";
 import { TeachFrame } from "./TeachBeat";
+import { useSessionSignals } from "./SessionSignals";
 
 type Step<K extends LessonStep["kind"]> = Extract<LessonStep, { kind: K }>;
 
@@ -291,11 +292,14 @@ const showsRootAndPattern = (chunks: readonly PhraseChunk[]) => {
 function useRootLens() {
   const [on, setOn] = useState(false);
   const [peek, setPeek] = useState<{ rootId: RootId | null } | null>(null);
+  // Tallied quietly for the wrap-up's "Clean run" cue; never shown as a penalty.
+  const signals = useSessionSignals();
   return {
     on,
     peek,
     toggle: () => {
-      setOn((v) => !v);
+      if (!on) signals.rootLens();
+      setOn(!on);
       setPeek(null);
     },
     peekAt: (chunk: PhraseChunk) => {
@@ -464,7 +468,14 @@ export function StoryBeat({ step, onComplete }: { step: Step<"story_sentence">; 
 
 /** A light story check under its sentence: one English question, English choices, the hint or why after Check. */
 function StoryQuestion({ check, onComplete }: { check: StoryCheck; onComplete: () => void }) {
-  const ex = useChoiceExercise({ optionCount: check.choices.length, correctIndex: check.correctIndex, onComplete: () => onComplete() });
+  const signals = useSessionSignals();
+  const ex = useChoiceExercise({
+    optionCount: check.choices.length,
+    correctIndex: check.correctIndex,
+    onComplete: () => onComplete(),
+    // A miss shows the one-clue hint, so the wrap-up won't call this a clean run (no penalty either way).
+    onChecked: (correct) => (correct ? undefined : signals.hint()),
+  });
   return (
     <section className="flex flex-col gap-3 border-t-2 border-divider pt-4" aria-label={LESSON_UI.storyCheck} data-qa="story-question">
       <div className="flex flex-col gap-1 text-center">

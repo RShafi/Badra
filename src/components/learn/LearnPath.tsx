@@ -7,7 +7,11 @@ import { LESSONS, LESSON_REPLAY_INK, lessonLabel, type LessonNode } from "@/data
 import { WORDS } from "@/data/mvpLexicon";
 import type { LessonId } from "@/data/types";
 import { lessonAccess, type LessonAccess } from "@/engine/devAccess";
-import { nextLessonId } from "@/engine/gameState";
+import { nextLessonId, unlockedWordIds } from "@/engine/gameState";
+import { resolveWarmUpEntry } from "@/engine/warmUp";
+import { DailyWarmUpModal } from "@/components/lesson/DailyWarmUpModal";
+import { DailyWarmUpCard } from "@/components/mastery/DailyWarmUpCard";
+import { useNow } from "@/hooks/useNow";
 import { PC_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/cn";
 import { VAULTS_PARKED } from "@/lib/featureFlags";
@@ -39,8 +43,10 @@ export function LearnPath() {
   const devMode = useDevModeOn();
   const upNext = nextLessonId(state);
   const [selected, setSelected] = useState<LessonId | null>(null);
+  const [warmUpOpen, setWarmUpOpen] = useState(false);
+  const now = useNow();
 
-  if (!hydrated) {
+  if (!hydrated || now === null) {
     return (
       <SurfacePlate padding="lg" className="min-h-72">
         <span className="sr-only">Loading your path</span>
@@ -56,9 +62,15 @@ export function LearnPath() {
     else router.push(`/learn/${id}`);
   };
 
+  // Daily Warm-Up (SPEC §13): the same four entry states as Home, compact, above the path (hidden until cards exist).
+  const cards = unlockedWordIds(state).map((id) => state.unlockedWords[id]!.fsrsCard);
+  const warmUp = resolveWarmUpEntry({ cards, mastery: state.mastery }, now, state.localDate());
+
   return (
     <div className="grid gap-4 lg:grid-cols-[60fr_40fr] lg:gap-6">
       <div className="flex flex-col gap-4">
+        <DailyWarmUpCard entry={warmUp} next={upNext} now={now} variant="compact" onStart={() => setWarmUpOpen(true)} />
+        {warmUpOpen ? <DailyWarmUpModal onClose={() => setWarmUpOpen(false)} /> : null}
         <ProgressBar value={completed.length} max={LESSONS.length} label="Path progress" />
         {CHAPTERS.map((chapter) => {
           const nodes = LESSONS.filter((l) => l.chapter === chapter);

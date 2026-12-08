@@ -13,6 +13,9 @@ import { PC_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { cn } from "@/lib/cn";
 import { useDevModeOn } from "@/store/devMode";
+import { MASTERY_UI } from "@/data/promptTemplates";
+import { effectiveRoot, muscleMemoryActive } from "@/engine/rootMastery";
+import { useNow } from "@/hooks/useNow";
 import { useBadraStore } from "@/store/useBadraStore";
 import { EarlyCraftModal } from "./EarlyCraftModal";
 import { EverydayWordsShelf } from "./EverydayWordsShelf";
@@ -96,7 +99,13 @@ export function RootGarden() {
 
 function RootTile({ rootId, devMode, active, onOpen }: { rootId: RootId; devMode: boolean; active: boolean; onOpen: () => void }) {
   const unlockedWords = useBadraStore((s) => s.unlockedWords);
+  const rootMastery = useBadraStore((s) => s.mastery.roots[rootId]);
+  const now = useNow();
   const root = ROOTS[rootId];
+  // Root Mastery (SPEC §13): the tier as it stands today (gentle decay included), and a calm cue when it
+  // drifted below its peak, never a warning.
+  const tier = rootMastery && now !== null ? effectiveRoot(rootMastery, now).currentTier : (rootMastery?.currentTier ?? 0);
+  const rebound = rootMastery && now !== null ? muscleMemoryActive(rootMastery, now) : false;
   const words = wordsOfRoot(rootId);
   const grown = words.filter((w) => unlockedWords[w.id]).length;
   const mastered = grown === words.length;
@@ -133,9 +142,19 @@ function RootTile({ rootId, devMode, active, onOpen }: { rootId: RootId; devMode
         </ArabicText>
         {mastered ? <CustomGlyph name="star" size={18} className="text-gold-lip" title="Family mastered" /> : null}
       </span>
-      <span className="text-left text-sm font-bold text-ink">
-        {root.core} · {grown}/{words.length}
+      <span className="flex items-center justify-between gap-2 text-left text-sm font-bold text-ink">
+        <span>
+          {root.core} · {grown}/{words.length}
+        </span>
+        <span className="text-gold-lip tabular-nums" aria-label={`${MASTERY_UI.rootTier}: ${tier} of 3 stars`} data-qa="root-tier" data-tier={tier}>
+          {tier}★
+        </span>
       </span>
+      {rebound ? (
+        <span className="text-left text-xs font-semibold text-learn" data-qa="root-rebound">
+          {MASTERY_UI.readyToSharpen}
+        </span>
+      ) : null}
       {grown === 0 ? (
         <span className="text-left text-xs font-semibold text-gold-lip" data-qa="dev-preview-root">
           Dev preview

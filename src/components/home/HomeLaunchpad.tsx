@@ -3,9 +3,12 @@
 import { useState } from "react";
 import { SurfacePlate } from "@/components/ceramic";
 import { PlacementGate } from "@/components/lesson/PlacementGate";
-import { QuickReviewModal } from "@/components/lesson/QuickReviewModal";
+import { DailyWarmUpModal } from "@/components/lesson/DailyWarmUpModal";
+import { DailyWarmUpCard } from "@/components/mastery/DailyWarmUpCard";
 import type { GameState } from "@/engine/gameTypes";
+import { nextLessonId, unlockedWordIds } from "@/engine/gameState";
 import { resolveHeroState } from "@/engine/heroState";
+import { resolveWarmUpEntry } from "@/engine/warmUp";
 import { isFeatureUnlocked, TAB_MILESTONE } from "@/engine/milestones";
 import { useNow } from "@/hooks/useNow";
 import { cn } from "@/lib/cn";
@@ -49,17 +52,26 @@ export function HomeLaunchpad() {
   const showRoots = m >= TAB_MILESTONE.roots;
   const hasRail = showIdle || showBoss || showRoots || showPractice;
   const hero = resolveHeroState(state, now, { vaults: !VAULTS_PARKED });
+  // Daily Warm-Up (SPEC §13): once the first review cards exist, its card is the hero (ready → boost → caught up),
+  // each state with the next lesson one tap away. Before that, the first-word hero keeps a new learner on L1-1.
+  const cards = unlockedWordIds(state).map((id) => state.unlockedWords[id]!.fsrsCard);
+  const warmUp = resolveWarmUpEntry({ cards, mastery: state.mastery }, now, store.localDate());
+  const showWarmUp = warmUp.kind !== "locked" && hero.kind !== "start_first_word" && hero.kind !== "boss_ready";
 
   return (
     <div className={cn("grid gap-4 lg:gap-6", hasRail && "lg:grid-cols-[65fr_35fr]")} data-milestone={m}>
       <div className="flex flex-col gap-4 lg:gap-6">
         {showWorkbench ? <WorkbenchStrip state={state} /> : null}
-        <SmartHeroCard
-          hero={hero}
-          tier={tier}
-          onStartPlacement={() => setOverlay("placement")}
-          onStartReview={() => setOverlay("review")}
-        />
+        {showWarmUp ? (
+          <DailyWarmUpCard entry={warmUp} next={nextLessonId(state)} now={now} onStart={() => setOverlay("review")} />
+        ) : (
+          <SmartHeroCard
+            hero={hero}
+            tier={tier}
+            onStartPlacement={() => setOverlay("placement")}
+            onStartReview={() => setOverlay("review")}
+          />
+        )}
       </div>
 
       {hasRail ? (
@@ -78,7 +90,7 @@ export function HomeLaunchpad() {
       ) : null}
 
       {overlay === "placement" ? <PlacementGate onClose={() => setOverlay(null)} /> : null}
-      {overlay === "review" ? <QuickReviewModal onClose={() => setOverlay(null)} /> : null}
+      {overlay === "review" ? <DailyWarmUpModal onClose={() => setOverlay(null)} /> : null}
     </div>
   );
 }

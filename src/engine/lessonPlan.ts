@@ -22,7 +22,7 @@ import { definiteAudioKey } from "@/data/audioManifest";
 import { LESSON_MANIFESTS, type CompareWith, type EarContrastLabels, type FamilyExtras, type FamilyStack, type LessonManifest, type LetterFormId, type StepSpec, type StepText, type VowelCalloutSpec } from "@/data/lessons";
 import { LESSONS, LESSONS_BY_ID, PLACEMENT_GATE, dotFamilyOf, type DotConfig, type DotFamilyId, type LessonNode } from "@/data/mvpCurriculum";
 import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_IDS, GLUE_WORDS, PATTERNS, ROOTS, WORD_IDS, WORDS, isPatternRole } from "@/data/mvpLexicon";
-import { PROMPT_TEMPLATES as P, TEACH_TEMPLATES as T } from "@/data/promptTemplates";
+import { MASTERY_UI, PROMPT_TEMPLATES as P, TEACH_TEMPLATES as T } from "@/data/promptTemplates";
 import type { AcousticDuelId, CousinOption, EarContrastLetter, GlueId, LessonId, PatternId, RootId, WordEntity, WordId } from "@/data/types";
 import {
   hasDefiniteArticle,
@@ -40,6 +40,7 @@ import {
   type VowelSign,
 } from "./arabicUtils";
 import type { StarTier } from "./fsrsEngine";
+import type { WarmUpFormat } from "./warmUp";
 import { seededShuffle } from "./random";
 
 /* ---------- Step shapes ---------- */
@@ -208,6 +209,8 @@ export type LessonStep =
   | ({ kind: "blind_audio"; wordId: WordId; options: readonly WordId[]; definite?: readonly WordId[] } & ChoiceStep & WithCopy & WithCallout & WithTapOnly)
   /** Read the word at its test star form (2★ partial / 3★ unvoweled, inside its phrase) and pick its meaning. */
   | ({ kind: "read_meaning"; wordId: WordId; star: StarTier; tokens: readonly string[]; targetIndex: number; options: readonly WordId[] } & ChoiceStep)
+  /** Daily Warm-Up Meaning Recall: the word in neutral ink (tap to hear, optional Root lens), three English meanings. */
+  | ({ kind: "meaning_recall"; wordId: WordId; options: readonly WordId[] } & ChoiceStep)
   | ({ kind: "passage"; id: string; lessonId: LessonId; text: string } & WithCopy)
   /**
    * Tap letters inside a joined word (cluster indices). With `spotlight`, the letter's own shape and its
@@ -263,7 +266,7 @@ export type LessonStep =
 export type LessonStepKind = LessonStep["kind"];
 
 const GRADED_KINDS: ReadonlySet<LessonStepKind> = new Set<LessonStepKind>([
-  "dot_placer", "join_or_break", "word_build", "morph_craft", "deduce", "root_spotter", "phrase_fill", "acoustic_duel", "cousin", "blind_audio", "read_meaning",
+  "dot_placer", "join_or_break", "word_build", "morph_craft", "deduce", "root_spotter", "phrase_fill", "acoustic_duel", "cousin", "blind_audio", "read_meaning", "meaning_recall",
   "letter_spot", "listen_contrast", "analogy", "decode", "meaning_pick", "payoff_run", "comprehension", "listen_pick", "article_contrast",
 ]);
 
@@ -488,6 +491,7 @@ function ownConcepts(step: LessonStep): { teaches: string[]; requires: string[] 
       };
     case "blind_audio":
     case "read_meaning":
+    case "meaning_recall":
       return { teaches: [], requires: [`word:${step.wordId}`] };
     case "passage":
       return { teaches: [], requires: [] };
@@ -1564,6 +1568,31 @@ export function buildReviewSteps(queue: readonly WordId[], starOf: (wordId: Word
   return queue.map((wordId) => {
     const star = starOf(wordId);
     return star === 1 ? blindAudioStep(wordId, `${seed}:review`, queue) : phraseFillStep(wordId, star, `${seed}:review`, queue);
+  });
+}
+
+/* ---------- Daily Warm-Up (SPEC §13) ---------- */
+
+/**
+ * One card per queued word in its rotated format, built only from words the learner has unlocked (`known`):
+ * an Ear Check (hear it, pick it from three Arabic tiles), a Meaning Recall (read it, pick its meaning from
+ * three) or a Quick Root Spot (tap its 3 root letters). Foils with the same English meaning are skipped.
+ */
+export function buildWarmUpSteps(queue: readonly WordId[], formats: readonly WarmUpFormat[], known: readonly WordId[], seed: string): LessonStep[] {
+  return queue.map((wordId, i) => {
+    const format = formats[i] ?? "ear";
+    const base = `${seed}:warmup:${i}`;
+    if (format === "root_spot" && WORDS[wordId].rootId) {
+      return { kind: "root_spotter", id: `${base}:rootspot:${wordId}`, wordId, copy: { prompt: MASTERY_UI.rootSpotPrompt } };
+    }
+    if (format === "meaning") {
+      const pool = known.filter((id) => WORDS[id].english !== WORDS[wordId].english);
+      const foils = pickWordFoils(wordId, 2, `${base}:meaning`, [], pool, true);
+      return { kind: "meaning_recall", id: `${base}:meaning:${wordId}`, wordId, ...choice(wordId, foils, `${base}:meaning-order`) };
+    }
+    // A miss names the word it was (a popover) before the card's one retry.
+    const copy = { prompt: MASTERY_UI.earPrompt, wrongHint: fillTemplate(MASTERY_UI.missEar, { word: tok.wordref(wordId) }) };
+    return { ...blindAudioStep(wordId, base, [], known, true), copy } as LessonStep;
   });
 }
 

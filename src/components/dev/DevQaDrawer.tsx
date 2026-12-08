@@ -3,10 +3,11 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
-import { currentClaimableInk } from "@/engine/gameState";
+import { currentClaimableInk, unlockedWordIds } from "@/engine/gameState";
+import { dueWordIds } from "@/engine/warmUp";
 import type { Milestone, UiTier } from "@/engine/gameTypes";
-import { quickReviewQueue } from "@/engine/heroState";
 import { HOUR_MS } from "@/engine/idleEconomy";
+import { MINUTE_MS, boostRemainingMs, formatBoostLeft } from "@/engine/rootMastery";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { useNow } from "@/hooks/useNow";
 import { cn } from "@/lib/cn";
@@ -66,7 +67,7 @@ export function DevQaDrawer() {
   if (!enabled) return null;
 
   const claimable = now === null ? 0 : currentClaimableInk(store, now);
-  const due = now === null ? 0 : quickReviewQueue(store, now).length;
+  const due = now === null ? 0 : dueWordIds(unlockedWordIds(store).map((wordId) => ({ wordId, card: store.unlockedWords[wordId]!.fsrsCard })), now).length;
 
   return (
     <div
@@ -111,6 +112,8 @@ export function DevQaDrawer() {
             <Row label="Ink" value={store.ink} />
             <Row label="Claimable" value={claimable} />
             <Row label="Due cards" value={due} />
+            <Row label="2× boost" value={now !== null && boostRemainingMs(store.mastery, now) > 0 ? formatBoostLeft(boostRemainingMs(store.mastery, now)) : "off"} />
+            <Row label="Boost earned" value={store.mastery.lastBoostEarnedDate ?? "not today"} />
             <Row label="Vault cracked" value={store.highestVaultCleared} />
             <Row label="Clock offset" value={`+${Math.round(store.devClockOffsetMs / HOUR_MS)}h`} />
           </dl>
@@ -145,6 +148,27 @@ export function DevQaDrawer() {
             <CeramicButton size="sm" variant="gold" onClick={() => store.claimIdleInk()}>
               Claim Ink
             </CeramicButton>
+          </section>
+
+          <section className="mb-3" aria-label="Daily Warm-Up and Root Mastery">
+            <h3 className="mb-1.5 text-xs font-bold text-ink-muted">Daily Warm-Up &amp; mastery</h3>
+            <div className="grid grid-cols-2 gap-1.5">
+              <CeramicButton size="sm" onClick={() => store.dev.seedOverdue(12)} data-qa="dev-seed-overdue">
+                Seed 12 overdue
+              </CeramicButton>
+              <CeramicButton size="sm" onClick={() => store.dev.resetDailyBoost()} data-qa="dev-reset-boost">
+                Reset today
+              </CeramicButton>
+              <CeramicButton size="sm" onClick={() => store.dev.setBoost(60 * MINUTE_MS)} data-qa="dev-boost-60m">
+                Boost 60m
+              </CeramicButton>
+              <CeramicButton size="sm" onClick={() => store.dev.setBoost(15_000)} data-qa="dev-boost-15s">
+                Boost 15s
+              </CeramicButton>
+              <CeramicButton size="sm" className="col-span-2" onClick={() => store.dev.simulateInactivity(14)} data-qa="dev-decay-14d">
+                Simulate 14 days away
+              </CeramicButton>
+            </div>
           </section>
 
           <section className="mb-3">

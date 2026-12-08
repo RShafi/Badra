@@ -11,6 +11,8 @@ import { useBadraStore } from "@/store/useBadraStore";
 export type ExerciseOutcome = Required<AttemptSignal> & {
   /** A multi-word step (the payoff run) also reports each word's own attempt. */
   perWord?: Partial<Record<WordId, Required<AttemptSignal>>>;
+  /** Times the Root lens was turned on before answering (a Daily Warm-Up Meaning Recall). */
+  rootLens?: number;
 };
 
 export interface ExerciseProps<S> {

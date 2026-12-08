@@ -30,6 +30,19 @@ import {
 import type { GameState, TransitionResult, WordProgress } from "./gameTypes";
 import { isCharmKindUnlocked, isFeatureUnlocked, nextMilestone } from "./milestones";
 import type { HandTile } from "./vaultSim";
+import {
+  DAY_MS,
+  MASTERY,
+  applyGains,
+  awardRoot,
+  createMasteryState,
+  earnDailyBoost,
+  isBoostActive,
+  lessonMasteryGains,
+  tierOf,
+  type MasteryState,
+} from "./rootMastery";
+import { warmUpGrade, type WarmUpAnswer } from "./warmUp";
 
 /* ---------- Construction ---------- */
 
@@ -48,6 +61,7 @@ export function createInitialState(): GameState {
     soundEnabled: true,
     devClockOffsetMs: 0,
     autoPlayDrills: false,
+    mastery: createMasteryState(),
     curriculumVersion: CURRICULUM_VERSION,
   };
 }
@@ -173,11 +187,21 @@ const MASTERY_CHECK_ATTEMPT: AttemptSignal = { correct: true, latencyMs: 3000, h
  * words already unlocked (e.g. via Early Craft or replay) run as a Mastery Check instead.
  * Ink: first completion 25 / 40 / 60, replay 10.
  */
+export interface LessonSessionSignals {
+  /** No hints shown (no miss, no hint tap) and no Root lens used. */
+  cleanRun: boolean;
+  /** Root lens taps (tracked neutrally). */
+  rootLensCount: number;
+  /** The 2× Boost was running when the lesson started: it still counts if it expires mid-lesson. */
+  boostActiveAtStart: boolean;
+}
+
 export function completeLesson(
   state: GameState,
   lessonId: LessonId,
   now: number,
   attempts: Partial<Record<WordId, AttemptSignal>> = {},
+  session?: LessonSessionSignals,
 ): TransitionResult {
   if (!isLessonUnlocked(state, lessonId)) return refuse(`Lesson ${lessonId} is still locked.`);
   const lesson = LESSONS_BY_ID[lessonId];
@@ -199,6 +223,13 @@ export function completeLesson(
     unlockedWords[wordId] = applyReview(existing, attempt, now);
   }
 
+  // Root Mastery: a first completion grows each root the lesson practices (SPEC §13). A replay saves nothing.
+  const newWordIds = lesson.wordIds.filter((id) => !state.unlockedWords[id]);
+  const boost = (session?.boostActiveAtStart ?? false) || isBoostActive(state.mastery, now);
+  const mastery = isReplay
+    ? state.mastery
+    : applyGains(state.mastery, lessonMasteryGains(lessonId, newWordIds), { boost, cleanRun: session?.cleanRun ?? false }, now);
+
   const charms = lessonId === FIRST_ROOT_LESSON_ID && !isReplay && state.charms.length === 0 ? [...GUIDED_FIRST_CHARMS] : state.charms;
 
   return ok(
@@ -206,6 +237,7 @@ export function completeLesson(
       ...state,
       unlockedWords,
       charms,
+      mastery,
       completedLessonIds: isReplay ? state.completedLessonIds : [...state.completedLessonIds, lessonId],
       ink: state.ink + lessonCompletionInk(lessonId, isReplay),
     },
@@ -278,6 +310,66 @@ export function completeQuickReview(state: GameState, attempts: ReadonlyArray<Re
     next = result.state;
   }
   return ok({ ...next, ink: next.ink + QUICK_REVIEW_INK, boostExpiresAt: now + BOOST_DURATION_MS }, now);
+}
+
+/* ---------- Daily Warm-Up (SPEC §13) ---------- */
+
+export interface WarmUpCardInput extends WarmUpAnswer {
+  /** The card's one end-of-batch retry after a miss: no second FSRS review, a smaller mastery gain on a win. */
+  retry: boolean;
+  /** The 2× Boost was running when the batch started. */
+  boost: boolean;
+}
+
+/**
+ * One answered warm-up card, saved right away (closing mid-batch keeps every finished card). The first try
+ * updates the word's FSRS card with the invisible grade and counts a clean review on a plain right answer; a
+ * right answer also grows the word's root.
+ */
+export function recordWarmUpCard(state: GameState, wordId: WordId, input: WarmUpCardInput, now: number): TransitionResult {
+  const progress = state.unlockedWords[wordId];
+  if (!progress) return refuse(`${wordId} is not unlocked.`);
+  const reviewed = input.retry
+    ? progress
+    : withAscension({
+        ...progress,
+        fsrsCard: reviewCard(progress.fsrsCard, warmUpGrade(input), now),
+        cleanReviews: progress.cleanReviews + (input.correct && !input.assisted ? 1 : 0),
+      });
+  const rootId = WORDS[wordId].rootId;
+  const base = input.correct ? (input.retry ? MASTERY.retryCardGain : MASTERY.cardGain) : 0;
+  const mastery =
+    rootId && base > 0
+      ? { ...state.mastery, roots: { ...state.mastery.roots, [rootId]: awardRoot(state.mastery.roots[rootId], base, { boost: input.boost }, now).root } }
+      : state.mastery;
+  return ok({ ...state, mastery, unlockedWords: { ...state.unlockedWords, [wordId]: reviewed } }, now);
+}
+
+export interface WarmUpCompletion {
+  /** Words answered right on the first try (the clean-run bonus is 20% of their base gain). */
+  firstTryWordIds: readonly WordId[];
+  cleanRun: boolean;
+  boost: boolean;
+  /** The learner's local calendar day (`YYYY-MM-DD`). */
+  localDate: string;
+}
+
+/**
+ * A finished batch: the clean-run bonus (never a penalty without it), and the day's first finished batch starts
+ * the 60-minute 2× Root Mastery Boost. Later batches that day never restart or extend it.
+ */
+export function completeWarmUp(state: GameState, input: WarmUpCompletion, now: number): TransitionResult {
+  let mastery: MasteryState = state.mastery;
+  if (input.cleanRun) {
+    const perRoot = new Map<RootId, number>();
+    for (const id of input.firstTryWordIds) {
+      const rootId = WORDS[id].rootId;
+      if (rootId) perRoot.set(rootId, (perRoot.get(rootId) ?? 0) + MASTERY.cardGain * MASTERY.cleanRunBonus);
+    }
+    mastery = applyGains(mastery, [...perRoot].map(([rootId, base]) => ({ rootId, base })), { boost: input.boost }, now);
+  }
+  mastery = earnDailyBoost(mastery, now, input.localDate).mastery;
+  return ok({ ...state, mastery }, now);
 }
 
 /* ---------- Economy ---------- */
@@ -411,6 +503,51 @@ export function devForceDue(state: GameState, now: number, count = 6): GameState
     unlockedWords[id] = { ...p, fsrsCard: forceDue(p.fsrsCard, now) };
   }
   return finalize({ ...state, unlockedWords }, now);
+}
+
+/** Dev QA: unlocks words through real lesson completions until `count` exist, then makes `count` cards due, each a day more overdue than the last. */
+export function devSeedOverdue(state: GameState, now: number, count = 12): GameState {
+  let s = state;
+  while (unlockedWordIds(s).length < count) {
+    const next = nextLessonId(s);
+    if (!next) break;
+    const result = completeLesson(s, next, now);
+    if (!result.ok) break;
+    s = result.state;
+  }
+  const unlockedWords = { ...s.unlockedWords };
+  unlockedWordIds(s)
+    .slice(0, count)
+    .forEach((id, i) => {
+      const p = unlockedWords[id]!;
+      unlockedWords[id] = { ...p, fsrsCard: forceDue(p.fsrsCard, now, (i + 1) * DAY_MS) };
+    });
+  return finalize({ ...s, unlockedWords }, now);
+}
+
+/** Dev QA: today's warm-up and boost lock cleared (the next finished batch earns the boost again). */
+export function devResetDailyBoost(state: GameState): GameState {
+  return { ...state, mastery: { ...state.mastery, boostExpiresAt: null, lastBoostEarnedDate: null } };
+}
+
+/** Dev QA: the 2× Boost running with `remainingMs` left (e.g. 15s, to test a boost that ends mid-lesson). */
+export function devSetBoost(state: GameState, now: number, remainingMs: number, localDate: string): GameState {
+  return { ...state, mastery: { ...state.mastery, boostExpiresAt: new Date(now + remainingMs).toISOString(), lastBoostEarnedDate: localDate } };
+}
+
+/**
+ * Dev QA: the first practiced root (else the first unlocked one) lifted to just above 2★ and last practiced
+ * `days` ago, so /roots shows the gentle decay and the next session shows the Muscle Memory rebound.
+ */
+export function devSimulateInactivity(state: GameState, now: number, days = 14): GameState {
+  const unlockedRoots = unlockedWordIds(state).map((id) => WORDS[id].rootId).filter((r): r is RootId => r !== null);
+  const rootId = (Object.keys(state.mastery.roots) as RootId[])[0] ?? unlockedRoots[0];
+  if (!rootId) return state;
+  const cur = state.mastery.roots[rootId];
+  const points = Math.max(cur?.masteryPoints ?? 0, MASTERY.tierPoints[2] + 20);
+  const peakPoints = Math.max(cur?.peakPoints ?? 0, points);
+  const root = { masteryPoints: points, currentTier: tierOf(points), peakPoints, peakTier: tierOf(peakPoints), lastPracticedAt: new Date(now - days * DAY_MS).toISOString() };
+  return { ...state, mastery: { ...state.mastery, roots: { ...state.mastery.roots, [rootId]: root } } };
 }
 
 export const ALL_VAULT_INDICES = VAULTS.map((v) => v.vaultIndex);

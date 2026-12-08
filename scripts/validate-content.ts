@@ -53,7 +53,7 @@ import { VOWEL_PAIRS, VOWEL_PAIR_IDS, VOWEL_SIGN_NOTES, exampleAudioKey, sliceTe
 import { LESSON_MANIFESTS, type StepSpec } from "../src/data/lessons";
 import { DOT_FAMILIES, LESSON_IDS, LESSONS_BY_ID } from "../src/data/mvpCurriculum";
 import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_IDS, GLUE_WORDS, ROOTS, WORD_IDS, WORDS } from "../src/data/mvpLexicon";
-import { LESSON_UI, PROMPT_TEMPLATES, TEACH_TEMPLATES } from "../src/data/promptTemplates";
+import { LESSON_UI, MASTERY_UI, PROMPT_TEMPLATES, TEACH_TEMPLATES } from "../src/data/promptTemplates";
 import type { WordId } from "../src/data/types";
 import { NON_CONNECTORS, letterClusters, matchesUnvoweled, splitArabicTokens, splitDefiniteArticle, stripHarakat, stripPunctuation } from "../src/engine/arabicUtils";
 import { DOT_OPTIONS, MAX_SAME_MECHANIC_RUN, compileLesson, isGradedStep, sameDots, stepSpoilerWords, storySentences, type LessonStep } from "../src/engine/lessonPlan";
@@ -208,6 +208,8 @@ for (const key of CLIPS_AWAITING_VOICE) check(AUDIO_CLIPS_BY_KEY.has(key), "audi
 const PROPER = new Set([
   "Arabic", "English", "French", "Scottish", "I", "Chapter", "Chapters", "Lesson", "Lessons", "Ink", "Vault", "Vaults", "Root", "Garden", "Learn", "Roots",
   "Space", "Enter", "Settings", "Quick", "Review", "Boss", "Practice", "Mastery", "Check", "Everyday", "Words", "Badra",
+  // Daily Warm-Up (SPEC §13) is a product name, like Quick Review; Home is the tab.
+  "Warm-Up", "Boost", "Home",
 ]);
 const METAPHORS = /\b(boat|hinge|stopper|mold|bridge|wall)s?\b/i;
 
@@ -310,6 +312,11 @@ for (const [k, t] of Object.entries(TEACH_TEMPLATES)) {
 for (const [k, t] of Object.entries(LESSON_UI)) {
   checkLine(`ui ${k}`, t, { label: !/[.!?]$/.test(t) });
   lintLine(`ui ${k}`, t);
+}
+// Daily Warm-Up, the boost and the Root Mastery panel (SPEC §13): the miss lines are answer boxes.
+for (const [k, t] of Object.entries(MASTERY_UI)) {
+  checkTemplate(`mastery ${k}`, t);
+  lintLine(`mastery ${k}`, t, { postCheck: k.startsWith("miss") });
 }
 for (const id of LETTER_IDS) {
   // A card header reads "name · sound label" (`ʿayn · deep throat`): quote-free, never a lone ʿ.

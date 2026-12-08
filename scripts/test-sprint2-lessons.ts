@@ -2704,7 +2704,7 @@ test("Self-contained copy (rubric §1): no status fragments, no bare-It openers,
     assert.deepEqual(vagueCopyErrors(ok), [], ok);
   }
   // Hardcoded feedback in step components (not reached by the validator) passes the same fragment / filler checks.
-  const files = ["exercises/BuildParts.tsx", "exercises/WordBuilder.tsx", "exercises/MorphCraft.tsx", "exercises/ExerciseParts.tsx", "QuickReviewModal.tsx", "GuidedSteps.tsx", "TeachBeat.tsx", "StepView.tsx", "ReadAlong.tsx", "LessonRunner.tsx"];
+  const files = ["exercises/BuildParts.tsx", "exercises/WordBuilder.tsx", "exercises/MorphCraft.tsx", "exercises/ExerciseParts.tsx", "DailyWarmUpModal.tsx", "exercises/MeaningRecall.tsx", "GuidedSteps.tsx", "TeachBeat.tsx", "StepView.tsx", "ReadAlong.tsx", "LessonRunner.tsx"];
   for (const f of files) {
     const src = readFileSync(`src/components/lesson/${f}`, "utf8");
     const literals = [...src.matchAll(/"([^"\n]{3,})"|>([^<>{}\n]{3,})</g)].map((m) => (m[1] ?? m[2]).trim()).filter((t) => /[a-z]/.test(t) && !/^[\w-]+(\s[\w:/[\]!.-]+)*$/.test(t) || /[.!]$/.test(t));

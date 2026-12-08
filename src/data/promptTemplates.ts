@@ -172,3 +172,57 @@ export const LESSON_UI = {
   wrong: "Not quite. The right answer is highlighted.",
   retry: "One more try. You've got this.",
 } as const;
+
+/**
+ * Daily Warm-Up, the 2× Root Mastery Boost and the end-of-session Root Mastery breakdown (SPEC §13). Calm,
+ * self-contained everyday English: no rating words, no scheduler jargon, no penalty lines. `{{param}}` slots are
+ * filled with `fillTemplate`; Arabic only ever arrives as copy tokens (`{wordref:id}`, `{root:id}`).
+ */
+export const MASTERY_UI = {
+  warmUp: "Daily Warm-Up",
+  /** The Home / Learn card while cards are due and today's boost is still to earn. */
+  readyTitle: "Daily Warm-Up · {{count}} {{cards}} (~{{minutes}} min)",
+  readyBody: "Complete to activate 1 hour of 2× Root Mastery.",
+  start: "Start Warm-Up",
+  /** The live countdown pill (`54m left`, then `42s left`). */
+  boostPill: "2× Mastery · {{left}}",
+  boostTitle: "2× Root Mastery is on",
+  boostBody: "Lessons and extra cards grow your roots twice as fast until the timer runs out.",
+  practiceExtra: "Practice {{count}} extra {{cards}}",
+  caughtUpTitle: "All caught up for today—your roots are locked in.",
+  caughtUpBody: "Your next review cards are due {{when}}.",
+  doneTitle: "Today's warm-up is done",
+  doneBody: "Today's 2× boost is used up, and extra practice still keeps every root sharp.",
+  continueLesson: "Continue Lesson {{lesson}}",
+  allLessonsDone: "See your roots",
+  /** Inside a batch. */
+  earPrompt: "Which word did you hear?",
+  meaningPrompt: "What does this word mean?",
+  rootSpotPrompt: "Tap the 3 root letters",
+  retry: "One more try at a card you missed.",
+  /** After a miss (each Arabic word a popover), before the card's one retry. */
+  missEar: "The word you heard was {{word}}. You get one more try with this card before the warm-up ends.",
+  missMeaning: "{{word}} comes from {{root}}. Tap the root to see its core idea.",
+  missMeaningWhole: "{{word}} is a word you learned as a whole, without a 3-letter root.",
+  nothingDueTitle: "Nothing is due right now",
+  nothingDueBody: "Every word is up to date, so check back later.",
+  /** The batch's wrap-up. */
+  completeEyebrow: "Daily Warm-Up complete",
+  completeTitle: "Your roots are sharper",
+  boostActive: "2× Root Mastery active · {{clock}}",
+  boostEarned: "Every lesson you finish in the next hour grows your roots twice as fast.",
+  boostAlreadyEarned: "Today's boost was already earned, so this batch sharpened your roots without a new timer.",
+  jumpInto: "Jump into Lesson {{lesson}}",
+  backHome: "Back to Home",
+  reviewMore: "Review {{count}} more {{cards}}",
+  /** The shared Root Mastery panel at the end of every lesson, mini-passage and warm-up. */
+  rootsProgressed: "Roots progressed",
+  tierUp: "New tier",
+  boostApplied: "2× Mastery Boost applied",
+  /** `{{peak}}` is the star tier being won back, e.g. `2★`. */
+  muscleMemory: "Muscle memory rebound · faster climb back to {{peak}}",
+  cleanRun: "Clean run · no hints used",
+  /** `/roots`: a root that drifted below its peak. */
+  readyToSharpen: "Ready to sharpen · muscle memory active",
+  rootTier: "Root tier",
+} as const;

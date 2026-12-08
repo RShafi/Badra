@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { DevModeBar } from "@/components/dev/DevModeBar";
 import { DevQaDrawer } from "@/components/dev/DevQaDrawer";
+import { BoostPill } from "@/components/mastery/BoostPill";
 import { NavShell } from "@/components/nav/NavShell";
 import { SettingsDrawer } from "@/components/nav/SettingsDrawer";
 import { useNow } from "@/hooks/useNow";
@@ -53,6 +54,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         // Ink only buys things in the Vault game, so its counter is parked with it.
         ink={VAULTS_PARKED ? undefined : hydrated ? ink : null}
         onOpenSettings={hydrated ? () => setSettingsOpen(true) : undefined}
+        boostPill={<BoostPill />}
         devBanner={<DevModeBar className="sticky top-14 z-20 mx-auto w-full max-w-5xl border-b border-divider bg-canvas px-4 py-1 lg:top-0 lg:px-8" />}
       >
         {children}

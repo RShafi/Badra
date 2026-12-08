@@ -13,6 +13,7 @@ import * as game from "@/engine/gameState";
 import type { GameState, Milestone, TransitionResult, UiTier } from "@/engine/gameTypes";
 import { HOUR_MS } from "@/engine/idleEconomy";
 import { resolveUiTier } from "@/engine/milestones";
+import { localDateKey } from "@/engine/rootMastery";
 import { applySuggestedCharms } from "@/engine/workbench";
 import { buildDevFixture } from "./devFixtures";
 import { SCHEMA_VERSION, STORAGE_KEY, clearBadraLocalStorage, createLocalStorageRepository, createPersistStorage, migratePersisted, normalizeState } from "./storage";
@@ -25,7 +26,14 @@ interface BadraActions {
   /** Re-evaluates time-based milestone triggers (e.g. first FSRS review due). */
   refresh(): void;
 
-  completeLesson(lessonId: LessonId, attempts?: Partial<Record<WordId, AttemptSignal>>): ActionResult;
+  /** The learner's local calendar day (`YYYY-MM-DD`), dev clock included. */
+  localDate(): string;
+
+  completeLesson(lessonId: LessonId, attempts?: Partial<Record<WordId, AttemptSignal>>, session?: game.LessonSessionSignals): ActionResult;
+  /** One answered Daily Warm-Up card, saved right away (SPEC §13). */
+  recordWarmUpCard(wordId: WordId, input: game.WarmUpCardInput): ActionResult;
+  /** A finished Daily Warm-Up batch: the clean-run bonus and, once per local day, the 60-minute 2× Boost. */
+  completeWarmUp(input: Omit<game.WarmUpCompletion, "localDate">): ActionResult;
   passPlacement(score: number): ActionResult;
   recordReview(wordId: WordId, attempt: AttemptSignal): ActionResult;
   record2StarPhraseFill(wordId: WordId, attempt: AttemptSignal): ActionResult;
@@ -52,6 +60,14 @@ interface BadraActions {
     addInk(amount: number): void;
     advanceClock(ms: number): void;
     forceDue(count: number): void;
+    /** Unlocks words by completing lessons until `count` exist, then makes `count` cards overdue (tests the 8-card cap). */
+    seedOverdue(count: number): void;
+    /** Clears today's warm-up / boost lock. */
+    resetDailyBoost(): void;
+    /** Starts the 2× Boost with `remainingMs` left. */
+    setBoost(remainingMs: number): void;
+    /** A root lifted above 2★ and last practiced `days` ago (gentle decay + Muscle Memory). */
+    simulateInactivity(days: number): void;
     /** Back to the exact fresh-player state: every Badra localStorage key cleared, the store reset. */
     reset(): void;
   };
@@ -83,6 +99,7 @@ function pickGameState(store: BadraStore): GameState {
     soundEnabled: store.soundEnabled,
     devClockOffsetMs: store.devClockOffsetMs,
     autoPlayDrills: store.autoPlayDrills,
+    mastery: store.mastery,
     curriculumVersion: store.curriculumVersion,
   };
 }
@@ -91,6 +108,10 @@ export const useBadraStore = create<BadraStore>()(
   persist(
     (set, get) => {
       const now = () => Date.now() + get().devClockOffsetMs;
+      const localDate = () => {
+        const t = now();
+        return localDateKey(t, new Date(t).getTimezoneOffset());
+      };
       /**
        * Every game-state write goes through here. Milestones are monotonic: replaying an earlier
        * lesson, passing Placement, or any other transition can never lower the stored milestone.
@@ -108,12 +129,15 @@ export const useBadraStore = create<BadraStore>()(
         hasHydrated: false,
 
         now,
+        localDate,
         refresh: () => {
           const next = game.finalize(pickGameState(get()), now());
           if (next.milestone !== get().milestone || next.lastInkClaimAt !== get().lastInkClaimAt) commit(next);
         },
 
-        completeLesson: (lessonId, attempts) => run((s, t) => game.completeLesson(s, lessonId, t, attempts)),
+        completeLesson: (lessonId, attempts, session) => run((s, t) => game.completeLesson(s, lessonId, t, attempts, session)),
+        recordWarmUpCard: (wordId, input) => run((s, t) => game.recordWarmUpCard(s, wordId, input, t)),
+        completeWarmUp: (input) => run((s, t) => game.completeWarmUp(s, { ...input, localDate: localDate() }, t)),
         passPlacement: (score) => run((s, t) => game.passPlacement(s, score, t)),
         recordReview: (wordId, attempt) => run((s, t) => game.recordReview(s, wordId, attempt, t)),
         record2StarPhraseFill: (wordId, attempt) => run((s, t) => game.record2StarPhraseFill(s, wordId, attempt, t)),
@@ -147,6 +171,10 @@ export const useBadraStore = create<BadraStore>()(
             get().refresh();
           },
           forceDue: (count) => commit(game.devForceDue(pickGameState(get()), now(), count)),
+          seedOverdue: (count) => commit(game.devSeedOverdue(pickGameState(get()), now(), count)),
+          resetDailyBoost: () => commit(game.devResetDailyBoost(pickGameState(get()))),
+          setBoost: (remainingMs) => commit(game.devSetBoost(pickGameState(get()), now(), remainingMs, localDate())),
+          simulateInactivity: (days) => commit(game.devSimulateInactivity(pickGameState(get()), now(), days)),
           reset: () => {
             set(game.createInitialState());
             // The set above re-saves a fresh envelope; clearing after it leaves nothing behind.

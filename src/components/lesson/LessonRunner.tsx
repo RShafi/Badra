@@ -16,6 +16,9 @@ import { buildLessonPlan, lessonWrapUp, stepDrillWords, wordsDeducedAfter, words
 import { DevModeBar } from "@/components/dev/DevModeBar";
 import { CopyScopeProvider } from "@/components/ui/CopyScope";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
+import { RootMasteryPanel } from "@/components/mastery/RootMasteryPanel";
+import { isBoostActive, summarizeSession, type SessionMasterySummary } from "@/engine/rootMastery";
+import { SessionSignalsContext, type SessionSignals } from "./SessionSignals";
 import { stopAudio } from "@/lib/audio";
 import { VAULTS_PARKED } from "@/lib/featureFlags";
 import { cn } from "@/lib/cn";
@@ -36,6 +39,8 @@ interface Summary {
   newWords: WordId[];
   masteryChecks: WordId[];
   next: LessonId | null;
+  /** The Root Mastery breakdown (first completions only). */
+  mastery?: SessionMasterySummary;
   error?: string;
 }
 
@@ -71,8 +76,22 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
       unlocked: new Set(Object.keys(s.unlockedWords) as WordId[]),
       milestone: s.milestone,
       plan: buildLessonPlan(lessonId, { starOf: (id) => s.unlockedWords[id]?.starTier }),
+      // Root Mastery (SPEC §13): the boost counts for this lesson if it was running at the start, even if it ends mid-lesson.
+      mastery: s.mastery,
+      startedAt: s.now(),
+      boostActiveAtStart: isBoostActive(s.mastery, s.now()),
     };
   });
+  // Root lens taps and hints shown, tallied quietly for the wrap-up's "Clean run" cue (never a penalty).
+  const tally = useRef({ rootLens: 0, hints: 0 });
+  const [signals] = useState<SessionSignals>(() => ({
+    rootLens: () => {
+      tally.current.rootLens += 1;
+    },
+    hint: () => {
+      tally.current.hints += 1;
+    },
+  }));
   // A Dev Mode preview navigates like a replay: free Back / Next, nothing graded.
   const queue = useStepQueue(start.plan.steps, { replay: start.isReplay || devPreview });
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -129,9 +148,17 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
       const outcome = queue.firstOutcomes.get(step.id);
       if (outcome && !attempts[step.wordId]) attempts[step.wordId] = outcome;
     }
+    // Clean run: every graded first try right with no hint taps, no story-check hint shown, no Root lens.
+    const outcomes = [...queue.firstOutcomes.values()];
+    const cleanRun = tally.current.rootLens === 0 && tally.current.hints === 0 && outcomes.every((o) => o.correct && o.hintTaps === 0);
     const store = useBadraStore.getState();
-    const result = store.completeLesson(lessonId, attempts);
+    const now = store.now();
+    const boostApplied = start.boostActiveAtStart || isBoostActive(store.mastery, now);
+    const result = store.completeLesson(lessonId, attempts, { cleanRun, rootLensCount: tally.current.rootLens, boostActiveAtStart: start.boostActiveAtStart });
     const after = useBadraStore.getState();
+    const mastery = result.ok
+      ? summarizeSession(start.mastery, after.mastery, { kind: "lesson", boostApplied, cleanRunNoHints: cleanRun, rootLensCount: tally.current.rootLens }, start.startedAt, now)
+      : undefined;
     // Deferred so the summary isn't set synchronously inside the effect body.
     queueMicrotask(() =>
       setSummary({
@@ -142,6 +169,7 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
         newWords: lesson.wordIds.filter((id) => !start.unlocked.has(id)),
         masteryChecks: lesson.wordIds.filter((id) => start.unlocked.has(id)),
         next: nextLessonId(after),
+        mastery,
         error: result.ok ? undefined : result.reason,
       }),
     );
@@ -215,7 +243,9 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
             ) : null}
             <CopyScopeProvider value={copyScope}>
               <LessonFooterSlotProvider slot={footerSlot}>
-                <StepView step={queue.current.step} retry={queue.current.retry} onComplete={queue.complete} />
+                <SessionSignalsContext.Provider value={signals}>
+                  <StepView step={queue.current.step} retry={queue.current.retry} onComplete={queue.complete} />
+                </SessionSignalsContext.Provider>
               </LessonFooterSlotProvider>
             </CopyScopeProvider>
           </div>
@@ -370,6 +400,8 @@ function LessonSummary({ lessonId, summary, onReplay }: { lessonId: LessonId; su
           Replays are for practice: your progress and review schedule stay as they were.
         </p>
       ) : null}
+
+      {summary.mastery ? <RootMasteryPanel summary={summary.mastery} /> : null}
 
       {summary.newWords.length > 0 ? (
         <section className="flex flex-col gap-2" aria-label="New words">
