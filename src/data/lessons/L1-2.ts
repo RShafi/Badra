@@ -133,7 +133,7 @@ export const L1_2: LessonManifest = {
       fixedOrder: true,
       note: "Here's a brand-new {root} you haven't learned yet: {letter:fa} - {letter:ta} - {letter:hha} means opening. Looking at the {pattern} you just learned from {wordref:maktub}, what does {word:maftuh} mean?",
       onCorrect: "Exactly—you just decoded a brand-new Arabic word using its {root} and {pattern}. In Lesson 3, you'll unlock the rest of the {letter:fa} - {letter:ta} - {letter:hha} family.",
-      hint: "{word:maftuh} means opened: it has the same {pattern} as {wordref:maktub}, which describes something already done.",
+      hint: "{wordref:maftuh} means opened: it has the same {pattern} as {wordref:maktub}, which describes something already done.",
     },
   ],
 };

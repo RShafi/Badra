@@ -8,7 +8,10 @@ import { segmentLetters } from "@/engine/arabicUtils";
 import { sameDots, type LessonStep } from "@/engine/lessonPlan";
 import { cn } from "@/lib/cn";
 import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton } from "./ExerciseParts";
-import { guidedFeedback, guidedHeadline, promptTitle } from "../CopyText";
+import { CopyText, guidedFeedback, guidedHeadline, promptTitle } from "../CopyText";
+import { fillTemplate, tok } from "@/data/copy";
+import { letterByGlyph } from "@/data/entities/letters";
+import { PROMPT_TEMPLATES } from "@/data/promptTemplates";
 import { useChoiceExercise, type ExerciseProps } from "./useChoiceExercise";
 
 type Step = Extract<LessonStep, { kind: "dot_placer" }>;
@@ -104,12 +107,9 @@ export function DotPlacer({ step, onComplete }: ExerciseProps<Step>) {
         headline={guidedHeadline(step.copy, ex.correct)}
         feedback={
           guidedFeedback(step.copy, ex.correct) ?? (
-            <span className="flex flex-wrap items-center justify-center gap-x-1.5">
-              <ArabicText variant="calligraphy" className="text-2xl text-ink">
-                {step.letter}
-              </ArabicText>
-              ({note?.latin}) has {describeDots(target)}.
-            </span>
+            <CopyText
+              line={fillTemplate(PROMPT_TEMPLATES.dot_reveal, { letter: tok.letter(letterByGlyph(step.letter)!.id), dots: describeDots(target) })}
+            />
           )
         }
       >

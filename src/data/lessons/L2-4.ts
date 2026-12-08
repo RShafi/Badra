@@ -44,8 +44,8 @@ export const L2_4: LessonManifest = {
       letters: ["nun"],
       joinedTiles: true,
       note: "Tap the {nun} inside {word:nazara}.",
-      hint: "Look on the right side of {word:nazara} for the small starter tooth with a single dot above it.",
-      onCorrect: "Nice—{nun} starts {word:nazara} as a small tooth with one dot on top before connecting straight into {dha}.",
+      hint: "Look on the right side of {wordref:nazara} for the small starter tooth with a single dot above it.",
+      onCorrect: "Nice—{nun} starts {wordref:nazara} as a small tooth with one dot on top before connecting straight into {dha}.",
     },
     // 4. Build نَظَرَ by ear from its bare letters: sound + meaning only, the spelling shows after the last tile.
     {
@@ -56,7 +56,7 @@ export const L2_4: LessonManifest = {
       meaning: "He looked",
       note: "Listen, then fill the slots from right to left.",
       hint: "Start on the right with {nun}, add heavy {dha} in the middle, and finish on the left with {ra}.",
-      onCorrect: "Right—{word:nazara} combines {nun}, heavy {dha}, and {ra} to carry the core idea of looking.",
+      onCorrect: "Right—{wordref:nazara} combines {nun}, heavy {dha}, and {ra} to carry the core idea of looking.",
     },
     // 5. Deduction: كَاتِب and حَافِظ above نَاظِر (person pattern, new root); the new word stays ink until Check.
     {
@@ -70,7 +70,7 @@ export const L2_4: LessonManifest = {
       fixedOrder: true,
       note: "Compare {wordref:katib} and {wordref:hafiz} with {word:nazir}. Same {pattern}, new {root}—what does {word:nazir} mean?",
       hint: "Look at the whole {pattern} {wordref:katib} and {wordref:hafiz} share: a long ā after the first {root} letter and a short i after the second. That {pattern} names the person doing the action.",
-      onCorrect: "Exactly—{word:nazir} has the same whole {pattern} as {wordref:katib} and {wordref:hafiz}, long ā then short i, so it names the person who looks: an observer.",
+      onCorrect: "Exactly—{wordref:nazir} has the same whole {pattern} as {wordref:katib} and {wordref:hafiz}, long ā then short i, so it names the person who looks: an observer.",
     },
     // 6. The sun-letter blend: الكَاتِب (clear l) next to النَّاظِر (blended l), both tap-to-hear in neutral ink.
     {
@@ -87,8 +87,8 @@ export const L2_4: LessonManifest = {
       fixedOrder: true,
       tapToPlayOnly: true,
       note: "Listen closely—which word did you hear?",
-      hint: "Listen at the very start for a held n—that tells you {al} is attached to {word:nazir}, even though you never hear the {lam}.",
-      onCorrect: "Sharp ear—that held n at the start is {al} on {word:nazir}, so it means the observer.",
+      hint: "Listen at the very start for a held n—that tells you {al} is attached to {wordref:nazir}, even though you never hear the {lam}.",
+      onCorrect: "Sharp ear—that held n at the start is {al} on {wordref:nazir}, so it means the observer.",
     },
     // 8. Deduction: مَكْتَب and مَعْلَم above مَنْظَر (place pattern); the new word stays ink until Check.
     {
@@ -103,7 +103,7 @@ export const L2_4: LessonManifest = {
       fixedOrder: true,
       note: "Compare {wordref:maktab} and {wordref:malam} with {word:manzar}. What does {word:manzar} mean?",
       hint: "Look at the {cluster:manzar:0} prefix at the front—just like in {wordref:maktab} and {wordref:malam}, that {pattern} points to the place of the action—here, what you look at.",
-      onCorrect: "Right—{word:manzar} is what you look at: a view.",
+      onCorrect: "Right—{wordref:manzar} is what you look at: a view.",
     },
     // 9. Root spotter on النَّاظِر: الـ plain ink, the held نَّ / ظِ / ر gold root, the ا green pattern.
     {
@@ -113,7 +113,7 @@ export const L2_4: LessonManifest = {
       note: "Tap the three {root} letters inside {definite:nazir}.",
       hint: "Skip {al} at the front and the long {alif} pattern letter—look for {nun}, {dha}, and {ra}.",
       // The brief's on-reveal line opens with praise ("Nice work"), so it shows after a right answer only.
-      onCorrect: "Nice work—even with {al} at the front and {alif} in the middle, the core {root:nzr} root is right there inside {definite:nazir}.",
+      onCorrect: "Nice work—even with {al} at the front and {alif} in the middle, the core {root:nzr} root is right there inside {definiteref:nazir}.",
     },
     // 10. Blind payoff: the ن-ظ-ر words (النَّاظِر with its blend) against L2-3 / L2-2 foils; the FSRS signal for all three.
     {

@@ -211,7 +211,7 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
         ) : queue.current ? (
           <div key={queue.current.key} data-step={queue.current.step.kind} data-step-index={queue.index}>
             {queue.current.retry ? (
-              <p className="mb-3 text-center text-sm font-semibold text-learn">{LESSON_UI.retry}</p>
+              <p className="mb-3 text-center text-sm font-semibold text-learn"><CopyText line={LESSON_UI.retry} /></p>
             ) : null}
             <CopyScopeProvider value={copyScope}>
               <LessonFooterSlotProvider slot={footerSlot}>

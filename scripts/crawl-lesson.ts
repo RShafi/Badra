@@ -48,7 +48,7 @@ const VIEWPORTS = [
 ] as const;
 type ViewportName = (typeof VIEWPORTS)[number]["name"];
 
-/** Short clips (one letter, syllable or word): flag them for an ear check outside this range (rubric §5). */
+/** Short clips (one letter, syllable or word): flag them for an ear check outside this range (rubric §6). */
 const SHORT_KINDS: ReadonlySet<AudioClipKind> = new Set(["letter", "syllable", "word", "glue", "article", "contrast", "duel", "token"]);
 const MAX_SHORT_MS = 1500;
 const MIN_MS = 200;

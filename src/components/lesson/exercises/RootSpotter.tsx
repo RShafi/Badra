@@ -8,6 +8,10 @@ import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
 import { RoleKey } from "@/components/ui/RoleKey";
+import { fillTemplate, tok } from "@/data/copy";
+import { PROMPT_TEMPLATES } from "@/data/promptTemplates";
+import type { RootId } from "@/data/types";
+import { CopyText } from "../CopyText";
 import { FooterAction } from "../LessonFooter";
 import { ListenButton } from "./ExerciseParts";
 import type { ExerciseOutcome } from "./useChoiceExercise";
@@ -33,6 +37,8 @@ type RootSpotterProps = {
   audioKey?: string;
   /** The word's vetted pattern template: root letters come from its ف / ع / ل slots (semantic roles). */
   template?: string;
+  /** The vetted root: the result line names it with a `{root:id}` popover (lessons always pass it). */
+  rootId?: RootId;
 };
 
 /**
@@ -40,7 +46,7 @@ type RootSpotterProps = {
  * BossSealModal, so it takes a plain word + root letters rather than a lesson step.
  * Keys: `1`–`9` toggle letters (right to left), `Enter` checks / continues.
  */
-export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spotter", title, reveal, feedback, continueLabel = "Continue", audioKey, template }: RootSpotterProps) {
+export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spotter", title, reveal, feedback, continueLabel = "Continue", audioKey, template, rootId }: RootSpotterProps) {
   // The shared role rule (root / pattern / الـ prefix); roots stay ink until the learner checks.
   const segments = getWordClusterRoles(word, rootLetters, { template }).map((c) => ({ text: c.text, role: c.role, isRoot: c.role === "root" }));
   const rootIdx = segments.flatMap((s, i) => (s.isRoot ? [i] : []));
@@ -143,10 +149,16 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
         <SurfacePlate padding="sm" className={cn("px-4 text-[15px] font-bold", correct ? "text-learn-lip" : "text-error-lip")} aria-live="polite">
           <span className="flex flex-wrap items-center gap-2">
             {correct ? <CustomGlyph name="check" size={18} /> : null}
-            {correct ? "Root found:" : "Not quite. The root is"}
-            <ArabicText variant="calligraphy" className="text-xl text-gold-lip">
-              {rootLetters.join("-")}
-            </ArabicText>
+            {rootId ? (
+              <CopyText line={fillTemplate(correct ? PROMPT_TEMPLATES.root_found : PROMPT_TEMPLATES.root_missed, { root: tok.root(rootId) })} />
+            ) : (
+              <>
+                {correct ? "Root found:" : "Not quite. The root is"}
+                <ArabicText variant="calligraphy" className="text-xl text-gold-lip">
+                  {rootLetters.join("-")}
+                </ArabicText>
+              </>
+            )}
           </span>
           {(feedback ? feedback(correct) : reveal) ? <span className="mt-1 block font-normal text-ink-muted">{feedback ? feedback(correct) : reveal}</span> : null}
         </SurfacePlate>

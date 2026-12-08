@@ -8,7 +8,16 @@ import { ARTICLE_AUDIO_KEY, AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, 
 import { AUDIO_VERSION, staticClipUrl } from "../src/lib/audio";
 import { ONSET_CUTS, TRIM_COPIES, onsetEnd, onsetSource, pausalForm, ttsText } from "./generate-audio";
 import { copyText, glossaryTerms, glossaryTokenErrors, resolveCopy, rootTokenErrors, rootTokens, wordRefIds, wordTokenErrors } from "../src/data/copy";
-import { gameTermErrors, gerundRootErrors, parentheticalGlossErrors, soundLabelErrors, transliterationQuoteErrors, vagueCopyErrors } from "../src/data/copyLint";
+import {
+  bareArabicWordErrors,
+  gameTermErrors,
+  gerundRootErrors,
+  parentheticalGlossErrors,
+  soundLabelErrors,
+  transliterationQuoteErrors,
+  uiColorNarrationErrors,
+  vagueCopyErrors,
+} from "../src/data/copyLint";
 import { STORIES, definiteForm, lexText } from "../src/data/entities/lexicon";
 import { rootRefInfo } from "../src/data/entities/rootRef";
 import { ROOT_ENTITIES } from "../src/data/entities/roots";
@@ -392,7 +401,7 @@ test("L1-1: every line of copy is the human brief, verbatim", () => {
   // Meanings live in word popovers, not in brackets: every non-spoiler word is one (the ك spotlight's word,
   // the feedback after Check), while spelling targets, blind listening targets and the teaser word stay plain.
   const refs = steps.map((s) => ("copy" in s && typeof s.copy === "object" ? Object.values(s.copy ?? {}).flatMap((l) => (typeof l === "string" ? wordRefIds(l) : [])) : []));
-  assert.deepEqual(refs, [[], [], [], [], [], [], [], [], ["kataba"], ["kitab", "kataba"], [], [], [], ["kataba"]]);
+  assert.deepEqual(refs, [[], [], [], [], [], [], [], [], ["kataba"], ["kitab", "kataba"], [], [], [], ["maktub", "kataba", "maktub"]]);
   assert.deepEqual(reveal.kind === "root_reveal" ? wordRefIds(reveal.text.body ?? "") : [], ["kataba", "kitab", "bab"]);
   assert.deepEqual(wordRefIds(LESSON_MANIFESTS["L1-1"].wrapUp ?? ""), ["bab", "kataba", "kitab"], "the wrap-up's words are popovers");
   for (const step of steps) assert.deepEqual(wordRefSpoilers(step), [], step.id);
@@ -530,7 +539,7 @@ test("L1-2: every line of copy is the human brief, verbatim", () => {
   // مَكْتَب in the م spotlight, words in the feedback after Check, مَكْتُوب in the deduction. Spelling targets,
   // the Root Spotter word and the unseen مَفْتُوح stay plain before the learner answers.
   const refs = steps.map((s) => ("copy" in s && typeof s.copy === "object" ? Object.values(s.copy ?? {}).flatMap((l) => (typeof l === "string" ? wordRefIds(l) : [])) : []));
-  assert.deepEqual(refs, [[], ["kataba", "katib", "kataba"], ["katib", "katib", "kitab"], ["maktab"], [], [], [], ["maktab"], [], [], [], [], ["maktub", "maktub"]]);
+  assert.deepEqual(refs, [[], ["kataba", "katib", "kataba"], ["katib", "katib", "kitab"], ["maktab"], [], [], [], ["maktab"], [], [], [], [], ["maktub", "maftuh", "maktub"]]);
   assert.deepEqual(analogy.kind === "analogy" ? wordRefIds(analogy.copy?.intro ?? "") : [], ["kataba", "katib"], "Beat 2: كَاتِب is a popover");
   // Beat 5: the sukun callout sits under the spelling prompt and teaches the sukun on the same screen.
   assert.ok(buildMaktab.kind === "word_build" && buildMaktab.callout, "Beat 5 has a sukun callout");
@@ -1002,7 +1011,7 @@ test("L1-3: every line of copy is the human brief, verbatim; word popovers only 
   // analogy (its answer is a gap), مَكْتُوب (beat 7) and words in the feedback after Check. Spelling targets,
   // the Root Spotter word and the unseen فَاتِح stay plain before the learner answers.
   const refs = steps.map((s) => ("copy" in s && typeof s.copy === "object" ? Object.values(s.copy ?? {}).flatMap((l) => (typeof l === "string" ? wordRefIds(l) : [])) : []));
-  assert.deepEqual(refs, [[], [], ["fataha"], [], ["katib", "katib"], ["fataha", "fatih", "katib"], ["maktub"], [], ["miftah", "maftuh", "miftah", "maftuh"], [], [], []]);
+  assert.deepEqual(refs, [[], [], ["fataha"], [], ["katib", "fatih", "katib"], ["fataha", "fatih", "katib"], ["maktub"], [], ["miftah", "maftuh", "miftah", "maftuh"], [], [], []]);
   assert.deepEqual(analogy.kind === "analogy" ? wordRefIds(analogy.copy?.prompt ?? "") : [], ["fataha", "fatih"], "Beat 6: فَاتِح is a popover");
   for (const step of steps) assert.deepEqual(wordRefSpoilers(step), [], step.id);
   for (const id of ["katib", "fataha", "maktub"]) assert.ok(AUDIO_CLIPS.some((c) => c.key === id), `${id}: popover clip`);
@@ -1020,7 +1029,7 @@ test("L1-P: the 12-beat blueprint, every locked line verbatim (Arabic as tokens)
   const text = (line?: string) => (line === undefined ? undefined : copyText(line));
   // 1. Preview.
   assert.ok(preview.kind === "story" && preview.display.type === "words" && preview.display.wordIds.join() === "katib,miftah,bab,maktab,kitab");
-  assert.equal(preview.kind === "story" && text(preview.copy), "Welcome to the Chapter 1 finale. Today you'll learn one last vowel pair and read your first full Arabic mini-passage using the two roots you unlocked: ك-ت-ب and ف-ت-ح. Tap any word for a quick refresher.");
+  assert.equal(preview.kind === "story" && text(preview.copy), "Welcome to the Chapter 1 finale. Today you'll learn one last vowel pair, then read your first Arabic mini-passage using the two roots you unlocked: ك-ت-ب and ف-ت-ح. You'll read it one sentence at a time, tapping any word to hear it, and answer a quick question about each sentence. Then you'll read the whole passage with the English and the root and pattern highlights unlocked. Tap any word for a quick refresher.");
   // 2. The i-pair card, side by side like the a- and u-pairs.
   assert.ok(pair.kind === "teach" && pair.card.topic === "vowel_pair" && pair.card.pairId === "i");
   assert.equal(pair.kind === "teach" && text(pair.text.body), "You've already seen فِي in phrases—now see how it works. A kasra (ـِ) makes a short 'i'. Put ya (ي) right after it, and they team up to stretch it into a long 'ī'. Tap each card to hear the difference.");
@@ -1076,7 +1085,7 @@ test("L1-P: the 12-beat blueprint, every locked line verbatim (Arabic as tokens)
   assert.deepEqual(s2.kind === "read_check" && s2.choices.filter((_, k) => k !== s2.correctIndex).sort(), ["The door has a key", "The writer is at the door"]);
   // 10. The whole story.
   assert.ok(story.kind === "story" && story.display.type === "story");
-  assert.equal(story.kind === "story" && text(story.copy), "Here is the whole story together. Try reading all four sentences from right to left on your own before toggling the English translation.");
+  assert.equal(story.kind === "story" && text(story.copy), "Here is the whole story together. Try reading all four sentences from right to left on your own before you show the English or highlight the roots and patterns.");
   // 11. Payoff across both roots (graded: the FSRS signal for these words).
   assert.ok(payoff.kind === "payoff_run" && payoff.rounds.map((r) => r.wordId).sort().join() === "kitab,maktub,miftah");
   assert.deepEqual([text(copyOf(payoff)?.prompt), text(copyOf(payoff)?.wrongHint), text(copyOf(payoff)?.onCorrect)], [
@@ -1867,10 +1876,11 @@ test("every copy slot: L1-P names its words with popovers, and the validator wal
   checkCopyStrings("probe", { kind: "story_read", subtext: "Plant it in the garden." });
   checkCopyStrings("probe", { kind: "story_read", wordIds: ["katib"], callout: { wordId: "kitab", vowel: "kasra", text: "A clean {word:kitab} line." } });
   const found = validateContent().errors.slice(before);
-  assert.equal(found.length, 3, found.join("\n"));
+  assert.equal(found.length, 4, found.join("\n"));
   assert.match(found[0], /probe footnote: typed Arabic/);
-  assert.match(found[1], /probe extra\.caption: English gloss "\(writer\)"/);
-  assert.match(found[2], /probe subtext: game term "garden"/);
+  assert.match(found[1], /probe footnote: bare Arabic word "كِتَاب" outside a token: use \{wordref:kitab\}/);
+  assert.match(found[2], /probe extra\.caption: English gloss "\(writer\)"/);
+  assert.match(found[3], /probe subtext: game term "garden"/);
 });
 
 /* ---------- Lesson 2-1 (§12N) ---------- */
@@ -2692,9 +2702,48 @@ test("Self-contained copy (rubric §1): no status fragments, no bare-It openers,
   // A clean build shows the lesson's own right-answer line as the headline; the L2-3 Beat 5 line is the locked copy.
   const beat5 = LESSON_MANIFESTS["L2-3"].steps[4];
   assert.ok(beat5.kind === "word_build");
-  assert.equal(beat5.onCorrect, "Nice—{word:hafiza} means to guard or keep safe, including keeping words safe in your memory.");
+  assert.equal(beat5.onCorrect, "Nice—{wordref:hafiza} means to guard or keep safe, including keeping words safe in your memory.");
   assert.match(readFileSync("src/components/lesson/exercises/WordBuilder.tsx", "utf8"), /headline=\{clean && step\.copy\?\.onCorrect \? <CopyText line=\{step\.copy\.onCorrect\} \/> : undefined\}/);
   assert.equal(LESSON_UI.correct, "Yes, that's the right answer.");
+});
+
+test("Answer-box validator: rejects a bare known Arabic word in feedback, a status fragment and narrated UI colour; passes letter demos and pre-check prompts", () => {
+  const probe = (copy: Record<string, string>) => {
+    const before = validateContent().errors.length;
+    checkCopyStrings("answer-box", { kind: "word_build", wordId: "kitab", ...copy });
+    return validateContent().errors.slice(before);
+  };
+  // (a) A known Arabic word in the right-answer feedback must be a popover: typed bare, or as a plain token.
+  const typed = probe({ onCorrect: `Right, ${WORDS.kitab.voweled} means book.` });
+  assert.ok(typed.some((e) => /answer-box onCorrect: bare Arabic word "كِتَاب" outside a token: use \{wordref:kitab\}/.test(e)), typed.join("\n"));
+  const plain = probe({ onCorrect: "Right—{word:kitab} means book." });
+  assert.equal(plain.length, 1, plain.join("\n"));
+  assert.match(plain[0], /answer-box onCorrect: plain \{word:kitab\} in feedback after Check: use \{wordref:kitab\} so it is a popover/);
+  assert.equal(probe({ reveal: "Inside {definite:nazir}, the root is there." }).length, 1, "a plain {definite:id} after Check");
+  assert.deepEqual(probe({ onCorrect: "Right—{wordref:kitab} means book.", reveal: "Inside {definiteref:nazir}, the root is there." }), []);
+  // ...but a pre-check prompt keeps plain tokens (a popover could spoil), and letter-form demos are never words.
+  assert.deepEqual(probe({ prompt: "Spell {word:kitab} from right to left." }), []);
+  assert.deepEqual(bareArabicWordErrors("{start:nun} and {middle:nun}, then {cluster:maktab:0}", { postCheck: true }), []);
+  assert.deepEqual(bareArabicWordErrors("نـ / ـنـ (opposite of {ba})"), []);
+  // (b) A robotic status fragment ("Built.") fails anywhere in a line.
+  const built = probe({ onCorrect: "Built. It means book." });
+  assert.ok(built.some((e) => /status fragment "Built\."/.test(e)) && built.some((e) => /orphaned "Built\. It"/.test(e)), built.join("\n"));
+  for (const word of ["Matched", "Spotted", "Done", "Placed"]) assert.ok(probe({ hint: `${word}. Try the next one.` }).length > 0, word);
+  // (c) Narrated UI colour in success feedback fails.
+  const gold = probe({ onCorrect: "Nice—the root letters stand out as gold." });
+  assert.ok(gold.some((e) => /UI colour narration "stand out as gold"/.test(e)), gold.join("\n"));
+  for (const line of ["Shown in green, it's the pattern.", "The root letters are marked in gold."]) assert.ok(uiColorNarrationErrors(line).length > 0, line);
+  // (d) Vague filler, (e) quotes touching ʿ / ḥ / ẓ and `Arabic (English)` glosses in feedback.
+  assert.ok(probe({ onCorrect: "Nice! You'll meet more at the end." }).some((e) => /meta-filler "at the end"/.test(e)));
+  assert.deepEqual(vagueCopyErrors("You met {hha} at the end of {wordref:fataha}."), [], "at the end of a word names a place");
+  assert.ok(probe({ onCorrect: "Right, it reads 'ḥāfiẓ'." }).some((e) => /quotation marks touch/.test(e)));
+  assert.ok(probe({ hint: "Look at {wordref:katib} (writer)." }).some((e) => /English gloss "\(writer\)"/.test(e)));
+  // Every answer box renders through CopyText: the generic headlines and the components' own fallbacks are copy lines.
+  const parts = readFileSync("src/components/lesson/exercises/ExerciseParts.tsx", "utf8");
+  assert.match(parts, /headline \?\? <CopyText line=\{LESSON_UI\.correct\} \/>\) : <CopyText line=\{LESSON_UI\.wrong\} \/>/);
+  for (const f of ["exercises/RootSpotter.tsx", "exercises/JoinOrBreak.tsx", "exercises/DotPlacer.tsx", "exercises/MorphCraft.tsx", "exercises/AcousticOrCousin.tsx"]) {
+    assert.match(readFileSync(`src/components/lesson/${f}`, "utf8"), /<CopyText[\s\S]*PROMPT_TEMPLATES\.(root_found|joins_yes|dot_reveal|meaning_drift|cousin_root)/, f);
+  }
 });
 
 test("L2-3 QA review: target letters plain until Check, no visual tell on Beats 6 / 8, silent Check on Beat 7, no game words, separate glossary captions", () => {
@@ -2937,7 +2986,7 @@ test("L2-4 QA review: spoiler-safe build hint, one sound per blend label, one sh
   assert.match(payoff.roundHints.manzar ?? "", /ma-/);
   assert.throws(() => compileManifest({ id: "L2-4", steps: [{ kind: "payoff", words: ["nazara"], roundHints: { nazir: "Listen again." } }] }), /roundHints names nazir/);
   // Beat 9: the owner's line, verbatim (النَّاظِر as its token).
-  assert.equal(m[8].onCorrect, "Nice work—even with {al} at the front and {alif} in the middle, the core {root:nzr} root is right there inside {definite:nazir}.");
+  assert.equal(m[8].onCorrect, "Nice work—even with {al} at the front and {alif} in the middle, the core {root:nzr} root is right there inside {definiteref:nazir}.");
 });
 
 test("Rubric: describe the Arabic, not the UI paint (no highlight colors narrated in any right-answer line)", () => {
@@ -2962,12 +3011,12 @@ test("L2-P: the exact 7-beat blueprint, the owner's copy verbatim, nothing auto-
   const m = LESSON_MANIFESTS["L2-P"].steps;
   assert.deepEqual(m.map((st) => st.kind), ["preview", "sentence_read", "sentence_read", "sentence_read", "story_check", "story_read", "family_compare"]);
   assert.deepEqual(m.map((st) => st.note), [
-    "You've learned every {root} and {pattern} in Chapters 1 and 2. Next, you'll read a short three-sentence Arabic scene—one sentence at a time—using only words you already know.",
-    "Read this first sentence from right to left. Tap any word to hear it, then reveal the English when you're ready.",
-    "Read the next sentence from right to left. Tap any word for a quick reminder, then check the English.",
-    "Read the final sentence from right to left to complete the scene, then check the English.",
+    "You've learned every {root} and {pattern} in Chapters 1 and 2. Next, you'll read a short three-sentence Arabic scene using only words you already know. You'll read it one sentence at a time, tapping any word to hear it, then answer two quick questions. Finally, you'll read the whole passage with the English and the {root} and {pattern} highlights unlocked.",
+    "Read this first sentence from right to left. Tap any word to hear it, then continue when you've got the gist.",
+    "Read the next sentence from right to left. Tap any word to hear it, then continue when you've got the gist.",
+    "Read the final sentence from right to left to complete the scene. Tap any word to hear it, then continue when you've got the gist.",
     undefined,
-    "Read the full scene from start to finish. Tap any word if you want a quick reminder, or listen to the whole passage straight through.",
+    "Read the full scene from start to finish. Tap any word if you want a quick reminder, or listen to the whole passage straight through. The English and the {root} and {pattern} highlights are unlocked now.",
     "Chapter 2 complete—you just read a connected Arabic passage built from roots and patterns you can now break down on sight.",
   ]);
   const compiled = compileLesson("L2-P");
@@ -3051,12 +3100,23 @@ test("L2-P playback: Beats 2–4 play each sentence word 0 → last (shown right
   assert.deepEqual([cut, stopped], ["cancelled", ["a"]]);
 });
 
-test("L2-P toggles: English hidden at first everywhere; the highlight starts off and the Root / Pattern key shows only while it is on", () => {
+test("Mini-passage toggles: no English before the comprehension check; the full passage starts with English hidden, the highlight off and the Root / Pattern key shown only while it is on", () => {
   const src = readFileSync("src/components/lesson/ReadAlong.tsx", "utf8");
-  // Beats 2-4 (one sentence) and Beat 6 (the whole story) both start with English hidden.
-  assert.match(src, /const \[shown, setShown\] = useState\(false\);/);
+  // Guided sentence beats and the comprehension check (SentencePlate) never show English or an English toggle.
+  const plate = src.slice(src.indexOf("function SentencePlate"), src.indexOf("function WordPair"));
+  assert.ok(plate.length > 0);
+  assert.doesNotMatch(plate, /EnglishToggle|english|setShown/);
+  // The full passage (after the check) starts with English hidden.
   assert.match(src, /const \[english, setEnglish\] = useState\(false\);/);
-  assert.match(src, /\{english !== undefined \? <EnglishToggle shown=\{shown\}/);
+  // Both mini-passages end on the full read-through: Hear the full passage, Show / Hide English, the highlight toggle.
+  for (const id of ["L1-P", "L2-P"] as const) {
+    const steps = compileLesson(id).steps;
+    const story = steps.findIndex((st) => st.kind === "story" && st.display.type === "story");
+    const lastCheck = steps.findLastIndex((st) => st.kind === "story_check" || (st.kind === "read_check" && st.show.type === "sentence"));
+    const full = steps[story];
+    assert.ok(full.kind === "story" && full.display.type === "story" && full.display.fullPassage && full.display.highlight, id);
+    assert.ok(lastCheck >= 0 && story > lastCheck, `${id}: the English unlocks only after the comprehension check`);
+  }
   // The highlight starts off; the key is rendered only while it is on; the words switch to role colors only then.
   assert.match(src, /const \[roles, setRoles\] = useState\(false\);/);
   assert.match(src, /\{roles \? <RoleKey \/> : null\}/);

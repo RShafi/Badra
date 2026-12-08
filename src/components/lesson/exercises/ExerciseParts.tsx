@@ -7,6 +7,7 @@ import type { WordId } from "@/data/types";
 import { LESSON_UI } from "@/data/promptTemplates";
 import { useAudioStatus } from "@/hooks/useAudioStatus";
 import { cn } from "@/lib/cn";
+import { CopyText } from "../CopyText";
 import { FooterAction } from "../LessonFooter";
 import type { ChoiceExercise, OptionState } from "./useChoiceExercise";
 
@@ -251,7 +252,7 @@ export function ExerciseFooter({
         >
           <p className="flex items-center gap-2 font-bold">
             {ex.correct ? <CustomGlyph name="check" size={18} /> : null}
-            {ex.correct ? (headline ?? LESSON_UI.correct) : LESSON_UI.wrong}
+            {ex.correct ? (headline ?? <CopyText line={LESSON_UI.correct} />) : <CopyText line={LESSON_UI.wrong} />}
           </p>
           {feedback ? <div className="text-ink-muted">{feedback}</div> : null}
         </SurfacePlate>

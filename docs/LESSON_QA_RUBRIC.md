@@ -4,7 +4,7 @@ Badra's beginner-first quality bar for a lesson. Every lesson is checked against
 
 **How to run a review:**
 1. `npm run crawl -- <lessonId>` walks every step at 1440x900 and 390x844 in Dev Mode. It writes screenshots and `lesson-dump.md` to `tmp/qa/<lessonId>/`.
-2. Read the dump and look at every screenshot against the five sections below. In Cursor, `/qa-lesson <lessonId>` asks a critic model to do this.
+2. Read the dump and look at every screenshot against the sections below. In Cursor, `/qa-lesson <lessonId>` asks a critic model to do this.
 3. Sort findings into **Must Fix** (breaks a rule below or would confuse a beginner), **Polish** (works, but could read or look better) and **Manual Ear-Check List** (clips to listen to).
 
 The learner is an adult English speaker with no Arabic. They read on a phone first. If a line would make them stop and wonder what a word means, it fails.
@@ -22,8 +22,9 @@ Human-written lesson copy is used verbatim (CLAUDE.md). A finding on owner copy 
   - A short punchy praise line on a mechanical drill ("Nice!", "Got it!") is fine. A named bridge to a later lesson ("In Lesson 2, you'll unlock the rest of this word family") is fine.
   - Component fallbacks follow the same rule. When a step has its own right-answer line, the component shows that line instead of a generic one.
   - `npm run validate` enforces this on lesson, template and UI copy (`vagueCopyErrors` in `src/data/copyLint.ts`). `test-sprint2-lessons.ts` checks the step components' hardcoded strings.
-- **Describe the Arabic, not the UI paint.** Never narrate highlight colors in success feedback ("stand out as gold", "the green {pattern}"): the highlight already shows them. Say what the letters are or do ("{alif} belongs to the {pattern}"). Never pile up three transliterated letter names right before a `{root:..}` token when naming the root itself is cleaner. Write "the core {root:nzr} root is right there inside {definite:nazir}", not "{nun}, {dha}, and {ra} still stand out as gold {root:nzr}".
+- **Describe the Arabic, not the UI paint.** Never narrate highlight colors in success feedback ("stand out as gold", "the green {pattern}"): the highlight already shows them. Say what the letters are or do ("{alif} belongs to the {pattern}"). Never pile up three transliterated letter names right before a `{root:..}` token when naming the root itself is cleaner. Write "the core {root:nzr} root is right there inside {definiteref:nazir}", not "{nun}, {dha}, and {ra} still stand out as gold {root:nzr}".
   - A wrong-answer hint may point to a color the learner can see on screen ("Look at the green {alif} right after the first {root} letter"), because that helps a stuck learner. A right-answer line never does.
+- **Answer boxes render copy, and name words with popovers.** Every feedback, hint, reveal and footnote box renders through `CopyText` / `GlossaryText`, never a raw string: the generic "Yes, that's the right answer." headline and each component's own fallback (Root Spotter's "Root found: {root:ktb}.", the joining, dot and meaning-drift explanations) are copy lines in `promptTemplates.ts`. After Check a known Arabic word is no longer masked, so feedback names it as a popover: `{wordref:id}`, or `{definiteref:id}` for its `الـ` form, never a plain `{word:id}` / `{definite:id}` and never typed Arabic. Isolated letters and letter-shape demos (`{letter:nun}`, `{start:nun}`, `نـ / ـنـ`, `{cluster:maktab:0}`) are not words and stay plain. Prompts shown before Check keep plain tokens, because a popover could give the answer away.
 - **Only direct teaching terms.** Use: letter, dot, short vowel, long vowel, sukun, connecting / non-connecting letter, 3-letter root, word pattern.
 - **No metaphors.** Not boat, hinge, stopper, mold, bridge or wall.
 - **Sentence case** everywhere, including labels and buttons.
@@ -66,8 +67,24 @@ Human-written lesson copy is used verbatim (CLAUDE.md). A finding on owner copy 
 - **No leaked game words.** Garden, planted, forge, vault, ink and glaze never appear.
 - **Tap-to-play only.** Nothing plays when a step opens. The crawl reports any auto-play.
 - **Pacing.** No more than 2 graded steps of one mechanic in a row.
+- **Mini-passages (`L1-P`, `L2-P`).**
+  - **Beat 1 sets the expectation** in plain English. The learner reads a short Arabic scene one sentence at a time, tapping words to hear them. They answer a couple of quick questions. Then they read the full passage with the English and the root and pattern highlights unlocked.
+  - **No full-sentence English before the comprehension check.** Guided sentence beats show tap-to-hear words and "Hear the whole sentence" (word 0 first, shown rightmost), but no Show English toggle. Their prompt reads like "Read this sentence from right to left. Tap any word to hear it, then continue when you've got the gist."
+  - **The comprehension check** keeps its Arabic sentence visible and tap-to-hear, with no English before Check. Its feedback names the passage's words with popovers.
+  - **The full passage read-through comes after the check.** It shows every sentence (every word tap-to-hear), "Hear the full passage", Show / Hide English (hidden at first) and "Highlight roots & patterns" (off at first). The `● Root ● Pattern` key shows only while the highlight is on.
 
-## 5. Audio sanity
+## 5. What the validator guarantees
+
+`npm run validate` must report 0 errors and 0 warnings. It walks every copy string in every manifest step (any depth), every compiled step's copy, the templates and the UI lines, and fails on each of these (`src/data/copyLint.ts`, unit-tested in `test-sprint2-lessons.ts`):
+
+- **Bare Arabic words.** A vetted word typed outside a token, anywhere (`bareArabicWordErrors`). In feedback after Check (`onCorrect`, `hint`, `reveal`), also a plain `{word:id}` / `{definite:id}` where a `{wordref:id}` / `{definiteref:id}` popover belongs. Letter-shape demos and pre-check prompts are exempt.
+- **Robotic fragments.** "Built.", "Matched.", "Spotted.", "Done.", "Placed." (and "Solved.", "Finished.", "Forged.") anywhere in a line, an orphaned "Built. It…", and a line opening on a bare "It" (`vagueCopyErrors`).
+- **UI colour narration in feedback.** "stand out as gold", "as gold", "in gold", "in green" in an `onCorrect`, `hint` or `reveal` (`uiColorNarrationErrors`).
+- **Vague filler.** "comes back once more", "see it again", "at the end" on its own (`at the end of a word` names a place and passes), "later in this lesson" (`vagueCopyErrors`).
+- **Transliteration and glosses.** Quotation marks touching ʿ, ḥ or ẓ, a lone bracketed ʿ (`transliterationQuoteErrors`), and a raw `Arabic (English)` gloss in manifest copy and in any feedback line (`parentheticalGlossErrors`).
+- Plus unknown tokens, glossary terms and clips, typed Arabic, sentence case, game terms, roots named by meaning, and pre-check popover spoilers (`wordRefSpoilers`).
+
+## 6. Audio sanity
 
 - **Flag for a manual ear check:**
   - any single letter, syllable or short word clip longer than **1.5 s**;

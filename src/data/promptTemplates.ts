@@ -31,12 +31,27 @@ export const PROMPT_TEMPLATES = {
   comprehension: "What does this line mean?",
   read_check: "Read the Arabic, then pick what it means.",
   story_read: "Read the whole story from right to left. Tap any word to hear it.",
-  sentence_read: "Read this sentence from right to left. Tap any word to hear it, then check the English.",
+  sentence_read: "Read this sentence from right to left. Tap any word to hear it, then continue when you've got the gist.",
   payoff: "Now all of them, with no hints. Listen and tap each word.",
   /** A spelling build, right after a wrong tap: one clue for the slot being filled (slot 1 is the rightmost). */
   slot_clue: "Not that one. Slot {{slot}} needs {{letter}}.",
   cousin_check: "Which word comes from the same root as {{anchor}} ({{rootLatin}})?",
   sound_duel: "Listen, then tap the sound you heard.",
+  /*
+   * A component's own feedback after Check, used only when a step has no guided copy (`guidedFeedback`).
+   * Copy lines like the rest, so every answer box renders through `CopyText` and names words with popovers.
+   */
+  root_found: "Root found: {{root}}.",
+  root_missed: "Not quite. The root is {{root}}.",
+  joins_yes: "A connecting letter joins the letter after it. These letters never do:",
+  joins_no: "A non-connecting letter never joins the letter after it. These letters never do:",
+  dot_reveal: "{{letter}} has {{dots}}.",
+  meaning_drift: "Meanings can drift a little from the root: {{word}} means “{{english}}”.",
+  cousin_root: "The family root is {{root}}.",
+  impostor_letters: "{{word}} shares some letters, but its root is {{root}}.",
+  impostor_shape: "{{word}} shares a word pattern, but its root is {{root}}.",
+  impostor_role: "{{word}} is the same kind of word, but its root is {{root}}.",
+  impostor_rootless: "{{word}} looks close, but it has no 3-letter root.",
 } as const satisfies Record<string, CopyLine>;
 
 /** Teach-card titles and bodies, by card. */

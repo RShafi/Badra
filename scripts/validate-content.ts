@@ -34,7 +34,16 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, CLIPS_AWAITING_VOICE, contrastAudioKey, passageTokenAudioKey, wordAudioKey } from "../src/data/audioManifest";
 import { copyText, glossaryTerms, glossaryTokenErrors, resolveCopy, rootTokenErrors, wordRefIds, wordTokenErrors, type CopyLine } from "../src/data/copy";
-import { gameTermErrors, gerundRootErrors, parentheticalGlossErrors, soundLabelErrors, transliterationQuoteErrors, vagueCopyErrors } from "../src/data/copyLint";
+import {
+  bareArabicWordErrors,
+  gameTermErrors,
+  gerundRootErrors,
+  parentheticalGlossErrors,
+  soundLabelErrors,
+  transliterationQuoteErrors,
+  uiColorNarrationErrors,
+  vagueCopyErrors,
+} from "../src/data/copyLint";
 import { GLOSSARY, GLOSSARY_IDS, glossaryEntryErrors } from "../src/data/entities/glossary";
 import { LETTERS, LETTER_IDS, letterByGlyph, letterCardLabel } from "../src/data/entities/letters";
 import { PATTERN_ENTITIES, PATTERN_IDS } from "../src/data/entities/patterns";
@@ -266,13 +275,20 @@ function checkLine(where: string, line: CopyLine | undefined, opts: LineOptions 
  * The copy guardrails for active lesson copy: leaked game terms and roots named by meaning everywhere;
  * English glosses after Arabic words in manifest (human-written) copy, where `glosses` is set.
  */
-function lintLine(where: string, line: CopyLine | undefined, opts: { glosses?: boolean } = {}) {
+function lintLine(where: string, line: CopyLine | undefined, opts: { glosses?: boolean; postCheck?: boolean } = {}) {
   if (line === undefined) return;
   for (const msg of gameTermErrors(line)) fail(where, `${msg}: "${line}"`);
   for (const msg of gerundRootErrors(line)) fail(where, `${msg}: "${line}"`);
   for (const msg of vagueCopyErrors(line)) fail(where, `${msg}: "${line}"`);
-  if (opts.glosses) for (const msg of parentheticalGlossErrors(line)) fail(where, `${msg}: "${line}"`);
+  // Answer boxes: known words as popovers (bare typed words anywhere; plain word tokens after Check),
+  // no narrated UI colour, and no `Arabic (English)` gloss in feedback (templates' pre-check prompts excepted).
+  for (const msg of bareArabicWordErrors(line, { postCheck: opts.postCheck })) fail(where, `${msg}: "${line}"`);
+  if (opts.postCheck) for (const msg of uiColorNarrationErrors(line)) fail(where, `${msg}: "${line}"`);
+  if (opts.glosses || opts.postCheck) for (const msg of parentheticalGlossErrors(line)) fail(where, `${msg}: "${line}"`);
 }
+
+/** Copy slots shown only after Check (the answer box): right-answer feedback, the wrong-answer hint, the reveal. */
+export const POST_CHECK_KEYS: ReadonlySet<string> = new Set(["onCorrect", "hint", "wrongHint", "reveal"]);
 
 /** Template copy: check with every `{{param}}` swapped for a neutral stand-in. */
 function checkTemplate(where: string, template: CopyLine | undefined) {
@@ -437,7 +453,8 @@ export function checkCopyStrings(where: string, value: unknown, path = "", copy 
     }
     // Ear-contrast side labels are sound cues, lowercase like the lexicon's own `cue` (`light th`).
     checkLine(`${where} ${path}`, value, path.startsWith("contrastLabels.") ? { lowerStartOk: true } : {});
-    lintLine(`${where} ${path}`, value, { glosses });
+    const key = path.split(".").pop()!.replace(/\[\d+\]$/, "");
+    lintLine(`${where} ${path}`, value, { glosses, postCheck: POST_CHECK_KEYS.has(key) });
     return;
   }
   if (Array.isArray(value)) {

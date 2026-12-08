@@ -156,6 +156,7 @@ function StepBody({ step, onComplete, retry }: StepViewProps) {
         <RootSpotter
           word={step.text ?? word.voweled}
           rootLetters={ROOTS[word.rootId!].letters}
+          rootId={word.rootId!}
           template={wordTemplate(step.wordId)}
           audioKey={step.audioKey ?? wordAudioKey(step.wordId)}
           onComplete={onComplete}

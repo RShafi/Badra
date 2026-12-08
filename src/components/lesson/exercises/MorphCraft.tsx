@@ -13,6 +13,8 @@ import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton, OptionGrid 
 import { useChoiceExercise, type ExerciseProps } from "./useChoiceExercise";
 import { useTapSequence } from "./useTapSequence";
 import { CopyText, promptTitle } from "../CopyText";
+import { fillTemplate, glossInline, tok } from "@/data/copy";
+import { PROMPT_TEMPLATES } from "@/data/promptTemplates";
 import { BuildDone, BuildHelpers, SlotRow, TileTray } from "./BuildParts";
 
 type CraftStep = Extract<LessonStep, { kind: "morph_craft" }>;
@@ -137,10 +139,7 @@ function Deduce({ step, onComplete }: ExerciseProps<DeduceStep>) {
         ex={ex}
         feedback={
           drift ? (
-            <>
-              Meanings can drift a little from the root:{" "}
-              <ArabicText className="mx-0.5 align-middle text-[1.35em] text-ink">{word.voweled}</ArabicText> means “{word.english}”.
-            </>
+            <CopyText line={fillTemplate(PROMPT_TEMPLATES.meaning_drift, { word: tok.wordref(word.id), english: glossInline(word.english) })} />
           ) : undefined
         }
       />

@@ -572,7 +572,7 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
         <SurfacePlate padding="sm" className={cn("flex flex-col gap-1 px-4 text-[15px]", correct ? "text-learn-lip" : "text-error-lip")} aria-live="polite">
           <p className="flex items-center gap-2 font-bold">
             {correct ? <CustomGlyph name="check" size={18} /> : null}
-            {correct ? (guidedHeadline(step.copy, correct) ?? LESSON_UI.correct) : LESSON_UI.wrong}
+            {correct ? (guidedHeadline(step.copy, correct) ?? <CopyText line={LESSON_UI.correct} />) : <CopyText line={LESSON_UI.wrong} />}
           </p>
           {guidedFeedback(step.copy, correct) ? <div className="text-ink-muted">{guidedFeedback(step.copy, correct)}</div> : null}
         </SurfacePlate>

@@ -187,31 +187,30 @@ function HearAllButton({ onClick, label, size = "md", keyHint = false }: { onCli
 /* ---------- One sentence (read_check) ---------- */
 
 /**
- * One vetted sentence: tap any word, or hear it whole (`Space`), in reading order (a joined وَ word plays its
- * own clip). No English unless `english` is given: then a Show / Hide English toggle (hidden at first).
+ * One vetted sentence: tap any word, or hear it whole (`Space`), in reading order (word 0 first, shown rightmost;
+ * a joined وَ word plays its own clip). Never any English: a sentence is read before the comprehension check,
+ * and its English unlocks only in the full passage read-through after it (`StoryPassage`).
  */
-function SentencePlate({ text, english, index, compact = true }: { text: string; english?: string; index?: number; compact?: boolean }) {
+function SentencePlate({ text, index, compact = true }: { text: string; index?: number; compact?: boolean }) {
   const runs = usePhraseRuns();
   const chunks = phraseChunks(phraseWords(text));
   const playAll = () => runs.playAll(0, chunkPlayback(chunks));
-  const [shown, setShown] = useState(false);
   useLessonKeys({ onSpace: playAll });
   return (
     <>
       <SurfacePlate tone="elevated" padding="sm" className="flex w-full flex-col items-center gap-3 px-2 lg:px-4" data-qa="read-sentence" data-sentence={index}>
         <ChunkButtons chunks={chunks} active={runs.activeIn(0)} onWord={runs.playWord} onChunk={(words) => runs.playAll(0, words)} compact={compact} />
-        {english !== undefined ? <EnglishToggle shown={shown} onToggle={() => setShown((v) => !v)} text={english} /> : null}
       </SurfacePlate>
       <HearAllButton onClick={playAll} label={LESSON_UI.hearSentence} keyHint />
     </>
   );
 }
 
-/** One sentence of a lesson's story on its own (a guided read): tap-to-hear words, hear it whole, Show / Hide English. */
+/** One sentence of a lesson's story on its own (a guided read before the comprehension check): tap-to-hear words and hear it whole, no English. */
 export function StorySentence({ lessonId, index }: { lessonId: LessonId; index: number }) {
   const sentence = storySentences(lessonId)[index];
   if (!sentence) return null;
-  return <SentencePlate text={sentence.text} english={sentence.english} index={index} compact={false} />;
+  return <SentencePlate text={sentence.text} index={index} compact={false} />;
 }
 
 /**

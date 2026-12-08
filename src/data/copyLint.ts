@@ -3,7 +3,11 @@
  * returns one message per problem (empty when the line is clean). They guard integrity only: human
  * lesson copy is never rewritten or length-checked.
  */
-import { resolveCopy, type CopyLine } from "./copy";
+import { stripHarakat } from "@/engine/arabicUtils";
+import { resolveCopy, wordTokens, type CopyLine } from "./copy";
+import { definiteForm } from "./entities/lexicon";
+import { WORDS } from "./mvpLexicon";
+import type { WordId } from "./types";
 
 /** Game words left over from the parked Vault game (whole words, any case). */
 const GAME_TERM = /\b(gardens?|planted|forge[ds]?|forging|vaults?|ink|glaze[ds]?)\b/gi;
@@ -21,16 +25,71 @@ export function gameTermErrors(line: CopyLine): string[] {
  * A named bridge to a later lesson ("In Lesson 2, you'll unlock…") is concrete and passes.
  */
 const STATUS_FRAGMENT = /(?:^|[.!?—]\s*)(Built|Matched|Spotted|Done|Placed|Solved|Finished|Forged)[.!](?=\s|$)/g;
+/** A status fragment followed by a bare “It” (“Built. It means…”): the “It” has nothing to point back to. */
+const ORPHANED_IT = /\b(Built|Matched|Spotted|Done|Placed|Solved|Finished|Forged)[.!]\s+(It|It's|It’s)\b/g;
 const BARE_IT_OPENER = /^\s*(It|It's|It’s)\b/;
-const META_FILLER = /\b(comes? back (?:once more|again|later)|once more at the end|(?:see|meet|hear) (?:it|this|that) again|at the end of (?:the|this) lesson|later in (?:the|this) lesson)\b/gi;
+/** “at the end” on its own (“…comes at the end”) is vague; “at the end of a word” names a place and passes. */
+const META_FILLER = /\b(comes? back (?:once more|again|later)|once more at the end|(?:see|meet|hear) (?:it|this|that) again|at the end of (?:the|this) lesson|later in (?:the|this) lesson|at the end(?!\s+of\b))\b/gi;
 
 export function vagueCopyErrors(line: CopyLine): string[] {
   const text = plainText(line);
   return [
     ...[...text.matchAll(STATUS_FRAGMENT)].map(([, word]) => `status fragment "${word}." (write a whole sentence)`),
+    ...[...text.matchAll(ORPHANED_IT)].map(([, word, it]) => `orphaned "${word}. ${it}" (name the word, letter or root)`),
     ...(BARE_IT_OPENER.test(text) ? [`opens on a bare "${text.match(BARE_IT_OPENER)![1]}" (name the word, letter or root)`] : []),
     ...[...text.matchAll(META_FILLER)].map(([phrase]) => `meta-filler "${phrase}" (reinforce the word or meaning instead)`),
   ];
+}
+
+/* ---------- Answer boxes: feedback after Check (docs/LESSON_QA_RUBRIC.md §1) ---------- */
+
+/**
+ * UI colour narrated in feedback (“the root letters stand out as gold”, “shown in green”): the highlight
+ * speaks for itself, so the line says what the letters are (the root, the pattern) instead.
+ */
+const UI_COLOR = /\b(?:stands? out (?:as|in) (?:gold|green)|(?:as|in) (?:gold|green))\b/gi;
+
+export function uiColorNarrationErrors(line: CopyLine): string[] {
+  return [...plainText(line).matchAll(UI_COLOR)].map(([phrase]) => `UI colour narration "${phrase}" (say what the letters are, not their colour)`);
+}
+
+/** A run of Arabic letters, harakat and joiners (typed Arabic outside any token). */
+const ARABIC_RUN = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿‌‍]+/g;
+/** Every vetted word as a learner could meet it bare: its voweled and its `الـ` form, harakat stripped. */
+let wordByBareText: Map<string, WordId> | undefined;
+function lexiconWordFor(run: string): WordId | undefined {
+  if (!wordByBareText) {
+    wordByBareText = new Map();
+    for (const word of Object.values(WORDS)) {
+      wordByBareText.set(stripHarakat(word.voweled), word.id);
+      const definite = definiteForm(word.id);
+      if (definite) wordByBareText.set(stripHarakat(definite), word.id);
+    }
+  }
+  return wordByBareText.get(stripHarakat(run).replace(/[‌‍ـ]/g, ""));
+}
+
+/**
+ * Known Arabic words in an answer box (§1, “Feedback names words with popovers”):
+ * - anywhere, a vetted word typed bare outside a token (`كِتَاب`), rather than a `{wordref:id}` popover;
+ * - in a line shown only after Check (`postCheck`: a step's `onCorrect`, `hint`, `reveal`), a plain `{word:id}` or
+ *   `{definite:id}`: there the word is no longer masked, so it is a `{wordref:id}` / `{definiteref:id}` popover.
+ * Isolated letters and letter-form demos (`{letter:nun}`, `نـ / ـنـ`, `{cluster:maktab:0}`) are never words
+ * and pass; lines shown before Check (prompts, intros, choices) keep plain tokens, since a popover could spoil.
+ */
+export function bareArabicWordErrors(line: CopyLine, opts: { postCheck?: boolean } = {}): string[] {
+  const out: string[] = [];
+  for (const [run] of line.matchAll(ARABIC_RUN)) {
+    const id = lexiconWordFor(run);
+    if (id) out.push(`bare Arabic word "${run}" outside a token: use {wordref:${id}}`);
+  }
+  if (opts.postCheck) {
+    for (const { kind, wordId } of wordTokens(line)) {
+      if (kind === "word") out.push(`plain {word:${wordId}} in feedback after Check: use {wordref:${wordId}} so it is a popover`);
+      if (kind === "definite") out.push(`plain {definite:${wordId}} in feedback after Check: use {definiteref:${wordId}} so it is a popover`);
+    }
+  }
+  return out;
 }
 
 /**

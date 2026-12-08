@@ -7,7 +7,8 @@ import { NON_CONNECTORS, segmentLetters } from "@/engine/arabicUtils";
 import type { LessonStep } from "@/engine/lessonPlan";
 import { cn } from "@/lib/cn";
 import { ExerciseFooter, ExercisePrompt } from "./ExerciseParts";
-import { guidedFeedback, guidedHeadline, promptTitle } from "../CopyText";
+import { CopyText, guidedFeedback, guidedHeadline, promptTitle } from "../CopyText";
+import { PROMPT_TEMPLATES } from "@/data/promptTemplates";
 import { useChoiceExercise, type ExerciseProps } from "./useChoiceExercise";
 
 type Step = Extract<LessonStep, { kind: "join_or_break" }>;
@@ -97,7 +98,7 @@ export function JoinOrBreak({ step, onComplete }: ExerciseProps<Step>) {
         feedback={
           guidedFeedback(step.copy, ex.correct) ?? (
             <span className="flex flex-wrap items-center justify-center gap-x-2">
-              {step.joins ? "A connecting letter: it joins the next letter." : "A non-connecting letter: it never joins the letter after it."} Non-connecting letters:
+              <CopyText line={step.joins ? PROMPT_TEMPLATES.joins_yes : PROMPT_TEMPLATES.joins_no} />
               <ArabicText variant="calligraphy" className="text-xl text-ink">
                 {NON_CONNECTOR_LIST}
               </ArabicText>

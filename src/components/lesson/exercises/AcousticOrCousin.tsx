@@ -3,13 +3,15 @@
 import { ArabicText, WordTile } from "@/components/ceramic";
 import { UiLabelText } from "@/components/UiLabelText";
 import { duelAudioKey } from "@/data/audioManifest";
-import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, GLUE_WORDS, PATTERNS, ROOTS, WORDS } from "@/data/mvpLexicon";
+import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, GLUE_WORDS, ROOTS, WORDS } from "@/data/mvpLexicon";
 import type { CousinOption, ImpostorReason } from "@/data/types";
 import type { LessonStep } from "@/engine/lessonPlan";
 import { getLabel } from "@/lib/uiLabels";
 import { useUiTier } from "@/store/useBadraStore";
 import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton, OptionGrid, TextTileOption } from "./ExerciseParts";
-import { guidedFeedback, promptTitle } from "../CopyText";
+import { CopyText, guidedFeedback, promptTitle } from "../CopyText";
+import { fillTemplate, tok } from "@/data/copy";
+import { PROMPT_TEMPLATES } from "@/data/promptTemplates";
 import { useChoiceExercise, type ExerciseProps } from "./useChoiceExercise";
 
 type DuelStep = Extract<LessonStep, { kind: "acoustic_duel" }>;
@@ -74,22 +76,18 @@ function optionText(option: CousinOption) {
 
 /** Plain-English explanation for an impostor; Arabic parts come from ROOTS / PATTERNS / the data. */
 function ImpostorNote({ option, reason }: { option: CousinOption; reason: ImpostorReason }) {
-  const { voweled, english } = optionText(option);
   const word = option.kind === "word" ? WORDS[option.id] : null;
-  const root = word?.rootId ? ROOTS[word.rootId] : null;
-  const ar = (text: string, tone = "text-ink") => (
-    <ArabicText variant="calligraphy" className={`text-lg ${tone}`}>
-      {text}
-    </ArabicText>
-  );
-  const rootPart = root ? <>, but its root is {ar(root.letters.join("-"), "text-gold-lip")}</> : null;
+  const wordToken = option.kind === "word" ? tok.wordref(option.id) : tok.glue(option.id);
+  const template = !word?.rootId
+    ? PROMPT_TEMPLATES.impostor_rootless
+    : reason === "shared_shape"
+      ? PROMPT_TEMPLATES.impostor_shape
+      : reason === "same_role"
+        ? PROMPT_TEMPLATES.impostor_role
+        : PROMPT_TEMPLATES.impostor_letters;
   return (
-    <li className="flex flex-wrap items-center gap-x-1.5">
-      {ar(voweled)}
-      {reason === "shared_letters" ? <>shares some letters{rootPart}.</> : null}
-      {reason === "shared_shape" && word?.pattern ? <>shares the {ar(PATTERNS[word.pattern])} word pattern{rootPart}.</> : null}
-      {reason === "same_role" ? <>is the same kind of word{rootPart}.</> : null}
-      {reason === "glue_no_root" ? <>looks close, but it&apos;s a glue word (“{english}”) with no root.</> : null}
+    <li>
+      <CopyText line={fillTemplate(template, { word: wordToken, ...(word?.rootId ? { root: tok.root(word.rootId) } : {}) })} />
     </li>
   );
 }
@@ -121,12 +119,8 @@ function Cousin({ step, onComplete }: ExerciseProps<CousinStep>) {
         ex={ex}
         feedback={
           guidedFeedback(step.copy, ex.correct) ?? <ul className="flex flex-col gap-1">
-            <li className="flex flex-wrap items-center gap-x-1.5 font-semibold text-ink">
-              The family root:
-              <ArabicText variant="calligraphy" className="text-xl text-gold-lip">
-                {root.letters.join("-")}
-              </ArabicText>
-              (“{root.core}”)
+            <li className="font-semibold text-ink">
+              <CopyText line={fillTemplate(PROMPT_TEMPLATES.cousin_root, { root: tok.root(anchor.rootId!) })} />
             </li>
             {set.impostors.map((option, i) => (
               <ImpostorNote key={i} option={option} reason={set.impostorReasons[i]} />

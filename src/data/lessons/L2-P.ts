@@ -3,7 +3,7 @@ import type { LessonManifest } from "./types";
 /**
  * Lesson 2-P, the Chapter 2 finale (SPEC §12R): a calm opener naming the three Chapter 2 roots, a
  * three-sentence scene read one sentence at a time (tap-to-hear words, "Hear the whole sentence" in reading
- * order, English hidden until asked), two story-meaning questions, the whole scene together (one "Hear the
+ * order, no English before the comprehension check), two story-meaning questions, the whole scene together (one "Hear the
  * full passage", one Show / Hide English, an optional roots-and-patterns highlight with its key), and the
  * three Chapter 2 families as one root-to-family stack. The scene is `LessonNode.story` in `mvpCurriculum.ts`:
  *   1. النَّاظِر فِي المَعْلَم — The observer is at the landmark.
@@ -19,24 +19,24 @@ export const L2_P: LessonManifest = {
     {
       kind: "preview",
       rootIds: ["alm", "hfz", "nzr"],
-      note: "You've learned every {root} and {pattern} in Chapters 1 and 2. Next, you'll read a short three-sentence Arabic scene—one sentence at a time—using only words you already know.",
+      note: "You've learned every {root} and {pattern} in Chapters 1 and 2. Next, you'll read a short three-sentence Arabic scene using only words you already know. You'll read it one sentence at a time, tapping any word to hear it, then answer two quick questions. Finally, you'll read the whole passage with the English and the {root} and {pattern} highlights unlocked.",
     },
     // 2–4. Guided reads: one sentence each, tap-to-hear words, "Hear the whole sentence" (word 0 first,
-    // shown rightmost), Show / Hide English hidden at first.
+    // shown rightmost). No English before the comprehension check: it unlocks in the full passage (Beat 6).
     {
       kind: "sentence_read",
       sentence: 0,
-      note: "Read this first sentence from right to left. Tap any word to hear it, then reveal the English when you're ready.",
+      note: "Read this first sentence from right to left. Tap any word to hear it, then continue when you've got the gist.",
     },
     {
       kind: "sentence_read",
       sentence: 1,
-      note: "Read the next sentence from right to left. Tap any word for a quick reminder, then check the English.",
+      note: "Read the next sentence from right to left. Tap any word to hear it, then continue when you've got the gist.",
     },
     {
       kind: "sentence_read",
       sentence: 2,
-      note: "Read the final sentence from right to left to complete the scene, then check the English.",
+      note: "Read the final sentence from right to left to complete the scene. Tap any word to hear it, then continue when you've got the gist.",
     },
     // 5. Comprehension: two story questions, one at a time, each above its tap-to-hear sentence (no English).
     {
@@ -54,7 +54,7 @@ export const L2_P: LessonManifest = {
           prompt: "Who opened the book?",
           choices: ["The observer and the writer", "The guardian and the scholar", "The writer and the scholar"],
           hint: "The two words right after {wordref:fataha} name who opened the book: the first comes from {root:nzr}, and the one joined to {wa} comes from {root:ktb}.",
-          onCorrect: "Exactly—{definite:nazir} and {wordref:katib}, linked by {wa}, opened the book together.",
+          onCorrect: "Exactly—{definiteref:nazir} and {wordref:katib}, linked by {wa}, opened the book together.",
         },
       ],
     },
@@ -64,7 +64,7 @@ export const L2_P: LessonManifest = {
       kind: "story_read",
       fullPassage: true,
       highlight: true,
-      note: "Read the full scene from start to finish. Tap any word if you want a quick reminder, or listen to the whole passage straight through.",
+      note: "Read the full scene from start to finish. Tap any word if you want a quick reminder, or listen to the whole passage straight through. The English and the {root} and {pattern} highlights are unlocked now.",
     },
     // 7. Chapter 2 summary: the three families as one root-to-family stack (root on top, one row per word).
     {

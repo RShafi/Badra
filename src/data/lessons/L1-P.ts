@@ -3,7 +3,8 @@ import type { LessonManifest } from "./types";
 /**
  * Lesson 1-P, the Chapter 1 finale: a word refresher, the last vowel pair (ـِ + ي → ـِي), a listening pick,
  * the person pattern carried across both roots, the sight word هٰذَا, then a four-sentence story read one
- * sentence at a time and all together, an ear check across both roots (the FSRS signal for its words) and
+ * sentence at a time (each sentence tap-to-hear with its own meaning check, no English before it) and then all
+ * together (English and the roots-and-patterns highlight unlocked), an ear check across both roots (the FSRS signal for its words) and
  * both word families side by side with the everyday words. Every line of copy is the human-written brief,
  * verbatim (Arabic as `{kind:id}` tokens; roots by their letters, `{root:ktb}` / `{root:fth}`). The story's
  * sentences are owner-vetted text in `mvpCurriculum.ts` (`story`), read by `read_check` / `story_read`.
@@ -15,7 +16,7 @@ export const L1_P: LessonManifest = {
     {
       kind: "preview",
       words: ["katib", "miftah", "bab", "maktab", "kitab"],
-      note: "Welcome to the Chapter 1 finale. Today you'll learn one last vowel pair and read your first full Arabic mini-passage using the two {root|roots} you unlocked: {root:ktb} and {root:fth}. Tap any word for a quick refresher.",
+      note: "Welcome to the Chapter 1 finale. Today you'll learn one last vowel pair, then read your first Arabic mini-passage using the two {root|roots} you unlocked: {root:ktb} and {root:fth}. You'll read it one sentence at a time, tapping any word to hear it, and answer a quick question about each sentence. Then you'll read the whole passage with the English and the {root} and {pattern} highlights unlocked. Tap any word for a quick refresher.",
     },
     // 2. The i-pair card: ـِ · ي · ـِي, three tap-to-hear cards side by side.
     {
@@ -88,10 +89,14 @@ export const L1_P: LessonManifest = {
       hint: "{wordref:maktub} describes something already written, and it follows {wordref:kitab} to tell you which book.",
       onCorrect: "Exactly—in Arabic, describing words like {wordref:maktub} come right after the noun they describe.",
     },
-    // 10. The whole story: every sentence with its own Play, every word tap-to-hear, Show / Hide English.
+    // 10. The whole story, after every sentence's check: every word tap-to-hear, one "Hear the full passage"
+    // (every sentence in reading order), Show / Hide English (hidden at first) and the roots-and-patterns
+    // highlight (off at first; the key shows only while it is on).
     {
       kind: "story_read",
-      note: "Here is the whole story together. Try reading all four sentences from right to left on your own before toggling the English translation.",
+      fullPassage: true,
+      highlight: true,
+      note: "Here is the whole story together. Try reading all four sentences from right to left on your own before you show the English or highlight the {root|roots} and {pattern|patterns}.",
     },
     // 11. Payoff across both roots (FSRS signal for these words).
     {
