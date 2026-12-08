@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { ArabicRoles, ArabicSegments, ArabicText, CeramicButton, CustomGlyph, ROLE_TONE, SurfacePlate, WordTile } from "@/components/ceramic";
 import { ARTICLE_AUDIO_KEY, definiteAudioKey, glueAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
 import { definiteForm } from "@/data/entities/lexicon";
@@ -32,7 +32,7 @@ import { PatternLegend, PatternWord, firstGloss } from "./PatternWord";
 import { RoleKey } from "@/components/ui/RoleKey";
 import { FooterAction } from "./LessonFooter";
 import { TeachFrame } from "./TeachBeat";
-import { EnglishToggle, RootLetterRow, StoryPassage, pause, useAlive, usePhraseRuns } from "./ReadAlong";
+import { EnglishToggle, PLAYING, RootLetterRow, StoryPassage, pause, useAlive, usePhraseRuns } from "./ReadAlong";
 
 export { EnglishToggle };
 
@@ -105,7 +105,7 @@ function RootsPlate({ rootIds }: { rootIds: readonly RootId[] }) {
         const lessons = LESSONS.filter((l) => l.rootFocus === id).map((l) => lessonLabel(l.id));
         return (
           <SurfacePlate key={id} padding="sm" className="flex max-w-44 min-w-0 flex-1 basis-0 flex-col items-center gap-0.5 px-2 lg:px-4" data-qa="preview-root" data-root={id}>
-            <RootRef rootId={id} text={ROOTS[id].letters.join("-")} arClassName="mx-0 text-[32px]! text-ink! lg:text-[36px]!" />
+            <RootRef rootId={id} text={ROOTS[id].letters.join("-")} arClassName="mx-0 text-[32px]! text-ink! lg:text-[36px]!" heading />
             <span dir="ltr" className="text-center text-xs leading-tight font-semibold text-ink-muted">
               {lessons.length > 1 ? `Lessons ${lessons.join(" and ")}` : `Lesson ${lessons[0]}`}
             </span>
@@ -166,7 +166,7 @@ function FamilyGrid({ families, extras }: Pick<Extract<StoryDisplay, { type: "fa
         {families.map((f, i) => [
           // Each root heading opens its own root popover (letters, core meaning, its words taught so far).
           <span key={`root-${f.rootId}`} className="flex justify-center" data-qa="family-root" data-root={f.rootId}>
-            <RootRef rootId={f.rootId} text={ROOTS[f.rootId].letters.join("-")} arClassName="mx-0 text-[30px]! text-gold-lip! lg:text-[34px]!" />
+            <RootRef rootId={f.rootId} text={ROOTS[f.rootId].letters.join("-")} arClassName="mx-0 text-[30px]! text-gold-lip! lg:text-[34px]!" heading />
           </span>,
           between && i === 0 ? <span key="root-gap" aria-hidden /> : null,
         ])}
@@ -190,9 +190,10 @@ function FamilyGrid({ families, extras }: Pick<Extract<StoryDisplay, { type: "fa
 /**
  * Root families as one scannable stack (same layout at every width, one column, never a grid): for each
  * family, the gold root on top with a muted subtitle, then one full-width tap-to-hear row per word (role label
- * and gloss on the left, the word on the right, root letters gold and pattern letters green, with a speaker);
- * then one Root / Pattern key under all of them. The labels are the manifest's human copy. Nothing plays
- * until a row is tapped.
+ * and gloss on the left, the word on the right, root letters gold and pattern letters green, with a speaker).
+ * The Root / Pattern key sits right under the first row that draws both colors, where the learner first needs
+ * it. Each root plate opens the same root popover as a story preview's root card (letters, core meaning, its
+ * words). The labels are the manifest's human copy. Nothing plays until a row is tapped.
  */
 function FamilyStackView({
   families,
@@ -203,6 +204,12 @@ function FamilyStackView({
   stack: FamilyStack;
   extras?: Extract<StoryDisplay, { type: "families" }>["extras"];
 }) {
+  const rowText = (id: WordId) => (stack.rows[id]?.definite ? definiteForm(id) : null) ?? WORDS[id].voweled;
+  const twoColors = (id: WordId) => {
+    const roles = new Set(wordLetterRoles(id, rowText(id)).map((c) => c.role));
+    return roles.has("root") && roles.has("pattern");
+  };
+  const keyAfter = families.flatMap((f) => stackRowIds(f.wordIds)).find(twoColors);
   return (
     <div className={cn("flex w-full max-w-xl min-w-0 flex-col items-stretch", families.length > 1 ? "gap-6" : "gap-3")} data-qa="family-stack">
       {families.map((f) => (
@@ -212,32 +219,35 @@ function FamilyStackView({
           wordIds={f.wordIds}
           subtitle={typeof stack.subtitle === "string" ? stack.subtitle : (stack.subtitle[f.rootId] ?? "")}
           rows={stack.rows}
+          keyAfter={keyAfter}
         />
       ))}
-      <RoleKey className="pt-1" />
       {extras ? <EverydayWords extras={extras} /> : null}
     </div>
   );
 }
 
-/** One family of a stack: its root plate, then its rows. */
-function FamilyStackFamily({ rootId, wordIds, subtitle, rows }: { rootId: RootId; wordIds: readonly WordId[]; subtitle: CopyLine; rows: FamilyStack["rows"] }) {
+/** A stack family's rows in the shared pattern order (verb, then each pattern), like every family wrap-up. */
+const stackRowIds = (wordIds: readonly WordId[]): WordId[] => familyPatternRows([{ wordIds }]).flatMap((r) => r.cells.filter((id): id is WordId => id !== null));
+
+/** One family of a stack: its root plate (a root popover), then its rows; `keyAfter`: the row the Root / Pattern key follows. */
+function FamilyStackFamily({ rootId, wordIds, subtitle, rows, keyAfter }: { rootId: RootId; wordIds: readonly WordId[]; subtitle: CopyLine; rows: FamilyStack["rows"]; keyAfter?: WordId }) {
   const stack = { subtitle, rows };
   return (
     <section className="flex min-w-0 flex-col items-stretch gap-3" data-qa="family-stack-family" data-root={rootId}>
       <SurfacePlate padding="sm" className="flex flex-col items-center gap-0.5 px-4 text-center" data-qa="family-root" data-root={rootId}>
-        {/* The root letters, right to left, with an English-font separator so the dots never read as nuqta. */}
-        <RootLetterRow rootId={rootId} />
+        {/* The root letters, right to left, with an English-font separator so the dots never read as nuqta; tap for the root popover. */}
+        <RootRef rootId={rootId} heading trigger={<RootLetterRow rootId={rootId} />} />
         <CopyText line={stack.subtitle} className="text-sm font-semibold text-ink-muted" />
       </SurfacePlate>
       {/* Rows follow the shared pattern order (verb, then each pattern), like every family wrap-up. */}
-      {familyPatternRows([{ wordIds }]).flatMap((r) => r.cells.filter((id): id is WordId => id !== null)).map((id) => {
+      {stackRowIds(wordIds).map((id) => {
         const row = stack.rows[id];
         // A definite row shows the vetted definite form (النَّاظِر: الـ plain ink, root gold, pattern green) and plays its clip.
         const definite = row?.definite ? definiteForm(id) : null;
         const text = definite ?? WORDS[id].voweled;
         const key = (definite ? definiteAudioKey(id) : null) ?? wordAudioKey(id);
-        return (
+        const tile = (
           <CeramicButton
             key={id}
             variant="neutral"
@@ -262,6 +272,13 @@ function FamilyStackFamily({ rootId, wordIds, subtitle, rows }: { rootId: RootId
               <ArabicRoles className="text-[36px] text-ink lg:text-[44px]" roles={wordLetterRoles(id, text)} show={["root", "pattern"]} />
             </span>
           </CeramicButton>
+        );
+        if (id !== keyAfter) return tile;
+        return (
+          <Fragment key={id}>
+            {tile}
+            <RoleKey />
+          </Fragment>
         );
       })}
     </section>
@@ -410,9 +427,9 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
                 data-qa="phrase-word"
                 data-index={chunk.words[0].index}
                 data-active={on ? "1" : undefined}
-                className={cn("px-3", on && "bg-[color-mix(in_srgb,var(--learn)_14%,var(--surface-elevated))]")}
+                className={cn("px-3", on && PLAYING)}
               >
-                <ArabicText className={cn("text-[28px] lg:text-[32px]", on && "text-learn")}>{chunk.text}</ArabicText>
+                <ArabicText className="text-[28px] text-ink lg:text-[32px]">{chunk.text}</ArabicText>
               </CeramicButton>
             );
             if (lookup) {

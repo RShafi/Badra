@@ -19,15 +19,15 @@ export const L1_P: LessonManifest = {
     {
       kind: "teach_vowel_pair",
       pair: "i",
-      note: "You've already seen {fi} in phrases—now see how it works. A {kasra} ({vowel:kasra}) makes a short 'i'. Put {ya} ({letter:ya}) right after it, and they team up to stretch it into a long 'ī'. Tap each card to hear the difference.",
+      note: "You've already seen {fi} in phrases—here's how its long 'ī' works. Tap each speaker to hear the difference.",
     },
     // 2. Audio pick: فِي or فَاتِح (Arabic-only tiles, prominent Play).
     {
       kind: "listen_pick",
       target: { glue: "fi" },
       options: [{ glue: "fi" }, { word: "fatih" }],
-      prompt: "Both words start with {fa}, but one uses {ya} to make a long 'ī' sound. Tap play and pick the word you hear.",
-      hint: "Listen for the long 'ī' in {fi} versus the {alif} ('ā') at the start of {wordref:fatih}.",
+      prompt: "Listen and choose the word you hear.",
+      hint: "Listen for the long 'ī' in {fi} versus the long 'ā' in {wordref:fatih}.",
       onCorrect: "Exactly—{kasra} plus {ya} stretches the vowel into 'fī'.",
     },
     // 3. Pattern transfer: كَاتِب and فَاتِح side by side, root gold, pattern green.
@@ -36,8 +36,8 @@ export const L1_P: LessonManifest = {
       show: { pair: ["katib", "fatih"] },
       choices: ["A person who does the action", "A tool used for the action", "A place where it happens"],
       prompt: "Both words share the same {pattern}. What do they both describe?",
-      hint: "Look at the green {alif} right after the first {root} letter—that's the person {pattern} from Lesson 2.",
-      onCorrect: "Right—an {alif} right after the first {root} letter turns both {root|roots} into a person: a writer and an opener.",
+      hint: "Look at the whole {pattern} both words share: an {alif} after the first {root} letter and a {kasra} under the second. You met it in Lesson 2.",
+      onCorrect: "Right—{wordref:katib} and {wordref:fatih} share one {pattern}: an {alif} after the first {root} letter and a {kasra} under the second. It names the person who does the action: a writer and an opener.",
     },
     // 4. Sight word هٰذَا: a tap-to-hear card, then a 2-tile check (هٰذَا or فِي).
     {
@@ -47,14 +47,14 @@ export const L1_P: LessonManifest = {
       introduces: ["hatha"],
       note: "Before we read the story, meet one last everyday glue word: {hatha} means 'this'. You'll learn its letters later—for now, learn it on sight just like {wordref:bab}. Tap to hear it.",
       prompt: "Tap play and pick the word that means 'this'",
-      hint: "That's {fi} ('in'). Listen for 'hādhā' and pick {hatha}.",
+      hint: "That's {fi}. Listen for 'hādhā' and pick {hatha}.",
       onCorrect: "Got it!",
     },
     // 5. Story Beat 1: framing. Both Chapter 1 roots in neutral ink (each a root popover); nothing from the story.
     {
       kind: "preview",
       rootIds: ["ktb", "fth"],
-      note: "Time to put Chapter 1 to work. You'll read a short four-sentence Arabic scene one line at a time—toggle the Root lens anytime if you want a hint, answer two quick checks as the scene unfolds, and unlock the full English once the scene is complete.",
+      note: "Read a four-sentence Chapter 1 scene one line at a time, with the Root lens if you want a hint. Answer two quick checks, then reveal the English for the whole scene.",
     },
     // 6. Story Beat 2: sentence 1 (فَتَحَ الكَاتِب البَاب) + a light story check.
     {
@@ -64,8 +64,8 @@ export const L1_P: LessonManifest = {
       check: {
         prompt: "Who did the opening in this first sentence?",
         choices: ["The writer", "The opener", "The door"],
-        hint: "Turn on the Root lens and check the word right after {wordref:fataha}: {wordref:katib} comes from {root:ktb}, so it names the person who writes.",
-        onCorrect: "Spot on—Arabic puts the action ({wordref:fataha}) first, followed by who did it ({wordref:katib}).",
+        hint: "Turn on the Root lens and tap the word right after {wordref:fataha} to see its {root}.",
+        onCorrect: "Spot on—this sentence starts with the action, {wordref:fataha}, followed by who did it: {definiteref:katib}.",
       },
     },
     // 7–8. Story Beat 3: the scene unfolds (هٰذَا البَاب مَفْتُوح, then الكَاتِب فِي المَكْتَب), pure reading, no question.
@@ -87,8 +87,8 @@ export const L1_P: LessonManifest = {
       check: {
         prompt: "Look closely at the first two words—what is in the office?",
         choices: ["The written book", "The open key", "The writer's door"],
-        hint: "Turn on the Root lens and tap the second word: {wordref:maktub} describes something already written, and it follows {wordref:kitab} to tell you which book.",
-        onCorrect: "Exactly—in Arabic, describing words like {wordref:maktub} come right after the noun they describe.",
+        hint: "Turn on the Root lens and tap the first two words to see the {root} they share.",
+        onCorrect: "Exactly—in Arabic, describing words like {definiteref:maktub} come right after the noun they describe.",
       },
     },
     // 10. Story Beat 5: the victory read. Every sentence, "Hear the whole story", the Root lens and Show / Hide English (both off at first).

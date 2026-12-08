@@ -389,6 +389,17 @@
   - Docs: SPEC §12T (+ pointers in the lesson map, §12L, §12R), rubric §4 / §5, CLAUDE.md. Crawl: Root lens and root-nudge states per step.
   - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 131/131, Vault 22/22, tsc, eslint (`src`, `scripts`, `next.config.ts`), `npm run build`, `npm run crawl -- L1-P` and `-- L2-P`: 0 console errors, 0 hydration warnings, 0 overflow, 0 auto-play at 1440x900 and 390x844 (only the existing `hafiz` clip flagged). No audio generated; `AUDIO_VERSION` stays `10`.
 
+- [x] `S9-40` Owner review of L1-P / L2-P: no spoilers before a check, sentence-true feedback, neutral playback, readable line breaks, shorter intros, keys and root lookups where needed (SPEC §12T "Owner review fixes").
+  - L1-P step 2 prompt "Listen and choose the word you hear."; step 3 pair tiles named by their Arabic (no English aria-label) and the whole person pattern in its hint / why; step 4 teaches هٰذَا, then hides the card before the check (two phases for any listening pick that `introduces` a sight word), no raw `('in')` gloss.
+  - Feedback: step 6 why "this sentence starts with … فَتَحَ … الكَاتِب"; one-clue Root lens hints in L1-P 6 / 9 and L2-P 2 / 4; why-lines keep the sentence's forms (`{definiteref:malam}`, `{definiteref:maktub}`, new `{waref:katib}` = وَالكَاتِب via `joinedWaForm`).
+  - Root lens on بَاب / glue words: "You learned this as a whole word."
+  - Playback mark: an ink outline on a sand tile (`PLAYING`), Arabic in neutral ink, in story beats, the victory read and phrase cards.
+  - Line breaks: `chunkLineGroups` keeps فِي / هٰذَا with the next word; rows start right, continuation rows right-aligned, a one-row sentence centered.
+  - Intros: L1-P step 1 one line ("Tap each speaker…"), vowel-pair cards stacked on phones (every pair); both framing lines two short sentences.
+  - Family stacks: the key right under the first two-color row; root plates open the root popover; preview / grid / stack root headings draw the popover's dotted line under the letters (closes QA-39).
+  - Tests: a new review-fix test; the L1-P / L2-P copy assertions and the story-check rule (one clue, sentence-true why) updated. Crawl: a sight word's check phase (`-check.png`, warns if the card stays).
+  - Verify: see the commit summary.
+
 ## Sprint 10: Daily Warm-Up, 2× Root Mastery Boost & Root Mastery tiers (SPEC §13)
 - [x] `S10-1` Root Mastery engine (`rootMastery.ts`): earned 0★–3★ tiers per root, +20% clean-run bonus with no penalty for help, 7-day grace then gentle decay with a 1★ / 2★ floor, Muscle Memory (1.5× back to the peak), stacking capped at 3×, `SessionMasterySummary`; saved in `GameState.mastery` (old saves seeded from their lessons).
 - [x] `S10-2` 60-minute 2× Root Mastery Boost: once per local day from the first finished warm-up, never restarted or extended the same day, honored for a lesson that started while it ran; live `BoostPill` in the top bar, rail and Home card.
@@ -577,15 +588,21 @@
   - the `ع-ل-م` stack rows ("Knowing · Knowledge"; Action / He knew, Person / A scholar, Place pattern / A landmark, Already done / Known);
   - the wrap-up line ("That's Chapter 2 done. Keep every word fresh with a quick daily review.").
   Ear check `wa_al_katib` inside sentence 3 ("Hear the whole sentence"). The same pre-pausal Sprint 4 batch still holds the Chapter 2 word clips `alim`, `alima`, `hafiz` (1.52 s, flagged by every crawl), `hafiza`, `mahfuz`, `malam`, `malum`, `minzar`, `nazara`, `nazir`, every `*_phrase` clip, `glue_min` and the duel clips. Ear-check them, and re-voice any with a trailing vowel (`--force --keys=…`, then bump `AUDIO_VERSION`).
-- [ ] `QA-38` (awaiting sign-off, S9-39) Owner review of the progressive-story copy that was not in the brief:
+- [ ] `QA-38` (awaiting sign-off, S9-39; partly superseded by the S9-40 review, which rewrote the framing lines, the L1-P sentence-1 why and every story-check hint) Owner review of the progressive-story copy that was not in the brief:
   - "Root lens" in sentence case everywhere (the brief wrote "Root Lens"; the validator requires sentence case);
   - the framing line ends "…and unlock the full English once the scene is complete." ("at the end" is on the vague-filler list), and L1-P's says "four-sentence";
   - L1-P sentence 1's check is now "Who did the opening in this first sentence?" (The writer / The opener / The door): the old right answer was the sentence's own English;
   - L1-P's sentence 1 prompt and both checks' hints now point to the Root lens;
   - the L2-P checks ("Where does this first line take place?", "Who opened the book?") with their hints and right-answer lines;
   - the L1-P stack rows and subtitles ("Writing · Written things", "Opening · Unlocking"; Thing / A book, Tool pattern / A key, …).
-- [ ] `QA-39` (found in S9-39) The L2-P framing card's root popover triggers draw a dotted underline through the root letters on mobile (pre-existing since §12R).
-
+- [x] `QA-39` (found in S9-39, fixed in S9-40) The L2-P framing card's root popover triggers drew a dotted underline through the root letters on mobile: root headings now use `RootRef` `heading` (a dotted line under the whole letter row).
+- [ ] `QA-40` (awaiting sign-off, S9-40) Owner review of the wording written for the review fixes (the review set the direction, not the exact text):
+  - L1-P step 1: "You've already seen فِي in phrases—here's how its long 'ī' works. Tap each speaker to hear the difference.";
+  - L1-P step 2 hint: "…versus the long 'ā' in فَاتِح" (the old "the alif at the start of فَاتِح" put the alif in the wrong place);
+  - L1-P step 3 hint and why (the alif-plus-kasra person pattern);
+  - both framing lines ("Read a four- / three-sentence Chapter N scene one line at a time, with the Root lens if you want a hint. Answer two quick checks, then reveal the English for the whole scene.");
+  - the one-clue hints ("Turn on the Root lens and tap … to see its root") and the why-lines "النَّاظِر فِي المَعْلَم: the observer is at the landmark." / "النَّاظِر وَالكَاتِب: the observer and the writer opened the book together.";
+  - "Sight word" as the eyebrow of هٰذَا's teach phase.
 - [ ] `QA-41` (awaiting sign-off, S10) Owner review of the warm-up and mastery wording (`MASTERY_UI`) and its numbers:
   - The brief's names are kept ("Daily Warm-Up", "Start Warm-Up", "2× Mastery · 54m left") with "Warm-Up" and "Boost" added to the sentence-case product names; the handoff clock reads "2× Root Mastery active · 59:58" (sentence case, not "Active").
   - Lines written here: the boost-active title and body, "Today's warm-up is done", the miss hints ("The word you heard was …", "… comes from …. Tap the root to see its core idea."), "Your roots are sharper", the boost notes on the handoff.

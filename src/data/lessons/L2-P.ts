@@ -20,7 +20,7 @@ export const L2_P: LessonManifest = {
     {
       kind: "preview",
       rootIds: ["alm", "hfz", "nzr"],
-      note: "Time to put Chapter 2 to work. You'll read a short three-sentence Arabic scene one line at a time—toggle the Root lens anytime if you want a hint, answer two quick checks as the scene unfolds, and unlock the full English once the scene is complete.",
+      note: "Read a three-sentence Chapter 2 scene one line at a time, with the Root lens if you want a hint. Answer two quick checks, then reveal the English for the whole scene.",
     },
     // 2. Sentence 1 + a light story check (where the scene takes place).
     {
@@ -30,8 +30,8 @@ export const L2_P: LessonManifest = {
       check: {
         prompt: "Where does this first line take place?",
         choices: ["At the landmark", "In the office", "At the door"],
-        hint: "Turn on the Root lens and tap the word after {fi}: {wordref:malam} comes from {root:alm}, and the {cluster:malam:0} at its start marks a place.",
-        onCorrect: "Right—{definiteref:nazir} is {fi} {wordref:malam}, so the observer is at the landmark.",
+        hint: "Turn on the Root lens and tap the word after {fi} to see its {root}.",
+        onCorrect: "Right—{definiteref:nazir} {fi} {definiteref:malam}: the observer is at the landmark.",
       },
     },
     // 3. Sentence 2: the scene unfolds (sentence 1 dimmed above), pure reading, no question.
@@ -48,8 +48,8 @@ export const L2_P: LessonManifest = {
       check: {
         prompt: "Who opened the book?",
         choices: ["The observer and the writer", "The guardian and the scholar", "The writer and the scholar"],
-        hint: "Turn on the Root lens and tap the two words right after {wordref:fataha}: the first comes from {root:nzr}, and the one joined to {wa} comes from {root:ktb}.",
-        onCorrect: "Exactly—{definiteref:nazir} and {wordref:katib}, linked by {wa}, opened the book together.",
+        hint: "Turn on the Root lens and tap the two words right after {wordref:fataha} to see their {root|roots}.",
+        onCorrect: "Exactly—{definiteref:nazir} {waref:katib}: the observer and the writer opened the book together.",
       },
     },
     // 5. The victory read: every sentence, "Hear the whole story", the Root lens and Show / Hide English (both off at first).

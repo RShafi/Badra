@@ -122,6 +122,30 @@ export function definiteForm(wordId: WordId): string | null {
   return null;
 }
 
+/**
+ * The word joined to a proclitic `وَ` exactly as a story or phrase card shows it: `وَ` + the word's next token
+ * in vetted text (its `الـ` form or the word itself) written with no space, e.g. `katib` → وَالكَاتِب. A pure join
+ * of vetted tokens (`phraseChunks` draws the same text); `null` when no vetted text puts `وَ` before the word.
+ */
+export function joinedWaForm(wordId: WordId): string | null {
+  const word = WORDS[wordId];
+  const bare = (t: string) => t.replace(/ّ/gu, "");
+  const texts = [
+    ...WORD_IDS.map((id) => WORDS[id].phraseVoweled ?? ""),
+    ...Object.values(STORIES).flatMap((s) => (s ? s.sentences.map((x) => x.text) : [])),
+  ];
+  for (const text of texts) {
+    const tokens = text.split(/\s+/).map(stripPunctuation);
+    for (let i = 0; i + 1 < tokens.length; i++) {
+      if (tokens[i] !== GLUE_WORDS.wa.text) continue;
+      const next = tokens[i + 1];
+      const { stem } = splitDefiniteArticle(next);
+      if (bare(stem) === bare(word.voweled)) return `${tokens[i]}${next}`;
+    }
+  }
+  return null;
+}
+
 export type LexRef = { word: WordId; glue?: never } | { glue: GlueId; word?: never };
 
 /** The vetted Arabic of a word or glue word. */

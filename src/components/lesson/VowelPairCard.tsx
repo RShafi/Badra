@@ -11,7 +11,8 @@ import { CopyText } from "./CopyText";
  * The 3-part vowel card (SPEC §12): a short-vowel mark · its long-vowel letter on its own · the two
  * together as a long vowel. Every example is a vetted letter, a cluster slice of a vetted word, a word
  * or a glue word (`entities/vowels.ts`), and each plays only when tapped. A pair whose parts all carry a
- * short `label` shows them side by side as three cards; otherwise each part is a full-width row. Labels and
+ * short `label` shows them side by side as three cards from `sm` up and stacked as three full-width rows on a
+ * phone (glyph, label, speaker), so nothing is squeezed at 390px; otherwise each part is a full-width row. Labels and
  * explanations are copy lines (`CopyText`), so any Arabic in them is a token with its popover.
  */
 export function VowelPairCard({ pairId }: { pairId: VowelPairId }) {
@@ -25,16 +26,18 @@ export function VowelPairCard({ pairId }: { pairId: VowelPairId }) {
   const columns = parts.every((p) => p.part.label);
 
   return (
-    <ol className={cn(columns ? "grid grid-cols-3 gap-2 lg:gap-3" : "flex flex-col gap-2.5")} aria-label="Vowel pair" data-qa="vowel-pair" data-pair={pairId} data-layout={columns ? "columns" : "rows"}>
+    <ol className={cn(columns ? "grid grid-cols-1 gap-2 sm:grid-cols-3 lg:gap-3" : "flex flex-col gap-2.5")} aria-label="Vowel pair" data-qa="vowel-pair" data-pair={pairId} data-layout={columns ? "columns" : "rows"}>
       {parts.map(({ key, caption, part, examples, badge }, i) =>
         columns ? (
           <li key={key} className="flex">
-            <SurfacePlate padding="sm" className="flex w-full flex-col items-center gap-1.5 px-1.5 py-3 text-center lg:px-3" data-part={key}>
-              <ArabicText className="text-[40px] text-learn lg:text-[48px]">{part.glyph}</ArabicText>
-              {part.label ? <CopyText line={part.label} className="block text-[13px] leading-tight font-extrabold text-ink lg:text-[15px]" /> : null}
-              {badge ? <Badge text={badge} compact /> : null}
-              {part.explanation ? <CopyText line={part.explanation} className="block text-xs leading-snug text-ink-muted lg:text-sm" /> : null}
-              <div dir="rtl" className="mt-auto flex flex-wrap justify-center gap-1.5 pt-1">
+            <SurfacePlate padding="sm" className="flex w-full items-center gap-3 px-3 py-2 sm:flex-col sm:gap-1.5 sm:px-1.5 sm:py-3 sm:text-center lg:px-3" data-part={key}>
+              <ArabicText className="w-12 shrink-0 text-center text-[40px] text-learn sm:w-auto lg:text-[48px]">{part.glyph}</ArabicText>
+              <span className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-none sm:items-center">
+                {part.label ? <CopyText line={part.label} className="block text-[14px] leading-tight font-extrabold text-ink sm:text-[13px] lg:text-[15px]" /> : null}
+                {badge ? <Badge text={badge} compact /> : null}
+                {part.explanation ? <CopyText line={part.explanation} className="block text-xs leading-snug text-ink-muted lg:text-sm" /> : null}
+              </span>
+              <div dir="rtl" className="flex shrink-0 flex-wrap justify-center gap-1.5 sm:mt-auto sm:pt-1">
                 {examples.map((example, j) => (
                   <ExampleButton key={j} example={example} />
                 ))}

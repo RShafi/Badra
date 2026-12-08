@@ -14,7 +14,7 @@ import { storySentences, type LessonStep, type StoryCheck } from "@/engine/lesso
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
-import { chunkPlayback, phraseChunks, phraseWords, playPassage, playPhrase, type PhraseChunk, type PhraseWord } from "@/lib/phrasePlayback";
+import { chunkLineGroups, chunkPlayback, phraseChunks, phraseWords, playPassage, playPhrase, type PhraseChunk, type PhraseWord } from "@/lib/phrasePlayback";
 import { CopyText, guidedFeedback, guidedHeadline, promptTitle } from "./CopyText";
 import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton, OptionGrid, TextTileOption } from "./exercises/ExerciseParts";
 import { useChoiceExercise, type ChoiceExercise, type ExerciseProps } from "./exercises/useChoiceExercise";
@@ -95,10 +95,20 @@ export function usePhraseRuns() {
 const chunkRoles = (chunk: PhraseChunk): RoleCluster[] => chunk.words.flatMap(({ token }) => phraseTokenRoles(token));
 
 /**
+ * A sentence's rows as running Arabic text: the row starts on the right and wraps like a line of text
+ * (continuation rows right-aligned), and the whole block is centered while it fits on one row (`w-fit`).
+ */
+const SENTENCE_ROW = "mx-auto flex w-fit max-w-full flex-wrap justify-start";
+
+/** The word playing in "Hear the whole …": an ink outline and a sand background, never a text color (gold and green mean root and pattern). */
+export const PLAYING = "bg-surface! outline-2 outline-offset-2 outline-ink";
+
+/**
  * Each visual word of a vetted sentence (`phraseChunks`: a proclitic وَ joined to the next word) as a
  * tap-to-hear button, in logical order inside a `dir="rtl"` row (word 0 rightmost). A joined word plays its
- * own natural clip. The word playing in "Hear the whole …" is tinted. `highlight`: root letters gold and
- * pattern letters green (color only, so the cursive joins hold).
+ * own natural clip. A glue word never ends a row on its own (`chunkLineGroups`: فِي stays with المَعْلَم). The
+ * word playing in "Hear the whole …" is outlined, its Arabic still neutral ink. `highlight`: root letters gold
+ * and pattern letters green (color only, so the cursive joins hold).
  */
 export function ChunkButtons({
   chunks,
@@ -118,34 +128,45 @@ export function ChunkButtons({
   highlight?: boolean;
 }) {
   const size = compact ? "text-[24px] lg:text-[28px]" : "text-[28px] lg:text-[32px]";
+  const gap = compact ? "gap-1.5" : "gap-2";
+  const button = (c: number) => {
+    const chunk = chunks[c];
+    const on = active !== null && chunk.words.some((w) => w.index === active);
+    const playable = chunk.key ? [chunk.key] : chunk.words.flatMap((w) => (w.key ? [w.key] : []));
+    return (
+      <CeramicButton
+        key={`${c}-${chunk.text}`}
+        variant="neutral"
+        size={compact ? "sm" : "md"}
+        onClick={() => (playable.length === 1 ? onWord(playable[0], c) : onChunk(chunk.words, c))}
+        disabled={playable.length === 0}
+        aria-label={`Hear word ${c + 1}`}
+        aria-current={on ? "true" : undefined}
+        data-qa="phrase-word"
+        data-index={chunk.words[0].index}
+        data-joined={chunk.words.length > 1 ? "1" : undefined}
+        data-active={on ? "1" : undefined}
+        className={cn(compact ? "px-1.5! lg:px-2.5!" : "px-3", on && PLAYING)}
+      >
+        {highlight ? (
+          <ArabicRoles className={cn(size, "text-ink")} roles={chunkRoles(chunk)} show={["root", "pattern"]} />
+        ) : (
+          <ArabicText className={cn(size, "text-ink")}>{chunk.text}</ArabicText>
+        )}
+      </CeramicButton>
+    );
+  };
   return (
-    <div dir="rtl" className={cn("flex flex-wrap justify-center", compact ? "gap-1.5" : "gap-2")} role="group" aria-label="Words in this sentence">
-      {chunks.map((chunk, c) => {
-        const on = active !== null && chunk.words.some((w) => w.index === active);
-        const playable = chunk.key ? [chunk.key] : chunk.words.flatMap((w) => (w.key ? [w.key] : []));
-        return (
-          <CeramicButton
-            key={`${c}-${chunk.text}`}
-            variant="neutral"
-            size={compact ? "sm" : "md"}
-            onClick={() => (playable.length === 1 ? onWord(playable[0], c) : onChunk(chunk.words, c))}
-            disabled={playable.length === 0}
-            aria-label={`Hear word ${c + 1}`}
-            aria-current={on ? "true" : undefined}
-            data-qa="phrase-word"
-            data-index={chunk.words[0].index}
-            data-joined={chunk.words.length > 1 ? "1" : undefined}
-            data-active={on ? "1" : undefined}
-            className={cn(compact ? "px-1.5! lg:px-2.5!" : "px-3", on && "bg-[color-mix(in_srgb,var(--learn)_14%,var(--surface-elevated))]")}
-          >
-            {highlight ? (
-              <ArabicRoles className={cn(size, "text-ink")} roles={chunkRoles(chunk)} show={["root", "pattern"]} />
-            ) : (
-              <ArabicText className={cn(size, on && "text-learn")}>{chunk.text}</ArabicText>
-            )}
-          </CeramicButton>
-        );
-      })}
+    <div dir="rtl" className={cn(SENTENCE_ROW, gap)} role="group" aria-label="Words in this sentence">
+      {chunkLineGroups(chunks).map((group) =>
+        group.length === 1 ? (
+          button(group[0])
+        ) : (
+          <span key={`group-${group[0]}`} className={cn("flex", gap)} data-qa="phrase-group">
+            {group.map(button)}
+          </span>
+        ),
+      )}
     </div>
   );
 }
@@ -210,7 +231,8 @@ function SentencePlate({ text, index, compact = true }: { text: string; index?: 
 
 /**
  * Two words with the same pattern side by side (the first on the right, as Arabic reads): root letters
- * gold, pattern letters green, each a tap-to-hear tile, with the “● Root ● Pattern” micro-key.
+ * gold, pattern letters green, each a tap-to-hear tile, with the “● Root ● Pattern” micro-key. No aria-label:
+ * each tile is named by its own Arabic (`lang="ar"`), so a screen reader never hears the meaning the check asks for.
  */
 function WordPair({ wordIds }: { wordIds: readonly [WordId, WordId] }) {
   return (
@@ -221,7 +243,6 @@ function WordPair({ wordIds }: { wordIds: readonly [WordId, WordId] }) {
             key={id}
             variant="neutral"
             onClick={() => void playAudio(lexAudioKey({ word: id }))}
-            aria-label={`Hear ${WORDS[id].english}`}
             data-qa="pair-word"
             data-word={id}
             className="h-auto min-w-32 flex-col gap-0 px-5 py-2"
@@ -385,7 +406,8 @@ function RootLensPanel({ peek, showKey }: { peek: { rootId: RootId | null } | nu
 const STORY_PROMPT = "block text-[17px] leading-relaxed font-bold text-ink lg:text-lg";
 
 /**
- * The sentences already read, above the active one: dimmed, in natural RTL flow, not tappable. Under the
+ * The sentences already read, above the active one: dimmed, in natural RTL flow (a glue word kept with the word
+ * after it, continuation rows right-aligned), not tappable. Under the
  * Root Lens they show their root and pattern colors too (color only, so the cursive joins hold).
  */
 function StoryContext({ chunks, lens }: { chunks: ReadonlyArray<readonly PhraseChunk[]>; lens: boolean }) {
@@ -394,16 +416,20 @@ function StoryContext({ chunks, lens }: { chunks: ReadonlyArray<readonly PhraseC
     <section aria-label={LESSON_UI.storySoFar} className="w-full opacity-70" data-qa="story-context">
       <ol className="flex flex-col gap-0.5">
         {chunks.map((sentence, i) => (
-          <li key={i} dir="rtl" className="flex flex-wrap justify-center gap-x-2.5" data-qa="context-sentence" data-sentence={i}>
-            {sentence.map((chunk, c) =>
-              lens ? (
-                <ArabicRoles key={c} className="text-[22px] text-ink-muted lg:text-[24px]" roles={chunkRoles(chunk)} show={["root", "pattern"]} />
-              ) : (
-                <ArabicText key={c} className="text-[22px] text-ink-muted lg:text-[24px]">
-                  {chunk.text}
-                </ArabicText>
-              ),
-            )}
+          <li key={i} dir="rtl" className={cn(SENTENCE_ROW, "gap-x-2.5")} data-qa="context-sentence" data-sentence={i}>
+            {chunkLineGroups(sentence).map((group) => (
+              <span key={group[0]} className="flex gap-x-2.5">
+                {group.map((c) =>
+                  lens ? (
+                    <ArabicRoles key={c} className="text-[22px] text-ink-muted lg:text-[24px]" roles={chunkRoles(sentence[c])} show={["root", "pattern"]} />
+                  ) : (
+                    <ArabicText key={c} className="text-[22px] text-ink-muted lg:text-[24px]">
+                      {sentence[c].text}
+                    </ArabicText>
+                  ),
+                )}
+              </span>
+            ))}
           </li>
         ))}
       </ol>

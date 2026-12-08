@@ -17,6 +17,8 @@
  *   {contrast:alam_ayn} → one side of an ear-contrast minimal pair (EAR_CONTRASTS, owner-supplied), e.g. عَلَم next to أَلَم
  *   {definite:nazir} → the word's definite form as vetted text writes it (`definiteForm`, a pure split), النَّاظِر
  *   {definiteref:nazir} → the same definite form, rendered as the word's popover (feedback after Check)
+ *   {waref:katib}  → the word joined to its proclitic وَ as a story writes it (`joinedWaForm`, a pure join), وَالكَاتِب,
+ *                    rendered as the word's popover (feedback after Check)
  * Glossary terms (`entities/glossary.ts`) are English, not Arabic tokens: `{fatha}` renders the entry's
  * display name and `{root|roots}` a custom label; the UI underlines them and opens the entry. A glossary
  * token has no colon, so `{root}` is the glossary term and `{root:ktb}` the root letters.
@@ -28,7 +30,7 @@ import { GLOSSARY_TOKEN_SOURCE, glossaryLabel, isGlossaryId, type GlossaryId } f
 import { LETTERS, isLetterId } from "./entities/letters";
 import { LONG_DISPLAY, MARK_DISPLAY, SUKUN_DISPLAY } from "./entities/vowels";
 import { DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_WORDS, ROOTS, WORDS } from "./mvpLexicon";
-import { definiteForm } from "./entities/lexicon";
+import { definiteForm, joinedWaForm } from "./entities/lexicon";
 import type { GlueId, RootId, WordId } from "./types";
 
 /** A copy line: English with `{kind:id}` tokens for any Arabic. */
@@ -48,7 +50,7 @@ export type CopyPart =
  * The guards keep a template's `{{param}}` slot from matching.
  */
 const TOKEN = new RegExp(
-  String.raw`(?<!\{)\{(?:(word|wordref|letter|start|middle|vowel|long|glue|root|cluster|contrast|definite|definiteref):([A-Za-z_-]+(?::\d+)?)|(article)|${GLOSSARY_TOKEN_SOURCE})\}(?!\})`,
+  String.raw`(?<!\{)\{(?:(word|wordref|letter|start|middle|vowel|long|glue|root|cluster|contrast|definite|definiteref|waref):([A-Za-z_-]+(?::\d+)?)|(article)|${GLOSSARY_TOKEN_SOURCE})\}(?!\})`,
   "g",
 );
 
@@ -77,6 +79,11 @@ export function resolveToken(kind: string, id: string | undefined): string {
     case "definiteref": {
       const form = WORDS[id as WordId] ? definiteForm(id as WordId) : null;
       if (!form) throw new Error(`copy: no vetted definite form for "${id}"`);
+      return form;
+    }
+    case "waref": {
+      const form = WORDS[id as WordId] ? joinedWaForm(id as WordId) : null;
+      if (!form) throw new Error(`copy: no vetted joined وَ form for "${id}"`);
       return form;
     }
     case "letter":
@@ -132,7 +139,7 @@ export function resolveCopy(line: CopyLine): CopyPart[] {
   for (const match of line.matchAll(TOKEN)) {
     if (match.index > last) parts.push({ text: line.slice(last, match.index), lang: "en" });
     const [, kind, id, article, termId, label] = match;
-    if (kind === "wordref" || kind === "definiteref") parts.push({ text: resolveToken(kind, id), lang: "ar", wordRef: id as WordId });
+    if (kind === "wordref" || kind === "definiteref" || kind === "waref") parts.push({ text: resolveToken(kind, id), lang: "ar", wordRef: id as WordId });
     else if (kind === "root") parts.push({ text: resolveToken(kind, id), lang: "ar", rootRef: id as RootId });
     else if (kind) parts.push({ text: resolveToken(kind, id), lang: "ar" });
     else if (article) parts.push({ text: resolveToken(article, undefined), lang: "ar" });
@@ -192,9 +199,9 @@ export function glossInline(english: string): string {
   return english.replace(/\s*\/\s*/g, " or ").toLowerCase();
 }
 
-/** Every word token in a line (`{word:id}`, `{wordref:id}`, `{definite:id}`, `{definiteref:id}`), in order, with its kind. */
-export type WordTokenKind = "word" | "wordref" | "definite" | "definiteref";
-const WORD_TOKEN = /(?<!\{)\{(word|wordref|definite|definiteref):([A-Za-z_-]+)\}(?!\})/g;
+/** Every word token in a line (`{word:id}`, `{wordref:id}`, `{definite:id}`, `{definiteref:id}`, `{waref:id}`), in order, with its kind. */
+export type WordTokenKind = "word" | "wordref" | "definite" | "definiteref" | "waref";
+const WORD_TOKEN = /(?<!\{)\{(word|wordref|definite|definiteref|waref):([A-Za-z_-]+)\}(?!\})/g;
 export function wordTokens(line: CopyLine): Array<{ kind: WordTokenKind; wordId: string }> {
   return [...line.matchAll(WORD_TOKEN)].map(([, kind, wordId]) => ({ kind: kind as WordTokenKind, wordId }));
 }
@@ -212,9 +219,9 @@ export function wordTokenErrors(line: CopyLine, hasClip: (key: string) => boolea
   return out;
 }
 
-/** The word ids a line shows as word popovers (`{wordref:id}`, `{definiteref:id}`). */
+/** The word ids a line shows as word popovers (`{wordref:id}`, `{definiteref:id}`, `{waref:id}`). */
 export function wordRefIds(line: CopyLine): string[] {
-  return wordTokens(line).flatMap((t) => (t.kind === "wordref" || t.kind === "definiteref" ? [t.wordId] : []));
+  return wordTokens(line).flatMap((t) => (t.kind === "wordref" || t.kind === "definiteref" || t.kind === "waref" ? [t.wordId] : []));
 }
 
 /** Every `{root:id}` token in a line, in order. */

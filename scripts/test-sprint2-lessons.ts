@@ -18,7 +18,7 @@ import {
   uiColorNarrationErrors,
   vagueCopyErrors,
 } from "../src/data/copyLint";
-import { STORIES, definiteForm, lexText } from "../src/data/entities/lexicon";
+import { STORIES, definiteForm, joinedWaForm, lexText } from "../src/data/entities/lexicon";
 import { rootRefInfo } from "../src/data/entities/rootRef";
 import { ROOT_ENTITIES } from "../src/data/entities/roots";
 import {
@@ -101,7 +101,7 @@ import { rootSpotHint, rootSpotResult, rootSpotSelected, rootSpotToggle } from "
 import { ELEVENLABS_LANGUAGE_CODE, ELEVENLABS_MODEL_ID, ELEVENLABS_VOICE_SETTINGS, carrierText, contextFor, wordSpan } from "../src/lib/elevenLabs";
 import { TTS_CONTEXT } from "../src/data/mvpLexicon";
 import { normalizeState } from "../src/store/storage";
-import { SENTENCE_GAP_MS, chunkPlayback, phraseChunks, phraseWords, playPassage, playPhrase, type PhraseChunk } from "../src/lib/phrasePlayback";
+import { SENTENCE_GAP_MS, chunkLineGroups, chunkPlayback, phraseChunks, phraseWords, playPassage, playPhrase, type PhraseChunk } from "../src/lib/phrasePlayback";
 
 const CH1 = ["L1-1", "L1-2", "L1-3", "L1-P"] as const;
 
@@ -1030,7 +1030,7 @@ test("L1-P: four teaching beats, then the 6-beat progressive story (SPEC §12T),
   const text = (line?: string) => (line === undefined ? undefined : copyText(line));
   // 1. The i-pair card, side by side like the a- and u-pairs.
   assert.ok(pair.kind === "teach" && pair.card.topic === "vowel_pair" && pair.card.pairId === "i");
-  assert.equal(pair.kind === "teach" && text(pair.text.body), "You've already seen فِي in phrases—now see how it works. A kasra (ـِ) makes a short 'i'. Put ya (ي) right after it, and they team up to stretch it into a long 'ī'. Tap each card to hear the difference.");
+  assert.equal(pair.kind === "teach" && text(pair.text.body), "You've already seen فِي in phrases—here's how its long 'ī' works. Tap each speaker to hear the difference.");
   const i = VOWEL_PAIRS.i;
   assert.deepEqual([i.shortMark.glyph, i.shortMark.label, exampleText(i.shortMark.example)], ["ـِ", "Short 'i'", "كِ"]);
   assert.deepEqual([i.letterAlone.glyph, i.letterAlone.label, exampleText(i.letterAlone.example)], ["ي", "On its own, makes a 'y' sound", "يَ"]);
@@ -1039,8 +1039,8 @@ test("L1-P: four teaching beats, then the 6-beat progressive story (SPEC §12T),
   // 2. Audio pick: فِي vs فَاتِح, Arabic-only tiles.
   assert.ok(listen.kind === "listen_pick" && listen.target.glue === "fi" && listen.options.map(lexText).sort().join() === [GLUE_WORDS.fi.text, WORDS.fatih.voweled].sort().join());
   assert.deepEqual([text(copyOf(listen)?.prompt), text(copyOf(listen)?.wrongHint), text(copyOf(listen)?.onCorrect)], [
-    "Both words start with fa, but one uses ya to make a long 'ī' sound. Tap play and pick the word you hear.",
-    "Listen for the long 'ī' in فِي versus the alif ('ā') at the start of فَاتِح.",
+    "Listen and choose the word you hear.",
+    "Listen for the long 'ī' in فِي versus the long 'ā' in فَاتِح.",
     "Exactly—kasra plus ya stretches the vowel into 'fī'.",
   ]);
   assert.ok(isGradedStep(listen));
@@ -1050,8 +1050,8 @@ test("L1-P: four teaching beats, then the 6-beat progressive story (SPEC §12T),
   assert.deepEqual(transfer.kind === "read_check" && [...transfer.choices].sort(), ["A person who does the action", "A place where it happens", "A tool used for the action"]);
   assert.deepEqual([text(copyOf(transfer)?.prompt), text(copyOf(transfer)?.wrongHint), text(copyOf(transfer)?.onCorrect)], [
     "Both words share the same pattern. What do they both describe?",
-    "Look at the green alif right after the first root letter—that's the person pattern from Lesson 2.",
-    "Right—an alif right after the first root letter turns both roots into a person: a writer and an opener.",
+    "Look at the whole pattern both words share: an alif after the first root letter and a kasra under the second. You met it in Lesson 2.",
+    "Right—كَاتِب and فَاتِح share one pattern: an alif after the first root letter and a kasra under the second. It names the person who does the action: a writer and an opener.",
   ]);
   // 4. هٰذَا on sight: teaches glue:hatha, then a 2-tile check.
   assert.ok(hatha.kind === "listen_pick" && hatha.target.glue === "hatha" && hatha.introduces?.join() === "hatha" && hatha.options.length === 2);
@@ -1059,14 +1059,14 @@ test("L1-P: four teaching beats, then the 6-beat progressive story (SPEC §12T),
   assert.deepEqual([text(copyOf(hatha)?.intro), text(copyOf(hatha)?.prompt), text(copyOf(hatha)?.wrongHint), text(copyOf(hatha)?.onCorrect)], [
     "Before we read the story, meet one last everyday glue word: هٰذَا means 'this'. You'll learn its letters later—for now, learn it on sight just like بَاب. Tap to hear it.",
     "Tap play and pick the word that means 'this'",
-    "That's فِي ('in'). Listen for 'hādhā' and pick هٰذَا.",
+    "That's فِي. Listen for 'hādhā' and pick هٰذَا.",
     "Got it!",
   ]);
   // 5. Story Beat 1: the framing card, both roots in neutral ink, nothing from the story.
   assert.ok(frame.kind === "story" && frame.display.type === "roots" && frame.display.rootIds.join() === "ktb,fth");
   assert.equal(
     frame.kind === "story" && text(frame.copy),
-    "Time to put Chapter 1 to work. You'll read a short four-sentence Arabic scene one line at a time—toggle the Root lens anytime if you want a hint, answer two quick checks as the scene unfolds, and unlock the full English once the scene is complete.",
+    "Read a four-sentence Chapter 1 scene one line at a time, with the Root lens if you want a hint. Answer two quick checks, then reveal the English for the whole scene.",
   );
   // 6–9. Story Beats 2–4: one line at a time, earlier lines as context, a light check under the first and the last.
   const story4 = STORIES["L1-P"]!.sentences;
@@ -1089,8 +1089,8 @@ test("L1-P: four teaching beats, then the 6-beat progressive story (SPEC §12T),
   });
   assert.ok(s2.kind === "story_sentence" && !s2.check && s3.kind === "story_sentence" && !s3.check, "the scene breathes: no question on lines 2 and 3");
   const checks = [
-    ["Who did the opening in this first sentence?", "The writer", ["The door", "The opener"], "Turn on the Root lens and check the word right after فَتَحَ: كَاتِب comes from ك-ت-ب, so it names the person who writes.", "Spot on—Arabic puts the action (فَتَحَ) first, followed by who did it (كَاتِب)."],
-    ["Look closely at the first two words—what is in the office?", "The written book", ["The open key", "The writer's door"], "Turn on the Root lens and tap the second word: مَكْتُوب describes something already written, and it follows كِتَاب to tell you which book.", "Exactly—in Arabic, describing words like مَكْتُوب come right after the noun they describe."],
+    ["Who did the opening in this first sentence?", "The writer", ["The door", "The opener"], "Turn on the Root lens and tap the word right after فَتَحَ to see its root.", "Spot on—this sentence starts with the action, فَتَحَ, followed by who did it: الكَاتِب."],
+    ["Look closely at the first two words—what is in the office?", "The written book", ["The open key", "The writer's door"], "Turn on the Root lens and tap the first two words to see the root they share.", "Exactly—in Arabic, describing words like المَكْتُوب come right after the noun they describe."],
   ] as const;
   [s1, s4].forEach((st, n) => {
     assert.ok(st.kind === "story_sentence" && st.check, `check ${n + 1}`);
@@ -3030,7 +3030,7 @@ test("L2-P: the exact 6-beat progressive story, the owner's copy verbatim, nothi
   const m = LESSON_MANIFESTS["L2-P"].steps;
   assert.deepEqual(m.map((st) => st.kind), ["preview", "sentence_read", "sentence_read", "sentence_read", "story_read", "family_compare"]);
   assert.deepEqual(m.map((st) => st.note), [
-    "Time to put Chapter 2 to work. You'll read a short three-sentence Arabic scene one line at a time—toggle the Root lens anytime if you want a hint, answer two quick checks as the scene unfolds, and unlock the full English once the scene is complete.",
+    "Read a three-sentence Chapter 2 scene one line at a time, with the Root lens if you want a hint. Answer two quick checks, then reveal the English for the whole scene.",
     "Read the first line from right to left. Tap any word to hear it, or toggle the Root lens if you want a nudge.",
     "Read the next line from right to left to see what happens next. Tap any word to hear it, or toggle the Root lens if you want a nudge.",
     "Read the final line from right to left to see how the scene ends. Tap any word to hear it, or toggle the Root lens if you want a nudge.",
@@ -3150,10 +3150,11 @@ test("Mini-passages: the 6-beat progressive story in both L1-P and L2-P, no full
       assert.ok(!isGradedStep(b));
       assert.match(copyText(b.copy), /Tap any word to hear it, or toggle the Root lens if you want a nudge\.$/, `${id} beat ${b.index + 2}`);
     }
-    // Beat 1 tells the learner what to expect, in plain English.
+    // Beat 1 tells the learner what to expect in two short sentences: line by line, the optional lens, two checks, the English reveal.
     const frame = story[0];
     assert.ok(frame.kind === "story");
-    assert.match(copyText(frame.copy), /^Time to put Chapter \d to work\. You'll read a short (three|four)-sentence Arabic scene one line at a time/);
+    assert.match(copyText(frame.copy), /^Read a (three|four)-sentence Chapter \d scene one line at a time, with the Root lens if you want a hint\. Answer two quick checks, then reveal the English for the whole scene\.$/);
+    assert.ok(copyText(frame.copy).split(/\s+/).length <= 32, `${id}: the framing stays short`);
     assert.equal(copyText(frame.copy).includes(count === 4 ? "four-sentence" : "three-sentence"), true, `${id}: the framing names the right length`);
   }
   // Rendering: a sentence beat never shows English or an English toggle; the victory read starts with English hidden.
@@ -3216,7 +3217,7 @@ test("Root lens: off at first everywhere, gold roots + green patterns and the �
   assert.equal(waKatib.map((r) => r.text).join(""), `${GLUE_WORDS.wa.text}الكَاتِب`, "the colored word is the joined text, unchanged");
 });
 
-test("Story checks: plain-English questions, no spoiler before Check, a hint that sends the learner to the Root lens and the Arabic, a tokenized why", () => {
+test("Story checks: plain-English questions, no spoiler before Check, one Root lens clue after a miss, a why that keeps the sentence's own Arabic", () => {
   for (const id of ["L1-P", "L2-P"] as const) {
     const sentences = STORIES[id]!.sentences;
     const specs = LESSON_MANIFESTS[id].steps.filter((st) => st.kind === "sentence_read" && st.check);
@@ -3230,9 +3231,18 @@ test("Story checks: plain-English questions, no spoiler before Check, a hint tha
       // Before Check: no word popover in the prompt or the choices, and no choice is the sentence's own English.
       for (const line of [q.copy.prompt!, ...q.choices]) assert.deepEqual(wordRefIds(line), [], line);
       assert.ok(!q.choices.some((c) => `${c}.` === sentences[st.index].english), `${id}: no choice is the full English translation`);
-      // After a wrong answer: the hint points to the Root lens and the Arabic (a word popover, and a root or the word's own popover).
-      assert.match(q.copy.wrongHint!, /^Turn on the Root lens/);
-      assert.ok(wordRefIds(q.copy.wrongHint!).length > 0, q.copy.wrongHint);
+      // After a wrong answer: one clue. The hint sends the learner to the word in the Root lens and lets them infer
+      // the answer: it never names the root letters, and never glosses the word the answer rests on.
+      assert.match(q.copy.wrongHint!, /^Turn on the Root lens and tap /);
+      assert.deepEqual(rootTokens(q.copy.wrongHint!), [], q.copy.wrongHint);
+      assert.doesNotMatch(copyText(q.copy.wrongHint!), /comes from|names the|describes|marks a/, q.copy.wrongHint);
+      // After a right answer: every Arabic word is a popover showing the exact form the sentence writes (الكَاتِب,
+      // المَعْلَم, a joined وَالكَاتِب), never a bare stem or a stranded وَ.
+      const shown = phraseChunks(phraseWords(sentences[st.index].text)).map((c) => c.text);
+      const arabic = resolveCopy(q.copy.onCorrect!).filter((part) => part.lang === "ar");
+      assert.ok(arabic.length > 0, q.copy.onCorrect);
+      for (const part of arabic) assert.ok(part.lang === "ar" && part.wordRef && shown.includes(part.text), `${id}: "${part.text}" is written as the sentence writes it`);
+      assert.ok(!glossaryTerms(q.copy.onCorrect!).some((t) => t.termId === "wa"), "no stranded وَ");
       // After a right answer: every known Arabic word is a popover; no UI paint, no filler.
       assert.doesNotMatch(q.copy.onCorrect!, /\b(gold|golden|green|highlight)/i);
       for (const line of [q.copy.wrongHint!, q.copy.onCorrect!]) assert.deepEqual(bareArabicWordErrors(line, { postCheck: true }), [], line);
@@ -3284,6 +3294,80 @@ test("L2-P summary: the three Chapter 2 families as one single-column root-to-fa
   // The completion handoff: L2-P is the last lesson, so the summary offers Back to Learn (and Home for the daily review).
   assert.equal(LESSONS.at(-1)!.id, "L2-P");
   assert.equal(LESSON_MANIFESTS["L2-P"].wrapUp, "That's Chapter 2 done. Keep every word fresh with a quick daily review.");
+});
+
+test("Mini-passage review fixes: no spoiler before a check, sentence-true feedback, neutral playback marks, readable line breaks, keys and root lookups where they're needed", () => {
+  const read = (f: string) => readFileSync(f, "utf8");
+  const l1 = LESSON_MANIFESTS["L1-P"].steps;
+  // L1-P step 2: the prompt never points at the one choice with ي before the learner listens.
+  const listen = l1[1];
+  assert.ok(listen.kind === "listen_pick");
+  assert.equal(listen.prompt, "Listen and choose the word you hear.");
+  // L1-P step 3: the pair tiles are named by their Arabic (no aria-label with the English the check asks for).
+  const along = read("src/components/lesson/ReadAlong.tsx");
+  const pair = along.slice(along.indexOf("function WordPair"), along.indexOf("/** English answer choices"));
+  assert.doesNotMatch(pair, /aria-label|english/i);
+  // …and its copy names the whole shared pattern, never one alif (كِتَاب has an alif too).
+  const transfer = l1[2];
+  assert.ok(transfer.kind === "read_check");
+  for (const line of [transfer.hint!, transfer.onCorrect!]) assert.match(line, /\{alif\} after the first \{root\} letter and a \{kasra\} under the second/);
+  // L1-P step 4: teach هٰذَا, then hide the card before the check (two phases on one step), and no raw gloss in the hint.
+  const hatha = l1[3];
+  assert.ok(hatha.kind === "listen_pick" && hatha.introduces?.includes("hatha"));
+  assert.doesNotMatch(hatha.hint!, /\('|\("/, "no raw (gloss) in the hint");
+  const view = read("src/components/lesson/StepView.tsx");
+  const intro = view.slice(view.indexOf("function StepWithIntro"), view.indexOf("function StepBody"));
+  assert.match(intro, /if \(sightTaught\) return <StepBody \{\.\.\.props\} \/>;/, "the check shows alone once the word is taught");
+  assert.match(intro, /onContinue=\{\(\) => setSightTaught\(true\)\}/);
+  assert.equal((intro.match(/<SightWordCard/g) ?? []).length, 1, "the sight card lives only in the teach phase");
+  // L1-P step 6: the why names the first word, not a word-order rule, and shows الكَاتِب as the sentence writes it.
+  const s1 = l1[5];
+  assert.ok(s1.kind === "sentence_read" && s1.check);
+  assert.equal(copyText(s1.check.onCorrect), "Spot on—this sentence starts with the action, فَتَحَ, followed by who did it: الكَاتِب.");
+  // L2-P step 4: the joined وَالكَاتِب stays joined in the why ({waref:katib}), never وَ + a bare كَاتِب.
+  assert.equal(joinedWaForm("katib"), `${GLUE_WORDS.wa.text}الكَاتِب`);
+  assert.equal(joinedWaForm("kitab"), null, "no vetted text joins وَ to كِتَاب");
+  assert.throws(() => resolveCopy("{waref:kitab}"), /no vetted joined/);
+  assert.deepEqual(resolveCopy("{waref:katib}"), [{ text: joinedWaForm("katib")!, lang: "ar", wordRef: "katib" }]);
+  assert.deepEqual(wordRefIds("{waref:katib}"), ["katib"]);
+  // Root lens: بَاب and the glue words are words the learner met whole; the nudge never claims they have no root.
+  assert.equal(LESSON_UI.rootLensNoRoot, "You learned this as a whole word.");
+  assert.doesNotMatch(JSON.stringify(LESSON_UI), /no 3-letter/i);
+  // Playback is an outline and a sand tile, never a text color (gold and green mean root and pattern).
+  const buttons = along.slice(along.indexOf("export function ChunkButtons"), along.indexOf("export function EnglishToggle"));
+  assert.match(along, /export const PLAYING = "bg-surface! outline-2 outline-offset-2 outline-ink";/);
+  assert.doesNotMatch(buttons, /text-learn|var\(--learn\)/);
+  assert.match(buttons, /on && PLAYING/);
+  const guided = read("src/components/lesson/GuidedSteps.tsx");
+  const plate = guided.slice(guided.indexOf("function PhrasePlate"), guided.indexOf("export function LetterSpot"));
+  assert.doesNotMatch(plate, /text-learn|var\(--learn\)/, "phrase cards mark playback the same way");
+  // Line breaks: a glue word stays with the word after it; rows start on the right like running text.
+  const groups = (text: string) => chunkLineGroups(phraseChunks(phraseWords(text))).map((g) => g.length);
+  assert.deepEqual(groups(L2P_STORY[0].text), [1, 2], "النَّاظِر · فِي المَعْلَم");
+  assert.deepEqual(groups(L2P_STORY[1].text), [1, 1, 2], "الكِتَاب · مَحْفُوظ · فِي المَعْلَم");
+  assert.deepEqual(groups(L2P_STORY[2].text), [1, 1, 1, 1], "a joined وَالكَاتِب is one chunk already");
+  assert.deepEqual(groups(STORIES["L1-P"]!.sentences[1].text), [2, 1], "هٰذَا البَاب · مَفْتُوح");
+  assert.match(along, /const SENTENCE_ROW = "mx-auto flex w-fit max-w-full flex-wrap justify-start";/);
+  assert.equal((along.match(/chunkLineGroups\(/g) ?? []).length, 2, "the active sentence and the dimmed context");
+  // L1-P step 1: three stacked rows on a phone, three columns from sm up.
+  assert.match(read("src/components/lesson/VowelPairCard.tsx"), /grid grid-cols-1 gap-2 sm:grid-cols-3/);
+  assert.equal(copyText(l1[0].note!), "You've already seen فِي in phrases—here's how its long 'ī' works. Tap each speaker to hear the difference.");
+  // Family stacks: the key sits right under the first two-color row; each root plate opens the root popover.
+  const stackView = guided.slice(guided.indexOf("function FamilyStackView"), guided.indexOf("function EverydayWords"));
+  assert.match(stackView, /const keyAfter = families\.flatMap\(\(f\) => stackRowIds\(f\.wordIds\)\)\.find\(twoColors\);/);
+  assert.match(stackView, /if \(id !== keyAfter\) return tile;/);
+  assert.match(stackView, /<RootRef rootId=\{rootId\} heading trigger=\{<RootLetterRow rootId=\{rootId\} \/>\} \/>/);
+  // In both summaries the first two-color row is the second row (the person pattern), right under the first.
+  for (const id of ["L1-P", "L2-P"] as const) {
+    const fam = LESSON_MANIFESTS[id].steps.at(-1)!;
+    assert.ok(fam.kind === "family_compare");
+    const first = familyPatternRows([{ wordIds: fam.families[0].wordIds }]).flatMap((r) => r.cells.filter((w): w is WordId => w !== null));
+    const both = (w: WordId) => new Set(wordLetterRoles(w).map((c) => c.role)).has("pattern");
+    assert.equal(first.findIndex(both), 1, `${id}: the key follows row 2`);
+  }
+  // Preview roots and family headings mark the popover under the whole line (no underline through the letters).
+  assert.equal((guided.match(/<RootRef [^>]*\bheading\b/g) ?? []).length, 3, "preview roots, grid headings, stack plates");
+  assert.match(read("src/components/ui/RootRef.tsx"), /heading && "inline-block border-b-\[1\.5px\] border-dotted border-ink-muted pb-0\.5 no-underline! hover:border-learn"/);
 });
 
 /* ---------- Report ---------- */

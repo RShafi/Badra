@@ -10,6 +10,7 @@ import { ROOTS, WORDS } from "@/data/mvpLexicon";
 import type { LessonId } from "@/data/types";
 import { splitArabicTokens, splitSentences } from "@/engine/arabicUtils";
 import type { LessonStep, StepCopy } from "@/engine/lessonPlan";
+import { LESSON_UI } from "@/data/promptTemplates";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
 import { AcousticOrCousin } from "./exercises/AcousticOrCousin";
@@ -43,7 +44,8 @@ type StepViewProps = {
  * Generic over step kinds only: nothing here knows which lesson it is in. A step whose copy has an
  * `intro` (a manifest `note` given with a `prompt`) shows it on a flat plate above the exercise; the
  * shape-shifter spotlight places its own intro next to the letter shapes. A listening pick that introduces
- * a sight word shows it on a tap-to-hear card under its intro.
+ * a sight word teaches it first (its intro and a tap-to-hear card, then Continue) and only then shows the
+ * check, with the card gone, so the word's meaning never sits above its own answer tile.
  */
 export function StepView(props: StepViewProps) {
   // A teach card carries its footnote on its text; every other step on its copy.
@@ -69,6 +71,7 @@ function StepFootnote({ line }: { line: string }) {
 
 function StepWithIntro(props: StepViewProps) {
   const { step } = props;
+  const [sightTaught, setSightTaught] = useState(false);
   const copy = step.kind !== "letter_spot" && "copy" in step && typeof step.copy === "object" ? step.copy : undefined;
   const intro = copy?.intro;
   if (!intro) return <StepBody {...props} />;
@@ -78,6 +81,18 @@ function StepWithIntro(props: StepViewProps) {
   // Root letters show in gold too, except where spotting them is the exercise.
   const showRoot = step.kind !== "root_spotter";
   const sightWords = step.kind === "listen_pick" ? (step.introduces ?? []) : [];
+  if (sightWords.length > 0) {
+    if (sightTaught) return <StepBody {...props} />;
+    return (
+      <TeachFrame eyebrow={LESSON_UI.sightWord} title={<CopyText line={intro} className="block text-[17px] leading-relaxed font-bold text-ink lg:text-lg" />} onContinue={() => setSightTaught(true)}>
+        <div className="flex flex-col items-center gap-3" data-qa="step-intro" data-phase="teach">
+          {sightWords.map((g) => (
+            <SightWordCard key={g} lexRef={{ glue: g }} />
+          ))}
+        </div>
+      </TeachFrame>
+    );
+  }
   return (
     <div className="flex flex-col gap-4">
       <div data-qa="step-intro">
@@ -95,9 +110,6 @@ function StepWithIntro(props: StepViewProps) {
               <PatternLegend showRoot={showRoot} />
             </span>
           ) : null}
-          {sightWords.map((g) => (
-            <SightWordCard key={g} lexRef={{ glue: g }} />
-          ))}
         </SurfacePlate>
       </div>
       <StepBody {...props} />

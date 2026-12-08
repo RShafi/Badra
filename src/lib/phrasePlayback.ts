@@ -37,6 +37,31 @@ export interface PhraseChunk {
 /** Glue words written attached to the next word. */
 const ATTACHED_GLUE: ReadonlySet<string> = new Set([GLUE_WORDS.wa.text]);
 
+/** Glue words that lead into the word after them (فِي المَعْلَم, هٰذَا البَاب): a line break never falls between the two. */
+const LEADING_GLUE: ReadonlySet<string> = new Set(
+  Object.values(GLUE_WORDS)
+    .filter((g) => !ATTACHED_GLUE.has(g.text))
+    .flatMap((g) => [g.text, ...(g.variants ?? [])]),
+);
+
+/**
+ * Line-break groups for a sentence's chunks (chunk indices, in reading order): a glue word stays on the same
+ * line as the chunk after it (`فِي` + `المَعْلَم`), every other chunk is its own group. Display only: each chunk
+ * keeps its own button and clip.
+ */
+export function chunkLineGroups(chunks: readonly PhraseChunk[]): number[][] {
+  const groups: number[][] = [];
+  let pending: number[] = [];
+  chunks.forEach((chunk, i) => {
+    pending.push(i);
+    const glue = chunk.words.length === 1 && LEADING_GLUE.has(chunk.words[0].token);
+    if (glue && i < chunks.length - 1) return;
+    groups.push(pending);
+    pending = [];
+  });
+  return groups;
+}
+
 /**
  * Display grouping for a phrase plate: a proclitic `وَ` is written joined to the word after it (one visual word,
  * so it is never stranded on its own line), while playback keeps every word's own clip in reading order. A pure

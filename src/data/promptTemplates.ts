@@ -152,7 +152,9 @@ export const LESSON_UI = {
   /** The Root lens nudge before any word is tapped (a copy line). */
   rootLensTap: "Tap any word to peek at its {root}.",
   /** The Root lens nudge for a word with no root (an everyday word, a glue word; a copy line). */
-  rootLensNoRoot: "This word has no 3-letter {root}. It's an everyday word.",
+  rootLensNoRoot: "You learned this as a whole word.",
+  /** Eyebrow of a sight word's teach phase (a listening pick that `introduces` it shows the check only after it). */
+  sightWord: "Sight word",
   /** Before a root's core meaning in the Root lens nudge ("Core idea: write"). */
   coreIdea: "Core idea",
   /** The sentences already read, dimmed above the active one in a progressive story. */
