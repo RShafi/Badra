@@ -67,11 +67,16 @@ Human-written lesson copy is used verbatim (CLAUDE.md). A finding on owner copy 
 - **No leaked game words.** Garden, planted, forge, vault, ink and glaze never appear.
 - **Tap-to-play only.** Nothing plays when a step opens. The crawl reports any auto-play.
 - **Pacing.** No more than 2 graded steps of one mechanic in a row.
-- **Mini-passages (`L1-P`, `L2-P`).**
-  - **Beat 1 sets the expectation** in plain English. The learner reads a short Arabic scene one sentence at a time, tapping words to hear them. They answer a couple of quick questions. Then they read the full passage with the English and the root and pattern highlights unlocked.
-  - **No full-sentence English before the comprehension check.** Guided sentence beats show tap-to-hear words and "Hear the whole sentence" (word 0 first, shown rightmost), but no Show English toggle. Their prompt reads like "Read this sentence from right to left. Tap any word to hear it, then continue when you've got the gist."
-  - **The comprehension check** keeps its Arabic sentence visible and tap-to-hear, with no English before Check. Its feedback names the passage's words with popovers.
-  - **The full passage read-through comes after the check.** It shows every sentence (every word tap-to-hear), "Hear the full passage", Show / Hide English (hidden at first) and "Highlight roots & patterns" (off at first). The `● Root ● Pattern` key shows only while the highlight is on.
+- **Mini-passages (`L1-P`, `L2-P`): a 6-beat progressive story with an optional Root lens** (SPEC §12T).
+  1. **Framing.** Beat 1 names the chapter's roots in neutral ink and tells the learner what to expect, in plain English: a short scene read one line at a time, the Root lens anytime, two quick checks as the scene unfolds, the full English once the scene is complete. Nothing from the story shows.
+  2. **Sentence 1 + a light story check.** 3. **The scene unfolds** (no question: let the story breathe). 4. **The last sentence + a light story check.** A longer story gets one Beat-3 reading beat per middle sentence.
+     - Each sentence beat shows the lines already read, dimmed above the active one, in natural RTL flow, so the passage builds like a scene rather than flashcards.
+     - The active sentence: every word tap-to-hear (a joined `وَ…` tile, never a lone `وَ`), "Hear the sentence" (word 0 first, shown rightmost) and the Root lens pill.
+     - **No full-sentence English before Beat 5.** A sentence beat has no Show English toggle, and no check choice is the sentence's own English translation.
+     - A light check asks one plain-English question about what just happened. Its wrong-answer hint nudges the learner to turn on the Root lens and look again at the key word or root (`{wordref:id}` / `{root:id}`, never the answer itself). Its right-answer line is natural English with every known Arabic word a popover.
+  5. **The victory read.** All sentences as one roomy passage (no clipped harakat or shadda), "Hear the whole story" (every sentence in reading order), the Root lens and Show / Hide English (both off at first). No question.
+  6. **Chapter complete.** The chapter's root families as one spacious single-column root-to-family stack (like the L2-3 / L2-4 wrap-ups), every word tap-to-hear, no grid, no horizontal overflow, with any everyday words under it.
+- **The Root lens.** Off at first on every story screen: plain neutral-ink Arabic, no colors, no key. Turned on: root letters gold and pattern letters green across every visible sentence, the `● Root ● Pattern` key (only while the lens is on and both colors show), and a nudge. A tapped word still plays; under the lens it also shows only that word's root letters and core idea (`ن · ظ · ر` · Core idea: watch), never the word's English or the sentence's.
 
 ## 5. What the validator guarantees
 
@@ -82,6 +87,7 @@ Human-written lesson copy is used verbatim (CLAUDE.md). A finding on owner copy 
 - **UI colour narration in feedback.** "stand out as gold", "as gold", "in gold", "in green" in an `onCorrect`, `hint` or `reveal` (`uiColorNarrationErrors`).
 - **Vague filler.** "comes back once more", "see it again", "at the end" on its own (`at the end of a word` names a place and passes), "later in this lesson" (`vagueCopyErrors`).
 - **Transliteration and glosses.** Quotation marks touching ʿ, ḥ or ẓ, a lone bracketed ʿ (`transliterationQuoteErrors`), and a raw `Arabic (English)` gloss in manifest copy and in any feedback line (`parentheticalGlossErrors`).
+- **Story checks.** A mini-passage's light check (`sentence_read` `check`) is linted like any answer box: its hint and right-answer line are post-Check lines, its prompt and choices pre-Check lines; it needs a prompt, a hint and a right-answer line, two distinct choices, and a story sentence whose every word plays a clip. `test-sprint2-lessons.ts` also checks that no check choice is the sentence's own English, that every hint opens on the Root lens, and that no sentence beat renders English.
 - Plus unknown tokens, glossary terms and clips, typed Arabic, sentence case, game terms, roots named by meaning, and pre-check popover spoilers (`wordRefSpoilers`).
 
 ## 6. Audio sanity

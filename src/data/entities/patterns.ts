@@ -108,9 +108,17 @@ const withoutShadda = (s: string) => s.split(SHADDA).join("");
  */
 export function phraseTokenRoles(token: string): RoleCluster[] {
   const text = stripPunctuation(token);
-  const stem = withoutShadda(splitDefiniteArticle(text).stem);
-  const word = WORD_IDS.find((id) => withoutShadda(WORDS[id].voweled) === stem);
+  const word = phraseTokenWord(token);
   return word ? wordLetterRoles(word, text) : letterClusters(text).map((c, index): RoleCluster => ({ index, text: c.text, base: c.base, role: "plain" }));
+}
+
+/**
+ * The vetted word one token of sentence text spells, bare or behind `الـ` (النَّاظِر → `nazir`), or `null` for a
+ * glue word or a proclitic وَ. A pure lookup: the text is never changed.
+ */
+export function phraseTokenWord(token: string): WordId | null {
+  const stem = withoutShadda(splitDefiniteArticle(stripPunctuation(token)).stem);
+  return WORD_IDS.find((id) => withoutShadda(WORDS[id].voweled) === stem) ?? null;
 }
 
 /**

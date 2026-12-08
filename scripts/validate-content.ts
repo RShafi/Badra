@@ -603,27 +603,26 @@ function checkStep(where: string, step: LessonStep) {
     }
     case "story": {
       if (step.display.type === "story") for (const x of storySentences(step.display.lessonId)) checkStoryAudio(where, x.text);
-      if (step.display.type === "sentence") {
-        const sentence = storySentences(step.display.lessonId)[step.display.index];
-        check(sentence, where, `no story sentence ${step.display.index}`);
-        if (sentence) checkStoryAudio(where, sentence.text);
-      }
       if (step.display.type === "families") for (const g of step.display.extras?.glue ?? []) check(AUDIO_CLIPS_BY_KEY.has(lexAudioKey({ glue: g })), where, `no clip for glue ${g}`);
       break;
     }
-    case "story_check": {
-      check(step.questions.length > 0, where, "a story check needs at least one question");
-      step.questions.forEach((q, i) => {
-        const at = `${where} question ${i + 1}`;
+    case "story_sentence": {
+      // A progressive story beat: its sentence and every earlier one (shown dimmed above it) play their clips.
+      const sentences = storySentences(step.lessonId);
+      check(step.index >= 0 && step.index < sentences.length, where, `no story sentence ${step.index}`);
+      for (const x of sentences.slice(0, step.index + 1)) checkStoryAudio(where, x.text);
+      checkLine(`${where} eyebrow`, step.eyebrow, { label: true });
+      checkLine(`${where} copy`, step.copy);
+      const q = step.check;
+      if (q) {
+        const at = `${where} check`;
         check(q.choices.length >= 2 && q.correctIndex >= 0 && q.correctIndex < q.choices.length, at, "answer index out of range");
         check(new Set(q.choices.map((l) => l.toLowerCase())).size === q.choices.length, at, "two choices say the same thing");
-        check(storySentences(q.show.lessonId)[q.show.index]?.text === q.show.text, at, "the sentence is not the lesson's story text");
         check(q.copy.prompt && q.copy.wrongHint && q.copy.onCorrect, at, "needs a prompt, a wrong-answer hint and a right-answer line");
-        checkStoryAudio(at, q.show.text);
         checkCopyStrings(at, q.copy, "copy", true, false);
         for (const [k, v] of Object.entries(q.copy)) checkLine(`${at} copy.${k}`, v);
         q.choices.forEach((line, c) => checkLine(`${at} choice ${c + 1}`, line));
-      });
+      }
       break;
     }
     case "cousin": {
@@ -634,7 +633,7 @@ function checkStep(where: string, step: LessonStep) {
     }
   }
   // Copy on the step.
-  const copy = step.kind === "story" ? undefined : (s.copy as Record<string, string | undefined> | undefined);
+  const copy = step.kind === "story" || step.kind === "story_sentence" ? undefined : (s.copy as Record<string, string | undefined> | undefined);
   for (const [k, v] of Object.entries(copy ?? {})) checkLine(`${where} copy.${k}`, v);
   if (step.kind === "teach" || step.kind === "root_reveal") {
     checkLine(`${where} eyebrow`, step.text.eyebrow, { label: true });

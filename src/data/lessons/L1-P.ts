@@ -1,30 +1,27 @@
 import type { LessonManifest } from "./types";
 
 /**
- * Lesson 1-P, the Chapter 1 finale: a word refresher, the last vowel pair (ـِ + ي → ـِي), a listening pick,
- * the person pattern carried across both roots, the sight word هٰذَا, then a four-sentence story read one
- * sentence at a time (each sentence tap-to-hear with its own meaning check, no English before it) and then all
- * together (English and the roots-and-patterns highlight unlocked), an ear check across both roots (the FSRS signal for its words) and
- * both word families side by side with the everyday words. Every line of copy is the human-written brief,
- * verbatim (Arabic as `{kind:id}` tokens; roots by their letters, `{root:ktb}` / `{root:fth}`). The story's
- * sentences are owner-vetted text in `mvpCurriculum.ts` (`story`), read by `read_check` / `story_read`.
+ * Lesson 1-P, the Chapter 1 finale. First the last things the story needs: the last vowel pair (ـِ + ي → ـِي),
+ * a listening pick, the person pattern carried across both roots and the sight word هٰذَا. Then the 6-beat
+ * progressive story (SPEC §12T): a calm framing card naming both roots, the owner-vetted four-sentence story read
+ * one line at a time (earlier lines dimmed above the active one, the Root lens off at first, a light story check
+ * under the first and the last line, no English), the whole story as one victory read (English and the Root lens
+ * unlocked) and both word families as one root-to-family stack with the everyday words.
+ *
+ * The teaching beats, the framing card's line, the sentence-1 why-line, the sentence-4 question,
+ * choices and why-line, and the wrap-up are the owner's copy, verbatim (Arabic as `{kind:id}` tokens; roots by
+ * their letters, `{root:ktb}` / `{root:fth}`). The story's sentences are `LessonNode.story` in `mvpCurriculum.ts`.
  */
 export const L1_P: LessonManifest = {
   id: "L1-P",
   steps: [
-    // 1. Preview: tap-to-hear word tiles.
-    {
-      kind: "preview",
-      words: ["katib", "miftah", "bab", "maktab", "kitab"],
-      note: "Welcome to the Chapter 1 finale. Today you'll learn one last vowel pair, then read your first Arabic mini-passage using the two {root|roots} you unlocked: {root:ktb} and {root:fth}. You'll read it one sentence at a time, tapping any word to hear it, and answer a quick question about each sentence. Then you'll read the whole passage with the English and the {root} and {pattern} highlights unlocked. Tap any word for a quick refresher.",
-    },
-    // 2. The i-pair card: ـِ · ي · ـِي, three tap-to-hear cards side by side.
+    // 1. The i-pair card: ـِ · ي · ـِي, three tap-to-hear cards side by side.
     {
       kind: "teach_vowel_pair",
       pair: "i",
       note: "You've already seen {fi} in phrases—now see how it works. A {kasra} ({vowel:kasra}) makes a short 'i'. Put {ya} ({letter:ya}) right after it, and they team up to stretch it into a long 'ī'. Tap each card to hear the difference.",
     },
-    // 3. Audio pick: فِي or فَاتِح (Arabic-only tiles, prominent Play).
+    // 2. Audio pick: فِي or فَاتِح (Arabic-only tiles, prominent Play).
     {
       kind: "listen_pick",
       target: { glue: "fi" },
@@ -33,7 +30,7 @@ export const L1_P: LessonManifest = {
       hint: "Listen for the long 'ī' in {fi} versus the {alif} ('ā') at the start of {wordref:fatih}.",
       onCorrect: "Exactly—{kasra} plus {ya} stretches the vowel into 'fī'.",
     },
-    // 4. Pattern transfer: كَاتِب and فَاتِح side by side, root gold, pattern green.
+    // 3. Pattern transfer: كَاتِب and فَاتِح side by side, root gold, pattern green.
     {
       kind: "read_check",
       show: { pair: ["katib", "fatih"] },
@@ -42,7 +39,7 @@ export const L1_P: LessonManifest = {
       hint: "Look at the green {alif} right after the first {root} letter—that's the person {pattern} from Lesson 2.",
       onCorrect: "Right—an {alif} right after the first {root} letter turns both {root|roots} into a person: a writer and an opener.",
     },
-    // 5. Sight word هٰذَا: a tap-to-hear card, then a 2-tile check (هٰذَا or فِي).
+    // 4. Sight word هٰذَا: a tap-to-hear card, then a 2-tile check (هٰذَا or فِي).
     {
       kind: "listen_pick",
       target: { glue: "hatha" },
@@ -53,60 +50,55 @@ export const L1_P: LessonManifest = {
       hint: "That's {fi} ('in'). Listen for 'hādhā' and pick {hatha}.",
       onCorrect: "Got it!",
     },
-    // 6. Sentence 1: فَتَحَ الكَاتِب البَاب.
+    // 5. Story Beat 1: framing. Both Chapter 1 roots in neutral ink (each a root popover); nothing from the story.
     {
-      kind: "read_check",
-      show: { sentence: 0 },
-      choices: ["The writer opened the door", "The door is written", "The opener wrote a book"],
-      prompt: "Read this first sentence from right to left. Remember {al} means 'the'. Tap any word if you want to hear it, then pick what it means.",
-      hint: "Start on the right with {wordref:fataha}, then check who did it ({wordref:katib}) and what they opened ({wordref:bab}).",
-      onCorrect: "Spot on—Arabic puts the action ({wordref:fataha}) first, followed by who did it ({wordref:katib}).",
+      kind: "preview",
+      rootIds: ["ktb", "fth"],
+      note: "Time to put Chapter 1 to work. You'll read a short four-sentence Arabic scene one line at a time—toggle the Root lens anytime if you want a hint, answer two quick checks as the scene unfolds, and unlock the full English once the scene is complete.",
     },
-    // 7. Sentence 2: هٰذَا البَاب مَفْتُوح.
+    // 6. Story Beat 2: sentence 1 (فَتَحَ الكَاتِب البَاب) + a light story check.
     {
-      kind: "read_check",
-      show: { sentence: 1 },
-      choices: ["This door is open", "The door has a key", "The writer is at the door"],
-      prompt: "Now read the next sentence. Remember Arabic doesn't need a separate word for 'is'. Tap any word or listen to the whole sentence.",
-      hint: "Look at the {pattern} in {wordref:maftuh}—starting with {cluster:maftuh:0} and {waw} describes a state that's already done.",
-      onCorrect: "Nice! Putting {hatha} before {wordref:bab} gives you 'This door is open'.",
+      kind: "sentence_read",
+      sentence: 0,
+      note: "Read this first sentence from right to left. Remember {al} means 'the'. Tap any word to hear it, or toggle the Root lens if you want a nudge.",
+      check: {
+        prompt: "Who did the opening in this first sentence?",
+        choices: ["The writer", "The opener", "The door"],
+        hint: "Turn on the Root lens and check the word right after {wordref:fataha}: {wordref:katib} comes from {root:ktb}, so it names the person who writes.",
+        onCorrect: "Spot on—Arabic puts the action ({wordref:fataha}) first, followed by who did it ({wordref:katib}).",
+      },
     },
-    // 8. Sentence 3: الكَاتِب فِي المَكْتَب.
+    // 7–8. Story Beat 3: the scene unfolds (هٰذَا البَاب مَفْتُوح, then الكَاتِب فِي المَكْتَب), pure reading, no question.
     {
-      kind: "read_check",
-      show: { sentence: 2 },
-      choices: ["In the office", "At the door", "Holding a key"],
-      prompt: "Read sentence three from right to left—where is the writer? Tap any word or play the whole sentence.",
-      hint: "Check the word after {fi}—the {cluster:maktab:0} prefix on {wordref:maktab} marks a place.",
-      onCorrect: "Right—{wordref:katib} is {fi} {wordref:maktab}—the writer is in the office.",
+      kind: "sentence_read",
+      sentence: 1,
+      note: "Read the next line from right to left to see what happens next. Tap any word to hear it, or toggle the Root lens if you want a nudge.",
     },
-    // 9. Sentence 4: الكِتَاب المَكْتُوب فِي المَكْتَب.
     {
-      kind: "read_check",
-      show: { sentence: 3 },
-      choices: ["The written book", "The open key", "The writer's door"],
-      prompt: "Last sentence of the story. Look closely at the first two words—what is in the office? Tap any word or listen to the whole sentence.",
-      hint: "{wordref:maktub} describes something already written, and it follows {wordref:kitab} to tell you which book.",
-      onCorrect: "Exactly—in Arabic, describing words like {wordref:maktub} come right after the noun they describe.",
+      kind: "sentence_read",
+      sentence: 2,
+      note: "Read the next line from right to left to see what happens next. Tap any word to hear it, or toggle the Root lens if you want a nudge.",
     },
-    // 10. The whole story, after every sentence's check: every word tap-to-hear, one "Hear the full passage"
-    // (every sentence in reading order), Show / Hide English (hidden at first) and the roots-and-patterns
-    // highlight (off at first; the key shows only while it is on).
+    // 9. Story Beat 4: the last sentence (الكِتَاب المَكْتُوب فِي المَكْتَب) + a light story check.
+    {
+      kind: "sentence_read",
+      sentence: 3,
+      note: "Read the last line from right to left to see how the scene ends. Tap any word to hear it, or toggle the Root lens if you want a nudge.",
+      check: {
+        prompt: "Look closely at the first two words—what is in the office?",
+        choices: ["The written book", "The open key", "The writer's door"],
+        hint: "Turn on the Root lens and tap the second word: {wordref:maktub} describes something already written, and it follows {wordref:kitab} to tell you which book.",
+        onCorrect: "Exactly—in Arabic, describing words like {wordref:maktub} come right after the noun they describe.",
+      },
+    },
+    // 10. Story Beat 5: the victory read. Every sentence, "Hear the whole story", the Root lens and Show / Hide English (both off at first).
     {
       kind: "story_read",
       fullPassage: true,
-      highlight: true,
-      note: "Here is the whole story together. Try reading all four sentences from right to left on your own before you show the English or highlight the {root|roots} and {pattern|patterns}.",
+      rootLens: true,
+      note: "Read the full scene from start to finish. Listen straight through, toggle the Root lens, or reveal the English to double-check every line.",
     },
-    // 11. Payoff across both roots (FSRS signal for these words).
-    {
-      kind: "payoff",
-      words: ["kitab", "miftah", "maktub"],
-      prompt: "One last ear check across both {root|roots}. Tap play and pick the word you hear.",
-      hint: "Listen closely to the vowel sounds and try again.",
-      onCorrect: "Got it!",
-    },
-    // 12. Wrap-up: both families side by side (rows aligned by pattern), then the everyday words.
+    // 11. Story Beat 6: both Chapter 1 families as one root-to-family stack, then the everyday words.
     {
       kind: "family_compare",
       families: [
@@ -114,6 +106,23 @@ export const L1_P: LessonManifest = {
         { rootId: "fth", wordIds: ["fataha", "fatih", "maftuh", "miftah"] },
       ],
       extras: { words: ["bab"], article: true, glue: ["fi", "hatha"] },
+      stack: {
+        subtitle: {
+          ktb: "Writing · Written things",
+          fth: "Opening · Unlocking",
+        },
+        rows: {
+          kataba: { role: "Action", gloss: "He wrote" },
+          katib: { role: "Person", gloss: "A writer" },
+          maktub: { role: "Already done", gloss: "Written" },
+          maktab: { role: "Place pattern", gloss: "An office" },
+          kitab: { role: "Thing", gloss: "A book" },
+          fataha: { role: "Action", gloss: "He opened" },
+          fatih: { role: "Person", gloss: "An opener" },
+          maftuh: { role: "Already done", gloss: "Open" },
+          miftah: { role: "Tool pattern", gloss: "A key" },
+        },
+      },
       note: "Chapter 1 complete. You just read a full Arabic story using 8 letters, 3 vowel pairs, and two three-letter {root|roots}. In Chapter 2, you'll add new letters and unlock even more {pattern|patterns} the exact same way.",
     },
   ],

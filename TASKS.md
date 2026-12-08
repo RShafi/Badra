@@ -382,6 +382,12 @@
   - L1-P / L2-P: Beat 1 states the plan; the L2-P sentence beats have no Show English (`SentencePlate` never shows English) and read "…then continue when you've got the gist."; L1-P's story read gets `fullPassage` + `highlight` like L2-P. Vetted sentences, English and clips unchanged; no audio generated, `AUDIO_VERSION` stays `10`.
   - Rubric: the answer-box rule, the mini-passage rule and the validator guarantees (`docs/LESSON_QA_RUBRIC.md` §1, §4, §5).
   - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 130/130 (a new answer-box validator test), Vault 22/22, tsc, eslint (`src`, `scripts`, `next.config.ts`), `npm run build`, `npm run crawl -- L1-P` and `-- L2-P`: 0 console errors, 0 hydration warnings, 0 overflow at 1440x900 and 390x844 (only the existing `hafiz` clip flagged).
+- [x] `S9-39` L1-P and L2-P as a 6-beat progressive story with the Root lens (SPEC §12T); answer-box validator rules confirmed.
+  - Answer boxes: the §12S validator rules (`bareArabicWordErrors`, robotic fragments, `uiColorNarrationErrors`, vague filler, quote / gloss hygiene) already flagged nothing across `L1-1`–`L2-P`; a story beat's light check is now linted like any answer box (validator + a new unit probe). `L1-1`–`L2-4` untouched.
+  - Architecture (reusable, no lesson-ID branches): `sentence_read` compiles to `story_sentence` (`StoryBeat`: earlier lines dimmed above, tap-to-hear words, "Hear the sentence", the Root lens, an optional `check`); `story_check` removed; `story_read` `highlight` → `rootLens`; `RootLensToggle` / `useRootLens` / `RootLensPanel` (key only while on and both colors show, root nudge from `ROOTS[id].core`), `phraseTokenWord()`; `family_compare` stacks now take `extras` (everyday words under the stack).
+  - `L1-P` (11 steps): the four teaching beats, then framing, sentences 1–4 (checks under 1 and 4), the victory read, a Chapter 1 stack with بَاب / الـ / فِي / هٰذَا. The payoff ear check is gone (owner decision). `L2-P` (6 steps): framing, sentences 1–3 (checks under 1 and 3), the victory read, the Chapter 2 stack.
+  - Docs: SPEC §12T (+ pointers in the lesson map, §12L, §12R), rubric §4 / §5, CLAUDE.md. Crawl: Root lens and root-nudge states per step.
+  - Verify: validate 0/0, Sprint 1 42/42, Sprint 2 131/131, Vault 22/22, tsc, eslint (`src`, `scripts`, `next.config.ts`), `npm run build`, `npm run crawl -- L1-P` and `-- L2-P`: 0 console errors, 0 hydration warnings, 0 overflow, 0 auto-play at 1440x900 and 390x844 (only the existing `hafiz` clip flagged). No audio generated; `AUDIO_VERSION` stays `10`.
 
 ## QA & Bug Queue
 - [x] `QA-01` (verified in S2-06: automated clip checks pass on WordTiles, phrases, morph stage and option tiles in both fonts at both viewports) Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles. Home chips, seal words, root rows, and the Tier 3 label pass automated clip checks in S1-06. `WordTile` still has no rendering surface until S2-03.
@@ -564,6 +570,14 @@
   - the `ع-ل-م` stack rows ("Knowing · Knowledge"; Action / He knew, Person / A scholar, Place pattern / A landmark, Already done / Known);
   - the wrap-up line ("That's Chapter 2 done. Keep every word fresh with a quick daily review.").
   Ear check `wa_al_katib` inside sentence 3 ("Hear the whole sentence"). The same pre-pausal Sprint 4 batch still holds the Chapter 2 word clips `alim`, `alima`, `hafiz` (1.52 s, flagged by every crawl), `hafiza`, `mahfuz`, `malam`, `malum`, `minzar`, `nazara`, `nazir`, every `*_phrase` clip, `glue_min` and the duel clips. Ear-check them, and re-voice any with a trailing vowel (`--force --keys=…`, then bump `AUDIO_VERSION`).
+- [ ] `QA-38` (awaiting sign-off, S9-39) Owner review of the progressive-story copy that was not in the brief:
+  - "Root lens" in sentence case everywhere (the brief wrote "Root Lens"; the validator requires sentence case);
+  - the framing line ends "…and unlock the full English once the scene is complete." ("at the end" is on the vague-filler list), and L1-P's says "four-sentence";
+  - L1-P sentence 1's check is now "Who did the opening in this first sentence?" (The writer / The opener / The door): the old right answer was the sentence's own English;
+  - L1-P's sentence 1 prompt and both checks' hints now point to the Root lens;
+  - the L2-P checks ("Where does this first line take place?", "Who opened the book?") with their hints and right-answer lines;
+  - the L1-P stack rows and subtitles ("Writing · Written things", "Opening · Unlocking"; Thing / A book, Tool pattern / A key, …).
+- [ ] `QA-39` (found in S9-39) The L2-P framing card's root popover triggers draw a dotted underline through the root letters on mobile (pre-existing since §12R).
 
 ## Deferred Backlog (`v0.2+`)
 - [ ] Supabase Auth & cloud sync (swap `src/store/storage.ts` adapter)

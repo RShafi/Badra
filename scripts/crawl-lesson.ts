@@ -150,9 +150,8 @@ function stepAudioKeys(step: LessonStep): string[] {
   // Story sentences: each word's own clip, and a joined وَ word's single clip (`wa_al_katib`).
   const sentences: string[] = [];
   if (step.kind === "story" && step.display.type === "story") sentences.push(...storySentences(step.display.lessonId).map((x) => x.text));
-  if (step.kind === "story" && step.display.type === "sentence") sentences.push(storySentences(step.display.lessonId)[step.display.index]?.text ?? "");
+  if (step.kind === "story_sentence") sentences.push(...storySentences(step.lessonId).slice(0, step.index + 1).map((x) => x.text));
   if (step.kind === "read_check" && step.show.type === "sentence") sentences.push(step.show.text);
-  if (step.kind === "story_check") sentences.push(...step.questions.map((q) => q.show.text));
   for (const text of sentences) for (const chunk of phraseChunks(phraseWords(text))) for (const key of [chunk.key, ...chunk.words.map((w) => w.key)]) add(key);
   return [...keys].sort();
 }
@@ -180,7 +179,8 @@ function copyLines(step: LessonStep): Array<[string, string]> {
 }
 
 function rightAnswer(step: LessonStep): string | null {
-  const s = step as unknown as { correctIndex?: number; choices?: readonly string[]; options?: readonly unknown[] };
+  // A story beat's light check carries its own choices.
+  const s = (step.kind === "story_sentence" ? (step.check ?? {}) : step) as unknown as { correctIndex?: number; choices?: readonly string[]; options?: readonly unknown[] };
   if (typeof s.correctIndex !== "number") return null;
   if (s.choices?.[s.correctIndex] !== undefined) return copyText(s.choices[s.correctIndex]);
   const opt = s.options?.[s.correctIndex];
@@ -339,31 +339,36 @@ async function snapState(page: Page, index: number, file: string, outDir: string
 }
 
 /**
- * States a step's first screen doesn't show: a roots-and-patterns highlight switched on (the Root / Pattern key
- * must appear only then), and each later question of a multi-question step (answered with its first choice).
+ * States a step's first screen doesn't show: the Root Lens switched on (root letters gold, pattern letters green;
+ * the Root / Pattern key must appear only then, and only where both colors show), then its nudge after a word tap.
  */
 async function captureStates(page: Page, index: number, file: string, outDir: string, warnings: string[]): Promise<StepState[]> {
   const root = page.locator(`[data-step-index="${index}"]`);
   const states: StepState[] = [];
-  const toggle = root.locator("[data-qa=highlight-toggle]");
+  const toggle = root.locator("[data-qa=root-lens-toggle]");
   if (await toggle.count()) {
-    if (await root.locator("[data-qa=role-key]").count()) warnings.push("the Root / Pattern key shows before the highlight is on");
-    await toggle.click();
-    const state = await snapState(page, index, file, outDir, "highlight", warnings);
-    if (!state.roleKey) warnings.push("highlight: the Root / Pattern key is missing");
+    if (await root.locator("[data-qa=role-key]").count()) warnings.push("the Root / Pattern key shows before the Root Lens is on");
+    if (await root.locator("[data-qa=root-nudge]").count()) warnings.push("the Root Lens nudge shows before the Root Lens is on");
+    await toggle.first().click();
+    const state = await snapState(page, index, file, outDir, "root-lens", warnings);
+    if (!state.roleKey) warnings.push("Root Lens: the Root / Pattern key is missing");
     states.push(state);
-    await toggle.click();
-  }
-  const check = root.locator("[data-qa=story-check]");
-  if (await check.count()) {
-    const total = Number(await check.getAttribute("data-questions"));
-    for (let q = 1; q < total; q++) {
-      await root.locator("[data-qa=option]").first().click();
-      await page.locator("[data-qa=exercise-check]").filter({ visible: true }).first().click();
-      await page.locator("[data-qa=exercise-continue]").filter({ visible: true }).first().click();
-      await root.locator(`[data-qa=story-check][data-question="${q}"]`).waitFor();
-      states.push(await snapState(page, index, file, outDir, `q${q + 1}`, warnings));
+    // Tap words in reading order (each also plays: a tap, so not an auto-play) until one shows its root.
+    const words = root.locator("[data-qa=phrase-word]");
+    const count = await words.count();
+    if (count) {
+      for (let w = 0; w < count; w++) {
+        await words.nth(w).click();
+        await page.waitForTimeout(150);
+        if (await root.locator("[data-qa=root-nudge][data-root]").count()) break;
+        if (w === count - 1) warnings.push("Root Lens: no word showed a root");
+      }
+      // The tapped words' own clips are not auto-play: drain them before the snapshot checks for sound.
+      await page.waitForTimeout(400);
+      await page.evaluate(() => (window as unknown as { __qaAudio: string[] }).__qaAudio.splice(0));
+      states.push(await snapState(page, index, file, outDir, "root-nudge", warnings));
     }
+    await toggle.first().click();
   }
   return states;
 }

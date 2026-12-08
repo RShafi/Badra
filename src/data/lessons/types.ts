@@ -100,16 +100,19 @@ export interface FamilyStack {
   rows: Partial<Record<WordId, { role: CopyLine; gloss: CopyLine; definite?: boolean }>>;
 }
 
-/** One `story_check` question: its sentence (0-based), its copy, and English choices (the first one right). */
-export interface StoryQuestionSpec {
-  sentence: number;
+/**
+ * A light story check under one sentence beat (`sentence_read`): one plain-English question about what just
+ * happened, English choices (the first one right), a wrong-answer hint that points back to the Arabic (and the
+ * Root Lens) and a right-answer why. Shown with its sentence; no English translation before Check.
+ */
+export interface StoryCheckSpec {
   prompt: CopyLine;
   choices: readonly CopyLine[];
   hint: CopyLine;
   onCorrect: CopyLine;
 }
 
-/** Tiles under a `family_compare` grid, in this order: words outside any root family, `الـ`, glue words. */
+/** Tiles under a `family_compare` grid or stack, in this order: words outside any root family, `الـ`, glue words. */
 export interface FamilyExtras {
   words?: readonly WordId[];
   glue?: readonly GlueId[];
@@ -201,22 +204,19 @@ export type StepSpec = StepText &
     | { kind: "family_compare"; families: readonly FamilySpec[]; extras?: FamilyExtras; stack?: FamilyStack }
     /**
      * The lesson's whole read-along story (`LessonNode.story`): every sentence in reading order, each with
-     * its own "Hear the sentence" (word by word), every word tap-to-hear, and one Show / Hide English toggle.
-     * `fullPassage`: one "Hear the full passage" button (every sentence in order) instead of one per sentence.
-     * `highlight`: a "Highlight roots & patterns" toggle (off at first); while on, root letters are gold,
-     * pattern letters green, and the “● Root ● Pattern” key shows.
+     * its own "Hear sentence n" (word by word), every word tap-to-hear, and one Show / Hide English toggle.
+     * `fullPassage`: one "Hear the whole story" button (every sentence in order) instead of one per sentence.
+     * `rootLens`: the Root Lens pill (off at first); while on, root letters are gold, pattern letters green, the
+     * “● Root ● Pattern” key shows, and a tapped word shows its root's letters and core idea (never its English).
      */
-    | { kind: "story_read"; fullPassage?: boolean; highlight?: boolean }
+    | { kind: "story_read"; fullPassage?: boolean; rootLens?: boolean }
     /**
-     * One sentence of the lesson's story (0-based), read on its own: every word tap-to-hear (a proclitic وَ
-     * joined to the next word), "Hear the whole sentence" in reading order, and Show / Hide English (hidden at first).
+     * One beat of a progressive story (SPEC §12T): sentence `sentence` (0-based) active, every earlier sentence
+     * dimmed above it as context, every word tap-to-hear (a proclitic وَ joined to the next word), "Hear the
+     * sentence" in reading order and the Root Lens (off at first). Never any English. `note` is the reading
+     * prompt; `check`: one light story question under the sentence (ungraded, like `read_check`).
      */
-    | { kind: "sentence_read"; sentence: number }
-    /**
-     * Story comprehension: plain-English questions, one at a time, each above its story sentence (tap-to-hear,
-     * no English before Check). Ungraded like `read_check`; each question's first choice is the right one.
-     */
-    | { kind: "story_check"; questions: readonly StoryQuestionSpec[] }
+    | { kind: "sentence_read"; sentence: number; check?: StoryCheckSpec }
 
     /* ---------- Graded ---------- */
     | { kind: "dot_place"; wordId: WordId; letter: LetterId }

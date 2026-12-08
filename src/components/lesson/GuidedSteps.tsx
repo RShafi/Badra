@@ -32,7 +32,7 @@ import { PatternLegend, PatternWord, firstGloss } from "./PatternWord";
 import { RoleKey } from "@/components/ui/RoleKey";
 import { FooterAction } from "./LessonFooter";
 import { TeachFrame } from "./TeachBeat";
-import { EnglishToggle, StoryPassage, StorySentence, pause, useAlive, usePhraseRuns } from "./ReadAlong";
+import { EnglishToggle, RootLetterRow, StoryPassage, pause, useAlive, usePhraseRuns } from "./ReadAlong";
 
 export { EnglishToggle };
 
@@ -85,11 +85,9 @@ function StoryBody({ display }: { display: StoryDisplay }) {
     case "phrase":
       return <PhrasePlate wordId={display.wordId} />;
     case "families":
-      return display.stack ? <FamilyStackView families={display.families} stack={display.stack} /> : <FamilyGrid families={display.families} extras={display.extras} />;
+      return display.stack ? <FamilyStackView families={display.families} stack={display.stack} extras={display.extras} /> : <FamilyGrid families={display.families} extras={display.extras} />;
     case "story":
-      return <StoryPassage lessonId={display.lessonId} fullPassage={display.fullPassage} highlight={display.highlight} />;
-    case "sentence":
-      return <StorySentence lessonId={display.lessonId} index={display.index} />;
+      return <StoryPassage lessonId={display.lessonId} fullPassage={display.fullPassage} rootLens={display.rootLens} />;
     case "roots":
       return <RootsPlate rootIds={display.rootIds} />;
   }
@@ -196,7 +194,15 @@ function FamilyGrid({ families, extras }: Pick<Extract<StoryDisplay, { type: "fa
  * then one Root / Pattern key under all of them. The labels are the manifest's human copy. Nothing plays
  * until a row is tapped.
  */
-function FamilyStackView({ families, stack }: { families: ReadonlyArray<{ rootId: RootId; wordIds: readonly WordId[] }>; stack: FamilyStack }) {
+function FamilyStackView({
+  families,
+  stack,
+  extras,
+}: {
+  families: ReadonlyArray<{ rootId: RootId; wordIds: readonly WordId[] }>;
+  stack: FamilyStack;
+  extras?: Extract<StoryDisplay, { type: "families" }>["extras"];
+}) {
   return (
     <div className={cn("flex w-full max-w-xl min-w-0 flex-col items-stretch", families.length > 1 ? "gap-6" : "gap-3")} data-qa="family-stack">
       {families.map((f) => (
@@ -209,6 +215,7 @@ function FamilyStackView({ families, stack }: { families: ReadonlyArray<{ rootId
         />
       ))}
       <RoleKey className="pt-1" />
+      {extras ? <EverydayWords extras={extras} /> : null}
     </div>
   );
 }
@@ -220,18 +227,7 @@ function FamilyStackFamily({ rootId, wordIds, subtitle, rows }: { rootId: RootId
     <section className="flex min-w-0 flex-col items-stretch gap-3" data-qa="family-stack-family" data-root={rootId}>
       <SurfacePlate padding="sm" className="flex flex-col items-center gap-0.5 px-4 text-center" data-qa="family-root" data-root={rootId}>
         {/* The root letters, right to left, with an English-font separator so the dots never read as nuqta. */}
-        <span dir="rtl" className="flex items-center justify-center gap-3" aria-label={`Root ${ROOTS[rootId].letters.join(" ")}`}>
-          {ROOTS[rootId].letters.map((l, i) => (
-            <span key={`${l}-${i}`} className="flex items-center gap-3">
-              {i > 0 ? (
-                <span aria-hidden className="text-lg font-bold text-gold-lip">
-                  ·
-                </span>
-              ) : null}
-              <ArabicText className="text-[36px] text-gold-lip lg:text-[42px]">{l}</ArabicText>
-            </span>
-          ))}
-        </span>
+        <RootLetterRow rootId={rootId} />
         <CopyText line={stack.subtitle} className="text-sm font-semibold text-ink-muted" />
       </SurfacePlate>
       {/* Rows follow the shared pattern order (verb, then each pattern), like every family wrap-up. */}

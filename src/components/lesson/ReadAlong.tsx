@@ -3,21 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 import { ArabicRoles, ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
 import { RoleKey } from "@/components/ui/RoleKey";
-import { copyText } from "@/data/copy";
+import { copyText, type CopyLine } from "@/data/copy";
 import { lexAudioKey, lexEnglish, lexId, lexText, type LexRef } from "@/data/entities/lexicon";
-import { phraseTokenRoles, wordLetterRoles } from "@/data/entities/patterns";
+import { phraseTokenRoles, phraseTokenWord, wordLetterRoles } from "@/data/entities/patterns";
 import { ROOTS, WORDS } from "@/data/mvpLexicon";
 import { LESSON_UI } from "@/data/promptTemplates";
-import type { LessonId, WordId } from "@/data/types";
+import type { LessonId, RootId, WordId } from "@/data/types";
 import type { RoleCluster } from "@/engine/arabicUtils";
-import { storySentences, type LessonStep } from "@/engine/lessonPlan";
+import { storySentences, type LessonStep, type StoryCheck } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
 import { chunkPlayback, phraseChunks, phraseWords, playPassage, playPhrase, type PhraseChunk, type PhraseWord } from "@/lib/phrasePlayback";
 import { CopyText, guidedFeedback, guidedHeadline, promptTitle } from "./CopyText";
 import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton, OptionGrid, TextTileOption } from "./exercises/ExerciseParts";
-import { useChoiceExercise, type ExerciseProps } from "./exercises/useChoiceExercise";
+import { useChoiceExercise, type ChoiceExercise, type ExerciseProps } from "./exercises/useChoiceExercise";
+import { TeachFrame } from "./TeachBeat";
 
 type Step<K extends LessonStep["kind"]> = Extract<LessonStep, { kind: K }>;
 
@@ -108,9 +109,10 @@ export function ChunkButtons({
 }: {
   chunks: readonly PhraseChunk[];
   active: number | null;
-  onWord: (key: string) => void;
+  /** A one-clip word: its clip and the chunk's index (e.g. for the Root Lens nudge). */
+  onWord: (key: string, chunk: number) => void;
   /** A chunk of several words with no joined clip: play its words in order. */
-  onChunk: (words: readonly PhraseWord[]) => void;
+  onChunk: (words: readonly PhraseWord[], chunk: number) => void;
   compact?: boolean;
   highlight?: boolean;
 }) {
@@ -125,7 +127,7 @@ export function ChunkButtons({
             key={`${c}-${chunk.text}`}
             variant="neutral"
             size={compact ? "sm" : "md"}
-            onClick={() => (playable.length === 1 ? onWord(playable[0]) : onChunk(chunk.words))}
+            onClick={() => (playable.length === 1 ? onWord(playable[0], c) : onChunk(chunk.words, c))}
             disabled={playable.length === 0}
             aria-label={`Hear word ${c + 1}`}
             aria-current={on ? "true" : undefined}
@@ -188,8 +190,7 @@ function HearAllButton({ onClick, label, size = "md", keyHint = false }: { onCli
 
 /**
  * One vetted sentence: tap any word, or hear it whole (`Space`), in reading order (word 0 first, shown rightmost;
- * a joined وَ word plays its own clip). Never any English: a sentence is read before the comprehension check,
- * and its English unlocks only in the full passage read-through after it (`StoryPassage`).
+ * a joined وَ word plays its own clip). Never any English.
  */
 function SentencePlate({ text, index, compact = true }: { text: string; index?: number; compact?: boolean }) {
   const runs = usePhraseRuns();
@@ -204,13 +205,6 @@ function SentencePlate({ text, index, compact = true }: { text: string; index?: 
       <HearAllButton onClick={playAll} label={LESSON_UI.hearSentence} keyHint />
     </>
   );
-}
-
-/** One sentence of a lesson's story on its own (a guided read before the comprehension check): tap-to-hear words and hear it whole, no English. */
-export function StorySentence({ lessonId, index }: { lessonId: LessonId; index: number }) {
-  const sentence = storySentences(lessonId)[index];
-  if (!sentence) return null;
-  return <SentencePlate text={sentence.text} index={index} compact={false} />;
 }
 
 /**
@@ -240,112 +234,285 @@ function WordPair({ wordIds }: { wordIds: readonly [WordId, WordId] }) {
   );
 }
 
+/** English answer choices for a read check, each a copy line. */
+function ChoiceList({ choices, ex }: { choices: readonly CopyLine[]; ex: ChoiceExercise }) {
+  return (
+    <div className="flex flex-col gap-3" role="group" aria-label="Choices">
+      {choices.map((line, i) => (
+        <OptionButton key={line} index={i} state={ex.optionState(i)} onPick={ex.pick} label={copyText(line)}>
+          <span className="text-[15px] font-bold">
+            <CopyText line={line} />
+          </span>
+        </OptionButton>
+      ))}
+    </div>
+  );
+}
+
 /**
  * Read, then pick the English meaning: two words that share a pattern, or one sentence of the lesson's
  * story. Ungraded (the runner never re-queues, grades or schedules it); the step's own hint or why-line
  * shows after Check.
  */
-export function ReadCheck({
-  step,
-  onComplete,
-  eyebrow,
-  continueLabel,
-}: {
-  step: Step<"read_check">;
-  onComplete: () => void;
-  /** Replaces the default eyebrow (e.g. "Question 1 of 2" inside a story check). */
-  eyebrow?: string;
-  continueLabel?: string;
-}) {
+export function ReadCheck({ step, onComplete }: { step: Step<"read_check">; onComplete: () => void }) {
   const ex = useChoiceExercise({ optionCount: step.choices.length, correctIndex: step.correctIndex, onComplete: () => onComplete() });
   const { show } = step;
   return (
     <div className="flex flex-col gap-5" data-qa="read-check" data-show={show.type} data-sentence={show.type === "sentence" ? show.index : undefined}>
-      <ExercisePrompt eyebrow={eyebrow ?? (show.type === "pair" ? "Word pattern" : "Reading check")} title={promptTitle(step.copy, "Read it, then pick what it means")} />
+      <ExercisePrompt eyebrow={show.type === "pair" ? "Word pattern" : "Reading check"} title={promptTitle(step.copy, "Read it, then pick what it means")} />
       {show.type === "pair" ? <WordPair wordIds={show.wordIds} /> : <SentencePlate text={show.text} />}
-      <div className="flex flex-col gap-3" role="group" aria-label="Choices">
-        {step.choices.map((line, i) => (
-          <OptionButton key={line} index={i} state={ex.optionState(i)} onPick={ex.pick} label={copyText(line)}>
-            <span className="text-[15px] font-bold">
-              <CopyText line={line} />
-            </span>
-          </OptionButton>
-        ))}
-      </div>
-      <ExerciseFooter ex={ex} headline={guidedHeadline(step.copy, ex.correct)} feedback={guidedFeedback(step.copy, ex.correct)} continueLabel={continueLabel} />
+      <ChoiceList choices={step.choices} ex={ex} />
+      <ExerciseFooter ex={ex} headline={guidedHeadline(step.copy, ex.correct)} feedback={guidedFeedback(step.copy, ex.correct)} />
     </div>
   );
 }
 
-/* ---------- Story comprehension (story_check) ---------- */
+/* ---------- The Root Lens (SPEC §12T) ---------- */
+
+/** The root of the first rooted vetted word in a chunk (a joined وَالكَاتِب → ك ت ب), or `null` (بَاب, a glue word). */
+function chunkRoot(chunk: PhraseChunk): RootId | null {
+  for (const { token } of chunk.words) {
+    const id = phraseTokenWord(token);
+    if (id && WORDS[id].rootId) return WORDS[id].rootId;
+  }
+  return null;
+}
+
+/** True when the chunks draw both colors under the lens (root letters and pattern letters), so the key belongs. */
+const showsRootAndPattern = (chunks: readonly PhraseChunk[]) => {
+  const roles = new Set(chunks.flatMap(chunkRoles).map((c) => c.role));
+  return roles.has("root") && roles.has("pattern");
+};
 
 /**
- * Story questions one at a time ("Question 1 of 2"): each above its story sentence (tap-to-hear, no English),
- * with the question's own hint or why-line after Check. Ungraded: the runner only hears that it finished.
+ * The Root Lens on one story screen: off at first. While on, a tapped word (still played as usual) shows its
+ * root's letters and core idea in the nudge; never the word's own English. Switching it off clears the peek.
  */
-export function StoryCheck({ step, onComplete }: { step: Step<"story_check">; onComplete: () => void }) {
-  const [index, setIndex] = useState(0);
-  const count = step.questions.length;
-  const q = step.questions[index];
-  const last = index === count - 1;
-  return (
-    <div data-qa="story-check" data-question={index} data-questions={count}>
-      <ReadCheck
-        key={index}
-        step={{ kind: "read_check", id: `${step.id}:q${index}`, show: q.show, choices: q.choices, correctIndex: q.correctIndex, copy: q.copy }}
-        eyebrow={`Question ${index + 1} of ${count}`}
-        continueLabel={last ? undefined : LESSON_UI.nextQuestion}
-        onComplete={() => (last ? onComplete() : setIndex(index + 1))}
-      />
-    </div>
-  );
+function useRootLens() {
+  const [on, setOn] = useState(false);
+  const [peek, setPeek] = useState<{ rootId: RootId | null } | null>(null);
+  return {
+    on,
+    peek,
+    toggle: () => {
+      setOn((v) => !v);
+      setPeek(null);
+    },
+    peekAt: (chunk: PhraseChunk) => {
+      if (on) setPeek({ rootId: chunkRoot(chunk) });
+    },
+  };
 }
 
-/* ---------- The whole story (story_read) ---------- */
-
-/** A quiet text toggle (aria-pressed), styled like Show / Hide English. */
-function TextToggle({ on, onToggle, labels, qa }: { on: boolean; onToggle: () => void; labels: readonly [string, string]; qa: string }) {
+/** The Root Lens pill (`aria-pressed`): its name stays "Root Lens"; the Off / On chip shows the state. */
+export function RootLensToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   return (
     <button
       type="button"
       onClick={onToggle}
       aria-pressed={on}
-      className="min-h-10 text-sm font-semibold text-ink-muted underline underline-offset-4 hover:text-ink"
-      data-qa={qa}
+      aria-label={LESSON_UI.rootLens}
+      data-qa="root-lens-toggle"
+      className={cn(
+        "inline-flex min-h-11 items-center gap-2 rounded-full border-2 py-1 pr-1.5 pl-4 text-sm font-bold transition-colors",
+        on ? "border-gold-lip bg-[color-mix(in_srgb,var(--gold)_16%,var(--surface-elevated))] text-ink" : "border-divider bg-surface-elevated text-ink-muted hover:text-ink",
+      )}
     >
-      {on ? labels[1] : labels[0]}
+      {LESSON_UI.rootLens}
+      <span aria-hidden className={cn("rounded-full px-2.5 py-0.5 text-xs font-bold", on ? "bg-gold-lip text-surface-elevated" : "bg-surface text-ink-muted")}>
+        {on ? LESSON_UI.rootLensOn : LESSON_UI.rootLensOff}
+      </span>
     </button>
   );
 }
 
+/** A root's three letters, right to left, gold, with English-font separators so the dots never read as nuqta. */
+export function RootLetterRow({ rootId, className }: { rootId: RootId; className?: string }) {
+  return (
+    <span dir="rtl" className="flex items-center justify-center gap-3" aria-label={`Root ${ROOTS[rootId].letters.join(" ")}`} data-qa="root-letters">
+      {ROOTS[rootId].letters.map((l, i) => (
+        <span key={`${l}-${i}`} className="flex items-center gap-3">
+          {i > 0 ? (
+            <span aria-hidden className="text-lg font-bold text-gold-lip">
+              ·
+            </span>
+          ) : null}
+          <ArabicText className={cn("text-gold-lip", className ?? "text-[36px] lg:text-[42px]")}>{l}</ArabicText>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * What the lens adds under the text while it is on: the nudge (tap a word → its root letters and core idea,
+ * or a note that it has no root) and, only where the visible text draws both colors, the “● Root ● Pattern” key.
+ */
+function RootLensPanel({ peek, showKey }: { peek: { rootId: RootId | null } | null; showKey: boolean }) {
+  return (
+    <div className="flex w-full flex-col items-center gap-2" data-qa="root-lens-panel">
+      {showKey ? <RoleKey /> : null}
+      <SurfacePlate
+        padding="sm"
+        className="flex min-h-14 w-full items-center justify-center px-4 text-center text-[15px]"
+        aria-live="polite"
+        data-qa="root-nudge"
+        data-root={peek?.rootId ?? undefined}
+      >
+        {peek === null ? (
+          <CopyText line={LESSON_UI.rootLensTap} className="text-ink-muted" />
+        ) : peek.rootId === null ? (
+          <CopyText line={LESSON_UI.rootLensNoRoot} className="text-ink-muted" />
+        ) : (
+          <span className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            <RootLetterRow rootId={peek.rootId} className="text-[28px] lg:text-[32px]" />
+            <span className="font-semibold text-ink-muted" data-qa="root-nudge-meaning">
+              {LESSON_UI.coreIdea}: {ROOTS[peek.rootId].core.toLowerCase()}
+            </span>
+          </span>
+        )}
+      </SurfacePlate>
+    </div>
+  );
+}
+
+/* ---------- A progressive story beat (story_sentence) ---------- */
+
+const STORY_PROMPT = "block text-[17px] leading-relaxed font-bold text-ink lg:text-lg";
+
+/**
+ * The sentences already read, above the active one: dimmed, in natural RTL flow, not tappable. Under the
+ * Root Lens they show their root and pattern colors too (color only, so the cursive joins hold).
+ */
+function StoryContext({ chunks, lens }: { chunks: ReadonlyArray<readonly PhraseChunk[]>; lens: boolean }) {
+  if (chunks.length === 0) return null;
+  return (
+    <section aria-label={LESSON_UI.storySoFar} className="w-full opacity-70" data-qa="story-context">
+      <ol className="flex flex-col gap-0.5">
+        {chunks.map((sentence, i) => (
+          <li key={i} dir="rtl" className="flex flex-wrap justify-center gap-x-2.5" data-qa="context-sentence" data-sentence={i}>
+            {sentence.map((chunk, c) =>
+              lens ? (
+                <ArabicRoles key={c} className="text-[22px] text-ink-muted lg:text-[24px]" roles={chunkRoles(chunk)} show={["root", "pattern"]} />
+              ) : (
+                <ArabicText key={c} className="text-[22px] text-ink-muted lg:text-[24px]">
+                  {chunk.text}
+                </ArabicText>
+              ),
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/**
+ * One beat of a progressive story: its reading prompt, the sentences read so far (dimmed), the active sentence
+ * (every word tap-to-hear, "Hear the sentence" with `Space`, word 0 first and shown rightmost), the Root Lens
+ * (off at first) and, when the beat has one, a light story check under it. Never any English. Ungraded.
+ */
+export function StoryBeat({ step, onComplete }: { step: Step<"story_sentence">; onComplete: () => void }) {
+  const sentences = storySentences(step.lessonId);
+  const runs = usePhraseRuns();
+  const lens = useRootLens();
+  const context = sentences.slice(0, step.index).map((s) => phraseChunks(phraseWords(s.text)));
+  const chunks = phraseChunks(phraseWords(sentences[step.index]?.text ?? ""));
+  const playAll = () => runs.playAll(0, chunkPlayback(chunks));
+  useLessonKeys({ onSpace: playAll });
+  const title = <CopyText line={step.copy} className={STORY_PROMPT} />;
+  const body = (
+    <div className="flex w-full flex-col items-center gap-4" data-qa="story-beat" data-sentence={step.index} data-lens={lens.on ? "1" : undefined}>
+      <StoryContext chunks={context} lens={lens.on} />
+      <SurfacePlate tone="elevated" padding="sm" className="flex w-full flex-col items-center gap-3 px-2 lg:px-4" data-qa="read-sentence" data-sentence={step.index}>
+        <ChunkButtons
+          chunks={chunks}
+          active={runs.activeIn(0)}
+          onWord={(key, c) => {
+            runs.playWord(key);
+            lens.peekAt(chunks[c]);
+          }}
+          onChunk={(words, c) => {
+            runs.playAll(0, words);
+            lens.peekAt(chunks[c]);
+          }}
+          highlight={lens.on}
+        />
+      </SurfacePlate>
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <HearAllButton onClick={playAll} label={LESSON_UI.hearStorySentence} keyHint />
+        <RootLensToggle on={lens.on} onToggle={lens.toggle} />
+      </div>
+      {lens.on ? <RootLensPanel peek={lens.peek} showKey={showsRootAndPattern([...context.flat(), ...chunks])} /> : null}
+    </div>
+  );
+  if (!step.check) {
+    return (
+      <TeachFrame eyebrow={step.eyebrow} title={title} onContinue={onComplete}>
+        {body}
+      </TeachFrame>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-5" data-qa="story-beat-check">
+      <ExercisePrompt eyebrow={step.eyebrow} title={title} />
+      {body}
+      <StoryQuestion check={step.check} onComplete={onComplete} />
+    </div>
+  );
+}
+
+/** A light story check under its sentence: one English question, English choices, the hint or why after Check. */
+function StoryQuestion({ check, onComplete }: { check: StoryCheck; onComplete: () => void }) {
+  const ex = useChoiceExercise({ optionCount: check.choices.length, correctIndex: check.correctIndex, onComplete: () => onComplete() });
+  return (
+    <section className="flex flex-col gap-3 border-t-2 border-divider pt-4" aria-label={LESSON_UI.storyCheck} data-qa="story-question">
+      <div className="flex flex-col gap-1 text-center">
+        <p className="text-sm font-semibold text-ink-muted">{LESSON_UI.storyCheck}</p>
+        <CopyText line={check.copy.prompt ?? ""} className="block text-lg leading-snug font-extrabold text-ink" />
+      </div>
+      <ChoiceList choices={check.choices} ex={ex} />
+      <ExerciseFooter ex={ex} headline={guidedHeadline(check.copy, ex.correct)} feedback={guidedFeedback(check.copy, ex.correct)} />
+    </section>
+  );
+}
+
+/* ---------- The whole story (story_read) ---------- */
+
 /**
  * Every sentence of a lesson's story in reading order: each word tap-to-hear (a proclitic وَ joined to the
  * next word, one clip), each sentence with its own "Hear sentence n" (word by word, the word playing marked),
- * and one Show / Hide English for all of them. `fullPassage`: one "Hear the full passage" (every sentence in
- * reading order) instead of one button per sentence. `highlight`: a "Highlight roots & patterns" toggle, off
- * at first; while on, root letters are gold, pattern letters green, and the “● Root ● Pattern” key shows.
+ * and one Show / Hide English for all of them (hidden at first). `fullPassage`: one "Hear the whole story"
+ * (every sentence in reading order) instead of one button per sentence, with roomier spacing. `rootLens`: the
+ * Root Lens pill, off at first (root letters gold, pattern letters green, the key, a tapped word's root).
  */
-export function StoryPassage({ lessonId, fullPassage = false, highlight = false }: { lessonId: LessonId; fullPassage?: boolean; highlight?: boolean }) {
+export function StoryPassage({ lessonId, fullPassage = false, rootLens = false }: { lessonId: LessonId; fullPassage?: boolean; rootLens?: boolean }) {
   const sentences = storySentences(lessonId);
   const [english, setEnglish] = useState(false);
-  const [roles, setRoles] = useState(false);
+  const lens = useRootLens();
   const runs = usePhraseRuns();
   const chunks = sentences.map((s) => phraseChunks(phraseWords(s.text)));
   const playPassage = () => runs.playSentences(chunks.map(chunkPlayback));
   useLessonKeys({ onSpace: fullPassage ? playPassage : undefined });
   return (
-    <div className={cn("flex w-full flex-col items-center", fullPassage ? "gap-4" : "gap-3")} data-qa="story-passage" data-highlight={roles ? "1" : undefined}>
-      <ol className={cn("flex w-full flex-col", fullPassage ? "gap-3" : "gap-2.5")} aria-label="Story">
+    <div className={cn("flex w-full flex-col items-center", fullPassage ? "gap-5" : "gap-3")} data-qa="story-passage" data-lens={lens.on ? "1" : undefined}>
+      <ol className={cn("flex w-full flex-col", fullPassage ? "gap-4" : "gap-2.5")} aria-label="Story">
         {sentences.map((s, i) => (
           <li key={i}>
-            <SurfacePlate tone="elevated" padding="sm" className="flex flex-col items-center gap-2 px-2 lg:px-3" data-qa="story-sentence" data-sentence={i}>
+            <SurfacePlate tone="elevated" padding="sm" className={cn("flex flex-col items-center gap-2 px-2 lg:px-3", fullPassage && "py-3")} data-qa="story-sentence" data-sentence={i}>
               <ChunkButtons
                 chunks={chunks[i]}
                 active={runs.activeIn(i)}
-                onWord={runs.playWord}
-                onChunk={(words) => runs.playAll(i, words)}
+                onWord={(key, c) => {
+                  runs.playWord(key);
+                  lens.peekAt(chunks[i][c]);
+                }}
+                onChunk={(words, c) => {
+                  runs.playAll(i, words);
+                  lens.peekAt(chunks[i][c]);
+                }}
                 compact={!fullPassage}
-                highlight={roles}
+                highlight={lens.on}
               />
               {english ? (
                 <p className="text-center text-[15px] text-ink" data-qa="english-meaning">
@@ -358,11 +525,11 @@ export function StoryPassage({ lessonId, fullPassage = false, highlight = false 
         ))}
       </ol>
       {fullPassage ? <HearAllButton onClick={playPassage} label={LESSON_UI.hearPassage} keyHint /> : null}
-      {roles ? <RoleKey /> : null}
-      <div className="flex flex-wrap items-center justify-center gap-x-6">
+      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+        {rootLens ? <RootLensToggle on={lens.on} onToggle={lens.toggle} /> : null}
         <EnglishToggle shown={english} onToggle={() => setEnglish((v) => !v)} />
-        {highlight ? <TextToggle on={roles} onToggle={() => setRoles((v) => !v)} labels={[LESSON_UI.highlightRoles, LESSON_UI.hideHighlights]} qa="highlight-toggle" /> : null}
       </div>
+      {rootLens && lens.on ? <RootLensPanel peek={lens.peek} showKey={showsRootAndPattern(chunks.flat())} /> : null}
     </div>
   );
 }

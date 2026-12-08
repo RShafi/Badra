@@ -31,7 +31,7 @@ export const PROMPT_TEMPLATES = {
   comprehension: "What does this line mean?",
   read_check: "Read the Arabic, then pick what it means.",
   story_read: "Read the whole story from right to left. Tap any word to hear it.",
-  sentence_read: "Read this sentence from right to left. Tap any word to hear it, then continue when you've got the gist.",
+  sentence_read: "Read this sentence from right to left. Tap any word to hear it, or toggle the Root lens if you want a nudge.",
   payoff: "Now all of them, with no hints. Listen and tap each word.",
   /** A spelling build, right after a wrong tap: one clue for the slot being filled (slot 1 is the rightmost). */
   slot_clue: "Not that one. Slot {{slot}} needs {{letter}}.",
@@ -138,13 +138,27 @@ export const LESSON_UI = {
   gapAfter: "Gap after it",
   joinsNext: "Joins the next letter",
   hearSentence: "Hear the whole sentence",
+  /** One beat of a progressive story: its active sentence, word by word in reading order. */
+  hearStorySentence: "Hear the sentence",
   /** A read-along story with one play button for every sentence, in reading order. */
-  hearPassage: "Hear the full passage",
-  /** A read-along story's highlight toggle: root letters gold and pattern letters green while it is on. */
-  highlightRoles: "Highlight roots & patterns",
-  hideHighlights: "Hide highlights",
-  /** A story comprehension check, one question at a time ("Question 1 of 2" is built where it shows). */
-  nextQuestion: "Next question",
+  hearPassage: "Hear the whole story",
+  /**
+   * The Root lens pill on a story (SPEC §12T): off at first; while on, root letters are gold, pattern letters
+   * green, the “● Root ● Pattern” key shows, and a tapped word shows its root's letters and core idea.
+   */
+  rootLens: "Root lens",
+  rootLensOn: "On",
+  rootLensOff: "Off",
+  /** The Root lens nudge before any word is tapped (a copy line). */
+  rootLensTap: "Tap any word to peek at its {root}.",
+  /** The Root lens nudge for a word with no root (an everyday word, a glue word; a copy line). */
+  rootLensNoRoot: "This word has no 3-letter {root}. It's an everyday word.",
+  /** Before a root's core meaning in the Root lens nudge ("Core idea: write"). */
+  coreIdea: "Core idea",
+  /** The sentences already read, dimmed above the active one in a progressive story. */
+  storySoFar: "The story so far",
+  /** The eyebrow over a light story check under a sentence beat. */
+  storyCheck: "Quick story check",
   /** The default title of a listening pick. */
   whichWord: "Which word did you hear?",
   /** A letter-shapes strip (right to left): the letter on its own, then joined at the start / middle / end of a word. */
