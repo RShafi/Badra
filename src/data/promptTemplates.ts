@@ -140,6 +140,8 @@ export const LESSON_UI = {
   hearSentence: "Hear the whole sentence",
   /** One beat of a progressive story: its active sentence, word by word in reading order. */
   hearStorySentence: "Hear the sentence",
+  /** The listening footer of a story card. */
+  tapWordAlone: "Tap any word to hear it on its own.",
   /** A read-along story with one play button for every sentence, in reading order. */
   hearPassage: "Hear the whole story",
   /**
@@ -188,6 +190,8 @@ export const MASTERY_UI = {
   start: "Start Warm-Up",
   /** The live countdown pill (`54m left`, then `42s left`). */
   boostPill: "2× Mastery · {{left}}",
+  /** The top-bar pill on a phone: `2× · 54m` (the full line stays in the accessible text). */
+  boostPillShort: "2× · {{time}}",
   boostTitle: "2× Root Mastery is on",
   boostBody: "Lessons and extra cards grow your roots twice as fast until the timer runs out.",
   practiceExtra: "Practice {{count}} extra {{cards}}",
@@ -227,4 +231,81 @@ export const MASTERY_UI = {
   /** `/roots`: a root that drifted below its peak. */
   readyToSharpen: "Ready to sharpen · muscle memory active",
   rootTier: "Root tier",
+  /** The warm-up card before any review cards exist. */
+  lockedBody: "Finish Lesson 1-1 to unlock a short daily review. Each day's warm-up switches on one hour of 2× Root Mastery.",
+  /** The boost card's countdown, read aloud by screen readers. */
+  boostLeft: "{{clock}} left on 2× Root Mastery",
+  /** Inline on a root row in the Journey workspace while a root is below its peak. */
+  muscleMemoryShort: "Muscle memory · fast climb to {{peak}}",
+  /** A root's stars as words, e.g. "2 of 3 stars". */
+  starsOf: "{{tier}} of 3 stars",
+} as const;
+
+/**
+ * The Journey workspace (`/` and `/learn`) and the Root Codex (`/roots`). Everyday English, sentence case;
+ * Arabic only ever comes from vetted data, rendered through `ArabicText`.
+ */
+export const WORKSPACE_UI = {
+  journeyTitle: "Your journey",
+  lessonsFinished: "{{done}} of {{total}} lessons finished",
+  chapter: "Chapter {{n}}",
+  chapterComplete: "Complete",
+  chapterProgress: "In progress · {{done}} of {{total}} finished",
+  chapterLocked: "Opens after Chapter {{prev}}",
+  chapterDoneNote: "Every lesson and story in this chapter is finished.",
+  showLessons: "Show lessons",
+  hideLessons: "Hide lessons",
+  lessonDone: "Finished · tap to replay",
+  lessonLocked: "Unlocks after Lesson {{prev}}",
+  lessonDev: "Open for preview while testing",
+  focusMeta: "Lesson {{lesson}} · about {{min}} to {{max}} minutes",
+  startLesson: "Start Lesson {{lesson}}",
+  newLetter: "New letter",
+  hearLetter: "Hear the letter {{name}}",
+  root: "Root",
+  storyEyebrow: "Chapter {{n}} milestone · Progressive story",
+  storyLocked: "{{count}}-sentence reading · Unlocks after Lesson {{prev}}",
+  storyReady: "{{count}}-sentence reading · Ready when you are",
+  storyDone: "{{count}}-sentence reading · Finished",
+  readStory: "Read the story",
+  readAgain: "Read again",
+  preview: "Preview",
+  chapterNextTitle: "Chapter {{n}}",
+  chapterNextTag: "Coming soon",
+  chapterNextBody: "Chapter {{n}} is still being written. Finish Chapter {{prev}} and you'll be ready the day it opens.",
+  rootMastery: "Root mastery",
+  openCodex: "Open Root Codex",
+  newestRoot: "See your newest root",
+  noRootsYet: "Finish Lesson 1-1 to grow your first root.",
+  allDone: "Every lesson is finished. Replay any lesson, or keep your roots sharp with the daily warm-up.",
+} as const;
+
+export const CODEX_UI = {
+  indexLabel: "Root index",
+  search: "Search roots or meanings",
+  filterAll: "All roots",
+  filterClimbing: "Still climbing",
+  filterMastered: "Mastered",
+  noMatch: "No root matches that search yet.",
+  backToIndex: "All roots",
+  hearRoot: "Hear the root letters one by one",
+  coreMeaning: "Core meaning",
+  masteryStars: "{{tier}} of 3 stars",
+  familyTitle: "The family, one word per pattern",
+  slotAction: "Action",
+  slotPerson: "Person",
+  slotPlace: "Place",
+  slotTool: "Tool",
+  slotResult: "Result",
+  slotLater: "Unlocks in a later lesson",
+  slotLocked: "Unlocks in Lesson {{lesson}}",
+  alsoTitle: "Also in this family",
+  slotThing: "Thing",
+  shapesTitle: "How each pattern shapes the root",
+  notGrown: "Grows in Lesson {{lesson}}",
+  devPreview: "Dev preview",
+  gateTitle: "The Root Codex opens soon",
+  gateBody: "Finish Lesson 1-3 to open the Root Codex, where every root you learn keeps its whole word family.",
+  everyday: "Everyday words",
+  everydayBody: "Words you learn as a whole, without a 3-letter root.",
 } as const;

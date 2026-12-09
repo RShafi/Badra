@@ -6,6 +6,7 @@ import { CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
 import { UiLabelText } from "@/components/UiLabelText";
 import type { UiTier } from "@/engine/gameTypes";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
+import { setTheme, useTheme, type ThemeName } from "@/lib/theme";
 import { getLabel } from "@/lib/uiLabels";
 import { useDevModeStore } from "@/store/devMode";
 import { selectUiTier, useBadraStore } from "@/store/useBadraStore";
@@ -13,6 +14,11 @@ import { selectUiTier, useBadraStore } from "@/store/useBadraStore";
 /** The hidden Dev tools gesture: this many taps on the Settings title, each within this gap of the last. */
 const DEV_TAPS = 5;
 const DEV_TAP_GAP_MS = 600;
+
+const THEMES: ReadonlyArray<{ value: ThemeName; label: string }> = [
+  { value: "dark", label: "Dark" },
+  { value: "light", label: "Light" },
+];
 
 const TIERS: ReadonlyArray<{ value: UiTier | null; label: string; hint: string }> = [
   { value: null, label: "Auto", hint: "Grows with your word count" },
@@ -22,8 +28,8 @@ const TIERS: ReadonlyArray<{ value: UiTier | null; label: string; hint: string }
 ];
 
 /**
- * Settings (SPEC §9 / S4-02, §12): Sound toggle, "Auto-play listening drills" (default off), manual UI language tier (Auto / 1 / 2 / 3), and an honest
- * note on what Badra teaches. Opens from the PC rail and the mobile top bar.
+ * Settings (SPEC §9 / S4-02, §12): Appearance (Dark / Light, saved on this device), Sound toggle, "Auto-play listening drills" (default off), manual UI language tier (Auto / 1 / 2 / 3), and an honest
+ * note on what Badra teaches. Opens from the top bar's settings button.
  *
  * Hidden: five quick taps on the "Settings" title reveal the Dev tools for this tab (the QA drawer), and then
  * the "Dev Mode (Unlock All)" switch shows here too. Nothing about it is visible to a learner otherwise.
@@ -37,6 +43,7 @@ export function SettingsDrawer({ onClose }: { onClose: () => void }) {
   const setOverride = useBadraStore((s) => s.setUiTierOverride);
   const tier = useBadraStore(selectUiTier);
   const reduced = useReducedMotion();
+  const theme = useTheme();
   const toolsRevealed = useDevModeStore((s) => s.toolsRevealed || s.devMode);
   const revealTools = useDevModeStore((s) => s.revealTools);
   const devMode = useDevModeStore((s) => s.devMode);
@@ -56,7 +63,7 @@ export function SettingsDrawer({ onClose }: { onClose: () => void }) {
   useLessonKeys({ onEscape: onClose, onEnter: onClose }, { modal: true });
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-[color-mix(in_srgb,var(--ink)_30%,transparent)]" onClick={onClose} data-qa="settings-backdrop">
+    <div className="fixed inset-0 z-50 flex justify-end bg-scrim" onClick={onClose} data-qa="settings-backdrop">
       <motion.aside
         role="dialog"
         aria-modal="true"
@@ -64,7 +71,7 @@ export function SettingsDrawer({ onClose }: { onClose: () => void }) {
         className="flex h-full w-full max-w-sm flex-col gap-5 overflow-y-auto border-l border-divider bg-canvas px-5 py-5"
         initial={reduced ? false : { x: "100%" }}
         animate={{ x: 0 }}
-        transition={{ duration: 0.2, ease: "easeOut" }}
+        transition={{ type: "spring", stiffness: 380, damping: 30 }}
         onClick={(e) => e.stopPropagation()}
         data-qa="settings-drawer"
       >
@@ -79,6 +86,28 @@ export function SettingsDrawer({ onClose }: { onClose: () => void }) {
             </span>
           </button>
         </div>
+
+        <section className="flex flex-col gap-2" aria-labelledby="theme-heading">
+          <h3 id="theme-heading" className="text-sm font-bold text-ink">
+            Appearance
+          </h3>
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Appearance">
+            {THEMES.map((t) => (
+              <CeramicButton
+                key={t.value}
+                size="sm"
+                role="radio"
+                aria-checked={theme === t.value}
+                variant={theme === t.value ? "learn" : "neutral"}
+                onClick={() => setTheme(t.value)}
+                data-qa={`theme-${t.value}`}
+              >
+                {t.label}
+              </CeramicButton>
+            ))}
+          </div>
+          <p className="text-sm text-ink-muted">Your choice is saved on this device.</p>
+        </section>
 
         <section className="flex flex-col gap-2" aria-labelledby="sound-heading">
           <h3 id="sound-heading" className="flex items-center gap-2 text-sm font-bold text-ink">

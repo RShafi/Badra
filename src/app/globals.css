@@ -1,11 +1,15 @@
 @import "tailwindcss";
 
 /*
- * Tactile Ceramic — locked palette (SPEC.md §2). Do not add colors here.
- * Reset Tailwind's default color, blur and shadow scales so banned utilities
- * (slate-*, gray-*, zinc-*, indigo-*, purple-*, violet-*, cyan-*, blur-3xl,
- * backdrop-blur-*, shadow-lg, ...) generate no CSS at all. The only shadow in the
- * system is the arbitrary ink press-lip used by CeramicButton and WordTile.
+ * Badra dual-theme tokens: Warm Obsidian (dark, the default) and Warm Ceramic (light).
+ * One semantic set of names drives both themes, so layout and spacing never change between them.
+ * `<html data-theme="dark|light">` is set before first paint by the inline script in `layout.tsx`
+ * (saved choice in localStorage `badra-theme`, dark otherwise).
+ *
+ * Tailwind's default color, blur and shadow scales are reset so banned utilities (slate-*, gray-*,
+ * zinc-*, indigo-*, purple-*, violet-*, cyan-*, blur-3xl, backdrop-blur-*, shadow-lg, ...) generate
+ * no CSS at all. Shadows are only the arbitrary press-lip and the semantic `--edge-light` /
+ * `--shadow-raised` tokens below.
  */
 @theme {
   --color-*: initial;
@@ -16,38 +20,107 @@
   --text-shadow-*: initial;
 }
 
-:root {
-  --canvas: #f7f3ea;
-  --surface: #efe8da;
-  --surface-elevated: #fffdf8;
-  --ink: #1b2432;
-  --ink-muted: #5a6370;
-  --divider: #ddd4c3;
-  --learn: #1e6b5c;
-  --learn-lip: #144a3f;
+/* Warm Obsidian (dark): the default, also before any choice is saved. */
+:root,
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0e0f12;
+  /* Primary surface (cards, plates). */
+  --surface-elevated: #16181d;
+  /* Elevated tile, groove and hover base. */
+  --surface: #1f2229;
+  --surface-hover: #272b34;
+  --divider: #252932;
+  --divider-strong: #343944;
+  --ink: #f4f2ed;
+  --ink-muted: #a3a09a;
+  /* Primary call to action. */
+  --cta: #f4f2ed;
+  --cta-ink: #0e0f12;
+  --cta-hover: #e3e0d9;
+  --cta-lip: #9e9a90;
+  /* Neutral buttons and tiles: hairline edge and a dark press-lip. */
+  --btn-edge: #343944;
+  --btn-lip: #060708;
+  /* Emerald: pattern letters, the live 2× Mastery status and right answers. */
+  --learn: #34d399;
+  --learn-lip: #34d399;
+  --pattern: #34d399;
+  --pattern-tint: rgba(52, 211, 153, 0.12);
+  /* Gold: root letters and ★ tiers. `--gold` fills, `--gold-lip` is gold text. */
+  --gold: #e8b14a;
+  --gold-lip: #e8b14a;
+  --gold-tint: rgba(232, 177, 74, 0.12);
+  --play: #e58a63;
+  --play-lip: #c96d47;
+  --error: #f07a6a;
+  --error-lip: #f39486;
+  --scrim: rgba(4, 5, 7, 0.62);
+  --edge-light: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 32px rgba(0, 0, 0, 0.34), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --press-lip: var(--btn-lip);
+  --press-edge: var(--btn-edge);
+}
+
+/* Warm Ceramic (light). */
+html[data-theme="light"] {
+  color-scheme: light;
+  --canvas: #f6f4ef;
+  --surface-elevated: #ffffff;
+  --surface: #efece6;
+  --surface-hover: #e6e2da;
+  --divider: #e3ded4;
+  --divider-strong: #d3ccbf;
+  --ink: #171614;
+  --ink-muted: #5c5852;
+  --cta: #171614;
+  --cta-ink: #ffffff;
+  --cta-hover: #2c2a26;
+  --cta-lip: #000000;
+  --btn-edge: #d3ccbf;
+  --btn-lip: #cdc5b7;
+  --learn: #147a58;
+  --learn-lip: #0f5e44;
+  --pattern: #147a58;
+  --pattern-tint: #e7f4ee;
+  --gold: #d99a2b;
+  --gold-lip: #a86d0b;
+  --gold-tint: #f7efe0;
   --play: #c85a38;
   --play-lip: #943f25;
-  --gold: #e5a93b;
-  --gold-lip: #b27e1e;
   --error: #b9382c;
   --error-lip: #85251c;
+  --scrim: rgba(23, 22, 20, 0.32);
+  --edge-light: 0 1px 3px rgba(23, 22, 20, 0.06);
+  --shadow-raised: 0 1px 3px rgba(23, 22, 20, 0.06), 0 12px 32px rgba(23, 22, 20, 0.08);
+  --press-lip: var(--btn-lip);
+  --press-edge: var(--btn-edge);
 }
 
 @theme inline {
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-surface-elevated: var(--surface-elevated);
+  --color-surface-hover: var(--surface-hover);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-divider: var(--divider);
+  --color-divider-strong: var(--divider-strong);
+  --color-cta: var(--cta);
+  --color-cta-ink: var(--cta-ink);
+  --color-cta-hover: var(--cta-hover);
   --color-learn: var(--learn);
   --color-learn-lip: var(--learn-lip);
+  --color-pattern: var(--pattern);
+  --color-pattern-tint: var(--pattern-tint);
   --color-play: var(--play);
   --color-play-lip: var(--play-lip);
   --color-gold: var(--gold);
   --color-gold-lip: var(--gold-lip);
+  --color-gold-tint: var(--gold-tint);
   --color-error: var(--error);
   --color-error-lip: var(--error-lip);
+  --color-scrim: var(--scrim);
 
   /* next/font exposes --font-ui and --font-arabic (Scheherazade New) on <html>. */
   --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
@@ -58,7 +131,6 @@
   html {
     background: var(--canvas);
     color: var(--ink);
-    color-scheme: light;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -66,6 +138,7 @@
     background: var(--canvas);
     color: var(--ink);
     font-family: var(--font-sans);
+    letter-spacing: -0.01em;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -76,12 +149,17 @@
     direction: rtl;
     unicode-bidi: isolate;
     line-height: 1.9;
+    letter-spacing: 0;
     font-feature-settings: "kern", "liga", "calt";
   }
 
   :focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--gold-tint);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -92,4 +170,49 @@
       animation-duration: 0ms !important;
     }
   }
+}
+
+@layer utilities {
+  /* The top-edge light on a primary surface (dark) or a crisp minimal shadow (light). */
+  .edge-light {
+    box-shadow: var(--edge-light);
+  }
+  .shadow-raised {
+    box-shadow: var(--shadow-raised);
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* The 3-bar audio wave on a word that is playing (decorative, color = currentColor). */
+@keyframes badra-eq {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.audio-wave > i {
+  display: block;
+  width: 2px;
+  height: 12px;
+  border-radius: 1px;
+  background: currentColor;
+  transform-origin: bottom;
+  transform: scaleY(0.3);
+}
+[data-playing="1"] .audio-wave > i,
+.audio-wave[data-on="1"] > i {
+  animation: badra-eq 0.7s ease-in-out infinite;
+}
+[data-playing="1"] .audio-wave > i:nth-child(2),
+.audio-wave[data-on="1"] > i:nth-child(2) {
+  animation-delay: -0.25s;
+}
+[data-playing="1"] .audio-wave > i:nth-child(3),
+.audio-wave[data-on="1"] > i:nth-child(3) {
+  animation-delay: -0.5s;
 }

@@ -1,7 +1,9 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { ArabicRoles, ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
+import { AudioWave } from "@/components/ui/AudioWave";
 import { RoleKey } from "@/components/ui/RoleKey";
 import { copyText, type CopyLine } from "@/data/copy";
 import { lexAudioKey, lexEnglish, lexId, lexText, type LexRef } from "@/data/entities/lexicon";
@@ -14,10 +16,12 @@ import { storySentences, type LessonStep, type StoryCheck } from "@/engine/lesso
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
+import { TAP_SCALE } from "@/lib/motion";
 import { chunkLineGroups, chunkPlayback, phraseChunks, phraseWords, playPassage, playPhrase, type PhraseChunk, type PhraseWord } from "@/lib/phrasePlayback";
 import { CopyText, guidedFeedback, guidedHeadline, promptTitle } from "./CopyText";
 import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton, OptionGrid, TextTileOption } from "./exercises/ExerciseParts";
 import { useChoiceExercise, type ChoiceExercise, type ExerciseProps } from "./exercises/useChoiceExercise";
+import { HeaderAction } from "./LessonFooter";
 import { TeachFrame } from "./TeachBeat";
 import { useSessionSignals } from "./SessionSignals";
 
@@ -127,17 +131,17 @@ export function ChunkButtons({
   compact?: boolean;
   highlight?: boolean;
 }) {
-  const size = compact ? "text-[24px] lg:text-[28px]" : "text-[28px] lg:text-[32px]";
-  const gap = compact ? "gap-1.5" : "gap-2";
+  const size = compact ? "text-[24px] lg:text-[28px]" : "text-[30px] lg:text-[34px]";
+  const gap = compact ? "gap-1.5" : "gap-x-1.5 gap-y-1";
   const button = (c: number) => {
     const chunk = chunks[c];
     const on = active !== null && chunk.words.some((w) => w.index === active);
     const playable = chunk.key ? [chunk.key] : chunk.words.flatMap((w) => (w.key ? [w.key] : []));
     return (
-      <CeramicButton
+      <motion.button
         key={`${c}-${chunk.text}`}
-        variant="neutral"
-        size={compact ? "sm" : "md"}
+        type="button"
+        whileTap={{ scale: TAP_SCALE }}
         onClick={() => (playable.length === 1 ? onWord(playable[0], c) : onChunk(chunk.words, c))}
         disabled={playable.length === 0}
         aria-label={`Hear word ${c + 1}`}
@@ -146,14 +150,21 @@ export function ChunkButtons({
         data-index={chunk.words[0].index}
         data-joined={chunk.words.length > 1 ? "1" : undefined}
         data-active={on ? "1" : undefined}
-        className={cn(compact ? "px-1.5! lg:px-2.5!" : "px-3", on && PLAYING)}
-      >
-        {highlight ? (
-          <ArabicRoles className={cn(size, "text-ink")} roles={chunkRoles(chunk)} show={["root", "pattern"]} />
-        ) : (
-          <ArabicText className={cn(size, "text-ink")}>{chunk.text}</ArabicText>
+        data-playing={on ? "1" : undefined}
+        className={cn(
+          "relative inline-flex items-center rounded-xl border border-transparent transition-colors hover:border-divider hover:bg-surface disabled:opacity-50",
+          compact ? "min-h-11 px-1.5 lg:px-2.5" : "min-h-14 px-2.5 lg:px-3",
+          on && PLAYING,
         )}
-      </CeramicButton>
+      >
+        {/* Always the role-aware rendering, so switching the lens only changes colors (180ms), never the text. */}
+        <ArabicRoles
+          className={cn(size, "text-ink [&_span]:transition-colors [&_span]:duration-[180ms]")}
+          roles={chunkRoles(chunk)}
+          show={highlight ? ["root", "pattern"] : []}
+        />
+        {on ? <AudioWave on className="absolute -top-1.5 left-1/2 -translate-x-1/2 text-ink-muted" /> : null}
+      </motion.button>
     );
   };
   return (
@@ -194,7 +205,26 @@ export function EnglishToggle({ shown, onToggle, text }: { shown: boolean; onTog
 }
 
 /** The speaker button that plays a whole phrase word by word. */
-function HearAllButton({ onClick, label, size = "md", keyHint = false }: { onClick: () => void; label: string; size?: "sm" | "md"; keyHint?: boolean }) {
+function HearAllButton({ onClick, label, size = "md", keyHint = false, ghost = false }: { onClick: () => void; label: string; size?: "sm" | "md"; keyHint?: boolean; ghost?: boolean }) {
+  if (ghost) {
+    return (
+      <motion.button
+        type="button"
+        whileTap={{ scale: TAP_SCALE }}
+        onClick={onClick}
+        data-qa="phrase-play"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-[14px] font-bold text-ink transition-colors hover:bg-surface"
+      >
+        <CustomGlyph name="speaker" size={18} />
+        {label}
+        {keyHint ? (
+          <span aria-hidden className="hidden rounded border border-divider px-1 text-[11px] text-ink-muted lg:inline">
+            Space
+          </span>
+        ) : null}
+      </motion.button>
+    );
+  }
   return (
     <CeramicButton variant="neutral" size={size} onClick={onClick} data-qa="phrase-play" className="self-center">
       <CustomGlyph name="speaker" size={size === "sm" ? 16 : 20} />
@@ -332,22 +362,24 @@ function useRootLens() {
 /** The Root Lens pill (`aria-pressed`): its name stays "Root Lens"; the Off / On chip shows the state. */
 export function RootLensToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   return (
-    <button
+    <motion.button
       type="button"
+      whileTap={{ scale: TAP_SCALE }}
       onClick={onToggle}
       aria-pressed={on}
       aria-label={LESSON_UI.rootLens}
       data-qa="root-lens-toggle"
       className={cn(
-        "inline-flex min-h-11 items-center gap-2 rounded-full border-2 py-1 pr-1.5 pl-4 text-sm font-bold transition-colors",
-        on ? "border-gold-lip bg-[color-mix(in_srgb,var(--gold)_16%,var(--surface-elevated))] text-ink" : "border-divider bg-surface-elevated text-ink-muted hover:text-ink",
+        "inline-flex h-9 items-center gap-2 rounded-full border py-1 pr-1 pl-3 text-[13px] font-bold transition-colors duration-[180ms]",
+        on ? "border-gold-lip bg-gold-tint text-ink" : "border-divider bg-surface text-ink-muted hover:text-ink",
       )}
     >
+      <span aria-hidden className={cn("size-2 rounded-full transition-colors duration-[180ms]", on ? "bg-gold-lip" : "bg-divider-strong")} />
       {LESSON_UI.rootLens}
-      <span aria-hidden className={cn("rounded-full px-2.5 py-0.5 text-xs font-bold", on ? "bg-gold-lip text-surface-elevated" : "bg-surface text-ink-muted")}>
+      <span aria-hidden className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold transition-colors duration-[180ms]", on ? "bg-gold-lip text-canvas" : "bg-surface-hover text-ink-muted")}>
         {on ? LESSON_UI.rootLensOn : LESSON_UI.rootLensOff}
       </span>
-    </button>
+    </motion.button>
   );
 }
 
@@ -375,11 +407,21 @@ export function RootLetterRow({ rootId, className }: { rootId: RootId; className
  */
 function RootLensPanel({ peek, showKey }: { peek: { rootId: RootId | null } | null; showKey: boolean }) {
   return (
-    <div className="flex w-full flex-col items-center gap-2" data-qa="root-lens-panel">
-      {showKey ? <RoleKey /> : null}
-      <SurfacePlate
-        padding="sm"
-        className="flex min-h-14 w-full items-center justify-center px-4 text-center text-[15px]"
+    // `contents`: inside a story card the key slides into the card's header and the nudge sits under the words.
+    <div className="contents" data-qa="root-lens-panel">
+      <motion.span
+        initial={{ opacity: 0, x: 10 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.18, ease: "easeOut" }}
+        className="flex justify-center [grid-area:key] sm:justify-end"
+      >
+        {showKey ? <RoleKey /> : null}
+      </motion.span>
+      <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.18, ease: "easeOut" }}
+        className="flex min-h-14 w-full items-center justify-center rounded-xl bg-surface px-4 py-2 text-center text-[15px] [grid-area:nudge]"
         aria-live="polite"
         data-qa="root-nudge"
         data-root={peek?.rootId ?? undefined}
@@ -396,7 +438,7 @@ function RootLensPanel({ peek, showKey }: { peek: { rootId: RootId | null } | nu
             </span>
           </span>
         )}
-      </SurfacePlate>
+      </motion.div>
     </div>
   );
 }
@@ -413,7 +455,7 @@ const STORY_PROMPT = "block text-[17px] leading-relaxed font-bold text-ink lg:te
 function StoryContext({ chunks, lens }: { chunks: ReadonlyArray<readonly PhraseChunk[]>; lens: boolean }) {
   if (chunks.length === 0) return null;
   return (
-    <section aria-label={LESSON_UI.storySoFar} className="w-full opacity-70" data-qa="story-context">
+    <section aria-label={LESSON_UI.storySoFar} className="w-full border-b border-divider pb-3 opacity-70 [grid-area:context]" data-qa="story-context">
       <ol className="flex flex-col gap-0.5">
         {chunks.map((sentence, i) => (
           <li key={i} dir="rtl" className={cn(SENTENCE_ROW, "gap-x-2.5")} data-qa="context-sentence" data-sentence={i}>
@@ -453,27 +495,38 @@ export function StoryBeat({ step, onComplete }: { step: Step<"story_sentence">; 
   const title = <CopyText line={step.copy} className={STORY_PROMPT} />;
   const body = (
     <div className="flex w-full flex-col items-center gap-4" data-qa="story-beat" data-sentence={step.index} data-lens={lens.on ? "1" : undefined}>
-      <StoryContext chunks={context} lens={lens.on} />
-      <SurfacePlate tone="elevated" padding="sm" className="flex w-full flex-col items-center gap-3 px-2 lg:px-4" data-qa="read-sentence" data-sentence={step.index}>
-        <ChunkButtons
-          chunks={chunks}
-          active={runs.activeIn(0)}
-          onWord={(key, c) => {
-            runs.playWord(key);
-            lens.peekAt(chunks[c]);
-          }}
-          onChunk={(words, c) => {
-            runs.playAll(0, words);
-            lens.peekAt(chunks[c]);
-          }}
-          highlight={lens.on}
-        />
-      </SurfacePlate>
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        <HearAllButton onClick={playAll} label={LESSON_UI.hearStorySentence} keyHint />
+      <HeaderAction>
         <RootLensToggle on={lens.on} onToggle={lens.toggle} />
+      </HeaderAction>
+      {/* The manuscript card: its header (the key, only while the lens is on), the lines read so far
+          dimmed above a divider, the active sentence, the lens nudge, then the card's own listening footer. */}
+      <div
+        className="grid w-full gap-3 rounded-2xl border border-divider bg-surface-elevated px-3 pt-4 pb-2 shadow-raised [grid-template-areas:'key'_'context'_'words'_'nudge'_'foot'] sm:px-5"
+        data-qa="read-sentence"
+        data-sentence={step.index}
+      >
+        <StoryContext chunks={context} lens={lens.on} />
+        <div className="py-2 [grid-area:words]">
+          <ChunkButtons
+            chunks={chunks}
+            active={runs.activeIn(0)}
+            onWord={(key, c) => {
+              runs.playWord(key);
+              lens.peekAt(chunks[c]);
+            }}
+            onChunk={(words, c) => {
+              runs.playAll(0, words);
+              lens.peekAt(chunks[c]);
+            }}
+            highlight={lens.on}
+          />
+        </div>
+        {lens.on ? <RootLensPanel peek={lens.peek} showKey={showsRootAndPattern([...context.flat(), ...chunks])} /> : null}
+        <div className="flex flex-col items-center gap-1 border-t border-divider pt-2 [grid-area:foot] sm:flex-row sm:justify-between">
+          <span className="text-[13px] text-ink-muted">{LESSON_UI.tapWordAlone}</span>
+          <HearAllButton onClick={playAll} label={LESSON_UI.hearStorySentence} keyHint ghost />
+        </div>
       </div>
-      {lens.on ? <RootLensPanel peek={lens.peek} showKey={showsRootAndPattern([...context.flat(), ...chunks])} /> : null}
     </div>
   );
   if (!step.check) {
@@ -563,7 +616,11 @@ export function StoryPassage({ lessonId, fullPassage = false, rootLens = false }
       </ol>
       {fullPassage ? <HearAllButton onClick={playPassage} label={LESSON_UI.hearPassage} keyHint /> : null}
       <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-        {rootLens ? <RootLensToggle on={lens.on} onToggle={lens.toggle} /> : null}
+        {rootLens ? (
+          <HeaderAction>
+            <RootLensToggle on={lens.on} onToggle={lens.toggle} />
+          </HeaderAction>
+        ) : null}
         <EnglishToggle shown={english} onToggle={() => setEnglish((v) => !v)} />
       </div>
       {rootLens && lens.on ? <RootLensPanel peek={lens.peek} showKey={showsRootAndPattern(chunks.flat())} /> : null}

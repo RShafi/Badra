@@ -16,10 +16,11 @@ type ButtonProps = CommonProps & Omit<ComponentProps<"button">, keyof CommonProp
 type LinkProps = CommonProps & Omit<ComponentProps<typeof Link>, keyof CommonProps> & { href: string };
 
 const VARIANT: Record<CeramicVariant, string> = {
-  learn: "bg-learn text-surface-elevated hover:bg-learn-lip",
-  play: "bg-play text-surface-elevated hover:bg-play-lip",
-  gold: "bg-gold text-ink hover:bg-gold-lip",
-  neutral: "bg-surface-elevated text-ink hover:bg-surface",
+  // The primary call to action: alabaster on Warm Obsidian, ink on Warm Ceramic.
+  learn: "bg-cta text-cta-ink hover:bg-cta-hover [--press-edge:var(--cta)] [--press-lip:var(--cta-lip)]",
+  play: "bg-play text-surface-elevated hover:bg-play-lip [--press-edge:var(--play-lip)] [--press-lip:var(--play-lip)]",
+  gold: "bg-gold text-[#171614] hover:bg-gold-lip [--press-edge:var(--gold-lip)] [--press-lip:var(--gold-lip)]",
+  neutral: "bg-surface-elevated text-ink hover:bg-surface [--press-edge:var(--btn-edge)] [--press-lip:var(--btn-lip)]",
 };
 
 const SIZE = {
@@ -29,14 +30,14 @@ const SIZE = {
 } as const;
 
 /**
- * Ceramic press-lip (SPEC §2): 1.5px ink border + 3px solid ink lip at rest, compressing to
- * translate-y-[2px] + 1px lip on :active in 120ms ease-out. No spring, no glow.
+ * Tactile press-lip: a 1.5px edge + 3px solid lip at rest (theme tokens `--press-edge` / `--press-lip`, set
+ * per variant), compressing to translate-y-[2px] + scale(0.97) + 1px lip on :active in 120ms ease-out. No glow.
  */
 export const ceramicPressClasses =
-  "border-[1.5px] border-ink shadow-[0_3px_0_var(--ink)] transition-[translate,box-shadow,background-color] duration-[120ms] ease-out active:translate-y-[2px] active:shadow-[0_1px_0_var(--ink)]";
+  "border-[1.5px] border-[color:var(--press-edge)] shadow-[0_3px_0_var(--press-lip)] transition-[translate,scale,box-shadow,background-color,color] duration-[120ms] ease-out active:translate-y-[2px] active:scale-[0.97] active:shadow-[0_1px_0_var(--press-lip)]";
 
 const DISABLED =
-  "aria-disabled:cursor-not-allowed aria-disabled:opacity-55 aria-disabled:active:translate-y-0 aria-disabled:active:shadow-[0_3px_0_var(--ink)] disabled:cursor-not-allowed disabled:opacity-55 disabled:active:translate-y-0 disabled:active:shadow-[0_3px_0_var(--ink)]";
+  "aria-disabled:cursor-not-allowed aria-disabled:opacity-55 aria-disabled:active:translate-y-0 aria-disabled:active:scale-100 aria-disabled:active:shadow-[0_3px_0_var(--press-lip)] disabled:cursor-not-allowed disabled:opacity-55 disabled:active:translate-y-0 disabled:active:scale-100 disabled:active:shadow-[0_3px_0_var(--press-lip)]";
 
 function classesFor({ variant = "neutral", size = "md", fullWidth, className }: CommonProps) {
   return cn(

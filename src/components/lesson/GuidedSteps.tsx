@@ -30,7 +30,7 @@ import { SoundDotMatch } from "./exercises/SoundDotMatch";
 import { useChoiceExercise, type ExerciseOutcome, type ExerciseProps } from "./exercises/useChoiceExercise";
 import { PatternLegend, PatternWord, firstGloss } from "./PatternWord";
 import { RoleKey } from "@/components/ui/RoleKey";
-import { FooterAction } from "./LessonFooter";
+import { FooterAction, FooterFeedback } from "./LessonFooter";
 import { TeachFrame } from "./TeachBeat";
 import { EnglishToggle, PLAYING, RootLetterRow, StoryPassage, pause, useAlive, usePhraseRuns } from "./ReadAlong";
 
@@ -564,7 +564,7 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
                 onClick={() => toggle(i)}
                 className={cn(
                   "h-[72px] w-16 px-0",
-                  state === "selected" && "translate-y-[2px] bg-surface shadow-[0_1px_0_var(--ink)]",
+                  state === "selected" && "translate-y-[2px] bg-surface shadow-[0_1px_0_var(--press-lip)] [--press-edge:var(--ink)]",
                   state === "correct" && "bg-[color-mix(in_srgb,var(--learn)_14%,var(--surface-elevated))]",
                   state === "wrong" && "bg-[color-mix(in_srgb,var(--error)_14%,var(--surface-elevated))]",
                   state === "dim" && "opacity-55",
@@ -582,13 +582,13 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
       </div>
 
       {checked ? (
-        <SurfacePlate padding="sm" className={cn("flex flex-col gap-1 px-4 text-[15px]", correct ? "text-learn-lip" : "text-error-lip")} aria-live="polite">
+        <FooterFeedback correct={correct}>
           <p className="flex items-center gap-2 font-bold">
             {correct ? <CustomGlyph name="check" size={18} /> : null}
             {correct ? (guidedHeadline(step.copy, correct) ?? <CopyText line={LESSON_UI.correct} />) : <CopyText line={LESSON_UI.wrong} />}
           </p>
-          {guidedFeedback(step.copy, correct) ? <div className="text-ink-muted">{guidedFeedback(step.copy, correct)}</div> : null}
-        </SurfacePlate>
+          {guidedFeedback(step.copy, correct) ? <div className="leading-relaxed text-ink-muted">{guidedFeedback(step.copy, correct)}</div> : null}
+        </FooterFeedback>
       ) : null}
 
       <FooterAction>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CeramicButton, CustomGlyph, ProgressBar, SurfacePlate, WordTile } from "@/components/ceramic";
-import { LESSON_UI } from "@/data/promptTemplates";
+import { LESSON_UI, MASTERY_UI } from "@/data/promptTemplates";
 import { GUIDED_FIRST_CHARMS, LESSONS, LESSONS_BY_ID, lessonLabel } from "@/data/mvpCurriculum";
 import { ROOTS, WORDS, isPatternRole } from "@/data/mvpLexicon";
 import type { LessonId, WordId } from "@/data/types";
@@ -17,7 +17,9 @@ import { DevModeBar } from "@/components/dev/DevModeBar";
 import { CopyScopeProvider } from "@/components/ui/CopyScope";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { RootMasteryPanel } from "@/components/mastery/RootMasteryPanel";
-import { isBoostActive, summarizeSession, type SessionMasterySummary } from "@/engine/rootMastery";
+import { formatBoostLeft, isBoostActive, summarizeSession, type SessionMasterySummary } from "@/engine/rootMastery";
+import { useBoostRemaining } from "@/components/mastery/BoostPill";
+import { fillTemplate } from "@/data/copy";
 import { SessionSignalsContext, type SessionSignals } from "./SessionSignals";
 import { stopAudio } from "@/lib/audio";
 import { VAULTS_PARKED } from "@/lib/featureFlags";
@@ -97,9 +99,38 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
   const [summary, setSummary] = useState<Summary | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
   const [footerSlot, setFooterSlot] = useState<HTMLDivElement | null>(null);
+  const [feedbackSlot, setFeedbackSlot] = useState<HTMLDivElement | null>(null);
+  const [headerSlot, setHeaderSlot] = useState<HTMLDivElement | null>(null);
+  const spacer = useRef<HTMLDivElement>(null);
   const finished = useRef(false);
 
   useEffect(() => () => stopAudio(), []);
+
+  // The feedback sheet slides up over the stage instead of pushing it. When it would cover the end of the step,
+  // a spacer adds room under the step and the page scrolls just enough to show it; the Arabic never jumps.
+  useEffect(() => {
+    if (!feedbackSlot) return;
+    const observer = new ResizeObserver(() => {
+      const room = spacer.current;
+      if (!room) return;
+      const height = feedbackSlot.offsetHeight;
+      if (height === 0) {
+        room.style.height = "0px";
+        return;
+      }
+      const stepEl = document.querySelector("[data-step-index]");
+      if (!stepEl) return;
+      const overlap = () => stepEl.getBoundingClientRect().bottom - feedbackSlot.getBoundingClientRect().top + 16;
+      if (overlap() <= 0) return;
+      room.style.height = `${height}px`;
+      requestAnimationFrame(() => {
+        const left = overlap();
+        if (left > 0) window.scrollBy({ top: left, behavior: "smooth" });
+      });
+    });
+    observer.observe(feedbackSlot);
+    return () => observer.disconnect();
+  }, [feedbackSlot]);
 
   // Popovers that list words see what was taught before this step, never the step's own drill words.
   const currentStep = queue.current?.step ?? null;
@@ -202,20 +233,23 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-canvas" data-replay={replay ? "1" : undefined} data-dev-preview={devPreview ? "1" : undefined}>
-      {/* Header and footer share the lesson card's centered column, so on desktop they line up with it. */}
+      {/* Header, stage and dock share one centered 780px column, so on desktop they line up. */}
       <header className="sticky top-0 z-20 border-b border-divider bg-canvas">
-        <div className="mx-auto flex h-14 w-full max-w-2xl items-center gap-3 px-4" data-qa="lesson-header">
+        <div className="mx-auto flex h-14 w-full max-w-[780px] items-center gap-3 px-4" data-qa="lesson-header">
           <button
             type="button"
             onClick={() => (summary ? router.push("/learn") : setConfirmExit(true))}
             aria-label="Exit lesson"
             title="Exit lesson (Esc)"
             data-qa="lesson-exit"
-            className="-ml-2 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-ink-muted hover:text-ink"
+            className="-ml-2 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface hover:text-ink"
           >
             <CustomGlyph name="close" size={22} />
           </button>
-          <ProgressBar value={progress} max={queue.total} label={`Lesson ${lessonLabel(lessonId)} progress`} size="sm" className="min-w-8 flex-1" />
+          <ProgressBar value={progress} max={queue.total} label={`Lesson ${lessonLabel(lessonId)} progress`} size="xs" className="min-w-8 flex-1" />
+          <LessonBoostPill />
+          {/* A step's top-bar tool (the Root lens) lands here (HeaderAction). */}
+          <div ref={setHeaderSlot} className="flex shrink-0 items-center empty:hidden" data-qa="lesson-tools" />
           {replay ? (
             <span
               className="flex h-7 shrink-0 items-center rounded-full border border-divider bg-surface px-2.5 text-xs font-bold text-learn"
@@ -227,13 +261,13 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
           ) : null}
         </div>
         {devPreview ? (
-          <div className="mx-auto w-full max-w-2xl border-t border-divider px-4 py-1">
+          <div className="mx-auto w-full max-w-[780px] border-t border-divider px-4 py-1">
             <DevModeBar>{summary ? null : <StepJumper steps={start.plan.steps} index={queue.index} onJump={jumpTo} />}</DevModeBar>
           </div>
         ) : null}
       </header>
 
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-6 lg:py-10" data-lesson={lessonId}>
+      <main className="mx-auto flex w-full max-w-[780px] flex-1 flex-col justify-center px-4 py-6 lg:py-10" data-lesson={lessonId}>
         {summary ? (
           <LessonSummary lessonId={lessonId} summary={summary} onReplay={onReplay} />
         ) : queue.current ? (
@@ -242,7 +276,7 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
               <p className="mb-3 text-center text-sm font-semibold text-learn"><CopyText line={LESSON_UI.retry} /></p>
             ) : null}
             <CopyScopeProvider value={copyScope}>
-              <LessonFooterSlotProvider slot={footerSlot}>
+              <LessonFooterSlotProvider slot={footerSlot} feedback={feedbackSlot} header={headerSlot}>
                 <SessionSignalsContext.Provider value={signals}>
                   <StepView step={queue.current.step} retry={queue.current.retry} onComplete={queue.complete} />
                 </SessionSignalsContext.Provider>
@@ -250,45 +284,71 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
             </CopyScopeProvider>
           </div>
         ) : null}
+        <div ref={spacer} aria-hidden className="shrink-0" data-qa="feedback-room" />
       </main>
 
       {summary ? null : (
-        <footer className="sticky bottom-0 z-20 border-t border-divider bg-canvas pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <div className="mx-auto flex w-full max-w-2xl items-center gap-3 px-4" data-qa="lesson-footer">
-            <CeramicButton
-              variant="neutral"
-              size="lg"
-              onClick={goBack}
-              disabled={!canGoBack}
-              aria-hidden={!canGoBack}
-              tabIndex={canGoBack ? undefined : -1}
-              aria-label="Back to the previous step"
-              data-qa="lesson-back"
-              className={cn("shrink-0 px-4", !canGoBack && "invisible")}
-            >
-              Back
-            </CeramicButton>
-            {/* The step's own Check / Continue lands here (FooterAction). */}
-            <div ref={setFooterSlot} className="flex min-w-0 flex-1 justify-end gap-3 [&>*]:flex-1" data-qa="lesson-primary" />
-            {freeNav ? (
+        <footer className="sticky bottom-0 z-20 bg-canvas pb-[max(0.75rem,env(safe-area-inset-bottom))]" data-qa="lesson-dock">
+          {/* The feedback sheet slides up out of the dock, over the stage, so the stage never moves. */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-full">
+            <div ref={setFeedbackSlot} className="pointer-events-auto mx-auto w-full max-w-[780px] px-4" data-qa="lesson-feedback" />
+          </div>
+          <div className="border-t border-divider pt-3">
+            <div className="mx-auto flex w-full max-w-[780px] items-center gap-3 px-4" data-qa="lesson-footer">
               <CeramicButton
                 variant="neutral"
                 size="lg"
-                onClick={goNext}
-                disabled={!canGoNext}
-                aria-label={queue.onLastStep ? "Finish the review" : "Skip to the next step"}
-                data-qa="lesson-next"
-                className="shrink-0 px-4"
+                onClick={goBack}
+                disabled={!canGoBack}
+                aria-hidden={!canGoBack}
+                tabIndex={canGoBack ? undefined : -1}
+                aria-label="Back to the previous step"
+                data-qa="lesson-back"
+                className={cn("shrink-0 px-4", !canGoBack && "invisible")}
               >
-                {finishLabel}
+                Back
               </CeramicButton>
-            ) : null}
+              {/* The step's own Check / Continue lands here (FooterAction). */}
+              <div ref={setFooterSlot} className="flex min-w-0 flex-1 justify-end gap-3 [&>*]:flex-1" data-qa="lesson-primary" />
+              {freeNav ? (
+                <CeramicButton
+                  variant="neutral"
+                  size="lg"
+                  onClick={goNext}
+                  disabled={!canGoNext}
+                  aria-label={queue.onLastStep ? "Finish the review" : "Skip to the next step"}
+                  data-qa="lesson-next"
+                  className="shrink-0 px-4"
+                >
+                  {finishLabel}
+                </CeramicButton>
+              ) : null}
+            </div>
           </div>
         </footer>
       )}
 
       {confirmExit ? <ExitDialog onStay={() => setConfirmExit(false)} onLeave={() => router.push("/learn")} /> : null}
     </div>
+  );
+}
+
+/** The emerald `2×` pill in a lesson's top bar, only while the 2× Root Mastery Boost runs. */
+function LessonBoostPill() {
+  const remaining = useBoostRemaining();
+  if (remaining === null) return null;
+  const left = fillTemplate(MASTERY_UI.boostPill, { left: formatBoostLeft(remaining) });
+  return (
+    <span
+      role="timer"
+      aria-label={left}
+      title={left}
+      className="flex h-7 shrink-0 items-center gap-1 rounded-full bg-pattern-tint px-2.5 text-xs font-extrabold text-learn tabular-nums"
+      data-qa="lesson-boost"
+    >
+      <CustomGlyph name="bolt" size={13} />
+      2×
+    </span>
   );
 }
 
@@ -317,7 +377,7 @@ function StepJumper({ steps, index, onJump }: { steps: readonly LessonStep[]; in
 function ExitDialog({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
   useLessonKeys({ onEscape: onStay, onEnter: onStay }, { modal: true });
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-[color-mix(in_srgb,var(--ink)_35%,transparent)] p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="exit-title">
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-scrim p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="exit-title">
       <SurfacePlate tone="elevated" padding="lg" className="flex w-full max-w-sm flex-col gap-4">
         <div>
           <h2 id="exit-title" className="text-xl font-extrabold text-ink">

@@ -1,14 +1,14 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ArabicText, CeramicButton, CustomGlyph, SurfacePlate, WordTile } from "@/components/ceramic";
+import { ArabicText, CeramicButton, CustomGlyph, WordTile } from "@/components/ceramic";
 import { ROOTS, WORDS } from "@/data/mvpLexicon";
 import type { WordId } from "@/data/types";
 import { LESSON_UI } from "@/data/promptTemplates";
 import { useAudioStatus } from "@/hooks/useAudioStatus";
 import { cn } from "@/lib/cn";
 import { CopyText } from "../CopyText";
-import { FooterAction } from "../LessonFooter";
+import { FooterAction, FooterFeedback } from "../LessonFooter";
 import type { ChoiceExercise, OptionState } from "./useChoiceExercise";
 
 /** Prompt plate shared by every exercise. */
@@ -24,7 +24,7 @@ export function ExercisePrompt({ eyebrow, title, children }: { eyebrow: string; 
 
 const OPTION_STATE: Record<OptionState, string> = {
   idle: "",
-  selected: "translate-y-[2px] shadow-[0_1px_0_var(--ink)] bg-surface",
+  selected: "translate-y-[2px] shadow-[0_1px_0_var(--press-lip)] bg-surface [--press-edge:var(--ink)]",
   correct: "bg-[color-mix(in_srgb,var(--learn)_14%,var(--surface-elevated))] text-learn-lip",
   wrong: "bg-[color-mix(in_srgb,var(--error)_14%,var(--surface-elevated))] text-error-lip",
   dim: "opacity-55",
@@ -245,17 +245,13 @@ export function ExerciseFooter({
   return (
     <div className="flex flex-col gap-3">
       {ex.checked ? (
-        <SurfacePlate
-          padding="sm"
-          className={cn("flex flex-col gap-1 px-4 text-[15px]", ex.correct ? "text-learn-lip" : "text-error-lip")}
-          aria-live="polite"
-        >
+        <FooterFeedback correct={ex.correct}>
           <p className="flex items-center gap-2 font-bold">
             {ex.correct ? <CustomGlyph name="check" size={18} /> : null}
             {ex.correct ? (headline ?? <CopyText line={LESSON_UI.correct} />) : <CopyText line={LESSON_UI.wrong} />}
           </p>
-          {feedback ? <div className="text-ink-muted">{feedback}</div> : null}
-        </SurfacePlate>
+          {feedback ? <div className="leading-relaxed text-ink-muted">{feedback}</div> : null}
+        </FooterFeedback>
       ) : null}
       {children}
       <FooterAction>

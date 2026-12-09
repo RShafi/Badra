@@ -26,21 +26,23 @@ export function FullScreenOverlay({
   useLessonKeys({ ...keys, onEscape: onClose }, { modal: true });
   return (
     <div className="fixed inset-0 z-40 flex min-h-[100dvh] flex-col overflow-y-auto bg-canvas" role="dialog" aria-modal="true" aria-label={label}>
-      <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-3 border-b border-divider bg-canvas px-4 lg:px-8">
-        <button
-          type="button"
-          onClick={onClose}
-          className="flex min-h-11 items-center gap-2 rounded-xl px-2 text-[15px] font-bold text-ink-muted hover:text-ink"
-        >
-          <CustomGlyph name="arrowRight" size={20} className="rotate-180" />
-          Close
-          <span aria-hidden className="hidden text-xs font-semibold lg:inline">
-            Esc
-          </span>
-        </button>
-        <div className="flex flex-1 items-center gap-3">{header}</div>
+      <header className="sticky top-0 z-10 shrink-0 border-b border-divider bg-canvas">
+        <div className="mx-auto flex h-14 w-full max-w-[780px] items-center gap-3 px-4">
+          <button
+            type="button"
+            onClick={onClose}
+            className="-ml-2 flex min-h-11 items-center gap-2 rounded-full px-2 text-[15px] font-bold text-ink-muted transition-colors hover:bg-surface hover:text-ink"
+          >
+            <CustomGlyph name="arrowRight" size={20} className="rotate-180" />
+            Close
+            <span aria-hidden className="hidden text-xs font-semibold lg:inline">
+              Esc
+            </span>
+          </button>
+          <div className="flex flex-1 items-center gap-3">{header}</div>
+        </div>
       </header>
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:py-10">{children}</main>
+      <main className="mx-auto flex w-full max-w-[780px] flex-1 flex-col justify-center px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:py-10">{children}</main>
     </div>
   );
 }

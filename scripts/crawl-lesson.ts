@@ -352,7 +352,8 @@ async function captureStates(page: Page, index: number, file: string, outDir: st
     if (await root.locator("[data-qa=sight-word]").count()) warnings.push("sight word: the teaching card still shows above its check");
     states.push(await snapState(page, index, file, outDir, "check", warnings));
   }
-  const toggle = root.locator("[data-qa=root-lens-toggle]");
+  // The Root lens pill lives in the lesson's top bar (portaled there by the step), so look for it page-wide.
+  const toggle = page.locator("[data-qa=lesson-header] [data-qa=root-lens-toggle], [data-step-index] [data-qa=root-lens-toggle]");
   if (await toggle.count()) {
     if (await root.locator("[data-qa=role-key]").count()) warnings.push("the Root / Pattern key shows before the Root Lens is on");
     if (await root.locator("[data-qa=root-nudge]").count()) warnings.push("the Root Lens nudge shows before the Root Lens is on");

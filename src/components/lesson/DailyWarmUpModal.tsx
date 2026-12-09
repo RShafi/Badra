@@ -120,7 +120,7 @@ function WarmUpBatch({ onClose, onMore }: { onClose: () => void; onMore: () => v
       onClose={onClose}
       header={
         <>
-          <ProgressBar value={result ? run.total : run.index} max={Math.max(run.total, 1)} label="Warm-up progress" size="sm" className="flex-1" />
+          <ProgressBar value={result ? run.total : run.index} max={Math.max(run.total, 1)} label="Warm-up progress" size="xs" className="flex-1" />
           <span className="hidden text-sm font-semibold text-ink-muted sm:inline">{MASTERY_UI.warmUp}</span>
         </>
       }
@@ -166,6 +166,9 @@ function WarmUpSummary({ result, preview, onClose, onMore }: { result: Result; p
   return (
     <div className="flex flex-col gap-5" data-qa="warmup-summary">
       <div className="flex flex-col items-center gap-2 text-center">
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-pattern-tint text-learn" aria-hidden>
+          <CustomGlyph name="bolt" size={22} />
+        </span>
         <p className="text-sm font-semibold text-learn">{MASTERY_UI.completeEyebrow}</p>
         <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-ink">{MASTERY_UI.completeTitle}</h1>
         <BoostPill clock className="h-8 px-3 text-sm" />

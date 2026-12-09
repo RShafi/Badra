@@ -125,8 +125,8 @@ export function WordTile(props: WordTileProps) {
         "relative flex min-h-24 min-w-28 flex-col items-center justify-center gap-0.5 rounded-2xl px-3 pt-2 pb-3 text-ink",
         ceramicPressClasses,
         STATE_BG[state],
-        selected && "translate-y-[2px] bg-surface shadow-[0_1px_0_var(--ink)]",
-        "disabled:cursor-not-allowed disabled:opacity-55 disabled:active:translate-y-0 disabled:active:shadow-[0_3px_0_var(--ink)]",
+        selected && "translate-y-[2px] bg-surface shadow-[0_1px_0_var(--press-lip)] [--press-edge:var(--ink)]",
+        "disabled:cursor-not-allowed disabled:opacity-55 disabled:active:translate-y-0 disabled:active:scale-100 disabled:active:shadow-[0_3px_0_var(--press-lip)]",
         className,
       )}
       {...(domProps as Omit<ComponentProps<"button">, "type">)}

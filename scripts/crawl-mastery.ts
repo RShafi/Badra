@@ -241,6 +241,8 @@ async function walk(browser: Browser, vp: (typeof VIEWPORTS)[number]) {
   const page = await ctx.newPage();
   const w = await watch(ctx, page);
   await page.goto(`${base}/?dev=1`);
+  // `?dev=1` is saved for the tab after hydration: wait for the QA button before the next navigation drops it.
+  await page.waitForSelector("[data-qa=dev-toggle]");
 
   // 1. Locked.
   stage = "1. Locked.";

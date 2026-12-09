@@ -39,7 +39,7 @@ export function ArabicText({ children, variant = "calligraphy", as: Tag = "span"
 
 /** Highlight colors for marked letters. Color is the ONLY property a highlight may change. */
 const MARK_COLOR = {
-  learn: "var(--learn)",
+  learn: "var(--pattern)",
   gold: "var(--gold-lip)",
   error: "var(--error)",
 } as const;
