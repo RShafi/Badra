@@ -618,7 +618,7 @@
 - [ ] `QA-42` (found in S10) Supabase sync is not active (local-first only, see Deferred Backlog): `GameState.mastery` will need a column when sync lands.
 - [ ] `QA-43` (awaiting sign-off, S11) The dual theme departs from CLAUDE.md's Tactile Ceramic rules: the palette is no longer the SPEC §2 ceramic palette; primary info cards carry a 1px top-edge light (dark) or a faint shadow (light), and the focus card and feedback sheet a soft raised shadow, where the rule says info plates stay flat; the 3px press-lip keeps its shape on `CeramicButton` / `WordTile` but takes theme colors instead of ink (the CTA is alabaster on dark, ink on light) and adds a 0.97 press. CLAUDE.md and SPEC §2 still describe the old look; update them once the owner signs off.
 - [ ] `QA-44` (awaiting sign-off, S11) New UI wording written for the workspace and Codex (`WORKSPACE_UI`, `CODEX_UI`, `MASTERY_UI.lockedBody` / `boostLeft` / `muscleMemoryShort` / `starsOf` / `boostPillShort`, `LESSON_UI.tapWordAlone`), and "Codex" added to the validator's product-name list.
-- [ ] `QA-45` (found in S11) The L2-1 title "Sound of 'Ayn & Scholars" (`mvpCurriculum`, locked) spells ʿayn with a straight apostrophe, which the Journey timeline now shows; owner call whether to write it `ʿAyn`.
+- [ ] `QA-45` (found in S11) In English UI text, `ʿ` (U+02BF, e.g. the L2-1 title "Sound of ʿAyn & Scholars", which the data spells correctly) renders like a straight apostrophe: `Plus_Jakarta_Sans` in `layout.tsx` loads only the `latin` subset, which has no U+02BF, so the browser falls back to a system font. Proposed one-line fix: add `"latin-ext"` to its `subsets`.
 
 ## Deferred Backlog (`v0.2+`)
 - [ ] Supabase Auth & cloud sync (swap `src/store/storage.ts` adapter)
