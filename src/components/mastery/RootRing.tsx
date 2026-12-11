@@ -22,20 +22,20 @@ export function RootRing({
   index?: number;
   className?: string;
 }) {
-  const stroke = size >= 56 ? 4 : 3.5;
+  const stroke = size >= 56 ? 3 : 2.5;
   const r = (size - stroke) / 2 - 0.5;
   const c = 2 * Math.PI * r;
   const fraction = Math.max(0, Math.min(1, points / MASTERY.maxPoints));
   return (
     <span className={cn("relative inline-flex shrink-0 items-center justify-center", className)} style={{ width: size, height: size }} aria-hidden data-qa="root-ring">
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="absolute inset-0 -rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--surface-hover)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line)" strokeWidth={stroke} />
         <motion.circle
           cx={size / 2}
           cy={size / 2}
           r={r}
           fill="none"
-          stroke="var(--gold-lip)"
+          stroke="var(--gold)"
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={c}
@@ -44,7 +44,7 @@ export function RootRing({
           transition={{ ...SPRING, delay: index * STAGGER_S }}
         />
       </svg>
-      <span className={cn("relative font-extrabold text-gold-lip tabular-nums", size >= 56 ? "text-[15px]" : "text-[12px]")}>{tier}★</span>
+      <span className={cn("relative font-extrabold text-gold-sm tabular-nums", size > 46 ? "text-[13px]" : "text-[12px]")}>{tier}★</span>
     </span>
   );
 }

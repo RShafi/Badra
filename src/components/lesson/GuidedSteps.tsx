@@ -156,7 +156,7 @@ function FamilyGrid({ families, extras }: Pick<Extract<StoryDisplay, { type: "fa
         <span className="text-xs font-semibold text-ink-muted">{firstGloss(id)}</span>
       </CeramicButton>
     ) : (
-      <span key={slot} className="flex min-h-16 items-center justify-center rounded-xl border border-dashed border-divider px-1 text-center text-xs font-semibold text-ink-muted" data-qa="family-empty" data-row={rowKey}>
+      <span key={slot} className="well flex min-h-16 items-center justify-center rounded-xl px-1 text-center text-xs font-semibold text-mut" data-qa="family-empty" data-row={rowKey}>
         {LESSON_UI.familyEmpty}
       </span>
     );
@@ -564,8 +564,8 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
                 onClick={() => toggle(i)}
                 className={cn(
                   "h-[72px] w-16 px-0",
-                  state === "selected" && "translate-y-[2px] bg-surface shadow-[0_1px_0_var(--press-lip)] [--press-edge:var(--ink)]",
-                  state === "correct" && "bg-[color-mix(in_srgb,var(--learn)_14%,var(--surface-elevated))]",
+                  state === "selected" && "border-ink! bg-surface-hover!",
+                  state === "correct" && "border-ink! bg-surface-hover",
                   state === "wrong" && "bg-[color-mix(in_srgb,var(--error)_14%,var(--surface-elevated))]",
                   state === "dim" && "opacity-55",
                 )}
@@ -613,7 +613,7 @@ function ShapePair({ letter }: { letter: string }) {
     <div className="grid grid-cols-2 gap-3" data-qa="shape-pair">
       {cells.map(([label, form]) => (
         <SurfacePlate key={label} tone="elevated" padding="sm" className="flex flex-col items-center gap-1 px-2">
-          <ArabicText className="text-[56px] text-learn">{form}</ArabicText>
+          <ArabicText className="text-[56px] text-ink">{form}</ArabicText>
           <span className="text-center text-xs font-semibold text-ink-muted">{label}</span>
         </SurfacePlate>
       ))}
@@ -723,9 +723,9 @@ export function AnalogyMirror({ step, onComplete }: ExerciseProps<Step<"analogy"
         data-state={state}
         data-qa="analogy-gap"
         className={cn(
-          "flex h-[72px] min-w-9 shrink-0 items-center justify-center rounded-xl border-2 border-dashed px-0.5 lg:min-w-11 lg:px-1",
-          filled ? "border-transparent" : "border-divider",
-          state === "correct" && "bg-[color-mix(in_srgb,var(--learn)_14%,var(--surface-elevated))]",
+          "flex h-[72px] min-w-9 shrink-0 items-center justify-center rounded-xl border px-0.5 lg:min-w-11 lg:px-1",
+          filled ? "border-transparent" : "well",
+          state === "correct" && "border-ink! bg-surface-hover",
           state === "wrong" && "bg-[color-mix(in_srgb,var(--error)_14%,var(--surface-elevated))]",
           state === "dim" && "opacity-55",
         )}

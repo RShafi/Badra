@@ -7,6 +7,7 @@ import { PATTERN_ENTITIES } from "@/data/entities/patterns";
 import { LESSON_MANIFESTS } from "@/data/lessons";
 import { LESSONS, LESSONS_BY_ID } from "@/data/mvpCurriculum";
 import { wordsOfRoot } from "@/data/mvpLexicon";
+import { CODEX_UI } from "@/data/promptTemplates";
 import type { CopyLine } from "@/data/copy";
 import type { LessonId, PatternId, RootId, WordEntity, WordId } from "@/data/types";
 
@@ -85,6 +86,14 @@ export function rootPatterns(rootId: RootId): PatternId[] {
 /** The lesson that teaches a word (the lesson listing it), for "Unlocks in Lesson 2-4"; null when none does yet. */
 export function lessonOfWord(word: WordEntity): LessonId | null {
   return LESSONS.find((l) => l.wordIds.includes(word.id))?.id ?? null;
+}
+
+/** A word's place in its family in plain words: Action, Place, Tool or Thing. */
+export function wordSlotLabel(word: WordEntity): string {
+  if (word.role === "tool") return CODEX_UI.slotTool;
+  if (word.role === "place") return CODEX_UI.slotPlace;
+  if (word.role === "verb") return CODEX_UI.slotAction;
+  return CODEX_UI.slotThing;
 }
 
 /** The chapter a root first grows in (its first word's lesson). */

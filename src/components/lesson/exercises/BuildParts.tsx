@@ -36,7 +36,7 @@ export function SlotRow({
             <span
               className={cn(
                 "relative flex h-20 w-16 items-center justify-center rounded-xl border bg-surface transition-colors duration-200",
-                text === null ? (i === next ? "border-[1.5px] border-dashed border-gold-lip bg-[color-mix(in_srgb,var(--gold)_12%,var(--surface))]" : "border-dashed border-divider") : "border-divider bg-surface-elevated",
+                text === null ? (i === next ? "border-[1.5px] border-gold bg-gold-tint" : "well") : "border-line2 bg-sec",
                 text !== null && !last && stopper && "rounded-l-sm border-l-[3px] border-l-ink",
               )}
               data-slot={text === null ? (i === next ? "next" : "empty") : "filled"}
@@ -140,11 +140,11 @@ export function BuildDone({ mistakes, hints, onContinue, headline, children }: {
   const clean = mistakes === 0;
   return (
     <div className="flex flex-col gap-3" aria-live="polite">
-      <p className={cn("flex items-center justify-center gap-2 text-center text-[15px] font-bold", clean ? "text-learn-lip" : "text-ink")}>
+      <p className="flex items-center justify-center gap-2 text-center text-[15px] font-bold text-ink">
         {clean ? <CustomGlyph name="check" size={18} /> : null}
         {clean
           ? (headline ?? (hints > 0 ? "You spelled the whole word, with help from a hint." : "You spelled the whole word correctly."))
-          : "Not quite in one go—here is the finished word and its meaning."}
+          : "The word took more than one try, so here is the finished word and its meaning."}
       </p>
       {children}
       <FooterAction>

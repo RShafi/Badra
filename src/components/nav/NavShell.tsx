@@ -1,13 +1,16 @@
 "use client";
 
-import { LayoutGroup, motion } from "framer-motion";
+import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { CustomGlyph } from "@/components/ceramic/CustomGlyph";
+import { CrescentSeedMark, CrescentSunIcon, SkyLayer } from "@/components/observatory/Celestial";
 import { cn } from "@/lib/cn";
 import { SPRING } from "@/lib/motion";
 import { VAULTS_PARKED } from "@/lib/featureFlags";
+import { setTheme, useTheme, type ThemeName } from "@/lib/theme";
+import { useDevModeStore } from "@/store/devMode";
 
 export type Milestone = 0 | 1 | 2 | 3 | 4;
 
@@ -39,16 +42,9 @@ export function useNavTakeover(active: boolean) {
   }, [active, setTakeover]);
 }
 
-/** The Badra mark: a full moon (badr) over a gold seed, drawn in the theme's ink. */
-export function BadraMark({ size = 26 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden className="shrink-0">
-      <rect width="26" height="26" rx="7" fill="var(--ink)" />
-      <circle cx="13" cy="13" r="6.5" fill="none" stroke="var(--canvas)" strokeWidth="2" />
-      <circle cx="15.5" cy="11" r="4.6" fill="var(--ink)" />
-      <circle cx="13" cy="19.5" r="1.3" fill="var(--gold-lip)" />
-    </svg>
-  );
+/** The Badra mark: a crescent holding a gold seed (the Celestial Observatory mark). */
+export function BadraMark({ size = 34 }: { size?: number }) {
+  return <CrescentSeedMark size={size} />;
 }
 
 const formatCount = new Intl.NumberFormat("en-US");
@@ -60,7 +56,7 @@ type NavShellProps = {
   words: number | null;
   /** null until hydrated; undefined hides the Ink counter (Vault game parked). */
   ink?: number | null;
-  /** Opens the Settings drawer (theme, sound, Dev Mode) from the top bar's utility button. */
+  /** Opens the Settings drawer (sound, auto-play, language tier, Dev tools) from the appearance popover. */
   onOpenSettings?: () => void;
   /** The Dev Mode strip (renders nothing unless Dev Mode is on); lesson routes show their own. */
   devBanner?: ReactNode;
@@ -69,8 +65,9 @@ type NavShellProps = {
 };
 
 /**
- * The app shell: one slim 56px top bar on every size (Badra mark, the Journey / Root Codex switcher, the live
- * 2× Mastery pill and the settings button). Lessons run full-screen and hide it.
+ * The app shell: a floating 52px glass pill centered at the top (the Badra mark, the Journey / Root Codex
+ * switcher with a sliding pill, the live `2× Mastery · MM:SS` pill and the crescent-sun appearance button), the
+ * fixed sky behind every screen, and a 1440px content frame. Lessons run full-screen and hide the header.
  */
 export function NavShell({ children, milestone, words, ink, onOpenSettings, devBanner, boostPill }: NavShellProps) {
   const pathname = usePathname();
@@ -83,76 +80,181 @@ export function NavShell({ children, milestone, words, ink, onOpenSettings, devB
 
   return (
     <NavTakeoverContext.Provider value={setTakeover}>
+      <SkyLayer />
       {hidden ? null : (
-        <header className="fixed inset-x-0 top-0 z-30 h-14 border-b border-divider bg-canvas" data-qa="top-bar">
-          <div className="mx-auto flex h-full w-full max-w-[1320px] items-center gap-2.5 px-3.5 sm:gap-5 sm:px-5 lg:px-8">
-            <Link href="/" className="flex shrink-0 items-center gap-2.5 rounded-lg" aria-label="Badra home">
+        <header className="pointer-events-none fixed inset-x-0 top-2.5 z-30 flex justify-center px-3 sm:top-3.5" data-qa="top-bar">
+          <nav
+            aria-label="Main"
+            className="glass pointer-events-auto relative flex h-[52px] w-full items-center justify-between gap-1.5 rounded-full pr-2 pl-[9px] sm:w-auto sm:justify-start sm:gap-2.5"
+          >
+            <Link href="/" className="flex shrink-0 items-center rounded-full" aria-label="Badra home">
               <BadraMark />
-              <span className="hidden text-base font-extrabold tracking-[-0.03em] text-ink sm:inline">Badra</span>
             </Link>
 
             <LayoutGroup id="main-nav">
-              <nav aria-label="Main" className="min-w-0">
-                <ul className="flex rounded-full border border-divider bg-surface p-[3px]">
-                  {tabs.map((tab) => {
-                    const active = tab.match(pathname);
-                    return (
-                      <li key={tab.href} className="relative">
-                        {active ? (
-                          <motion.span
-                            layoutId="main-nav-pill"
-                            transition={SPRING}
-                            aria-hidden
-                            className="absolute inset-0 rounded-full bg-surface-elevated edge-light"
-                          />
-                        ) : null}
-                        <Link
-                          href={tab.href}
-                          aria-current={active ? "page" : undefined}
-                          className={cn(
-                            "relative z-[1] flex h-8 items-center rounded-full px-3 text-[13px] font-semibold whitespace-nowrap transition-colors duration-200 sm:px-3.5",
-                            active ? "text-ink" : "text-ink-muted hover:text-ink",
-                          )}
-                        >
-                          {tab.label}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </nav>
+              <ul className="flex min-w-0 rounded-full bg-well p-[3px]">
+                {tabs.map((tab) => {
+                  const active = tab.match(pathname);
+                  return (
+                    <li key={tab.href} className="relative">
+                      {active ? (
+                        <motion.span
+                          layoutId="main-nav-pill"
+                          transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                          aria-hidden
+                          className="absolute inset-0 rounded-full bg-[var(--ind)] shadow-[var(--ind-sh)]"
+                        />
+                      ) : null}
+                      <Link
+                        href={tab.href}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "relative z-[1] flex h-9 items-center rounded-full px-3 text-[13.5px] font-semibold whitespace-nowrap transition-colors duration-200 sm:px-3.5",
+                          active ? "text-ink" : "text-mut hover:text-ink",
+                        )}
+                      >
+                        {tab.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
             </LayoutGroup>
 
-            <div className="ml-auto flex min-w-0 items-center gap-2">
-              {/* Compact on a phone, so the pill and the settings button share one 390px row. */}
-              <span className="flex empty:hidden max-sm:[&>*]:h-7 max-sm:[&>*]:px-2 max-sm:[&>*]:text-[11px]">{boostPill}</span>
-              {countLabel ? (
-                <span className="hidden text-[13px] font-semibold whitespace-nowrap text-ink-muted tabular-nums lg:inline" data-qa="word-count">
-                  {countLabel}
-                </span>
-              ) : null}
-              <button
-                type="button"
-                onClick={onOpenSettings}
-                disabled={!onOpenSettings}
-                aria-label="Settings"
-                data-qa="open-settings"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:text-ink disabled:opacity-60"
-              >
-                <span className="flex h-8 w-8 items-center justify-center rounded-full border border-divider bg-surface">
-                  <CustomGlyph name="settings" size={18} />
-                </span>
-              </button>
-            </div>
-          </div>
+            <span className="flex empty:hidden">{boostPill}</span>
+            <AppearanceMenu onOpenSettings={onOpenSettings} countLabel={countLabel} />
+          </nav>
         </header>
       )}
 
-      <main className={cn("min-h-[100dvh]", !hidden && "pt-14 pb-[env(safe-area-inset-bottom)]")}>
+      <main className={cn("min-h-[100dvh]", !hidden && "pt-[76px] pb-[env(safe-area-inset-bottom)] sm:pt-[84px]")}>
         {fullScreenRoute ? null : devBanner}
         {/* Full-screen routes own their layout; a takeover (e.g. an open Vault) keeps the page frame. */}
-        <div className={cn(!fullScreenRoute && "mx-auto w-full max-w-[1320px] px-3.5 py-4 sm:px-5 lg:px-8 lg:py-6")}>{children}</div>
+        <div className={cn(!fullScreenRoute && "mx-auto w-full max-w-[1440px] px-4 pb-8 sm:px-6 lg:pb-6")}>{children}</div>
       </main>
     </NavTakeoverContext.Provider>
+  );
+}
+
+const THEMES: ReadonlyArray<{ value: ThemeName; label: string }> = [
+  { value: "dark", label: "Dark" },
+  { value: "light", label: "Light" },
+];
+
+/**
+ * The crescent-sun button and its glass popover: Dark / Light (saved on this device), the word count, a way into
+ * the full Settings (sound, auto-play, language tier) and, once revealed, the Dev Mode switch.
+ */
+function AppearanceMenu({ onOpenSettings, countLabel }: { onOpenSettings?: () => void; countLabel?: string }) {
+  const [open, setOpen] = useState(false);
+  const theme = useTheme();
+  const toolsRevealed = useDevModeStore((s) => s.toolsRevealed || s.devMode);
+  const devMode = useDevModeStore((s) => s.devMode);
+  const toggleDevMode = useDevModeStore((s) => s.toggleDevMode);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-label="Appearance and settings"
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        data-qa="appearance-trigger"
+        className="satin-press flex h-9 w-9 items-center justify-center rounded-full border border-line text-mut transition-colors hover:text-ink"
+      >
+        <CrescentSunIcon />
+      </button>
+      <AnimatePresence>
+        {open ? (
+          <motion.div
+            role="dialog"
+            aria-label="Appearance"
+            initial={{ opacity: 0, y: -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.98 }}
+            transition={SPRING}
+            className="glass absolute top-[calc(100%+14px)] -right-2 z-40 flex w-[248px] flex-col gap-3 rounded-2xl p-3"
+            data-qa="appearance-menu"
+          >
+            <div>
+              <p className="mb-2 text-[12.5px] font-semibold text-mut">Appearance</p>
+              <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Appearance">
+                {THEMES.map((t) => (
+                  <button
+                    key={t.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={theme === t.value}
+                    onClick={() => setTheme(t.value)}
+                    data-qa={`theme-${t.value}`}
+                    className={cn(
+                      "satin-press min-h-10 rounded-xl border text-[13.5px] font-semibold",
+                      theme === t.value ? "border-transparent bg-cta text-cta-ink shadow-[var(--cta-sh)]" : "border-line text-ink hover:bg-hover",
+                    )}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {toolsRevealed ? (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={devMode}
+                onClick={toggleDevMode}
+                className="flex min-h-10 items-center justify-between rounded-xl border border-line px-3 text-[13.5px] font-semibold text-ink hover:bg-hover"
+                data-qa="appearance-dev-mode"
+              >
+                Dev Mode (Unlock All)
+                <span aria-hidden className={cn("relative h-5 w-9 rounded-full transition-colors", devMode ? "bg-cta" : "bg-well border border-line")}>
+                  <span className={cn("absolute top-0.5 h-3.5 w-3.5 rounded-full transition-[left]", devMode ? "left-[18px] bg-cta-ink" : "left-0.5 bg-mut")} />
+                </span>
+              </button>
+            ) : null}
+            <div className="flex items-center justify-between gap-2 border-t border-line pt-2.5">
+              {countLabel ? (
+                <span className="text-[12.5px] font-semibold text-mut tabular-nums" data-qa="word-count">
+                  {countLabel}
+                </span>
+              ) : (
+                <span />
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  onOpenSettings?.();
+                }}
+                disabled={!onOpenSettings}
+                className="flex min-h-10 items-center gap-1.5 rounded-xl px-2 text-[13.5px] font-semibold text-ink underline decoration-line2 underline-offset-4 hover:decoration-ink disabled:opacity-50"
+                data-qa="open-settings"
+              >
+                <CustomGlyph name="settings" size={16} />
+                Settings
+              </button>
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
   );
 }

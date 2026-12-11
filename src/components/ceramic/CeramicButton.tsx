@@ -16,11 +16,12 @@ type ButtonProps = CommonProps & Omit<ComponentProps<"button">, keyof CommonProp
 type LinkProps = CommonProps & Omit<ComponentProps<typeof Link>, keyof CommonProps> & { href: string };
 
 const VARIANT: Record<CeramicVariant, string> = {
-  // The primary call to action: alabaster on Warm Obsidian, ink on Warm Ceramic.
-  learn: "bg-cta text-cta-ink hover:bg-cta-hover [--press-edge:var(--cta)] [--press-lip:var(--cta-lip)]",
-  play: "bg-play text-surface-elevated hover:bg-play-lip [--press-edge:var(--play-lip)] [--press-lip:var(--play-lip)]",
-  gold: "bg-gold text-[#171614] hover:bg-gold-lip [--press-edge:var(--gold-lip)] [--press-lip:var(--gold-lip)]",
-  neutral: "bg-surface-elevated text-ink hover:bg-surface [--press-edge:var(--btn-edge)] [--press-lip:var(--btn-lip)]",
+  // The primary call to action: alabaster satin on Eclipse Observatory, ink satin on Daylight Astrolabe.
+  learn: "border-transparent bg-cta text-cta-ink shadow-[var(--cta-sh)] hover:bg-cta-hover",
+  play: "border-transparent bg-play text-cta-ink shadow-[var(--sec-sh)] hover:bg-play-lip",
+  gold: "border-transparent bg-gold text-bg shadow-[var(--sec-sh)] hover:opacity-90",
+  // Secondary: a quiet satin well with a hairline edge.
+  neutral: "border-line2 bg-sec text-ink shadow-[var(--sec-sh)] hover:bg-surface-hover",
 };
 
 const SIZE = {
@@ -30,14 +31,13 @@ const SIZE = {
 } as const;
 
 /**
- * Tactile press-lip: a 1.5px edge + 3px solid lip at rest (theme tokens `--press-edge` / `--press-lip`, set
- * per variant), compressing to translate-y-[2px] + scale(0.97) + 1px lip on :active in 120ms ease-out. No glow.
+ * Flat satin press: a 1px hairline edge, no bottom lip, and a springy scale(0.98) on :active
+ * (`.satin-press` in `globals.css`: 260ms overshoot spring back, 70ms down). No glow.
  */
-export const ceramicPressClasses =
-  "border-[1.5px] border-[color:var(--press-edge)] shadow-[0_3px_0_var(--press-lip)] transition-[translate,scale,box-shadow,background-color,color] duration-[120ms] ease-out active:translate-y-[2px] active:scale-[0.97] active:shadow-[0_1px_0_var(--press-lip)]";
+export const ceramicPressClasses = "border satin-press";
 
 const DISABLED =
-  "aria-disabled:cursor-not-allowed aria-disabled:opacity-55 aria-disabled:active:translate-y-0 aria-disabled:active:scale-100 aria-disabled:active:shadow-[0_3px_0_var(--press-lip)] disabled:cursor-not-allowed disabled:opacity-55 disabled:active:translate-y-0 disabled:active:scale-100 disabled:active:shadow-[0_3px_0_var(--press-lip)]";
+  "aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:active:scale-100 disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100";
 
 function classesFor({ variant = "neutral", size = "md", fullWidth, className }: CommonProps) {
   return cn(

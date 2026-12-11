@@ -293,7 +293,7 @@ function DotLetterCard({ letter }: { letter: string }) {
       <LetterButton letter={letter} className="w-full" />
       <p className="text-[15px] font-extrabold text-ink">{entity ? `${entity.name} · ${letterCardLabel(entity)}` : null}</p>
       {entity ? (
-        <p className="text-sm font-semibold text-learn" data-qa="letter-dots">
+        <p className="text-sm font-semibold text-mut" data-qa="letter-dots">
           {describeDots({ zone: entity.dotPosition, count: entity.dotCount })}
         </p>
       ) : null}
@@ -399,7 +399,7 @@ function JoinsCard({ letters, wordId, text, onContinue }: { letters: readonly st
         Non-connecting letters:
         <ArabicText variant="calligraphy" className="text-2xl">
           {[...NON_CONNECTORS].map((l, i) => (
-            <span key={l} style={letters.includes(l) ? { color: "var(--learn)" } : undefined}>
+            <span key={l} style={{ color: letters.includes(l) ? "var(--ink)" : "var(--mut)" }}>
               {i > 0 ? " " : ""}
               {l}
             </span>
@@ -622,12 +622,13 @@ function ArticleCard({ wordId, tokenIndex, text, onContinue }: { wordId: WordId;
   return (
     <CardFrame text={text} onContinue={onContinue} qa="article-card">
       <SurfacePlate tone="elevated" padding="md" className="flex flex-col items-center gap-2 px-6">
-        <ArabicText className="text-[52px] text-learn">{DEFINITE_PREFIX.text}</ArabicText>
+        {/* The article is neutral ink (gold and green are kept for root and pattern letters); the rest of the word is quieter. */}
+        <ArabicText className="text-[52px] text-ink">{DEFINITE_PREFIX.text}</ArabicText>
         <ArabicSegments
           className="text-[44px] text-ink"
           segments={[
-            { text: article, marked: true },
-            { text: stem, marked: false },
+            { text: article, marked: true, tone: "ink" },
+            { text: stem, marked: true, tone: "muted" },
           ]}
         />
         {isWord ? <p className="text-sm text-ink-muted">“the {WORDS[wordId].english.toLowerCase()}”</p> : null}

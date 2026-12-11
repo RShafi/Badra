@@ -42,7 +42,7 @@ export const PROMPT_TEMPLATES = {
    * Copy lines like the rest, so every answer box renders through `CopyText` and names words with popovers.
    */
   root_found: "Root found: {{root}}.",
-  root_missed: "Not quite. The root is {{root}}.",
+  root_missed: "The root of this word is {{root}}.",
   joins_yes: "A connecting letter joins the letter after it. These letters never do:",
   joins_no: "A non-connecting letter never joins the letter after it. These letters never do:",
   dot_reveal: "{{letter}} has {{dots}}.",
@@ -173,7 +173,7 @@ export const LESSON_UI = {
   /** A spelling-by-ear build: the word's meaning, shown instead of its spelling. */
   meaning: "Meaning",
   correct: "Yes, that's the right answer.",
-  wrong: "Not quite. The right answer is highlighted.",
+  wrong: "Your pick missed this time, so the right answer is highlighted.",
   retry: "One more try. You've got this.",
 } as const;
 
@@ -187,10 +187,10 @@ export const MASTERY_UI = {
   /** The Home / Learn card while cards are due and today's boost is still to earn. */
   readyTitle: "Daily Warm-Up · {{count}} {{cards}} (~{{minutes}} min)",
   readyBody: "Complete to activate 1 hour of 2× Root Mastery.",
-  start: "Start Warm-Up",
-  /** The live countdown pill (`54m left`, then `42s left`). */
+  start: "Start",
+  /** The live countdown pill in the header and the lesson bar (`2× Mastery · 54:12`). */
   boostPill: "2× Mastery · {{left}}",
-  /** The top-bar pill on a phone: `2× · 54m` (the full line stays in the accessible text). */
+  /** The header pill on a phone: `2× · 54:12` (the full line stays in the accessible text). */
   boostPillShort: "2× · {{time}}",
   boostTitle: "2× Root Mastery is on",
   boostBody: "Lessons and extra cards grow your roots twice as fast until the timer runs out.",
@@ -219,11 +219,21 @@ export const MASTERY_UI = {
   boostEarned: "Every lesson you finish in the next hour grows your roots twice as fast.",
   boostAlreadyEarned: "Today's boost was already earned, so this batch sharpened your roots without a new timer.",
   jumpInto: "Jump into Lesson {{lesson}}",
-  backHome: "Back to Home",
+  backHome: "Back to your journey",
+  /** The lesson wrap-up's primary button and its family recap. */
+  continueTo: "Continue to Lesson {{lesson}}",
+  familyRecap: "Root to family",
+  /** Under the family recap: how many words this lesson added. */
+  newWords: "{{count}} new {{words}} added to your library",
+  /** A quiet tag on a recap word this lesson added. */
+  newTag: "New",
+  /** The points a root just gained, counted up during the wrap-up (`+84`). */
+  pointsGained: "+{{points}}",
   reviewMore: "Review {{count}} more {{cards}}",
   /** The shared Root Mastery panel at the end of every lesson, mini-passage and warm-up. */
   rootsProgressed: "Roots progressed",
-  tierUp: "New tier",
+  /** `{{tier}}` is the new star tier, e.g. `2★`. */
+  tierUp: "Tier up · {{tier}}",
   boostApplied: "2× Mastery Boost applied",
   /** `{{peak}}` is the star tier being won back, e.g. `2★`. */
   muscleMemory: "Muscle memory rebound · faster climb back to {{peak}}",
@@ -278,6 +288,23 @@ export const WORKSPACE_UI = {
   newestRoot: "See your newest root",
   noRootsYet: "Finish Lesson 1-1 to grow your first root.",
   allDone: "Every lesson is finished. Replay any lesson, or keep your roots sharp with the daily warm-up.",
+  /** The Constellation readout's quick-start cue (`{{lesson}}` = `2-4`). */
+  cueWarmUp: "Warm up first to switch on 2× Root Mastery, then continue Lesson {{lesson}}.",
+  cueBoost: "2× Root Mastery is on, so Lesson {{lesson}} grows your roots twice as fast.",
+  viewLessons: "View {{count}} lessons",
+  upNext: "Up next",
+  upNextMeta: "Up next · Lesson {{lesson}} · {{title}} · {{min}} to {{max}} min",
+  newLetters: "New letters",
+  lessonFinished: "Finished",
+  storyOpens: "Opens after Lesson {{prev}}",
+  chapterStillWriting: "Still being written",
+  /** The mini-passage node's tooltip and label (`2-P · Chapter 2 Reading`). */
+  nodeLabel: "{{lesson}} · {{title}}",
+  /** A journey node's accessible name, e.g. "Lesson 2-3, The Guardian, finished". */
+  nodeFinished: "Lesson {{lesson}}, {{title}}, finished",
+  nodeNext: "Lesson {{lesson}}, {{title}}, up next",
+  nodeLocked: "Lesson {{lesson}}, {{title}}, unlocks after Lesson {{prev}}",
+  nodePreview: "Lesson {{lesson}}, {{title}}, open for preview",
 } as const;
 
 export const CODEX_UI = {
@@ -302,6 +329,15 @@ export const CODEX_UI = {
   alsoTitle: "Also in this family",
   slotThing: "Thing",
   shapesTitle: "How each pattern shapes the root",
+  /** The astrolabe's explainer for the chosen station (`How this pattern shapes the root · Place`). */
+  shapeTitle: "How this pattern shapes the root · {{slot}}",
+  actionRule: "Just the three root letters, each with a short vowel, tell you the action happened.",
+  actionBridge: "The action word works a lot like a plain past-tense verb in English, such as wrote or opened.",
+  alsoNone: "No other words from this root yet. More arrive in later lessons.",
+  hearLetter: "Hear the letter {{name}}",
+  stationHear: "{{slot}}: {{meaning}}, hear the word",
+  rootsCount: "{{count}} roots",
+  codexTitle: "Root Codex",
   notGrown: "Grows in Lesson {{lesson}}",
   devPreview: "Dev preview",
   gateTitle: "The Root Codex opens soon",

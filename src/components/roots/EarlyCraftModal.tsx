@@ -40,7 +40,7 @@ export function EarlyCraftModal({ wordId, onClose }: { wordId: WordId; onClose: 
         <SurfacePlate tone="elevated" padding="lg" className="flex flex-col items-center gap-4 text-center" data-qa="craft-result">
           {result.ok ? (
             <>
-              <p className="text-sm font-semibold text-learn">Crafted</p>
+              <p className="text-sm font-semibold text-ink">Crafted</p>
               <WordTile stars={1} voweled={word.voweled} english={word.english} rootLetters={word.rootId ? ROOTS[word.rootId].letters : undefined} size="lg" tabIndex={-1} />
               <p className="flex items-center gap-1.5 text-[15px] font-bold text-gold-lip">
                 <CustomGlyph name="ink" size={18} />−{word.craftInkCost} Ink

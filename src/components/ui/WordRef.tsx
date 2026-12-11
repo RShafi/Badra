@@ -11,7 +11,7 @@ import { InlinePopover } from "./InlinePopover";
 import { RoleKey } from "./RoleKey";
 
 /** Strip colors from the shared role rule: root letters gold, pattern letters green, the rest ink. */
-const TONE_CLASS: Readonly<Record<NonNullable<(typeof ROLE_TONE)[keyof typeof ROLE_TONE]> | "ink", string>> = { gold: "text-gold-lip", learn: "text-learn", ink: "text-ink", error: "text-error" };
+const TONE_CLASS: Readonly<Record<NonNullable<(typeof ROLE_TONE)[keyof typeof ROLE_TONE]> | "ink", string>> = { gold: "text-gold-lip", learn: "text-learn", ink: "text-ink", error: "text-error", muted: "text-mut" };
 
 /**
  * An inline word popover (`{wordref:id}` in a copy line): the whole vetted word, never split, with a

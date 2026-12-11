@@ -133,6 +133,8 @@ export function ChunkButtons({
 }) {
   const size = compact ? "text-[24px] lg:text-[28px]" : "text-[30px] lg:text-[34px]";
   const gap = compact ? "gap-1.5" : "gap-x-1.5 gap-y-1";
+  // The last word tapped spreads one ring (decorative; still under reduced motion).
+  const [tap, setTap] = useState<{ c: number; n: number } | null>(null);
   const button = (c: number) => {
     const chunk = chunks[c];
     const on = active !== null && chunk.words.some((w) => w.index === active);
@@ -142,7 +144,12 @@ export function ChunkButtons({
         key={`${c}-${chunk.text}`}
         type="button"
         whileTap={{ scale: TAP_SCALE }}
-        onClick={() => (playable.length === 1 ? onWord(playable[0], c) : onChunk(chunk.words, c))}
+        transition={{ type: "spring", stiffness: 520, damping: 28 }}
+        onClick={() => {
+          setTap((t) => ({ c, n: (t?.n ?? 0) + 1 }));
+          if (playable.length === 1) onWord(playable[0], c);
+          else onChunk(chunk.words, c);
+        }}
         disabled={playable.length === 0}
         aria-label={`Hear word ${c + 1}`}
         aria-current={on ? "true" : undefined}
@@ -152,18 +159,19 @@ export function ChunkButtons({
         data-active={on ? "1" : undefined}
         data-playing={on ? "1" : undefined}
         className={cn(
-          "relative inline-flex items-center rounded-xl border border-transparent transition-colors hover:border-divider hover:bg-surface disabled:opacity-50",
+          "relative inline-flex items-center rounded-xl border border-transparent transition-colors hover:border-line hover:bg-hover disabled:opacity-50",
           compact ? "min-h-11 px-1.5 lg:px-2.5" : "min-h-14 px-2.5 lg:px-3",
           on && PLAYING,
         )}
       >
         {/* Always the role-aware rendering, so switching the lens only changes colors (180ms), never the text. */}
         <ArabicRoles
-          className={cn(size, "text-ink [&_span]:transition-colors [&_span]:duration-[180ms]")}
+          className={cn(size, "text-ink [&_span]:transition-colors [&_span]:duration-200")}
           roles={chunkRoles(chunk)}
           show={highlight ? ["root", "pattern"] : []}
         />
-        {on ? <AudioWave on className="absolute -top-1.5 left-1/2 -translate-x-1/2 text-ink-muted" /> : null}
+        {on ? <AudioWave on className="absolute bottom-0.5 left-1/2 -translate-x-1/2 text-mut" /> : null}
+        {tap?.c === c ? <span key={tap.n} aria-hidden className="tap-ripple text-mut" onAnimationEnd={() => setTap((t) => (t && t.n === tap.n ? null : t))} /> : null}
       </motion.button>
     );
   };
@@ -213,7 +221,7 @@ function HearAllButton({ onClick, label, size = "md", keyHint = false, ghost = f
         whileTap={{ scale: TAP_SCALE }}
         onClick={onClick}
         data-qa="phrase-play"
-        className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-[14px] font-bold text-ink transition-colors hover:bg-surface"
+        className="inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-[13.5px] font-bold text-ink transition-colors hover:bg-hover"
       >
         <CustomGlyph name="speaker" size={18} />
         {label}
@@ -369,15 +377,17 @@ export function RootLensToggle({ on, onToggle }: { on: boolean; onToggle: () => 
       aria-pressed={on}
       aria-label={LESSON_UI.rootLens}
       data-qa="root-lens-toggle"
-      className={cn(
-        "inline-flex h-9 items-center gap-2 rounded-full border py-1 pr-1 pl-3 text-[13px] font-bold transition-colors duration-[180ms]",
-        on ? "border-gold-lip bg-gold-tint text-ink" : "border-divider bg-surface text-ink-muted hover:text-ink",
-      )}
+      className="glass inline-flex min-h-11 items-center gap-2.5 rounded-full py-1 pr-1.5 pl-3 text-[13.5px] font-semibold text-ink"
     >
-      <span aria-hidden className={cn("size-2 rounded-full transition-colors duration-[180ms]", on ? "bg-gold-lip" : "bg-divider-strong")} />
       {LESSON_UI.rootLens}
-      <span aria-hidden className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold transition-colors duration-[180ms]", on ? "bg-gold-lip text-canvas" : "bg-surface-hover text-ink-muted")}>
-        {on ? LESSON_UI.rootLensOn : LESSON_UI.rootLensOff}
+      <span className="sr-only">{on ? LESSON_UI.rootLensOn : LESSON_UI.rootLensOff}</span>
+      {/* A tactile switch: the thumb springs across; the track turns ink while the lens is on. */}
+      <span aria-hidden className={cn("relative h-6 w-10 rounded-full transition-colors duration-200", on ? "bg-ink" : "bg-line2")}>
+        <motion.span
+          className="absolute top-[3px] left-[3px] h-[18px] w-[18px] rounded-full bg-bg shadow-[0_1px_2px_rgba(0,0,0,.25)]"
+          animate={{ x: on ? 16 : 0 }}
+          transition={{ type: "spring", stiffness: 520, damping: 30 }}
+        />
       </span>
     </motion.button>
   );
@@ -421,7 +431,7 @@ function RootLensPanel({ peek, showKey }: { peek: { rootId: RootId | null } | nu
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.18, ease: "easeOut" }}
-        className="flex min-h-14 w-full items-center justify-center rounded-xl bg-surface px-4 py-2 text-center text-[15px] [grid-area:nudge]"
+        className="flex min-h-14 w-full items-center justify-center rounded-xl bg-well px-4 py-2 text-center text-[15px] [grid-area:nudge]"
         aria-live="polite"
         data-qa="root-nudge"
         data-root={peek?.rootId ?? undefined}
@@ -455,7 +465,7 @@ const STORY_PROMPT = "block text-[17px] leading-relaxed font-bold text-ink lg:te
 function StoryContext({ chunks, lens }: { chunks: ReadonlyArray<readonly PhraseChunk[]>; lens: boolean }) {
   if (chunks.length === 0) return null;
   return (
-    <section aria-label={LESSON_UI.storySoFar} className="w-full border-b border-divider pb-3 opacity-70 [grid-area:context]" data-qa="story-context">
+    <section aria-label={LESSON_UI.storySoFar} className="w-full border-b border-line px-2 pb-3 opacity-70 [grid-area:context]" data-qa="story-context">
       <ol className="flex flex-col gap-0.5">
         {chunks.map((sentence, i) => (
           <li key={i} dir="rtl" className={cn(SENTENCE_ROW, "gap-x-2.5")} data-qa="context-sentence" data-sentence={i}>
@@ -501,12 +511,12 @@ export function StoryBeat({ step, onComplete }: { step: Step<"story_sentence">; 
       {/* The manuscript card: its header (the key, only while the lens is on), the lines read so far
           dimmed above a divider, the active sentence, the lens nudge, then the card's own listening footer. */}
       <div
-        className="grid w-full gap-3 rounded-2xl border border-divider bg-surface-elevated px-3 pt-4 pb-2 shadow-raised [grid-template-areas:'key'_'context'_'words'_'nudge'_'foot'] sm:px-5"
+        className="glass grid w-full gap-3 rounded-2xl px-3 pt-4 pb-2 [grid-template-areas:'key'_'context'_'words'_'nudge'_'foot'] sm:px-5 lg:pt-6"
         data-qa="read-sentence"
         data-sentence={step.index}
       >
         <StoryContext chunks={context} lens={lens.on} />
-        <div className="py-2 [grid-area:words]">
+        <div className="py-2 [grid-area:words] lg:py-4">
           <ChunkButtons
             chunks={chunks}
             active={runs.activeIn(0)}
@@ -522,8 +532,8 @@ export function StoryBeat({ step, onComplete }: { step: Step<"story_sentence">; 
           />
         </div>
         {lens.on ? <RootLensPanel peek={lens.peek} showKey={showsRootAndPattern([...context.flat(), ...chunks])} /> : null}
-        <div className="flex flex-col items-center gap-1 border-t border-divider pt-2 [grid-area:foot] sm:flex-row sm:justify-between">
-          <span className="text-[13px] text-ink-muted">{LESSON_UI.tapWordAlone}</span>
+        <div className="flex flex-col items-center gap-1 border-t border-line pt-2 [grid-area:foot] sm:flex-row sm:justify-between sm:pl-2">
+          <span className="text-[13px] text-mut">{LESSON_UI.tapWordAlone}</span>
           <HearAllButton onClick={playAll} label={LESSON_UI.hearStorySentence} keyHint ghost />
         </div>
       </div>
@@ -556,7 +566,7 @@ function StoryQuestion({ check, onComplete }: { check: StoryCheck; onComplete: (
     onChecked: (correct) => (correct ? undefined : signals.hint()),
   });
   return (
-    <section className="flex flex-col gap-3 border-t-2 border-divider pt-4" aria-label={LESSON_UI.storyCheck} data-qa="story-question">
+    <section className="flex flex-col gap-3 pt-2" aria-label={LESSON_UI.storyCheck} data-qa="story-question">
       <div className="flex flex-col gap-1 text-center">
         <p className="text-sm font-semibold text-ink-muted">{LESSON_UI.storyCheck}</p>
         <CopyText line={check.copy.prompt ?? ""} className="block text-lg leading-snug font-extrabold text-ink" />

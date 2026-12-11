@@ -126,8 +126,8 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
                 className={cn(
                   "h-[72px] px-0",
                   tight ? "w-[52px] lg:w-16" : "w-16",
-                  state === "selected" && "translate-y-[2px] bg-surface shadow-[0_1px_0_var(--press-lip)] [--press-edge:var(--ink)]",
-                  state === "correct" && "bg-[color-mix(in_srgb,var(--learn)_14%,var(--surface-elevated))]",
+                  state === "selected" && "border-ink! bg-surface-hover!",
+                  state === "correct" && "border-ink! bg-surface-hover",
                   state === "wrong" && "bg-[color-mix(in_srgb,var(--error)_14%,var(--surface-elevated))]",
                   state === "dim" && "opacity-55",
                   hinted.includes(i) && !checked && "text-gold-lip",
@@ -153,7 +153,7 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
               <CopyText line={fillTemplate(correct ? PROMPT_TEMPLATES.root_found : PROMPT_TEMPLATES.root_missed, { root: tok.root(rootId) })} />
             ) : (
               <>
-                {correct ? "Root found:" : "Not quite. The root is"}
+                {correct ? "Root found:" : "The root of this word is"}
                 <ArabicText variant="calligraphy" className="text-xl text-gold-lip">
                   {rootLetters.join("-")}
                 </ArabicText>

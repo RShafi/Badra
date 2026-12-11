@@ -5,6 +5,7 @@
  *   --base=http://localhost:3000   use a server that is already running (also `QA_BASE_URL`)
  *   --dev                          when it has to start one: `next dev` instead of `next start` (start needs a prior `npm run build`)
  *   --port=3218                    port for a server it starts
+ *   --theme=light                  walk in the light theme (default: the app's default, dark); shots go to tmp/qa/mastery-light/
  *
  * At 1440x900 and 390x844, each in a fresh browser profile, it walks the real learner flow (the `?dev=1` QA drawer
  * seeds state; Dev Mode stays off, so everything saves like a learner's run):
@@ -32,9 +33,11 @@ import { buildLessonPlan, type LessonStep } from "../src/engine/lessonPlan";
 import { buildWarmUpQueue, warmUpFormats, type WarmUpFormat } from "../src/engine/warmUp";
 
 const ROOT = join(__dirname, "..");
-const OUT = join(ROOT, "tmp", "qa", "mastery");
 const args = process.argv.slice(2);
 const flag = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+/** `--theme=light|dark`: saved as `badra-theme` before the first paint, as a returning learner's choice would be. */
+const theme = flag("theme");
+const OUT = join(ROOT, "tmp", "qa", theme ? `mastery-${theme}` : "mastery");
 const port = Number(flag("port") ?? 3218);
 const useDev = args.includes("--dev");
 const VIEWPORTS = [
@@ -141,7 +144,7 @@ async function storeState(page: Page): Promise<GameState> {
 
 async function homeState(page: Page): Promise<string | null> {
   await page.goto(`${base}/`);
-  await page.waitForSelector("[data-qa=warmup-card], section[aria-label='Next step']", { timeout: 20_000 });
+  await page.waitForSelector("[data-qa=warmup-card], section[aria-label='Next step']:visible", { timeout: 20_000 });
   return page.locator("[data-qa=warmup-card]").first().getAttribute("data-state").catch(() => null);
 }
 
@@ -238,6 +241,7 @@ let stage = "start";
 async function walk(browser: Browser, vp: (typeof VIEWPORTS)[number]) {
   const tag = vp.name;
   const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+  if (theme) await ctx.addInitScript((t) => window.localStorage.setItem("badra-theme", t), theme);
   const page = await ctx.newPage();
   const w = await watch(ctx, page);
   await page.goto(`${base}/?dev=1`);
@@ -283,7 +287,7 @@ async function walk(browser: Browser, vp: (typeof VIEWPORTS)[number]) {
   const boost = await homeState(page);
   expect(`home boost (${tag})`, boost === "boost_active", `state ${boost}`);
   const pills = await page.locator("[data-qa=boost-pill]").allInnerTexts();
-  expect(`home boost (${tag})`, pills.some((p) => /^2× Mastery · (60|59)m left$/.test(p.trim())), `pills ${JSON.stringify(pills)}`);
+  expect(`home boost (${tag})`, pills.some((p) => /^2× Mastery · (60:00|59:\d\d)$/.test(p.trim())), `pills ${JSON.stringify(pills)}`);
   expect(`home boost (${tag})`, (await page.locator("[data-qa=warmup-extra]").innerText()).includes("Practice 4 extra cards"), "extra cards link");
   await shot(page, "home-3-boost", tag);
   await page.click("[data-qa=warmup-extra]");
@@ -311,10 +315,11 @@ async function walk(browser: Browser, vp: (typeof VIEWPORTS)[number]) {
   // 6. A lesson's mastery panel, with a boost that was running when it started.
   stage = "6. A lesson's mastery panel, with a boost t";
   const ctx2 = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+  if (theme) await ctx2.addInitScript((t) => window.localStorage.setItem("badra-theme", t), theme);
   const page2 = await ctx2.newPage();
   const w2 = await watch(ctx2, page2);
   await page2.goto(`${base}/?dev=1`);
-  await page2.waitForSelector("section[aria-label='Next step']");
+  await page2.waitForSelector("section[aria-label='Next step']:visible");
   await page2.click("[data-qa=dev-toggle]");
   await page2.click("[aria-label='Jump to Milestone 3']");
   await page2.click("[data-qa=dev-boost-60m]");

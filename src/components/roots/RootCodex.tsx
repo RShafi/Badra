@@ -3,12 +3,15 @@
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { ArabicRoles, ArabicText, CustomGlyph, ProgressBar } from "@/components/ceramic";
+import { ArabicRoles, ArabicText, CustomGlyph } from "@/components/ceramic";
 import { CopyText } from "@/components/lesson/CopyText";
 import { RootRing } from "@/components/mastery/RootRing";
 import { useNavTakeover } from "@/components/nav/NavShell";
 import { AudioWave } from "@/components/ui/AudioWave";
 import { RoleKey } from "@/components/ui/RoleKey";
+import { useRipple } from "@/components/observatory/Celestial";
+import { MuscleMemoryPill } from "@/components/workspace/RootMasteryRail";
+import { GLOSSARY } from "@/data/entities/glossary";
 import { wordAudioKey } from "@/data/audioManifest";
 import { fillTemplate } from "@/data/copy";
 import { letterByGlyph } from "@/data/entities/letters";
@@ -32,7 +35,7 @@ import { SPRING, TAP_SCALE } from "@/lib/motion";
 import { useDevModeOn } from "@/store/devMode";
 import { useBadraStore } from "@/store/useBadraStore";
 import { rootLetters } from "@/components/workspace/JourneyTimeline";
-import { familySlots, lessonOfWord, rootChapter, rootPatterns, rootSubtitle, wordGloss, type FamilySlot } from "./codexData";
+import { familySlots, lessonOfWord, rootChapter, rootSubtitle, wordGloss, wordSlotLabel, type FamilySlot } from "./codexData";
 import { EarlyCraftModal } from "./EarlyCraftModal";
 import { EverydayWordsShelf } from "./EverydayWordsShelf";
 import { WordInspector } from "./WordInspector";
@@ -80,24 +83,24 @@ export function RootCodex() {
 
   if (!hydrated || now === null) {
     return (
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,36fr)_minmax(0,64fr)] lg:gap-5" aria-busy="true">
-        <div className="min-h-96 rounded-2xl border border-divider bg-surface-elevated edge-light">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,34fr)_minmax(0,66fr)] lg:gap-6" aria-busy="true">
+        <div className="glass min-h-96 rounded-2xl lg:min-h-[calc(100dvh-108px)]">
           <span className="sr-only">Loading your roots</span>
         </div>
-        <div className="hidden min-h-96 rounded-2xl border border-divider bg-surface-elevated edge-light lg:block" />
+        <div className="hidden min-h-96 lg:block" />
       </div>
     );
   }
 
   if (state.milestone < TAB_MILESTONE.roots && !devMode) {
     return (
-      <section className="flex max-w-xl items-start gap-4 rounded-2xl border border-divider bg-surface-elevated p-6 edge-light" data-qa="codex-gate">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface text-ink">
+      <section className="glass flex max-w-xl items-start gap-4 rounded-2xl p-6" data-qa="codex-gate">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-well text-ink">
           <CustomGlyph name="roots" size={22} />
         </span>
         <div>
           <h1 className="text-[20px] font-extrabold tracking-[-0.02em] text-ink">{CODEX_UI.gateTitle}</h1>
-          <p className="mt-1 text-[15px] leading-relaxed text-ink-muted">{CODEX_UI.gateBody}</p>
+          <p className="mt-1 text-[15px] leading-relaxed text-mut">{CODEX_UI.gateBody}</p>
         </div>
       </section>
     );
@@ -144,7 +147,7 @@ export function RootCodex() {
     selection.rootId ? (
       <RootSheet key={selection.rootId} rootId={selection.rootId} wordId={selection.wordId} state={state} now={now} devMode={devMode} onSelectWord={selectWord} onCraft={setCrafting} />
     ) : (
-      <div className="rounded-2xl border border-divider bg-surface-elevated p-4 edge-light sm:p-6">
+      <div className="glass rounded-2xl p-4 sm:p-6">
         <WordInspector key={selection.wordId} wordId={selection.wordId} onCraft={setCrafting} />
       </div>
     )
@@ -152,14 +155,18 @@ export function RootCodex() {
 
   return (
     <>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,36fr)_minmax(0,64fr)] lg:gap-5" data-qa="codex">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,34fr)_minmax(0,66fr)] lg:gap-6" data-qa="codex">
         <div className="flex min-w-0 flex-col gap-4">
-          <section aria-label={CODEX_UI.indexLabel} className="flex flex-col rounded-2xl border border-divider bg-surface-elevated edge-light" data-qa="codex-index">
-            <div className="flex flex-col gap-3 border-b border-divider p-4">
-              <label className="flex h-11 items-center gap-2.5 rounded-xl border border-divider bg-surface px-3 text-ink-muted focus-within:border-ink">
-                <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
-                  <circle cx="7" cy="7" r="4.5" />
-                  <path d="m10.5 10.5 3 3" strokeLinecap="round" />
+          <div className="flex items-baseline justify-between gap-3 px-0.5 lg:hidden">
+            <h1 className="text-[18px] font-extrabold tracking-[-0.02em] text-ink">{CODEX_UI.codexTitle}</h1>
+            <span className="text-[13px] text-mut tabular-nums">{fillTemplate(CODEX_UI.rootsCount, { count: String(ROOT_IDS.length) })}</span>
+          </div>
+          <section aria-label={CODEX_UI.indexLabel} className="glass flex flex-col overflow-hidden rounded-2xl lg:min-h-[calc(100dvh-108px)]" data-qa="codex-index">
+            <div className="flex flex-col gap-2.5 border-b border-line p-4">
+              <label className="flex h-11 items-center gap-2.5 rounded-xl border border-line bg-well px-3 text-mut focus-within:border-ink">
+                <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden>
+                  <circle cx="9" cy="9" r="5.5" />
+                  <path d="m13.2 13.2 3.6 3.6" />
                 </svg>
                 <span className="sr-only">{CODEX_UI.search}</span>
                 <input
@@ -168,12 +175,12 @@ export function RootCodex() {
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={CODEX_UI.search}
                   autoComplete="off"
-                  className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-ink-muted"
+                  className="h-full min-w-0 flex-1 bg-transparent text-[16px] font-medium text-ink outline-none placeholder:text-mut"
                   data-qa="codex-search"
                 />
               </label>
               <LayoutGroup id="codex-filter">
-                <div role="radiogroup" aria-label="Filter roots" className="flex rounded-full border border-divider bg-surface p-[3px]">
+                <div role="radiogroup" aria-label="Filter roots" className="flex rounded-full bg-well p-[3px]">
                   {FILTERS.map((f) => {
                     const on = filter === f.id;
                     return (
@@ -183,10 +190,10 @@ export function RootCodex() {
                         role="radio"
                         aria-checked={on}
                         onClick={() => setFilter(f.id)}
-                        className={cn("relative h-8 flex-1 rounded-full px-2 text-[13px] font-semibold whitespace-nowrap transition-colors", on ? "text-ink" : "text-ink-muted hover:text-ink")}
+                        className={cn("relative h-9 flex-1 rounded-full px-2 text-[13px] font-semibold whitespace-nowrap transition-colors", on ? "text-ink" : "text-mut hover:text-ink")}
                         data-qa={`codex-filter-${f.id}`}
                       >
-                        {on ? <motion.span layoutId="codex-filter-pill" transition={SPRING} aria-hidden className="absolute inset-0 rounded-full bg-surface-elevated edge-light" /> : null}
+                        {on ? <motion.span layoutId="codex-filter-pill" transition={SPRING} aria-hidden className="absolute inset-0 rounded-full bg-[var(--ind)] shadow-[var(--ind-sh)]" /> : null}
                         <span className="relative">{f.label}</span>
                       </button>
                     );
@@ -195,14 +202,14 @@ export function RootCodex() {
               </LayoutGroup>
             </div>
 
-            <div className="flex flex-col gap-1 p-2">
-              {visible.length === 0 ? <p className="px-3 py-6 text-center text-sm text-ink-muted">{CODEX_UI.noMatch}</p> : null}
+            <div className="flex flex-1 flex-col gap-1 overflow-y-auto px-2.5 pt-1.5 pb-3">
+              {visible.length === 0 ? <p className="px-3 py-6 text-[13.5px] text-mut">{CODEX_UI.noMatch}</p> : null}
               {([1, 2] as const).map((chapter) => {
                 const roots = visible.filter((r) => rootChapter(r) === chapter);
                 if (roots.length === 0) return null;
                 return (
                   <div key={chapter} className="flex flex-col">
-                    <h2 className="px-3 pt-3 pb-1 text-[12px] font-semibold text-ink-muted">Chapter {chapter}</h2>
+                    <h2 className="px-2 pt-3 pb-1 text-[12.5px] font-bold text-mut">Chapter {chapter}</h2>
                     <ul className="flex flex-col gap-0.5">
                       {roots.map((rootId, i) => (
                         <li key={rootId}>
@@ -214,12 +221,22 @@ export function RootCodex() {
                 );
               })}
             </div>
+            <dl className="flex flex-col gap-2 border-t border-line px-5 pt-3.5 pb-4 text-[13px] leading-relaxed text-mut" data-qa="codex-definitions">
+              <div>
+                <dt className="mr-1 inline font-bold text-ink">Root</dt>
+                <dd className="inline">{GLOSSARY.root.shortDef}</dd>
+              </div>
+              <div>
+                <dt className="mr-1 inline font-bold text-ink">Pattern</dt>
+                <dd className="inline">{GLOSSARY.pattern.shortDef}</dd>
+              </div>
+            </dl>
           </section>
 
           <EverydayWordsShelf selected={selection?.rootId === null ? selection.wordId : null} onSelect={selectEveryday} />
         </div>
 
-        {isPc ? <div className="min-w-0 lg:sticky lg:top-20 lg:self-start">{sheet}</div> : null}
+        {isPc ? <div className="min-w-0">{sheet}</div> : null}
       </div>
 
       {!isPc ? (
@@ -262,8 +279,8 @@ function IndexRow({
 
   if (grown === 0 && !devMode) {
     return (
-      <div className="flex min-h-[68px] items-center gap-3 rounded-xl px-3 py-2 text-ink-muted" aria-label={`Root ${ROOT_ENTITIES[rootId].latin}, not grown yet`} data-root={rootId} data-grown="0">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-dashed border-divider-strong">
+      <div className="flex min-h-[64px] items-center gap-3 rounded-xl px-2.5 py-2 text-mut" aria-label={`Root ${ROOT_ENTITIES[rootId].latin}, not grown yet`} data-root={rootId} data-grown="0">
+        <span className="well flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
           <CustomGlyph name="lock" size={16} />
         </span>
         <span className="flex min-w-0 flex-col">
@@ -282,20 +299,20 @@ function IndexRow({
       whileTap={{ scale: TAP_SCALE }}
       onClick={onOpen}
       aria-pressed={active}
-      className={cn("relative flex min-h-[68px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors", active ? "bg-surface" : "hover:bg-surface")}
+      className={cn("relative flex min-h-[64px] w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors", active ? "bg-hover" : "hover:bg-hover")}
       data-root={rootId}
       data-grown={grown}
     >
-      {active ? <motion.span layoutId="codex-active-row" transition={SPRING} aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-ink" /> : null}
+      {active ? <motion.span layoutId="codex-active-row" transition={SPRING} aria-hidden className="absolute inset-y-3.5 left-0 w-[2px] rounded-full bg-ink" /> : null}
       <RootRing points={points} tier={tier} index={index} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-center gap-2">
           <span className="inline-flex leading-[1.6]">
-            <ArabicText className="text-[22px] text-gold-lip">{rootLetters(rootId)}</ArabicText>
+            <ArabicText className="text-[22px] text-gold">{rootLetters(rootId)}</ArabicText>
           </span>
-          <span className="truncate text-[14px] font-semibold text-ink">{root.core}</span>
+          <span className="truncate text-[14px] font-bold text-ink">{root.core}</span>
         </span>
-        <span className="text-[13px] text-ink-muted tabular-nums">
+        <span className="text-[12.5px] text-mut tabular-nums">
           <span aria-label={`${MASTERY_UI.rootTier}: ${tier} of 3 stars`} data-qa="root-tier" data-tier={tier}>
             {fillTemplate(CODEX_UI.masteryStars, { tier: String(tier) })}
           </span>
@@ -317,22 +334,23 @@ function IndexRow({
   );
 }
 
-const SLOT_LABEL: Record<FamilySlot["kind"], string> = {
-  action: CODEX_UI.slotAction,
-  person: CODEX_UI.slotPerson,
-  place: CODEX_UI.slotPlace,
-  tool: CODEX_UI.slotTool,
-  result: CODEX_UI.slotResult,
+const SLOT_ORDER: readonly FamilySlot["id"][] = ["action", "person", "placeOrTool", "result"];
+
+/** Station placement on the astrolabe: Action north, Person east, Place south, Result west. */
+const STATION_AREA: Record<FamilySlot["id"], string> = {
+  action: "[grid-area:n]",
+  person: "[grid-area:e]",
+  placeOrTool: "[grid-area:s]",
+  result: "[grid-area:w]",
 };
 
-function alsoLabel(word: WordEntity): string {
-  if (word.role === "tool") return CODEX_UI.slotTool;
-  if (word.role === "place") return CODEX_UI.slotPlace;
-  if (word.role === "verb") return CODEX_UI.slotAction;
-  return CODEX_UI.slotThing;
-}
-
-/** The specimen sheet for one root: its letters (tap to hear), meaning, mastery, family grid and pattern notes. */
+/**
+ * The Root Astrolabe for one root. Wide (≥760px of its own width): the root at the hub inside a solid halo, two
+ * fine rings, four cardinal spokes that stop at the halo, and the four pattern stations (Action, Person,
+ * Place, Result) at the cardinal points; the chosen station's spoke lights gold (Action) or gold into
+ * emerald (a pattern). Narrow: the hub card, then a 2×2 grid of stations. Under both: the chosen pattern's
+ * explainer, the rest of the family, and the word's inspector.
+ */
 function RootSheet({
   rootId,
   wordId,
@@ -351,212 +369,306 @@ function RootSheet({
   onCraft: (id: WordId) => void;
 }) {
   const { playing, play } = useTapAudio();
-  const root = ROOTS[rootId];
-  const subtitle = rootSubtitle(rootId);
-  const { points, tier, peak, rebound } = rootStanding(state, rootId, now);
-  const toNext = tierProgress(points);
   const { slots, also } = familySlots(rootId);
   const seen = (w: WordEntity) => devMode || state.unlockedWords[w.id] !== undefined;
-  // The key goes only where a word shows both colors: a patterned word in the grid.
+  // The key goes only where a word shows both colors: a patterned word on a station.
   const showsBoth = slots.some((s) => s.word && s.word.pattern && seen(s.word));
-  const patterns = rootPatterns(rootId);
-  const letterKeys = root.letters.map((g) => letterByGlyph(g)?.audioKey).filter((k): k is string => Boolean(k));
-  const hearing = playing === "root";
+  const active = slots.find((s) => s.word?.id === wordId && seen(s.word)) ?? null;
+  const pick = (w: WordEntity) => {
+    onSelectWord(w.id);
+    void play(w.id, [wordAudioKey(w.id)]);
+  };
+  const hub = <Hub rootId={rootId} state={state} now={now} playing={playing} play={play} />;
 
   return (
-    <article className="flex flex-col rounded-2xl border border-divider bg-surface-elevated edge-light" aria-label={`Root ${ROOT_ENTITIES[rootId].latin}`} data-qa="codex-sheet" data-root={rootId}>
-      <header className="grid gap-5 border-b border-divider p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-8 sm:p-7">
-        <div className="min-w-0">
-          <p className="text-[13px] font-semibold text-ink-muted">
-            Root · {ROOT_ENTITIES[rootId].latin}
-          </p>
-          <motion.button
-            type="button"
-            whileTap={{ scale: TAP_SCALE }}
-            onClick={() => void play("root", letterKeys)}
-            aria-label={CODEX_UI.hearRoot}
-            data-playing={hearing ? "1" : undefined}
-            className="group mt-1 -ml-2 flex items-center gap-4 rounded-2xl px-2 py-1 transition-colors hover:bg-surface"
-            data-qa="codex-hear-root"
-          >
-            <span dir="rtl" className="flex items-center gap-4 sm:gap-5">
-              {root.letters.map((l, i) => (
-                <ArabicText key={i} className="text-[64px] text-gold-lip sm:text-[80px]">
-                  {l}
-                </ArabicText>
-              ))}
-            </span>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-divider bg-surface text-ink-muted group-hover:text-ink">
-              {hearing ? <AudioWave on className="text-gold-lip" /> : <CustomGlyph name="speaker" size={18} />}
-            </span>
-          </motion.button>
-          <p className="mt-1 text-[17px] font-semibold text-ink">
-            {CODEX_UI.coreMeaning}: {root.core}
-          </p>
-          {subtitle ? <CopyText line={subtitle} className="mt-0.5 block text-[15px] text-ink-muted" /> : null}
-        </div>
-        <div className="flex items-center gap-4 sm:flex-col sm:items-end sm:gap-3">
-          <RootRing points={points} tier={tier} size={64} />
-          <div className="flex min-w-[160px] flex-1 flex-col gap-1.5 sm:flex-none">
-            <span className="text-[14px] font-semibold text-ink tabular-nums sm:text-right" data-qa="codex-stars">
-              {fillTemplate(CODEX_UI.masteryStars, { tier: String(tier) })}
-            </span>
-            <ProgressBar value={Math.round(toNext.fraction * 100)} max={100} tone="gold" size="sm" label={`Root ${ROOT_ENTITIES[rootId].latin}: progress toward the next star`} />
-            {rebound ? (
-              <span className="mt-1 inline-flex w-fit items-center rounded-full border border-divider bg-surface px-2.5 py-0.5 text-[12px] font-semibold text-ink sm:self-end" data-qa="codex-muscle-memory">
-                {fillTemplate(MASTERY_UI.muscleMemoryShort, { peak: `${peak}★` })}
-              </span>
-            ) : null}
-          </div>
-        </div>
-      </header>
+    <article className="@container flex flex-col gap-4" aria-label={`Root ${ROOT_ENTITIES[rootId].latin}`} data-qa="codex-sheet" data-root={rootId}>
+      <div className="flex min-h-6 items-center justify-end">{showsBoth ? <RoleKey /> : null}</div>
 
-      <section className="flex flex-col gap-4 border-b border-divider p-5 sm:p-7" aria-label={CODEX_UI.familyTitle}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-[16px] font-bold tracking-[-0.01em] text-ink">{CODEX_UI.familyTitle}</h3>
-          {showsBoth ? <RoleKey /> : null}
+      {/* Wide: the orbital diagram. */}
+      <div
+        className="relative hidden grid-cols-[var(--st)_minmax(0,1fr)_var(--st)] grid-rows-[106px_var(--d)_106px] gap-y-[var(--gv)] [grid-template-areas:'._n_.'_'w_hub_e'_'._s_.'] [--d:clamp(264px,34cqw,308px)] [--gv:56px] [--st:clamp(196px,25cqw,236px)] @[760px]:grid"
+        data-qa="astrolabe"
+      >
+        <Orbits active={active?.id ?? null} />
+        <div className="relative z-[2] flex items-center justify-center [grid-area:hub]">{hub}</div>
+        {SLOT_ORDER.map((id) => {
+          const slot = slots.find((s) => s.id === id)!;
+          return (
+            <div key={id} className={cn("relative z-[2] flex", STATION_AREA[id], id === "action" || id === "placeOrTool" ? "justify-center [grid-column:1/-1]" : "items-center")}>
+              <Station slot={slot} seen={slot.word ? seen(slot.word) : false} selected={active?.id === id} playing={playing} onPick={pick} className="w-[var(--st)]" />
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Narrow: the hub card and a 2×2 grid of stations. */}
+      <div className="flex flex-col gap-3 @[760px]:hidden">
+        <section className="glass relative flex justify-center overflow-hidden rounded-2xl px-3 py-6" aria-label={`Root ${ROOT_ENTITIES[rootId].latin}`}>
+          <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-[252px] w-[252px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[color-mix(in_srgb,var(--ink)_13%,transparent)]" />
+          <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 h-[212px] w-[212px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[color-mix(in_srgb,var(--ink)_22%,transparent)]" />
+          <div className="relative">{hub}</div>
+        </section>
+        <div className="grid grid-cols-2 gap-2.5">
+          {SLOT_ORDER.map((id) => {
+            const slot = slots.find((s) => s.id === id)!;
+            return <Station key={id} slot={slot} seen={slot.word ? seen(slot.word) : false} selected={active?.id === id} playing={playing} onPick={pick} compact />;
+          })}
         </div>
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          {slots.map((slot, i) => (
-            <FamilySlotCard key={slot.id} slot={slot} index={i} seen={slot.word ? seen(slot.word) : false} selected={slot.word?.id === wordId} onSelect={onSelectWord} />
-          ))}
-        </div>
-        {also.length > 0 ? (
-          <div className="flex flex-col gap-2 pt-1">
-            <h4 className="text-[13px] font-semibold text-ink-muted">{CODEX_UI.alsoTitle}</h4>
-            <ul className="flex flex-wrap gap-2">
-              {also.map((w) => (
-                <li key={w.id}>
-                  {seen(w) ? (
-                    <motion.button
-                      type="button"
-                      whileTap={{ scale: TAP_SCALE }}
-                      onClick={() => {
-                        onSelectWord(w.id);
-                        void play(w.id, [wordAudioKey(w.id)]);
-                      }}
-                      aria-pressed={wordId === w.id}
-                      data-playing={playing === w.id ? "1" : undefined}
-                      className={cn(
-                        "flex items-center gap-3 rounded-xl border bg-surface px-3 py-1 text-left transition-colors",
-                        wordId === w.id ? "border-ink" : "border-divider hover:border-divider-strong",
-                      )}
-                      data-word={w.id}
-                    >
-                      <span className="text-[13px] font-semibold text-ink-muted">{alsoLabel(w)}</span>
-                      <span aria-hidden className="text-ink-muted">
-                        ·
-                      </span>
-                      <ArabicRoles className="text-[24px] text-ink" roles={wordLetterRoles(w.id)} />
-                      <span aria-hidden className="text-ink-muted">
-                        ·
-                      </span>
-                      <CopyText line={wordGloss(w)} className="text-[14px] text-ink" />
-                    </motion.button>
-                  ) : (
-                    <span className="flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-divider px-3 text-[13px] text-ink-muted">
-                      <CustomGlyph name="lock" size={14} />
-                      {alsoLabel(w)} · {lessonOfWord(w) ? fillTemplate(CODEX_UI.slotLocked, { lesson: lessonLabel(lessonOfWord(w)!) }) : CODEX_UI.slotLater}
+      </div>
+
+      <div className="grid gap-4 @[760px]:grid-cols-[minmax(0,1fr)_minmax(240px,300px)]">
+        <ShapeExplainer slot={active} />
+        <section className="glass flex flex-col gap-2 rounded-2xl px-5 py-4" aria-label={CODEX_UI.alsoTitle}>
+          <h3 className="text-[15px] font-bold text-ink">{CODEX_UI.alsoTitle}</h3>
+          {also.length === 0 ? <p className="text-[14px] leading-relaxed text-mut">{CODEX_UI.alsoNone}</p> : null}
+          <ul className="flex flex-col gap-2">
+            {also.map((w) => (
+              <li key={w.id}>
+                {seen(w) ? (
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: TAP_SCALE }}
+                    onClick={() => pick(w)}
+                    aria-pressed={wordId === w.id}
+                    aria-label={fillTemplate(CODEX_UI.stationHear, { slot: alsoLabel(w), meaning: w.english })}
+                    data-playing={playing === w.id ? "1" : undefined}
+                    className={cn(
+                      "relative flex w-full items-center gap-2.5 overflow-hidden rounded-xl border bg-well px-3 py-1 text-left transition-colors",
+                      wordId === w.id ? "border-ink" : "border-line hover:border-line2",
+                    )}
+                    data-word={w.id}
+                  >
+                    <span className="min-w-0 flex-1 text-[13.5px] text-ink">
+                      <b>{alsoLabel(w)}</b> · <CopyText line={wordGloss(w)} />
                     </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-      </section>
-
-      {patterns.length > 0 ? (
-        <section className="flex flex-col gap-3 border-b border-divider p-5 sm:p-7" aria-label={CODEX_UI.shapesTitle}>
-          <h3 className="text-[16px] font-bold tracking-[-0.01em] text-ink">{CODEX_UI.shapesTitle}</h3>
-          <ul className="flex flex-col divide-y divide-divider">
-            {patterns.map((id) => {
-              const p = PATTERN_ENTITIES[id];
-              return (
-                <li key={id} className="grid gap-1 py-3 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-4">
-                  <span className="flex items-center gap-2.5">
-                    <span className="text-[14px] font-bold text-ink">{p.tagLabel === "Already done" ? CODEX_UI.slotResult : p.tagLabel}</span>
-                    <ArabicText className="text-[22px] text-ink-muted">{p.arabicTemplate}</ArabicText>
+                    <ArabicRoles className="text-[24px] leading-[1.7] text-ink" roles={wordLetterRoles(w.id)} show={["root", "pattern"]} />
+                    <span className="text-mut">{playing === w.id ? <AudioWave on /> : <CustomGlyph name="speaker" size={16} />}</span>
+                  </motion.button>
+                ) : (
+                  <span className="well flex min-h-11 items-center gap-2 rounded-xl px-3 text-[13px] text-mut">
+                    <OrbitDot />
+                    {alsoLabel(w)} · {lessonOfWord(w) ? fillTemplate(CODEX_UI.slotLocked, { lesson: lessonLabel(lessonOfWord(w)!) }) : CODEX_UI.slotLater}
                   </span>
-                  <p className="text-[15px] leading-relaxed text-ink-muted">{p.plainRule}</p>
-                </li>
-              );
-            })}
+                )}
+              </li>
+            ))}
           </ul>
         </section>
-      ) : null}
+      </div>
 
-      <div className="p-4 sm:p-6">
+      <div className="glass rounded-2xl p-4 sm:p-5">
         <WordInspector key={wordId} wordId={wordId} onCraft={onCraft} />
       </div>
     </article>
   );
 }
 
-function FamilySlotCard({ slot, index, seen, selected, onSelect }: { slot: FamilySlot; index: number; seen: boolean; selected: boolean; onSelect: (id: WordId) => void }) {
-  const { playing, play } = useTapAudio();
-  const label = SLOT_LABEL[slot.kind];
-  const word = slot.word;
-  const frame = (body: ReactNode, extra?: string) => (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ ...SPRING, delay: index * 0.06 }}
-      className={cn("flex min-h-[150px] flex-col rounded-xl border p-3.5", extra)}
-      data-slot={slot.id}
-    >
-      {body}
-    </motion.div>
+/** The rings, the four spokes and the solid halo, drawn under the hub and stations (decorative). */
+function Orbits({ active }: { active: FamilySlot["id"] | null }) {
+  const ring = (extra: number, alpha: number) => (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border"
+      style={{ width: `calc(var(--d) + ${extra * 2}px)`, height: `calc(var(--d) + ${extra * 2}px)`, borderColor: `color-mix(in srgb, var(--ink) ${alpha}%, transparent)` }}
+    />
   );
+  const lit = (id: FamilySlot["id"]) => active === id;
+  const end = (id: FamilySlot["id"]) => (id === "action" ? "var(--gold)" : "var(--em)");
+  // Each spoke runs from the station's edge to the halo's edge; a lit spoke fades gold → its anchor color.
+  const spoke = (id: FamilySlot["id"], cls: string, dir: string, dot: string) => (
+    <span
+      key={id}
+      aria-hidden
+      className={cn("pointer-events-none absolute", cls, lit(id) && "spoke-in")}
+      style={{ background: lit(id) ? `linear-gradient(${dir}, var(--gold), ${end(id)})` : "color-mix(in srgb, var(--ink) 16%, transparent)" }}
+      data-spoke={id}
+      data-lit={lit(id) ? "1" : undefined}
+    >
+      {lit(id) ? <span className={cn("absolute h-[5px] w-[5px] rounded-full", dot)} style={{ background: end(id) }} /> : null}
+    </span>
+  );
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 z-[1]">
+      {ring(42, 13)}
+      {ring(12, 22)}
+      {spoke("action", "left-1/2 top-[106px] h-[var(--gv)] w-[2px] -translate-x-1/2", "to top", "-top-[2px] left-1/2 -translate-x-1/2")}
+      {spoke("placeOrTool", "left-1/2 bottom-[106px] h-[var(--gv)] w-[2px] -translate-x-1/2", "to bottom", "-bottom-[2px] left-1/2 -translate-x-1/2")}
+      {spoke("person", "top-1/2 right-[var(--st)] h-[2px] w-[calc(50%-var(--st)-var(--d)/2)] -translate-y-1/2", "to right", "-right-[2px] top-1/2 -translate-y-1/2")}
+      {spoke("result", "top-1/2 left-[var(--st)] h-[2px] w-[calc(50%-var(--st)-var(--d)/2)] -translate-y-1/2", "to left", "-left-[2px] top-1/2 -translate-y-1/2")}
+      <span className="absolute top-1/2 left-1/2 h-[var(--d)] w-[var(--d)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-bg" />
+    </div>
+  );
+}
 
-  if (!word || !seen) {
-    const lesson = word ? lessonOfWord(word) : null;
-    return frame(
-      <>
-        <span className="text-[13px] font-semibold text-ink-muted">{label}</span>
-        <span className="mt-auto flex items-center gap-2 text-[13px] leading-snug text-ink-muted">
-          <CustomGlyph name="lock" size={14} />
-          {lesson ? fillTemplate(CODEX_UI.slotLocked, { lesson: lessonLabel(lesson) }) : CODEX_UI.slotLater}
+/** The hub: the root letters (each taps to hear), its meaning, its stars and bar, and muscle memory. */
+function Hub({
+  rootId,
+  state,
+  now,
+  playing,
+  play,
+}: {
+  rootId: RootId;
+  state: GameState;
+  now: number;
+  playing: string | null;
+  play: (id: string, keys: readonly string[]) => Promise<void>;
+}) {
+  const root = ROOTS[rootId];
+  const subtitle = rootSubtitle(rootId);
+  const { points, tier, peak, rebound } = rootStanding(state, rootId, now);
+  const toNext = tierProgress(points);
+  return (
+    <div className="flex flex-col items-center text-center">
+      <div dir="rtl" className="flex gap-3 @[760px]:gap-4" data-qa="codex-hear-root" aria-label={CODEX_UI.hearRoot} role="group">
+        {root.letters.map((g, i) => (
+          <HubLetter key={i} glyph={g} index={i} playing={playing} play={play} />
+        ))}
+      </div>
+      <p className="mt-0.5 text-[15px] font-bold text-ink">{subtitle ? <CopyText line={subtitle} /> : root.core}</p>
+      <div className="mt-1.5 flex items-center gap-2 text-[12.5px] text-mut tabular-nums">
+        <span data-qa="codex-stars">{fillTemplate(CODEX_UI.masteryStars, { tier: String(tier) })}</span>
+        <span className="block h-1 w-16 overflow-hidden rounded-full bg-line" role="img" aria-label={`Root ${ROOT_ENTITIES[rootId].latin}: progress toward the next star`}>
+          <motion.span className="block h-full rounded-full bg-gold" initial={{ width: 0 }} animate={{ width: `${Math.round(toNext.fraction * 100)}%` }} transition={{ duration: 0.6, ease: "easeOut" }} />
         </span>
-      </>,
-      "border-dashed border-divider bg-transparent",
-    );
-  }
+      </div>
+      {rebound ? <MuscleMemoryPill peak={peak} qa="codex-muscle-memory" className="mt-2" /> : null}
+    </div>
+  );
+}
 
-  const on = playing === word.id;
+function HubLetter({ glyph, index, playing, play }: { glyph: string; index: number; playing: string | null; play: (id: string, keys: readonly string[]) => Promise<void> }) {
+  const letter = letterByGlyph(glyph);
+  const { rings, ripple } = useRipple();
+  const id = `hub-${index}`;
+  const on = playing === id;
   return (
     <motion.button
       type="button"
       whileTap={{ scale: TAP_SCALE }}
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ ...SPRING, delay: index * 0.06 }}
       onClick={() => {
-        onSelect(word.id);
-        void play(word.id, [wordAudioKey(word.id)]);
+        ripple();
+        if (letter?.audioKey) void play(id, [letter.audioKey]);
+      }}
+      disabled={!letter?.audioKey}
+      aria-label={letter ? fillTemplate(CODEX_UI.hearLetter, { name: letter.name }) : undefined}
+      data-playing={on ? "1" : undefined}
+      className="relative flex flex-col items-center rounded-xl px-1.5 text-gold hover:bg-hover"
+      data-qa="codex-letter"
+    >
+      <ArabicText className="text-[46px] leading-[1.45] text-gold @[760px]:text-[58px]">{glyph}</ArabicText>
+      <span className="absolute bottom-0 h-3">{on ? <AudioWave on /> : null}</span>
+      {rings}
+    </motion.button>
+  );
+}
+
+/** A small orbit glyph for locked slots: a ring with one dot riding it. */
+function OrbitDot() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden className="shrink-0">
+      <circle cx="7" cy="7" r="5.5" fill="none" stroke="var(--faint)" strokeOpacity=".7" />
+      <circle cx="12.5" cy="7" r="1.6" fill="var(--faint)" />
+    </svg>
+  );
+}
+
+const SLOT_LABEL: Record<FamilySlot["kind"], string> = {
+  action: CODEX_UI.slotAction,
+  person: CODEX_UI.slotPerson,
+  place: CODEX_UI.slotPlace,
+  tool: CODEX_UI.slotTool,
+  result: CODEX_UI.slotResult,
+};
+
+const alsoLabel = wordSlotLabel;
+
+/** One station: an opaque raised card (tap to hear and choose it), or a recessed well while it is locked. */
+function Station({
+  slot,
+  seen,
+  selected,
+  playing,
+  onPick,
+  compact = false,
+  className,
+}: {
+  slot: FamilySlot;
+  seen: boolean;
+  selected: boolean;
+  playing: string | null;
+  onPick: (w: WordEntity) => void;
+  compact?: boolean;
+  className?: string;
+}) {
+  const { rings, ripple } = useRipple();
+  const label = SLOT_LABEL[slot.kind];
+  const word = slot.word;
+  const size = compact ? "min-h-[150px]" : "h-[106px]";
+  if (!word || !seen) {
+    const lesson = word ? lessonOfWord(word) : null;
+    return (
+      <div className={cn("well flex flex-col justify-between rounded-2xl px-4 py-2.5", size, className)} data-slot={slot.id} data-locked="1">
+        <span className="flex items-center justify-between text-[12.5px] font-bold text-mut">
+          {label}
+          <OrbitDot />
+        </span>
+        <span className="text-[13px] leading-snug text-mut">{lesson ? fillTemplate(CODEX_UI.slotLocked, { lesson: lessonLabel(lesson) }) : CODEX_UI.slotLater}</span>
+      </div>
+    );
+  }
+  const on = playing === word.id;
+  return (
+    <motion.button
+      type="button"
+      whileTap={{ scale: 0.98 }}
+      onClick={() => {
+        ripple();
+        onPick(word);
       }}
       aria-pressed={selected}
-      aria-label={`${label}: hear the word and see its details`}
+      aria-label={fillTemplate(CODEX_UI.stationHear, { slot: label, meaning: word.english })}
       data-playing={on ? "1" : undefined}
       className={cn(
-        "flex min-h-[150px] flex-col items-start rounded-xl border bg-surface p-3.5 text-left transition-colors",
-        selected ? "border-ink" : "border-divider hover:border-divider-strong",
+        "raise relative flex flex-col overflow-hidden rounded-2xl px-4 py-2.5 text-left transition-[border-color,translate] duration-200 hover:-translate-y-0.5",
+        compact ? "justify-start gap-1" : "justify-between",
+        size,
+        selected && "border-ink!",
+        className,
       )}
       data-slot={slot.id}
       data-word={word.id}
     >
-      <span className="flex w-full items-center justify-between gap-2">
-        <span className="text-[13px] font-semibold text-ink-muted">{label}</span>
-        <span className="text-ink-muted">{on ? <AudioWave on /> : <CustomGlyph name="speaker" size={14} />}</span>
+      <span className="flex items-center justify-between text-[12.5px] font-bold text-mut">
+        {label}
+        <span className="flex h-4 items-center">{on ? <AudioWave on /> : <CustomGlyph name="speaker" size={16} />}</span>
       </span>
-      <span className="mt-1 inline-flex self-end leading-[1.6]">
-        <ArabicRoles className="text-[34px] text-ink" roles={wordLetterRoles(word.id)} show={["root", "pattern"]} />
+      <span className={cn("flex gap-2", compact ? "flex-1 flex-col-reverse justify-end" : "items-end justify-between")}>
+        <span className={cn("flex flex-col leading-[1.35]", !compact && "pb-1.5")}>
+          <i className="text-[12.5px] text-mut">{wordTransliteration(word.id)}</i>
+          <CopyText line={wordGloss(word)} className="text-[14px] font-bold text-ink" />
+        </span>
+        <ArabicRoles className={cn("text-[32px] leading-[1.8] text-ink", compact && "self-end")} roles={wordLetterRoles(word.id)} show={["root", "pattern"]} />
       </span>
-      <span className="mt-auto flex flex-col">
-        <span className="text-[13px] text-ink-muted italic">{wordTransliteration(word.id)}</span>
-        <CopyText line={wordGloss(word)} className="text-[15px] font-semibold text-ink" />
-      </span>
+      <span className="text-mut">{rings}</span>
     </motion.button>
+  );
+}
+
+/** How the chosen station's pattern shapes the root (the Action station explains the plain verb). */
+function ShapeExplainer({ slot }: { slot: FamilySlot | null }) {
+  const pattern = slot?.word?.pattern && slot.word.pattern in PATTERN_ENTITIES ? PATTERN_ENTITIES[slot.word.pattern as keyof typeof PATTERN_ENTITIES] : null;
+  const label = slot ? SLOT_LABEL[slot.kind] : CODEX_UI.slotAction;
+  return (
+    <section className="glass flex flex-col gap-1 rounded-2xl px-5 py-4" aria-label={CODEX_UI.shapesTitle} data-qa="codex-explainer">
+      <h3 className="flex flex-wrap items-center gap-2.5 text-[15px] font-bold text-ink">
+        {fillTemplate(CODEX_UI.shapeTitle, { slot: label })}
+        {pattern ? <ArabicText className="text-[22px] leading-[1.6] font-normal text-mut">{pattern.arabicTemplate}</ArabicText> : null}
+      </h3>
+      <p className="text-[14px] leading-relaxed text-mut">
+        {pattern ? `${pattern.plainRule} ${pattern.englishBridge}` : `${CODEX_UI.actionRule} ${CODEX_UI.actionBridge}`}
+      </p>
+    </section>
   );
 }
 
@@ -568,20 +680,20 @@ function MobileSheet({ onClose, children }: { onClose: () => void; children: Rea
       role="dialog"
       aria-modal="true"
       aria-label="Root family"
-      className="fixed inset-0 z-40 flex flex-col overflow-y-auto overscroll-contain bg-canvas"
+      className="fixed inset-0 z-40 flex flex-col overflow-y-auto overscroll-contain bg-bg"
       initial={{ x: "100%" }}
       animate={{ x: 0 }}
       exit={{ x: "100%" }}
       transition={SPRING}
       data-qa="root-sheet"
     >
-      <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center border-b border-divider bg-canvas px-3">
-        <button type="button" onClick={onClose} className="flex min-h-11 items-center gap-2 rounded-xl px-2 text-[15px] font-bold text-ink-muted hover:text-ink" data-qa="codex-back">
+      <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center border-b border-line bg-bg px-3">
+        <button type="button" onClick={onClose} className="flex min-h-11 items-center gap-2 rounded-xl px-2 text-[15px] font-bold text-ink" data-qa="codex-back">
           <CustomGlyph name="arrowRight" size={20} className="rotate-180" />
           {CODEX_UI.backToIndex}
         </button>
       </header>
-      <div className="px-3 py-3 pb-[max(1rem,env(safe-area-inset-bottom))]">{children}</div>
+      <div className="px-4 py-3 pb-[max(1rem,env(safe-area-inset-bottom))]">{children}</div>
     </motion.div>
   );
 }

@@ -71,7 +71,7 @@ export function JoinOrBreak({ step, onComplete }: ExerciseProps<Step>) {
           ) : shown === "wall" ? (
             <span aria-hidden className="h-16 w-[5px] rounded-sm bg-ink" />
           ) : (
-            <span aria-hidden className="h-16 w-[3px] rounded-full border-l-[3px] border-dashed border-divider" />
+            <span aria-hidden className="h-16 w-[3px] rounded-full bg-line2" />
           )}
         </button>
         {tile(second, "right")}

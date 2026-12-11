@@ -3,7 +3,7 @@
 import { CustomGlyph } from "@/components/ceramic";
 import { fillTemplate } from "@/data/copy";
 import { MASTERY_UI } from "@/data/promptTemplates";
-import { MINUTE_MS, boostRemainingMs, formatBoostClock, formatBoostLeft, isBoostActive } from "@/engine/rootMastery";
+import { boostRemainingMs, formatBoostClock, isBoostActive } from "@/engine/rootMastery";
 import { useSecondTick } from "@/hooks/useSecondTick";
 import { cn } from "@/lib/cn";
 import { useBadraStore } from "@/store/useBadraStore";
@@ -18,27 +18,25 @@ export function useBoostRemaining(): number | null {
 }
 
 /**
- * The live 2× Root Mastery Boost pill (SPEC §13): `2× Mastery · 54m left`, switching to seconds under a minute.
- * Renders nothing when no boost runs, so it clears quietly when the hour ends. `clock`: the warm-up handoff's
- * `2× Root Mastery active · 59:58` form. `compact` (the top bar): on a phone the pill reads `2× · 54m` so it fits
- * one 390px row with the tabs; the full line stays in the accessible text.
+ * The live 2× Root Mastery Boost pill (SPEC §13), emerald, on a one-second clock: `2× Mastery · 54:12` in the
+ * header (`compact`: `2× · 54:12` on a phone, the full line stays in the accessible text). `clock`: the warm-up
+ * handoff's `2× Root Mastery active · 59:58`. Renders nothing when no boost runs, so it clears quietly when the
+ * hour ends.
  */
 export function BoostPill({ className, clock = false, compact = false }: { className?: string; clock?: boolean; compact?: boolean }) {
   const remaining = useBoostRemaining();
   if (remaining === null) return null;
-  const text = clock
-    ? fillTemplate(MASTERY_UI.boostActive, { clock: formatBoostClock(remaining) })
-    : fillTemplate(MASTERY_UI.boostPill, { left: formatBoostLeft(remaining) });
-  const short = fillTemplate(MASTERY_UI.boostPillShort, {
-    time: remaining >= MINUTE_MS ? `${Math.ceil(remaining / MINUTE_MS)}m` : `${Math.max(0, Math.ceil(remaining / 1000))}s`,
-  });
+  const mmss = formatBoostClock(remaining);
+  const text = clock ? fillTemplate(MASTERY_UI.boostActive, { clock: mmss }) : fillTemplate(MASTERY_UI.boostPill, { left: mmss });
+  const short = fillTemplate(MASTERY_UI.boostPillShort, { time: mmss });
   return (
     <span
       role="timer"
-      aria-label={text}
+      aria-label={clock ? text : fillTemplate(MASTERY_UI.boostLeft, { clock: mmss })}
       data-qa="boost-pill"
       className={cn(
-        "inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-divider bg-surface px-2.5 text-xs font-bold whitespace-nowrap text-learn tabular-nums",
+        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-em-tint px-3 text-[12.5px] font-bold whitespace-nowrap text-em tabular-nums",
+        compact && "max-sm:h-7 max-sm:gap-1 max-sm:px-2 max-sm:text-[11.5px]",
         className,
       )}
     >

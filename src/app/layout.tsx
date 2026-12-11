@@ -41,7 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
-      <body className="min-h-full bg-canvas text-ink">
+      <body className="min-h-full text-ink">
         <AppShell>{children}</AppShell>
       </body>
     </html>

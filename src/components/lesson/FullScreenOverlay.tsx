@@ -25,13 +25,13 @@ export function FullScreenOverlay({
   // the overlay's own exercises render after it, so they still get theirs.
   useLessonKeys({ ...keys, onEscape: onClose }, { modal: true });
   return (
-    <div className="fixed inset-0 z-40 flex min-h-[100dvh] flex-col overflow-y-auto bg-canvas" role="dialog" aria-modal="true" aria-label={label}>
-      <header className="sticky top-0 z-10 shrink-0 border-b border-divider bg-canvas">
+    <div className="fixed inset-0 z-40 flex min-h-[100dvh] flex-col overflow-y-auto bg-bg" role="dialog" aria-modal="true" aria-label={label}>
+      <header className="sticky top-0 z-10 shrink-0 border-b border-line bg-bg">
         <div className="mx-auto flex h-14 w-full max-w-[780px] items-center gap-3 px-4">
           <button
             type="button"
             onClick={onClose}
-            className="-ml-2 flex min-h-11 items-center gap-2 rounded-full px-2 text-[15px] font-bold text-ink-muted transition-colors hover:bg-surface hover:text-ink"
+            className="-ml-2 flex min-h-11 items-center gap-2 rounded-full px-2 text-[15px] font-bold text-mut transition-colors hover:bg-hover hover:text-ink"
           >
             <CustomGlyph name="arrowRight" size={20} className="rotate-180" />
             Close

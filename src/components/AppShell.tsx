@@ -57,7 +57,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         ink={VAULTS_PARKED ? undefined : hydrated ? ink : null}
         onOpenSettings={hydrated ? () => setSettingsOpen(true) : undefined}
         boostPill={<BoostPill compact />}
-        devBanner={<DevModeBar className="sticky top-14 z-20 mx-auto w-full max-w-[1320px] border-b border-divider bg-canvas px-3.5 py-1 sm:px-5 lg:px-8" />}
+        devBanner={<DevModeBar className="mx-auto mb-3 w-[calc(100%-2rem)] max-w-[1392px] rounded-2xl glass px-3 py-1 sm:w-[calc(100%-3rem)]" />}
       >
         {children}
       </NavShell>

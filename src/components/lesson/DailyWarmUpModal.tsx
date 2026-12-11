@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CeramicButton, CustomGlyph, ProgressBar, SurfacePlate } from "@/components/ceramic";
+import { CeramicButton, CustomGlyph, ProgressBar } from "@/components/ceramic";
 import { BoostPill } from "@/components/mastery/BoostPill";
+import { CelebrationEmblem } from "@/components/mastery/Celebration";
 import { cardCount } from "@/components/mastery/DailyWarmUpCard";
 import { RootMasteryPanel } from "@/components/mastery/RootMasteryPanel";
 import { fillTemplate } from "@/data/copy";
@@ -121,23 +122,23 @@ function WarmUpBatch({ onClose, onMore }: { onClose: () => void; onMore: () => v
       header={
         <>
           <ProgressBar value={result ? run.total : run.index} max={Math.max(run.total, 1)} label="Warm-up progress" size="xs" className="flex-1" />
-          <span className="hidden text-sm font-semibold text-ink-muted sm:inline">{MASTERY_UI.warmUp}</span>
+          <span className="hidden text-sm font-semibold text-mut sm:inline">{MASTERY_UI.warmUp}</span>
         </>
       }
     >
       {session.steps.length === 0 ? (
-        <SurfacePlate tone="elevated" padding="lg" className="flex flex-col gap-4" data-qa="warmup-empty">
+        <div className="glass flex flex-col gap-4 rounded-2xl p-6" data-qa="warmup-empty">
           <h1 className="text-2xl font-extrabold text-ink">{MASTERY_UI.nothingDueTitle}</h1>
-          <p className="text-[15px] text-ink-muted">{MASTERY_UI.nothingDueBody}</p>
+          <p className="text-[15px] text-mut">{MASTERY_UI.nothingDueBody}</p>
           <CeramicButton variant="learn" onClick={onClose}>
             {MASTERY_UI.backHome}
           </CeramicButton>
-        </SurfacePlate>
+        </div>
       ) : result ? (
         <WarmUpSummary result={result} preview={preview} onClose={onClose} onMore={onMore} />
       ) : run.current ? (
         <div key={run.current.key} data-step={run.current.step.kind} data-qa="warmup-card-step">
-          {run.current.retry ? <p className="mb-3 text-center text-sm font-semibold text-learn">{MASTERY_UI.retry}</p> : null}
+          {run.current.retry ? <p className="mb-3 text-center text-sm font-semibold text-mut">{MASTERY_UI.retry}</p> : null}
           <StepView step={run.current.step} retry={run.current.retry} onComplete={complete} />
         </div>
       ) : null}
@@ -146,19 +147,20 @@ function WarmUpBatch({ onClose, onMore }: { onClose: () => void; onMore: () => v
 }
 
 /**
- * The momentum handoff: the live boost (when running), the roots this batch sharpened, then straight into the
- * learner's next lesson. "Back to Home" and, while cards are still due, "Review more" stay quiet.
+ * The momentum handoff: the emerald `2×` emblem and the live boost clock (when running), the roots this batch
+ * sharpened, then straight into the learner's next lesson. "Back to Journey" and, while cards are still due,
+ * "Review more" stay quiet.
  */
 function WarmUpSummary({ result, preview, onClose, onMore }: { result: Result; preview: boolean; onClose: () => void; onMore: () => void }) {
   if (result.error) {
     return (
-      <SurfacePlate tone="elevated" padding="lg" className="flex flex-col gap-4">
+      <div className="glass flex flex-col gap-4 rounded-2xl p-6">
         <h1 className="text-2xl font-extrabold text-ink">This warm-up couldn&apos;t be saved</h1>
-        <p className="text-[15px] text-ink-muted">{result.error}</p>
+        <p className="text-[15px] text-mut">{result.error}</p>
         <CeramicButton variant="learn" onClick={onClose}>
           {MASTERY_UI.backHome}
         </CeramicButton>
-      </SurfacePlate>
+      </div>
     );
   }
   const nextHref = result.next ? `/learn/${result.next}` : "/roots";
@@ -166,37 +168,37 @@ function WarmUpSummary({ result, preview, onClose, onMore }: { result: Result; p
   return (
     <div className="flex flex-col gap-5" data-qa="warmup-summary">
       <div className="flex flex-col items-center gap-2 text-center">
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-pattern-tint text-learn" aria-hidden>
-          <CustomGlyph name="bolt" size={22} />
-        </span>
-        <p className="text-sm font-semibold text-learn">{MASTERY_UI.completeEyebrow}</p>
+        <CelebrationEmblem kind="warmup" />
+        <p className="text-sm font-semibold text-mut">{MASTERY_UI.completeEyebrow}</p>
         <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-ink">{MASTERY_UI.completeTitle}</h1>
         <BoostPill clock className="h-8 px-3 text-sm" />
         {preview ? (
-          <p className="text-[15px] text-ink-muted" data-qa="dev-preview-note">
+          <p className="text-[15px] text-mut" data-qa="dev-preview-note">
             Dev preview: nothing was saved. Your progress and review schedule stay as they were.
           </p>
         ) : (
-          <p className="max-w-prose text-[15px] text-ink-muted" data-qa="boost-note">
+          <p className="max-w-prose text-[15px] text-mut" data-qa="boost-note">
             {result.boostEarned ? MASTERY_UI.boostEarned : MASTERY_UI.boostAlreadyEarned}
           </p>
         )}
       </div>
       <RootMasteryPanel summary={result.summary} />
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col items-center gap-1">
         <CeramicButton href={nextHref} variant="learn" size="lg" fullWidth data-qa="warmup-jump">
           {nextLabel}
           <CustomGlyph name="arrowRight" size={20} />
         </CeramicButton>
-        <CeramicButton variant="neutral" size="lg" fullWidth onClick={onClose} data-qa="warmup-home">
-          {MASTERY_UI.backHome}
-        </CeramicButton>
+        <div className="flex flex-wrap items-center justify-center gap-x-5">
+          <button type="button" onClick={onClose} data-qa="warmup-home" className="min-h-11 text-sm font-semibold text-mut underline underline-offset-4 hover:text-ink">
+            {MASTERY_UI.backHome}
+          </button>
+          {result.remaining > 0 ? (
+            <button type="button" onClick={onMore} data-qa="warmup-more" className="min-h-11 text-sm font-semibold text-mut underline underline-offset-4 hover:text-ink">
+              {fillTemplate(MASTERY_UI.reviewMore, cardCount(result.remaining))}
+            </button>
+          ) : null}
+        </div>
       </div>
-      {result.remaining > 0 ? (
-        <button type="button" onClick={onMore} data-qa="warmup-more" className="min-h-11 self-center text-sm font-semibold text-ink-muted underline underline-offset-4 hover:text-ink">
-          {fillTemplate(MASTERY_UI.reviewMore, cardCount(result.remaining))}
-        </button>
-      ) : null}
     </div>
   );
 }

@@ -1,12 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CeramicButton, CustomGlyph, ProgressBar, SurfacePlate, WordTile } from "@/components/ceramic";
+import { CeramicButton, CustomGlyph, ProgressBar, SurfacePlate } from "@/components/ceramic";
 import { LESSON_UI, MASTERY_UI } from "@/data/promptTemplates";
 import { GUIDED_FIRST_CHARMS, LESSONS, LESSONS_BY_ID, lessonLabel } from "@/data/mvpCurriculum";
-import { ROOTS, WORDS, isPatternRole } from "@/data/mvpLexicon";
+import { WORDS } from "@/data/mvpLexicon";
 import type { LessonId, WordId } from "@/data/types";
 import type { AttemptSignal } from "@/engine/fsrsEngine";
 import { nextLessonId } from "@/engine/gameState";
@@ -16,6 +15,8 @@ import { buildLessonPlan, lessonWrapUp, stepDrillWords, wordsDeducedAfter, words
 import { DevModeBar } from "@/components/dev/DevModeBar";
 import { CopyScopeProvider } from "@/components/ui/CopyScope";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
+import { CelebrationEmblem } from "@/components/mastery/Celebration";
+import { FamilyRecap } from "@/components/mastery/FamilyRecap";
 import { RootMasteryPanel } from "@/components/mastery/RootMasteryPanel";
 import { formatBoostLeft, isBoostActive, summarizeSession, type SessionMasterySummary } from "@/engine/rootMastery";
 import { useBoostRemaining } from "@/components/mastery/BoostPill";
@@ -24,8 +25,7 @@ import { SessionSignalsContext, type SessionSignals } from "./SessionSignals";
 import { stopAudio } from "@/lib/audio";
 import { VAULTS_PARKED } from "@/lib/featureFlags";
 import { cn } from "@/lib/cn";
-import { labelText, roleLabel } from "@/lib/uiLabels";
-import { useBadraStore, useUiTier } from "@/store/useBadraStore";
+import { useBadraStore } from "@/store/useBadraStore";
 import { CopyText } from "./CopyText";
 import { LessonFooterSlotProvider } from "./LessonFooter";
 import { StepView } from "./StepView";
@@ -232,17 +232,17 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
   const finishLabel = queue.onLastStep ? "Finish" : "Next";
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-canvas" data-replay={replay ? "1" : undefined} data-dev-preview={devPreview ? "1" : undefined}>
-      {/* Header, stage and dock share one centered 780px column, so on desktop they line up. */}
-      <header className="sticky top-0 z-20 border-b border-divider bg-canvas">
-        <div className="mx-auto flex h-14 w-full max-w-[780px] items-center gap-3 px-4" data-qa="lesson-header">
+    <div className="flex min-h-[100dvh] flex-col" data-replay={replay ? "1" : undefined} data-dev-preview={devPreview ? "1" : undefined}>
+      {/* Header, stage and dock share one centered column (780px, 900px on desktop), so they line up. */}
+      <header className="sticky top-0 z-20 bg-bg">
+        <div className="mx-auto flex h-16 w-full max-w-[780px] items-center gap-3.5 px-4 lg:max-w-[900px] lg:px-5" data-qa="lesson-header">
           <button
             type="button"
             onClick={() => (summary ? router.push("/learn") : setConfirmExit(true))}
             aria-label="Exit lesson"
             title="Exit lesson (Esc)"
             data-qa="lesson-exit"
-            className="-ml-2 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface hover:text-ink"
+            className="-ml-2 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-mut transition-colors hover:bg-hover hover:text-ink"
           >
             <CustomGlyph name="close" size={22} />
           </button>
@@ -252,7 +252,7 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
           <div ref={setHeaderSlot} className="flex shrink-0 items-center empty:hidden" data-qa="lesson-tools" />
           {replay ? (
             <span
-              className="flex h-7 shrink-0 items-center rounded-full border border-divider bg-surface px-2.5 text-xs font-bold text-learn"
+              className="flex h-7 shrink-0 items-center rounded-full border border-line2 px-2.5 text-xs font-bold text-ink"
               title="You've finished this lesson, so you can move freely. Nothing here changes your progress."
               data-qa="replay-pill"
             >
@@ -261,19 +261,19 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
           ) : null}
         </div>
         {devPreview ? (
-          <div className="mx-auto w-full max-w-[780px] border-t border-divider px-4 py-1">
+          <div className="mx-auto w-full max-w-[780px] border-t border-line px-4 py-1 lg:max-w-[900px]">
             <DevModeBar>{summary ? null : <StepJumper steps={start.plan.steps} index={queue.index} onJump={jumpTo} />}</DevModeBar>
           </div>
         ) : null}
       </header>
 
-      <main className="mx-auto flex w-full max-w-[780px] flex-1 flex-col justify-center px-4 py-6 lg:py-10" data-lesson={lessonId}>
+      <main className="mx-auto flex w-full max-w-[780px] flex-1 flex-col justify-center px-4 py-6 lg:max-w-[900px] lg:px-5 lg:py-10" data-lesson={lessonId}>
         {summary ? (
           <LessonSummary lessonId={lessonId} summary={summary} onReplay={onReplay} />
         ) : queue.current ? (
           <div key={queue.current.key} data-step={queue.current.step.kind} data-step-index={queue.index}>
             {queue.current.retry ? (
-              <p className="mb-3 text-center text-sm font-semibold text-learn"><CopyText line={LESSON_UI.retry} /></p>
+              <p className="mb-3 text-center text-sm font-semibold text-mut"><CopyText line={LESSON_UI.retry} /></p>
             ) : null}
             <CopyScopeProvider value={copyScope}>
               <LessonFooterSlotProvider slot={footerSlot} feedback={feedbackSlot} header={headerSlot}>
@@ -288,13 +288,13 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
       </main>
 
       {summary ? null : (
-        <footer className="sticky bottom-0 z-20 bg-canvas pb-[max(0.75rem,env(safe-area-inset-bottom))]" data-qa="lesson-dock">
+        <footer className="sticky bottom-0 z-20 bg-bg pb-[max(1rem,env(safe-area-inset-bottom))]" data-qa="lesson-dock">
           {/* The feedback sheet slides up out of the dock, over the stage, so the stage never moves. */}
           <div className="pointer-events-none absolute inset-x-0 bottom-full">
-            <div ref={setFeedbackSlot} className="pointer-events-auto mx-auto w-full max-w-[780px] px-4" data-qa="lesson-feedback" />
+            <div ref={setFeedbackSlot} className="pointer-events-auto mx-auto w-full max-w-[780px] px-4 lg:max-w-[900px] lg:px-5" data-qa="lesson-feedback" />
           </div>
-          <div className="border-t border-divider pt-3">
-            <div className="mx-auto flex w-full max-w-[780px] items-center gap-3 px-4" data-qa="lesson-footer">
+          <div className="border-t border-line pt-3.5">
+            <div className="mx-auto flex w-full max-w-[780px] items-center gap-2.5 px-4 lg:max-w-[900px] lg:px-5" data-qa="lesson-footer">
               <CeramicButton
                 variant="neutral"
                 size="lg"
@@ -343,7 +343,7 @@ function LessonBoostPill() {
       role="timer"
       aria-label={left}
       title={left}
-      className="flex h-7 shrink-0 items-center gap-1 rounded-full bg-pattern-tint px-2.5 text-xs font-extrabold text-learn tabular-nums"
+      className="flex h-7 shrink-0 items-center gap-1 rounded-full bg-em-tint px-2.5 text-xs font-extrabold text-em tabular-nums"
       data-qa="lesson-boost"
     >
       <CustomGlyph name="bolt" size={13} />
@@ -399,17 +399,18 @@ function ExitDialog({ onStay, onLeave }: { onStay: () => void; onLeave: () => vo
 }
 
 /** “3 new words added to your library”. */
-const newWordsLine = (n: number) => `${n} new word${n === 1 ? "" : "s"} added to your library`;
-
 function LessonSummary({ lessonId, summary, onReplay }: { lessonId: LessonId; summary: Summary; onReplay: () => void }) {
-  const tier = useUiTier();
   const router = useRouter();
   const unlockedWords = useBadraStore((s) => s.unlockedWords);
   const lesson = LESSONS_BY_ID[lessonId];
   const vaultsUnlocked = !VAULTS_PARKED && summary.milestoneBefore < 1 && summary.milestoneAfter >= 1;
   const wrapUp = lessonWrapUp(lessonId);
-  const primaryHref = vaultsUnlocked ? "/battle" : summary.next ? `/learn/${summary.next}` : "/learn";
-  const primaryLabel = vaultsUnlocked ? "Crack your first Vault" : summary.next ? `Next: Lesson ${lessonLabel(summary.next)}` : "Back to Learn";
+  const primaryHref = vaultsUnlocked ? "/battle" : summary.next ? `/learn/${summary.next}` : "/";
+  const primaryLabel = vaultsUnlocked
+    ? "Crack your first Vault"
+    : summary.next
+      ? fillTemplate(MASTERY_UI.continueTo, { lesson: lessonLabel(summary.next) })
+      : MASTERY_UI.backHome;
   // Ink belongs to the Vault game: while it is parked, the wrap-up is about the words only.
   const showInk = !VAULTS_PARKED && !summary.isReplay && !summary.devPreview;
 
@@ -417,20 +418,21 @@ function LessonSummary({ lessonId, summary, onReplay }: { lessonId: LessonId; su
 
   if (summary.error) {
     return (
-      <SurfacePlate tone="elevated" padding="lg" className="flex flex-col gap-4">
+      <div className="glass flex flex-col gap-4 rounded-2xl p-6">
         <h1 className="text-2xl font-extrabold text-ink">This lesson couldn&apos;t be saved</h1>
-        <p className="text-[15px] text-ink-muted">{summary.error}</p>
-        <CeramicButton href="/learn" variant="learn">
-          Back to Learn
+        <p className="text-[15px] text-mut">{summary.error}</p>
+        <CeramicButton href="/" variant="learn">
+          {MASTERY_UI.backHome}
         </CeramicButton>
-      </SurfacePlate>
+      </div>
     );
   }
 
   return (
     <div className="flex flex-col gap-5" data-qa="lesson-summary" data-replay={summary.isReplay ? "1" : undefined} data-dev-preview={summary.devPreview ? "1" : undefined}>
-      <div className="text-center">
-        <p className="text-sm font-semibold text-ink-muted" data-qa="lesson-complete">
+      <div className="flex flex-col items-center gap-1.5 text-center">
+        <CelebrationEmblem kind={lesson.kind === "passage" ? "capstone" : "lesson"} />
+        <p className="text-sm font-semibold text-mut" data-qa="lesson-complete">
           {summary.devPreview
             ? `Lesson ${lessonLabel(lessonId)} previewed`
             : summary.isReplay
@@ -446,54 +448,32 @@ function LessonSummary({ lessonId, summary, onReplay }: { lessonId: LessonId; su
       </div>
 
       {wrapUp ? (
-        <SurfacePlate padding="md" className="text-center text-[17px] leading-relaxed font-semibold text-ink" data-qa="lesson-wrap-up">
+        <div className="glass rounded-2xl px-5 py-4 text-center text-[17px] leading-relaxed font-semibold text-ink" data-qa="lesson-wrap-up">
           <CopyText line={wrapUp} />
-        </SurfacePlate>
+        </div>
       ) : null}
 
       {summary.devPreview ? (
-        <p className="text-center text-[15px] text-ink-muted" data-qa="dev-preview-note">
+        <p className="text-center text-[15px] text-mut" data-qa="dev-preview-note">
           Dev preview: nothing was saved. Your progress and review schedule stay as they were.
         </p>
       ) : summary.isReplay ? (
-        <p className="text-center text-[15px] text-ink-muted" data-qa="replay-note">
+        <p className="text-center text-[15px] text-mut" data-qa="replay-note">
           Replays are for practice: your progress and review schedule stay as they were.
         </p>
       ) : null}
 
       {summary.mastery ? <RootMasteryPanel summary={summary.mastery} /> : null}
 
-      {summary.newWords.length > 0 ? (
-        <section className="flex flex-col gap-2" aria-label="New words">
-          <h2 className="text-center text-sm font-bold text-ink" data-qa="new-words">
-            {newWordsLine(summary.newWords.length)}
-          </h2>
-          <div className="flex flex-wrap justify-center gap-3">
-            {summary.newWords.map((id) => {
-              const w = WORDS[id];
-              return (
-                <WordTile
-                  key={id}
-                  stars={1}
-                  voweled={w.voweled}
-                  english={w.english}
-                  rootLetters={w.rootId ? ROOTS[w.rootId].letters : undefined}
-                  roleLabel={isPatternRole(w.role) ? labelText(roleLabel(w.role, tier)) : undefined}
-                  tabIndex={-1}
-                />
-              );
-            })}
-          </div>
-          {!VAULTS_PARKED && summary.milestoneAfter >= 1 ? <p className="text-center text-sm text-ink-muted">New words also joined your Vault hand.</p> : null}
-        </section>
-      ) : null}
+      <FamilyRecap lessonId={lessonId} newWords={summary.newWords} />
+      {!VAULTS_PARKED && summary.newWords.length > 0 && summary.milestoneAfter >= 1 ? <p className="text-center text-sm text-mut">New words also joined your Vault hand.</p> : null}
 
       {summary.masteryChecks.length > 0 ? (
-        <SurfacePlate padding="sm" className="px-4 text-center text-[15px] text-ink" aria-label="Mastery check">
+        <div className="glass rounded-2xl px-4 py-3 text-center text-[15px] text-ink" aria-label="Mastery check">
           <span className="font-bold">Mastery Check:</span> {summary.masteryChecks.map((id) => WORDS[id].english).join(", ")} — logged
           as a review toward 2★
           {summary.masteryChecks.some((id) => (unlockedWords[id]?.starTier ?? 1) >= 2) ? " (now 2★)" : ""}.
-        </SurfacePlate>
+        </div>
       ) : null}
 
       {vaultsUnlocked ? (
@@ -504,7 +484,7 @@ function LessonSummary({ lessonId, summary, onReplay }: { lessonId: LessonId; su
       ) : null}
 
       <div className="flex flex-col gap-2">
-        <CeramicButton href={primaryHref} variant={vaultsUnlocked ? "play" : "learn"} size="lg" fullWidth>
+        <CeramicButton href={primaryHref} variant={vaultsUnlocked ? "play" : "learn"} size="lg" fullWidth data-qa="summary-primary">
           {primaryLabel}
           <CustomGlyph name="arrowRight" size={20} />
         </CeramicButton>
@@ -512,16 +492,17 @@ function LessonSummary({ lessonId, summary, onReplay }: { lessonId: LessonId; su
           <CeramicButton variant="neutral" size="lg" fullWidth onClick={onReplay} data-qa="replay-lesson">
             Replay lesson
           </CeramicButton>
-          {primaryHref !== "/learn" ? (
-            <CeramicButton href="/learn" variant="neutral" size="lg" fullWidth>
-              Back to Learn
+          {primaryHref !== "/" ? (
+            <CeramicButton href="/" variant="neutral" size="lg" fullWidth data-qa="summary-home">
+              {MASTERY_UI.backHome}
             </CeramicButton>
-          ) : null}
+          ) : (
+            <CeramicButton href="/roots" variant="neutral" size="lg" fullWidth data-qa="summary-roots">
+              {MASTERY_UI.allLessonsDone}
+            </CeramicButton>
+          )}
         </div>
       </div>
-      <Link href="/" className="self-center text-sm font-semibold text-ink-muted underline underline-offset-4 hover:text-ink">
-        Home
-      </Link>
     </div>
   );
 }

@@ -5,6 +5,7 @@
  *   --base=http://localhost:3000   use a server that is already running (also `QA_BASE_URL`)
  *   --prod                         when it has to start one: `next build` + `next start` instead of `next dev`
  *   --port=3217                    port for a server it starts
+ *   --theme=light                  crawl in the light theme (default: the app's default, dark); shots go to tmp/qa/<id>-light/
  *
  * It connects to a running dev / production server (or starts `next dev` and stops it afterwards), opens Dev
  * Mode (`?dev=1` + the "Dev Mode (Unlock All)" switch, which saves no progress), and walks every step of the
@@ -41,6 +42,8 @@ const flag = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.sli
 const lessonId = args.find((a) => !a.startsWith("--")) as LessonId | undefined;
 const port = Number(flag("port") ?? 3217);
 const prod = args.includes("--prod");
+/** `--theme=light|dark`: saved as `badra-theme` before the first paint, as a returning learner's choice would be. */
+const theme = flag("theme");
 
 const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },
@@ -254,6 +257,7 @@ async function enableDevMode(page: Page, base: string) {
 async function crawl(browser: Browser, base: string, id: LessonId, viewport: (typeof VIEWPORTS)[number], outDir: string) {
   const ctx = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
   await ctx.addInitScript(AUDIO_HOOK);
+  if (theme) await ctx.addInitScript((t) => window.localStorage.setItem("badra-theme", t), theme);
   const page = await ctx.newPage();
   page.setDefaultTimeout(30_000);
   let pending: string[] = [];
@@ -390,7 +394,7 @@ async function main() {
     return;
   }
   const plan = buildLessonPlan(lessonId).steps;
-  const outDir = join(ROOT, "tmp", "qa", lessonId);
+  const outDir = join(ROOT, "tmp", "qa", theme ? `${lessonId}-${theme}` : lessonId);
   mkdirSync(outDir, { recursive: true });
   for (const f of readdirSync(outDir)) if (/\.(png|md)$/.test(f)) rmSync(join(outDir, f));
 

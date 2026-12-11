@@ -62,8 +62,9 @@ export function FooterFeedback({ correct, children, className }: { correct: bool
       data-qa="feedback-sheet"
       data-correct={correct ? "1" : "0"}
       className={cn(
-        "flex flex-col gap-1 rounded-2xl border bg-surface-elevated px-4 py-3 text-[15px] edge-light",
-        correct ? "border-[color-mix(in_srgb,var(--learn)_45%,var(--divider))] text-learn-lip" : "border-[color-mix(in_srgb,var(--error)_45%,var(--divider))] text-error-lip",
+        "flex flex-col gap-1 rounded-2xl border bg-raise px-4 py-3 text-[15px] shadow-[var(--spec)]",
+        // A right answer reads in neutral ink (emerald is kept for pattern letters and the 2× boost).
+        correct ? "border-line2 text-ink" : "border-[color-mix(in_srgb,var(--error)_45%,var(--line))] text-error-lip",
         className,
       )}
     >

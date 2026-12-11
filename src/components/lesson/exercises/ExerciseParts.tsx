@@ -24,8 +24,9 @@ export function ExercisePrompt({ eyebrow, title, children }: { eyebrow: string; 
 
 const OPTION_STATE: Record<OptionState, string> = {
   idle: "",
-  selected: "translate-y-[2px] shadow-[0_1px_0_var(--press-lip)] bg-surface [--press-edge:var(--ink)]",
-  correct: "bg-[color-mix(in_srgb,var(--learn)_14%,var(--surface-elevated))] text-learn-lip",
+  selected: "border-ink! bg-surface-hover!",
+  // A right answer reads in neutral ink with a strong edge: emerald stays for pattern letters and the 2× boost.
+  correct: "border-ink! bg-surface-hover! text-ink",
   wrong: "bg-[color-mix(in_srgb,var(--error)_14%,var(--surface-elevated))] text-error-lip",
   dim: "opacity-55",
 };

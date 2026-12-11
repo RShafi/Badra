@@ -31,6 +31,8 @@
 ---
 
 ## 2. Visual System: "Tactile Ceramic" (Anti-AI-Slop Spec)
+> **Superseded (Sprint 12):** the app now uses the Celestial Observatory tokens: Eclipse Observatory (dark, default) and Daylight Astrolabe (light), flat satin buttons with a `scale(.98)` press, glass panels, 12 / 18 / 999px radii. The live rules are CLAUDE.md guardrail 1 and `src/app/globals.css`; the table and press-lip rules below are kept for history. Typography and the `ArabicText` rules still hold.
+
 Badra uses a sunlit, flat ceramic aesthetic inspired by Moroccan tile pigments and flagship consumer polish.
 
 ### Locked CSS Custom Properties (`src/app/globals.css`)

@@ -27,7 +27,7 @@ export function ProgressBar({ value, max = 100, tone = "learn", label, size = "m
       aria-valuemin={0}
       aria-valuemax={safeMax}
       aria-valuenow={clamped}
-      className={cn("w-full overflow-hidden rounded-full bg-surface-hover", HEIGHT[size], className)}
+      className={cn("w-full overflow-hidden rounded-full bg-line", HEIGHT[size], className)}
     >
       <div
         className={cn("h-full rounded-full transition-[width] duration-500 ease-out", FILL[tone])}

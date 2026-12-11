@@ -59,7 +59,7 @@ export function PhraseFill({ step, onComplete }: ExerciseProps<Step>) {
                   <span data-qa="phrase-blank-group" data-definite={definite ? "1" : undefined}>
                     {definite ? <span data-qa="blank-article">{DEFINITE_BLANK_PREFIX}</span> : null}
                     <span
-                      className="inline-block h-[1.1em] w-[3.2em] translate-y-[0.2em] rounded-lg border-[1.5px] border-dashed border-ink-muted align-baseline"
+                      className="well inline-block h-[1.1em] w-[3.2em] translate-y-[0.2em] rounded-lg border-[1.5px]! border-line2! align-baseline"
                       aria-label={definite ? "missing word, starting with al-" : "missing word"}
                       data-qa="phrase-blank"
                     />
@@ -103,7 +103,7 @@ export function EchoCue({ audioKey, label = "Say it aloud once" }: { audioKey: s
   return (
     <SurfacePlate padding="sm" className="flex items-center justify-between gap-3 px-4" data-qa="echo-cue">
       <span className="flex items-center gap-2 text-[15px] font-semibold text-ink">
-        <CustomGlyph name="speaker" size={18} className="text-learn" />
+        <CustomGlyph name="speaker" size={18} className="text-mut" />
         {label}
       </span>
       <CeramicButton

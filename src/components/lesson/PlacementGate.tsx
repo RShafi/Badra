@@ -93,7 +93,7 @@ export function PlacementGate({ onClose }: { onClose: () => void }) {
     >
       {phase === "intro" ? (
         <SurfacePlate tone="elevated" padding="lg" className="flex flex-col gap-4" data-qa="placement-intro">
-          <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-divider bg-surface text-learn">
+          <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-line bg-well text-ink">
             <CustomGlyph name="bolt" size={26} />
           </span>
           <div>
@@ -121,13 +121,13 @@ export function PlacementGate({ onClose }: { onClose: () => void }) {
 
       {phase === "passed" ? (
         <SurfacePlate tone="elevated" padding="lg" className="flex flex-col gap-4" data-qa="placement-passed">
-          <p className="text-sm font-semibold text-learn">
+          <p className="text-sm font-semibold text-mut">
             {score} of {STEPS.length} — you can skip ahead
           </p>
           <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-ink">Welcome in</h1>
           <ul className="flex flex-col gap-1.5 text-[15px] text-ink">
             <li className="flex items-center gap-2">
-              <CustomGlyph name="check" size={18} className="text-learn" />
+              <CustomGlyph name="check" size={18} className="text-ink" />
               Lessons {PLACEMENT_GATE.completesLessonIds.map(lessonLabel).join(" and ")} marked complete
             </li>
             {/* Ink and Workbench Charms belong to the Vault game, so they are parked with it. */}

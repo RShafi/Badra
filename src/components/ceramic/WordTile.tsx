@@ -47,9 +47,9 @@ type ThreeStarProps = BaseProps & {
 export type WordTileProps = OneStarProps | TwoStarProps | ThreeStarProps;
 
 const STATE_BG: Record<TileState, string> = {
-  idle: "bg-surface-elevated",
-  correct: "bg-[color-mix(in_srgb,var(--learn)_14%,var(--surface-elevated))]",
-  wrong: "bg-[color-mix(in_srgb,var(--error)_14%,var(--surface-elevated))]",
+  idle: "border-line2 bg-sec shadow-[var(--sec-sh)] hover:bg-surface-hover",
+  correct: "border-ink bg-surface-hover",
+  wrong: "border-error bg-[color-mix(in_srgb,var(--error)_12%,transparent)]",
 };
 
 const WORD_SIZE = { md: "text-[30px]", lg: "text-[40px]" } as const;
@@ -92,7 +92,7 @@ function TileWord(props: WordTileProps) {
 }
 
 /**
- * Interactive ceramic Arabic word tile. One of only two components allowed the ink press-lip.
+ * Interactive Arabic word tile on the flat satin press (no bottom lip, a scale(0.98) spring).
  * Root highlighting is color-only so cursive joining is never broken.
  */
 export function WordTile(props: WordTileProps) {
@@ -125,8 +125,8 @@ export function WordTile(props: WordTileProps) {
         "relative flex min-h-24 min-w-28 flex-col items-center justify-center gap-0.5 rounded-2xl px-3 pt-2 pb-3 text-ink",
         ceramicPressClasses,
         STATE_BG[state],
-        selected && "translate-y-[2px] bg-surface shadow-[0_1px_0_var(--press-lip)] [--press-edge:var(--ink)]",
-        "disabled:cursor-not-allowed disabled:opacity-55 disabled:active:translate-y-0 disabled:active:scale-100 disabled:active:shadow-[0_3px_0_var(--press-lip)]",
+        selected && "border-ink bg-surface-hover",
+        "disabled:cursor-not-allowed disabled:opacity-55 disabled:active:scale-100",
         className,
       )}
       {...(domProps as Omit<ComponentProps<"button">, "type">)}
