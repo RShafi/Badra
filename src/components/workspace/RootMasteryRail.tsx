@@ -1,0 +1,103 @@
+"use client";
+
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { ArabicText } from "@/components/ceramic";
+import { RootRing } from "@/components/mastery/RootRing";
+import { fillTemplate } from "@/data/copy";
+import { ROOT_IDS, ROOTS } from "@/data/mvpLexicon";
+import { MASTERY_UI, WORKSPACE_UI } from "@/data/promptTemplates";
+import type { RootId } from "@/data/types";
+import type { GameState } from "@/engine/gameTypes";
+import { isRootUnlocked } from "@/engine/gameState";
+import { TAB_MILESTONE } from "@/engine/milestones";
+import { effectiveRoot, emptyRootMastery, muscleMemoryActive } from "@/engine/rootMastery";
+import { cn } from "@/lib/cn";
+import { rootLetters } from "./JourneyTimeline";
+
+/**
+ * The deck's Root mastery list (SPEC §13): each grown root as an equal-height row with its gold ring (the star
+ * tier sits inside it), its letters and core meaning, its stars in words, and a muscle-memory pill when gentle
+ * decay has taken it below its peak. Rings fill one after another. Opens the Root Codex once it is unlocked.
+ */
+export function RootMasteryRail({ state, now, devMode, className }: { state: GameState; now: number; devMode: boolean; className?: string }) {
+  const codexOpen = devMode || state.milestone >= TAB_MILESTONE.roots;
+  // Newest first, the way the deck reads: the root you just grew sits on top.
+  const roots = ROOT_IDS.filter((r) => isRootUnlocked(state, r)).reverse();
+
+  return (
+    <section aria-label={WORKSPACE_UI.rootMastery} className={cn("glass flex flex-col rounded-2xl px-4 pt-3 pb-2 sm:px-5", className)} data-qa="root-mastery-rail">
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <h2 className="text-[16.5px] font-bold text-ink">{WORKSPACE_UI.rootMastery}</h2>
+        {codexOpen ? (
+          <Link
+            href="/roots"
+            className="flex min-h-10 items-center rounded-xl px-1 text-[13.5px] font-semibold text-ink underline decoration-line2 underline-offset-4 transition-colors hover:decoration-ink"
+            data-qa="rail-open-codex"
+          >
+            {WORKSPACE_UI.openCodex}
+          </Link>
+        ) : null}
+      </div>
+
+      {roots.length === 0 ? (
+        <p className="pb-3 text-sm text-mut">{WORKSPACE_UI.noRootsYet}</p>
+      ) : (
+        <ul className="flex flex-1 flex-col">
+          {roots.map((rootId, i) => (
+            <RootRailRow key={rootId} rootId={rootId} state={state} now={now} index={i} href={codexOpen ? `/roots?root=${rootId}` : null} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function RootRailRow({ rootId, state, now, index, href }: { rootId: RootId; state: GameState; now: number; index: number; href: string | null }) {
+  const stored = state.mastery.roots[rootId] ?? emptyRootMastery();
+  const rm = effectiveRoot(stored, now);
+  const rebound = muscleMemoryActive(stored, now);
+  const row: ReactNode = (
+    <>
+      <RootRing points={rm.masteryPoints} tier={rm.currentTier} index={index} size={52} />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex min-w-0 items-center gap-2.5">
+          <span className="inline-flex items-center leading-[1.7]">
+            <ArabicText className="text-[22px] text-gold">{rootLetters(rootId)}</ArabicText>
+          </span>
+          <span className="truncate text-[14px] font-bold text-ink">{ROOTS[rootId].core}</span>
+        </span>
+        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] text-mut tabular-nums">
+          <span>{fillTemplate(MASTERY_UI.starsOf, { tier: String(rm.currentTier) })}</span>
+          {rebound ? <MuscleMemoryPill peak={stored.peakTier} qa="rail-muscle-memory" /> : null}
+        </span>
+      </span>
+    </>
+  );
+  const cls = "flex h-full min-h-[68px] items-center gap-3.5 rounded-xl px-1 py-2";
+  return (
+    <li data-root={rootId} data-tier={rm.currentTier} className="flex-1 border-t border-line first:border-t-0">
+      {href ? (
+        <Link href={href} className={cn(cls, "transition-colors hover:bg-hover")}>
+          {row}
+        </Link>
+      ) : (
+        <div className={cls}>{row}</div>
+      )}
+    </li>
+  );
+}
+
+/** `Muscle memory · fast climb to 3★`: a neutral pill whose star tier alone is gold. */
+export function MuscleMemoryPill({ peak, qa, className }: { peak: number; qa?: string; className?: string }) {
+  const [before] = MASTERY_UI.muscleMemoryShort.split("{{peak}}");
+  return (
+    <span
+      className={cn("inline-flex w-fit items-center gap-1 rounded-full border border-line2 px-2.5 py-0.5 text-[12px] font-semibold whitespace-nowrap text-ink", className)}
+      data-qa={qa}
+    >
+      {before}
+      <em className="text-gold-sm not-italic">{peak}★</em>
+    </span>
+  );
+}

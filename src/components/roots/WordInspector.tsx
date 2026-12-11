@@ -13,6 +13,7 @@ import { isFeatureUnlocked } from "@/engine/milestones";
 import { levelUpgradeCost, MAX_CERAMIC_LEVEL } from "@/engine/idleEconomy";
 import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
+import { VAULTS_PARKED } from "@/lib/featureFlags";
 import { charmLabel, tilePowerLine } from "@/lib/vaultInfo";
 import { roleLabel } from "@/lib/uiLabels";
 import { useDevModeOn } from "@/store/devMode";
@@ -20,7 +21,6 @@ import { useBadraStore, useUiTier } from "@/store/useBadraStore";
 import { MasteryTestModal } from "./MasteryTestModal";
 
 const STARS: StarTier[] = [1, 2, 3];
-const STAR_NAMES = { 1: "Raw clay", 2: "Glazed", 3: "Master" } as const;
 
 /**
  * Word Inspector (SPEC §3): 1★/2★/3★ preview toggle (voweled / partial / unvoweled-in-phrase), audio,
@@ -39,9 +39,10 @@ export function WordInspector({ wordId, onCraft }: { wordId: WordId; onCraft: (w
   const [testing, setTesting] = useState(false);
   const root = word.rootId ? ROOTS[word.rootId] : null;
   const role = isPatternRole(word.role) ? word.role : null;
-  const leveled = role !== null;
+  // Levels, Vault Power and charms belong to the Vault game, so they stay hidden while it is parked.
+  const leveled = role !== null && !VAULTS_PARKED;
 
-  if (!progress) return <LockedWord wordId={wordId} devMode={devMode} ink={ink} canCraft={Boolean(word.rootId && isRootUnlocked(state, word.rootId) && isFeatureUnlocked("idleInk", state.milestone))} onCraft={onCraft} />;
+  if (!progress) return <LockedWord wordId={wordId} devMode={devMode} ink={ink} canCraft={!VAULTS_PARKED && Boolean(word.rootId && isRootUnlocked(state, word.rootId) && isFeatureUnlocked("idleInk", state.milestone))} onCraft={onCraft} />;
 
   const cost = leveled ? levelUpgradeCost(progress.level) : null;
   const testStar = masteryTestTarget(state, wordId);
@@ -57,7 +58,7 @@ export function WordInspector({ wordId, onCraft }: { wordId: WordId; onCraft: (w
           <h3 className="text-xl font-extrabold text-ink">{word.english}</h3>
         </div>
         <span className="text-right text-xs font-semibold text-ink-muted">
-          Earned {progress.starTier}★ · {STAR_NAMES[progress.starTier]}
+          Earned {progress.starTier}★
           {leveled ? <span className="block text-ink">Lv {progress.level}</span> : null}
         </span>
       </div>
@@ -92,14 +93,16 @@ export function WordInspector({ wordId, onCraft }: { wordId: WordId; onCraft: (w
         </CeramicButton>
       </SurfacePlate>
 
-      <ul className="flex flex-col gap-0.5 text-sm text-ink" aria-label="Vault stats">
-        <li>{tilePowerLine(wordId, progress.starTier, progress.level)}</li>
-        {charmLabel(wordId) ? (
-          <li>
-            Charm: <UiLabelText label={charmLabel(wordId)!} />
-          </li>
-        ) : null}
-      </ul>
+      {!VAULTS_PARKED ? (
+        <ul className="flex flex-col gap-0.5 text-sm text-ink" aria-label="Vault stats">
+          <li>{tilePowerLine(wordId, progress.starTier, progress.level)}</li>
+          {charmLabel(wordId) ? (
+            <li>
+              Charm: <UiLabelText label={charmLabel(wordId)!} />
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
 
       {progress.starTier === 1 ? (
         <p className="text-xs text-ink-muted">

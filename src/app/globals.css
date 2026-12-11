@@ -1,11 +1,15 @@
 @import "tailwindcss";
 
 /*
- * Tactile Ceramic — locked palette (SPEC.md §2). Do not add colors here.
- * Reset Tailwind's default color, blur and shadow scales so banned utilities
- * (slate-*, gray-*, zinc-*, indigo-*, purple-*, violet-*, cyan-*, blur-3xl,
- * backdrop-blur-*, shadow-lg, ...) generate no CSS at all. The only shadow in the
- * system is the arbitrary ink press-lip used by CeramicButton and WordTile.
+ * Badra dual-theme tokens: Warm Obsidian (dark, the default) and Warm Ceramic (light).
+ * One semantic set of names drives both themes, so layout and spacing never change between them.
+ * `<html data-theme="dark|light">` is set before first paint by the inline script in `layout.tsx`
+ * (saved choice in localStorage `badra-theme`, dark otherwise).
+ *
+ * Tailwind's default color, blur and shadow scales are reset so banned utilities (slate-*, gray-*,
+ * zinc-*, indigo-*, purple-*, violet-*, cyan-*, blur-3xl, backdrop-blur-*, shadow-lg, ...) generate
+ * no CSS at all. Shadows are only the arbitrary press-lip and the semantic `--edge-light` /
+ * `--shadow-raised` tokens below.
  */
 @theme {
   --color-*: initial;
@@ -14,40 +18,166 @@
   --inset-shadow-*: initial;
   --drop-shadow-*: initial;
   --text-shadow-*: initial;
+  /* Three radii only: 12px for controls, 18px for panels, 999px pills (rounded-full). */
+  --radius-xs: 12px;
+  --radius-sm: 12px;
+  --radius-md: 12px;
+  --radius-lg: 12px;
+  --radius-xl: 12px;
+  --radius-2xl: 18px;
+  --radius-3xl: 18px;
+  --radius-4xl: 18px;
 }
 
-:root {
-  --canvas: #f7f3ea;
-  --surface: #efe8da;
-  --surface-elevated: #fffdf8;
-  --ink: #1b2432;
-  --ink-muted: #5a6370;
-  --divider: #ddd4c3;
-  --learn: #1e6b5c;
-  --learn-lip: #144a3f;
-  --play: #c85a38;
-  --play-lip: #943f25;
-  --gold: #e5a93b;
-  --gold-lip: #b27e1e;
+/*
+ * Eclipse Observatory (dark, the default) and Daylight Astrolabe (light): Ramsey's spec tokens,
+ * verbatim. Every component reads these through the semantic Tailwind names below.
+ */
+:root,
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #07090f;
+  --arc-o: 0.035;
+  --pin-k: 1;
+  --glass: rgba(16, 20, 30, 0.94);
+  --glass-b: rgba(255, 255, 255, 0.08);
+  --spec: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --blur: blur(16px);
+  --raise: rgba(23, 28, 40, 0.94);
+  --raise-sh: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 18px 40px rgba(0, 0, 0, 0.45);
+  --well: rgba(255, 255, 255, 0.05);
+  --hover: rgba(255, 255, 255, 0.06);
+  --line: rgba(255, 255, 255, 0.1);
+  --line2: rgba(255, 255, 255, 0.18);
+  --ink: #f3f5f8;
+  --mut: #9aa3b5;
+  --faint: #7c8598;
+  --cta: #f3f5f8;
+  --cta-ink: #07090f;
+  --cta-sh: inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(7, 9, 15, 0.14), 0 1px 2px rgba(0, 0, 0, 0.45), 0 8px 22px -8px rgba(0, 0, 0, 0.6);
+  --sec: rgba(255, 255, 255, 0.05);
+  --sec-sh: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --gold: #f0b952;
+  --gold-sm: #f0b952;
+  --gold-tint: rgba(240, 185, 82, 0.1);
+  --em: #2ed89c;
+  --em-tint: rgba(46, 216, 156, 0.12);
+  --locked-sh: inset 0 1px 3px rgba(0, 0, 0, 0.16);
+  /* Not in the spec: the active tab / switch thumb, a stronger hover, errors and the dialog scrim. */
+  --ind: rgba(255, 255, 255, 0.1);
+  --ind-sh: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --hover-strong: rgba(255, 255, 255, 0.1);
+  --cta-hover: #ffffff;
+  --error: #f07a6a;
+  --error-sm: #f39486;
+  --scrim: rgba(2, 3, 6, 0.66);
+  --play: #e58a63;
+  --play-sm: #c96d47;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f4f0;
+  --arc-o: 0.05;
+  --pin-k: 0.55;
+  --glass: #ffffff;
+  --glass-b: #e2dfd7;
+  --spec: 0 4px 20px rgba(17, 21, 31, 0.05);
+  --blur: none;
+  --raise: #ffffff;
+  --raise-sh: 0 1px 2px rgba(17, 21, 31, 0.06), 0 14px 34px rgba(17, 21, 31, 0.1);
+  --well: #f0eee8;
+  --hover: rgba(17, 21, 31, 0.04);
+  --line: #e2dfd7;
+  --line2: #cfcac0;
+  --ink: #121621;
+  --mut: #5a6273;
+  --faint: #6a7080;
+  --cta: #121621;
+  --cta-ink: #ffffff;
+  --cta-sh: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(17, 21, 31, 0.22), 0 8px 20px -8px rgba(17, 21, 31, 0.45);
+  --sec: #ffffff;
+  --sec-sh: 0 1px 2px rgba(17, 21, 31, 0.06);
+  --gold: #a86e0a;
+  --gold-sm: #8f5d05;
+  --gold-tint: rgba(168, 110, 10, 0.08);
+  --em: #117a57;
+  --em-tint: rgba(17, 122, 87, 0.09);
+  --locked-sh: inset 0 1px 3px rgba(17, 21, 31, 0.06);
+  --ind: #ffffff;
+  --ind-sh: 0 1px 3px rgba(17, 21, 31, 0.14);
+  --hover-strong: rgba(17, 21, 31, 0.07);
+  --cta-hover: #232a38;
   --error: #b9382c;
-  --error-lip: #85251c;
+  --error-sm: #85251c;
+  --scrim: rgba(18, 22, 33, 0.34);
+  --play: #c85a38;
+  --play-sm: #943f25;
+}
+
+/*
+ * Older semantic names, kept so every component reads the new tokens without a rename. New code uses
+ * the spec names (bg-glass, bg-raise, bg-well, text-mut, border-line, text-em ...).
+ */
+:root,
+html[data-theme] {
+  --canvas: var(--bg);
+  --surface-elevated: var(--glass);
+  --surface: var(--well);
+  --surface-hover: var(--hover-strong);
+  --divider: var(--line);
+  --divider-strong: var(--line2);
+  --ink-muted: var(--mut);
+  /* Emerald: pattern letters and the live 2× Root Mastery status. */
+  --learn: var(--em);
+  --learn-lip: var(--em);
+  --pattern: var(--em);
+  --pattern-tint: var(--em-tint);
+  /* Gold: root letters, finished stars and paths, ★ tiers. */
+  --gold-lip: var(--gold);
+  --error-lip: var(--error-sm);
+  --play-lip: var(--play-sm);
 }
 
 @theme inline {
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-surface-elevated: var(--surface-elevated);
+  --color-surface-hover: var(--surface-hover);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-divider: var(--divider);
+  --color-divider-strong: var(--divider-strong);
+  --color-cta: var(--cta);
+  --color-cta-ink: var(--cta-ink);
+  --color-cta-hover: var(--cta-hover);
   --color-learn: var(--learn);
   --color-learn-lip: var(--learn-lip);
+  --color-pattern: var(--pattern);
+  --color-pattern-tint: var(--pattern-tint);
   --color-play: var(--play);
   --color-play-lip: var(--play-lip);
   --color-gold: var(--gold);
   --color-gold-lip: var(--gold-lip);
+  --color-gold-tint: var(--gold-tint);
   --color-error: var(--error);
   --color-error-lip: var(--error-lip);
+  --color-scrim: var(--scrim);
+  --color-bg: var(--bg);
+  --color-glass: var(--glass);
+  --color-glass-b: var(--glass-b);
+  --color-raise: var(--raise);
+  --color-well: var(--well);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-line2: var(--line2);
+  --color-mut: var(--mut);
+  --color-faint: var(--faint);
+  --color-sec: var(--sec);
+  --color-gold-sm: var(--gold-sm);
+  --color-em: var(--em);
+  --color-em-tint: var(--em-tint);
+  --color-error-sm: var(--error-sm);
 
   /* next/font exposes --font-ui and --font-arabic (Scheherazade New) on <html>. */
   --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
@@ -56,16 +186,17 @@
 
 @layer base {
   html {
-    background: var(--canvas);
+    background: var(--bg);
     color: var(--ink);
-    color-scheme: light;
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Transparent so the fixed sky (behind everything) shows through; `html` paints the night or daylight ground. */
   body {
-    background: var(--canvas);
+    background: transparent;
     color: var(--ink);
     font-family: var(--font-sans);
+    letter-spacing: -0.01em;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -76,12 +207,17 @@
     direction: rtl;
     unicode-bidi: isolate;
     line-height: 1.9;
+    letter-spacing: 0;
     font-feature-settings: "kern", "liga", "calt";
   }
 
   :focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--gold-tint);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -91,5 +227,156 @@
       transition-duration: 0ms !important;
       animation-duration: 0ms !important;
     }
+  }
+}
+
+@layer utilities {
+  /* The top-edge specular line on a panel (dark) or a soft drop (light). */
+  .edge-light {
+    box-shadow: var(--spec);
+  }
+  .shadow-raised {
+    box-shadow: var(--raise-sh);
+  }
+  /* A glass panel: tinted, hairline edge, specular top line; the blur only exists in dark. */
+  .glass {
+    background: var(--glass);
+    border: 1px solid var(--glass-b);
+    box-shadow: var(--spec);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+  }
+  /* A raised, opaque card (focal card, astrolabe stations, popovers). */
+  .raise {
+    background: var(--raise);
+    border: 1px solid var(--glass-b);
+    box-shadow: var(--raise-sh);
+  }
+  /* A recessed matte well (locked slots, empty states). Never dashed. */
+  .well {
+    background: var(--well);
+    border: 1px solid var(--line);
+    box-shadow: var(--locked-sh);
+  }
+  /* Flat satin buttons: no bottom lip, a springy 0.98 press. */
+  .satin-cta {
+    background: var(--cta);
+    color: var(--cta-ink);
+    box-shadow: var(--cta-sh);
+  }
+  .satin-sec {
+    background: var(--sec);
+    color: var(--ink);
+    border: 1px solid var(--line2);
+    box-shadow: var(--sec-sh);
+  }
+  .satin-press {
+    transition:
+      transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1),
+      background-color 0.2s,
+      opacity 0.2s;
+  }
+  .satin-press:active:not(:disabled) {
+    transform: scale(0.98);
+    transition-duration: 0.07s;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* The 3-bar audio wave on a word that is playing (decorative, color = currentColor). */
+@keyframes badra-eq {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.audio-wave > i {
+  display: block;
+  width: 2px;
+  height: 12px;
+  border-radius: 1px;
+  background: currentColor;
+  transform-origin: bottom;
+  transform: scaleY(0.3);
+}
+[data-playing="1"] .audio-wave > i,
+.audio-wave[data-on="1"] > i {
+  animation: badra-eq 0.7s ease-in-out infinite;
+}
+[data-playing="1"] .audio-wave > i:nth-child(2),
+.audio-wave[data-on="1"] > i:nth-child(2) {
+  animation-delay: -0.25s;
+}
+[data-playing="1"] .audio-wave > i:nth-child(3),
+.audio-wave[data-on="1"] > i:nth-child(3) {
+  animation-delay: -0.5s;
+}
+
+/* The active lesson's reticle: one slow breath (still under reduced motion, via the base-layer rule). */
+@keyframes badra-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.5;
+  }
+}
+.breathe {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: badra-breathe 4.8s ease-in-out infinite;
+}
+
+/* A one-shot ring that spreads from a tapped sound chip (decorative). */
+@keyframes badra-ripple {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.tap-ripple {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 80px;
+  height: 80px;
+  margin: -40px 0 0 -40px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  animation: badra-ripple 0.7s ease-out;
+}
+
+/* A lit astrolabe spoke draws in once when a station is chosen. */
+@keyframes badra-spoke {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.spoke-in {
+  animation: badra-spoke 0.5s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .breathe,
+  .tap-ripple,
+  .spoke-in {
+    animation: none;
   }
 }

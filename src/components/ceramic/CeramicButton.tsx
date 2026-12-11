@@ -16,10 +16,12 @@ type ButtonProps = CommonProps & Omit<ComponentProps<"button">, keyof CommonProp
 type LinkProps = CommonProps & Omit<ComponentProps<typeof Link>, keyof CommonProps> & { href: string };
 
 const VARIANT: Record<CeramicVariant, string> = {
-  learn: "bg-learn text-surface-elevated hover:bg-learn-lip",
-  play: "bg-play text-surface-elevated hover:bg-play-lip",
-  gold: "bg-gold text-ink hover:bg-gold-lip",
-  neutral: "bg-surface-elevated text-ink hover:bg-surface",
+  // The primary call to action: alabaster satin on Eclipse Observatory, ink satin on Daylight Astrolabe.
+  learn: "border-transparent bg-cta text-cta-ink shadow-[var(--cta-sh)] hover:bg-cta-hover",
+  play: "border-transparent bg-play text-cta-ink shadow-[var(--sec-sh)] hover:bg-play-lip",
+  gold: "border-transparent bg-gold text-bg shadow-[var(--sec-sh)] hover:opacity-90",
+  // Secondary: a quiet satin well with a hairline edge.
+  neutral: "border-line2 bg-sec text-ink shadow-[var(--sec-sh)] hover:bg-surface-hover",
 };
 
 const SIZE = {
@@ -29,14 +31,13 @@ const SIZE = {
 } as const;
 
 /**
- * Ceramic press-lip (SPEC §2): 1.5px ink border + 3px solid ink lip at rest, compressing to
- * translate-y-[2px] + 1px lip on :active in 120ms ease-out. No spring, no glow.
+ * Flat satin press: a 1px hairline edge, no bottom lip, and a springy scale(0.98) on :active
+ * (`.satin-press` in `globals.css`: 260ms overshoot spring back, 70ms down). No glow.
  */
-export const ceramicPressClasses =
-  "border-[1.5px] border-ink shadow-[0_3px_0_var(--ink)] transition-[translate,box-shadow,background-color] duration-[120ms] ease-out active:translate-y-[2px] active:shadow-[0_1px_0_var(--ink)]";
+export const ceramicPressClasses = "border satin-press";
 
 const DISABLED =
-  "aria-disabled:cursor-not-allowed aria-disabled:opacity-55 aria-disabled:active:translate-y-0 aria-disabled:active:shadow-[0_3px_0_var(--ink)] disabled:cursor-not-allowed disabled:opacity-55 disabled:active:translate-y-0 disabled:active:shadow-[0_3px_0_var(--ink)]";
+  "aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:active:scale-100 disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100";
 
 function classesFor({ variant = "neutral", size = "md", fullWidth, className }: CommonProps) {
   return cn(

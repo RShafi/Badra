@@ -1,14 +1,17 @@
 "use client";
 
+import { motion } from "framer-motion";
 import type { ReactNode } from "react";
-import { CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
+import { CeramicButton, CustomGlyph, type GlyphName } from "@/components/ceramic";
 import { fillTemplate } from "@/data/copy";
 import { lessonLabel } from "@/data/mvpCurriculum";
 import { MASTERY_UI } from "@/data/promptTemplates";
 import type { LessonId } from "@/data/types";
+import { formatBoostClock, MASTERY } from "@/engine/rootMastery";
 import { nextReviewCue, type WarmUpEntry } from "@/engine/warmUp";
 import { cn } from "@/lib/cn";
-import { BoostPill } from "./BoostPill";
+import { SPRING, STAGGER_S } from "@/lib/motion";
+import { useBoostRemaining } from "./BoostPill";
 
 /** `1 card` / `5 cards` as template params. */
 export const cardCount = (n: number) => ({ count: String(n), cards: n === 1 ? "card" : "cards" });
@@ -16,119 +19,169 @@ export const cardCount = (n: number) => ({ count: String(n), cards: n === 1 ? "c
 /** About a minute for a short batch, two for a full one. */
 const minutesFor = (cards: number) => (cards <= 5 ? "1" : "2");
 
-function NextLessonButton({ next, primary }: { next: LessonId | null; primary: boolean }) {
-  const href = next ? `/learn/${next}` : "/roots";
-  const label = next ? fillTemplate(MASTERY_UI.continueLesson, { lesson: lessonLabel(next) }) : MASTERY_UI.allLessonsDone;
-  return primary ? (
-    <CeramicButton href={href} variant="learn" size="lg" data-qa="warmup-continue">
-      {label}
-      <CustomGlyph name="arrowRight" size={20} />
-    </CeramicButton>
-  ) : (
-    <CeramicButton href={href} variant="neutral" size="lg" data-qa="warmup-continue">
-      {label}
-    </CeramicButton>
-  );
-}
-
 function QuietLink({ onClick, children, qa }: { onClick: () => void; children: string; qa: string }) {
   return (
-    <button type="button" onClick={onClick} data-qa={qa} className="min-h-11 self-start px-1 text-sm font-semibold text-ink-muted underline underline-offset-4 hover:text-ink sm:self-center">
+    <button
+      type="button"
+      onClick={onClick}
+      data-qa={qa}
+      className="min-h-11 self-start rounded-xl px-1 text-sm font-semibold text-mut underline decoration-line2 underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
+    >
       {children}
     </button>
   );
 }
 
+/** One segment per card in today's batch (still to do, so all are empty until the warm-up runs). */
+function CardSegments({ count }: { count: number }) {
+  return (
+    <span className="flex gap-[5px]" aria-hidden data-qa="warmup-segments">
+      {Array.from({ length: count }, (_, i) => (
+        <motion.i
+          key={i}
+          className="block h-[5px] flex-1 rounded-full bg-line"
+          initial={{ opacity: 0, scaleX: 0.4 }}
+          animate={{ opacity: 1, scaleX: 1 }}
+          transition={{ ...SPRING, delay: i * STAGGER_S }}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** The emerald countdown ring (`2×` inside) that drains with the hour. */
+export function BoostRing({ fallbackMs, size = 72 }: { fallbackMs: number; size?: number }) {
+  const live = useBoostRemaining();
+  const remaining = live ?? fallbackMs;
+  const share = Math.max(0, Math.min(1, remaining / MASTERY.boostDurationMs));
+  const r = size / 2 - 6;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden className="shrink-0" data-qa="boost-ring">
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line)" strokeWidth="3" />
+      <motion.circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        stroke="var(--em)"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeDasharray={c}
+        initial={false}
+        animate={{ strokeDashoffset: c * (1 - share) }}
+        transition={{ duration: 0.6, ease: "easeOut" }}
+        transform={`rotate(-90 ${size / 2} ${size / 2})`}
+      />
+      <text x="50%" y="50%" dy=".35em" textAnchor="middle" fontSize={size >= 72 ? 15 : 13} fontWeight="800" fill="var(--em)">
+        2×
+      </text>
+    </svg>
+  );
+}
+
+function BoostClock({ fallbackMs }: { fallbackMs: number }) {
+  const live = useBoostRemaining();
+  const clock = formatBoostClock(live ?? fallbackMs);
+  return (
+    <span
+      role="timer"
+      aria-label={fillTemplate(MASTERY_UI.boostLeft, { clock })}
+      className="block text-[34px] leading-[1.1] font-extrabold tracking-[-0.02em] text-em tabular-nums"
+      data-qa="warmup-clock"
+    >
+      {clock}
+    </span>
+  );
+}
+
 /**
- * The Daily Warm-Up entry on Home (`hero`) and `/learn` (`compact`), in one of four states (SPEC §13):
- * locked (renders nothing until the first review cards exist), ready (start the warm-up to earn today's
- * 60-minute 2× Root Mastery), boost active (a live countdown, then the next lesson) and all caught up.
+ * The deck's top module, the Daily Warm-Up, in one of four states (SPEC §13): locked (before the first review
+ * cards exist), ready (one segment per card and `Start →`, which earns today's 60-minute 2× Root Mastery),
+ * boost (an emerald countdown ring, the live `MM:SS` and `Continue Lesson X →`) and all caught up.
  */
 export function DailyWarmUpCard({
   entry,
-  next,
   now,
+  next = null,
   onStart,
-  variant = "hero",
+  className,
 }: {
   entry: WarmUpEntry;
-  /** The clock the entry was resolved at (dev clock included). */
   now: number;
-  next: LessonId | null;
+  /** The lesson up next, for the boost state's `Continue Lesson X →`. */
+  next?: LessonId | null;
   onStart: () => void;
-  variant?: "hero" | "compact";
+  className?: string;
 }) {
-  if (entry.kind === "locked") return null;
-  const hero = variant === "hero";
-  // The calm caught-up state reads as a quiet sentence, not a shout.
-  const calm = entry.kind === "caught_up";
-  const titleClass = !hero
-    ? "text-xl leading-snug font-extrabold text-ink"
-    : calm
-      ? "text-2xl leading-snug font-extrabold tracking-[-0.01em] text-ink lg:text-[28px]"
-      : "text-[28px] leading-tight font-extrabold tracking-[-0.02em] text-ink lg:text-[36px]";
-  const frame = (glyph: "bolt" | "check", title: string, body: string | null, actions: ReactNode, pill = false) => (
-    <SurfacePlate
-      as="section"
-      tone={hero ? "elevated" : "surface"}
-      padding={hero ? "lg" : "md"}
-      className={cn("flex flex-col", hero ? "gap-5" : "gap-3")}
+  const shell = (children: ReactNode) => (
+    <section
       aria-label={MASTERY_UI.warmUp}
-      data-qa="warmup-card"
+      // The locked card is a placeholder, so the warm-up's QA hook only marks a card that can be used.
+      data-qa={entry.kind === "locked" ? "warmup-locked" : "warmup-card"}
       data-state={entry.kind}
+      className={cn("glass flex flex-col gap-4 rounded-2xl p-4 sm:p-5", className)}
     >
-      <div className="flex items-center justify-between gap-3">
-        <SurfacePlate as="span" padding="none" className={cn("flex items-center justify-center rounded-xl text-learn", hero ? "h-12 w-12" : "h-10 w-10")}>
-          <CustomGlyph name={glyph} size={hero ? 26 : 22} />
-        </SurfacePlate>
-        {pill ? <BoostPill /> : null}
+      {children}
+    </section>
+  );
+  const head = (glyph: GlyphName, title: string, body: string | null, muted = false) => (
+    <div className="flex items-start gap-3">
+      <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-well", muted ? "text-mut" : "text-ink")}>
+        <CustomGlyph name={glyph} size={20} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-[16.5px] leading-snug font-bold text-ink">{title}</h2>
+        {body ? <p className="mt-0.5 text-[13.5px] leading-relaxed text-mut">{body}</p> : null}
       </div>
-      <div>
-        <h2 className={titleClass}>{title}</h2>
-        {body ? <p className="mt-2 max-w-prose text-[15px] text-ink-muted lg:text-base">{body}</p> : null}
-      </div>
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">{actions}</div>
-    </SurfacePlate>
+    </div>
   );
 
   switch (entry.kind) {
+    case "locked":
+      return shell(head("lock", MASTERY_UI.warmUp, MASTERY_UI.lockedBody, true));
     case "ready":
-      return frame(
-        "bolt",
-        fillTemplate(MASTERY_UI.readyTitle, { ...cardCount(entry.cards), minutes: minutesFor(entry.cards) }),
-        MASTERY_UI.readyBody,
+      return shell(
         <>
-          <CeramicButton variant="learn" size="lg" onClick={onStart} data-qa="warmup-start">
+          {head("bolt", fillTemplate(MASTERY_UI.readyTitle, { ...cardCount(entry.cards), minutes: minutesFor(entry.cards) }), MASTERY_UI.readyBody)}
+          <CardSegments count={entry.cards} />
+          <CeramicButton variant="learn" size="md" onClick={onStart} data-qa="warmup-start" className="w-full sm:w-auto sm:self-start">
             {MASTERY_UI.start}
-            <CustomGlyph name="arrowRight" size={20} />
+            <CustomGlyph name="arrowRight" size={18} />
           </CeramicButton>
-          {next ? <NextLessonButton next={next} primary={false} /> : null}
         </>,
       );
     case "boost_active":
-      return frame(
-        "bolt",
-        MASTERY_UI.boostTitle,
-        MASTERY_UI.boostBody,
+      return shell(
         <>
-          <NextLessonButton next={next} primary />
+          <div className="flex items-center gap-3.5">
+            <BoostRing fallbackMs={entry.remainingMs} />
+            <div className="min-w-0">
+              <h2 className="text-[16.5px] leading-snug font-bold text-ink">{MASTERY_UI.boostTitle}</h2>
+              <BoostClock fallbackMs={entry.remainingMs} />
+            </div>
+          </div>
+          <p className="text-[13.5px] leading-relaxed text-mut">{MASTERY_UI.boostBody}</p>
+          {next ? (
+            // On a phone the Up Next card right below carries this button, so the boost card does not repeat it.
+            <CeramicButton href={`/learn/${next}`} variant="learn" size="md" className="max-lg:hidden w-full sm:w-auto sm:self-start" data-qa="warmup-continue">
+              {fillTemplate(MASTERY_UI.continueLesson, { lesson: lessonLabel(next) })}
+              <CustomGlyph name="arrowRight" size={18} />
+            </CeramicButton>
+          ) : null}
           {entry.extraCards > 0 ? (
             <QuietLink onClick={onStart} qa="warmup-extra">
               {fillTemplate(MASTERY_UI.practiceExtra, cardCount(entry.extraCards))}
             </QuietLink>
           ) : null}
         </>,
-        true,
       );
     case "caught_up": {
       const extra = entry.extraCards > 0;
       const body = extra ? MASTERY_UI.doneBody : entry.nextDueAt !== null ? fillTemplate(MASTERY_UI.caughtUpBody, { when: nextReviewCue(entry.nextDueAt, now) }) : null;
-      return frame(
-        "check",
-        extra ? MASTERY_UI.doneTitle : MASTERY_UI.caughtUpTitle,
-        body,
+      return shell(
         <>
-          <NextLessonButton next={next} primary />
+          {head("check", extra ? MASTERY_UI.doneTitle : MASTERY_UI.caughtUpTitle, body)}
           {extra ? (
             <QuietLink onClick={onStart} qa="warmup-extra">
               {fillTemplate(MASTERY_UI.practiceExtra, cardCount(entry.extraCards))}

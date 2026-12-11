@@ -83,7 +83,7 @@ export function DotPlacer({ step, onComplete }: ExerciseProps<Step>) {
       <div className="flex justify-center">
         <SurfacePlate tone="elevated" padding="sm" className="flex w-44 flex-col items-center" aria-label="Base shape">
           <span className="flex h-28 items-center justify-center" data-glyph={glyph}>
-            <ArabicText variant="calligraphy" className={cn("text-[84px]", ex.checked ? (ex.correct ? "text-learn" : "text-error") : "text-ink")}>
+            <ArabicText variant="calligraphy" className={cn("text-[84px]", ex.checked && !ex.correct ? "text-error" : "text-ink")}>
               {glyph}
             </ArabicText>
           </span>
@@ -95,7 +95,7 @@ export function DotPlacer({ step, onComplete }: ExerciseProps<Step>) {
         {step.options.map((config, i) => (
           <OptionButton key={`${config.zone}-${config.count}`} index={i} state={ex.optionState(i)} onPick={ex.pick} label={describeDots(config)} className="flex-col gap-1">
             <span data-dots={`${config.zone}-${config.count}`} className="flex flex-col items-center gap-1">
-              <DotDiagram config={config} tone={ex.optionState(i) === "wrong" ? "bg-error" : ex.optionState(i) === "correct" ? "bg-learn" : "bg-ink"} />
+              <DotDiagram config={config} tone={ex.optionState(i) === "wrong" ? "bg-error" : "bg-ink"} />
               <span className="text-xs leading-tight font-semibold">{describeDots(config)}</span>
             </span>
           </OptionButton>

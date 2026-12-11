@@ -42,13 +42,13 @@ export function MasteryTestModal({ wordId, star, onClose }: { wordId: WordId; st
       keys={{ onEnter: result ? onClose : undefined }}
       label={`Test ${word.english} for ${star} stars`}
       onClose={onClose}
-      header={<span className="text-sm font-semibold text-learn">Mastery Test · {star}★</span>}
+      header={<span className="text-sm font-semibold text-mut">Mastery Test · {star}★</span>}
     >
       {result ? (
         <SurfacePlate tone="elevated" padding="lg" className="flex flex-col items-center gap-4 text-center" data-qa="mastery-result" data-passed={result.ok ? "1" : "0"}>
           {result.ok ? (
             <>
-              <p className="flex items-center gap-1.5 text-sm font-semibold text-learn">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
                 <CustomGlyph name="star" size={16} /> Passed — now {star}★
               </p>
               {star === 2 ? (

@@ -1,5 +1,5 @@
-import { HomeLaunchpad } from "@/components/home/HomeLaunchpad";
+import { Workspace } from "@/components/workspace/Workspace";
 
 export default function HomePage() {
-  return <HomeLaunchpad />;
+  return <Workspace />;
 }

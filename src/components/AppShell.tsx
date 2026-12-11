@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionConfig } from "framer-motion";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { DevModeBar } from "@/components/dev/DevModeBar";
@@ -47,20 +48,21 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [hydrated, now, refresh]);
 
   return (
-    <>
+    // Every framer animation follows the device's reduce-motion setting.
+    <MotionConfig reducedMotion="user">
       <NavShell
         milestone={hydrated ? milestone : 0}
         words={hydrated ? words : null}
         // Ink only buys things in the Vault game, so its counter is parked with it.
         ink={VAULTS_PARKED ? undefined : hydrated ? ink : null}
         onOpenSettings={hydrated ? () => setSettingsOpen(true) : undefined}
-        boostPill={<BoostPill />}
-        devBanner={<DevModeBar className="sticky top-14 z-20 mx-auto w-full max-w-5xl border-b border-divider bg-canvas px-4 py-1 lg:top-0 lg:px-8" />}
+        boostPill={<BoostPill compact />}
+        devBanner={<DevModeBar className="mx-auto mb-3 w-[calc(100%-2rem)] max-w-[1392px] rounded-2xl glass px-3 py-1 sm:w-[calc(100%-3rem)]" />}
       >
         {children}
       </NavShell>
       {settingsOpen ? <SettingsDrawer onClose={() => setSettingsOpen(false)} /> : null}
       <DevQaDrawer />
-    </>
+    </MotionConfig>
   );
 }

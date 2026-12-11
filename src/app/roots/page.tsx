@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@/components/PageHeader";
-import { RootGarden } from "@/components/roots/RootGarden";
+import { Suspense } from "react";
+import { RootCodex } from "@/components/roots/RootCodex";
 
-export const metadata: Metadata = { title: "Roots" };
+export const metadata: Metadata = { title: "Root Codex" };
 
 export default function RootsPage() {
   return (
-    <>
-      <PageHeader title="Roots">Each root grows a family of related words.</PageHeader>
-      <RootGarden />
-    </>
+    // `?root=` is read on the client, so the Codex streams in under this boundary.
+    <Suspense fallback={<div className="min-h-96 rounded-2xl border border-divider bg-surface-elevated edge-light" aria-busy="true" />}>
+      <RootCodex />
+    </Suspense>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Scheherazade_New } from "next/font/google";
 import { AppShell } from "@/components/AppShell";
+import { THEME_BOOT_SCRIPT, THEME_COLOR } from "@/lib/themeBoot";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F7F3EA",
+  themeColor: THEME_COLOR.dark,
   viewportFit: "cover",
 };
 
@@ -32,9 +33,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      data-theme="dark"
+      // The boot script below may switch `data-theme` to the saved theme before React hydrates.
+      suppressHydrationWarning
       className={`${plusJakartaSans.variable} ${scheherazadeNew.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-canvas text-ink">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
+      <body className="min-h-full text-ink">
         <AppShell>{children}</AppShell>
       </body>
     </html>

@@ -39,9 +39,12 @@ export function ArabicText({ children, variant = "calligraphy", as: Tag = "span"
 
 /** Highlight colors for marked letters. Color is the ONLY property a highlight may change. */
 const MARK_COLOR = {
-  learn: "var(--learn)",
+  learn: "var(--pattern)",
   gold: "var(--gold-lip)",
   error: "var(--error)",
+  /** Neutral tones (the الـ article and shape-only examples stay ink; `muted` quiets the rest of a word). */
+  ink: "var(--ink)",
+  muted: "var(--mut)",
 } as const;
 
 type MarkTone = keyof typeof MARK_COLOR;

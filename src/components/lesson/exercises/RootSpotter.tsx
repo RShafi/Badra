@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArabicSegments, ArabicText, CeramicButton, CustomGlyph, ROLE_TONE, SurfacePlate } from "@/components/ceramic";
+import { ArabicSegments, ArabicText, CeramicButton, CustomGlyph, ROLE_TONE } from "@/components/ceramic";
 import { getWordClusterRoles } from "@/engine/arabicUtils";
 import { rootSpotHint, rootSpotResult, rootSpotSelected, rootSpotToggle, type RootSpotState } from "@/engine/rootSpot";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
@@ -12,7 +12,7 @@ import { fillTemplate, tok } from "@/data/copy";
 import { PROMPT_TEMPLATES } from "@/data/promptTemplates";
 import type { RootId } from "@/data/types";
 import { CopyText } from "../CopyText";
-import { FooterAction } from "../LessonFooter";
+import { FooterAction, FooterFeedback } from "../LessonFooter";
 import { ListenButton } from "./ExerciseParts";
 import type { ExerciseOutcome } from "./useChoiceExercise";
 
@@ -126,8 +126,8 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
                 className={cn(
                   "h-[72px] px-0",
                   tight ? "w-[52px] lg:w-16" : "w-16",
-                  state === "selected" && "translate-y-[2px] bg-surface shadow-[0_1px_0_var(--ink)]",
-                  state === "correct" && "bg-[color-mix(in_srgb,var(--learn)_14%,var(--surface-elevated))]",
+                  state === "selected" && "border-ink! bg-surface-hover!",
+                  state === "correct" && "border-ink! bg-surface-hover",
                   state === "wrong" && "bg-[color-mix(in_srgb,var(--error)_14%,var(--surface-elevated))]",
                   state === "dim" && "opacity-55",
                   hinted.includes(i) && !checked && "text-gold-lip",
@@ -146,14 +146,14 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
       </div>
 
       {checked ? (
-        <SurfacePlate padding="sm" className={cn("px-4 text-[15px] font-bold", correct ? "text-learn-lip" : "text-error-lip")} aria-live="polite">
+        <FooterFeedback correct={correct} className="font-bold">
           <span className="flex flex-wrap items-center gap-2">
             {correct ? <CustomGlyph name="check" size={18} /> : null}
             {rootId ? (
               <CopyText line={fillTemplate(correct ? PROMPT_TEMPLATES.root_found : PROMPT_TEMPLATES.root_missed, { root: tok.root(rootId) })} />
             ) : (
               <>
-                {correct ? "Root found:" : "Not quite. The root is"}
+                {correct ? "Root found:" : "The root of this word is"}
                 <ArabicText variant="calligraphy" className="text-xl text-gold-lip">
                   {rootLetters.join("-")}
                 </ArabicText>
@@ -161,7 +161,7 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
             )}
           </span>
           {(feedback ? feedback(correct) : reveal) ? <span className="mt-1 block font-normal text-ink-muted">{feedback ? feedback(correct) : reveal}</span> : null}
-        </SurfacePlate>
+        </FooterFeedback>
       ) : null}
 
       {!checked ? (

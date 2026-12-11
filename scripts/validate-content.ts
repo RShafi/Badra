@@ -53,7 +53,7 @@ import { VOWEL_PAIRS, VOWEL_PAIR_IDS, VOWEL_SIGN_NOTES, exampleAudioKey, sliceTe
 import { LESSON_MANIFESTS, type StepSpec } from "../src/data/lessons";
 import { DOT_FAMILIES, LESSON_IDS, LESSONS_BY_ID } from "../src/data/mvpCurriculum";
 import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_IDS, GLUE_WORDS, ROOTS, WORD_IDS, WORDS } from "../src/data/mvpLexicon";
-import { LESSON_UI, MASTERY_UI, PROMPT_TEMPLATES, TEACH_TEMPLATES } from "../src/data/promptTemplates";
+import { CODEX_UI, LESSON_UI, MASTERY_UI, PROMPT_TEMPLATES, TEACH_TEMPLATES, WORKSPACE_UI } from "../src/data/promptTemplates";
 import type { WordId } from "../src/data/types";
 import { NON_CONNECTORS, letterClusters, matchesUnvoweled, splitArabicTokens, splitDefiniteArticle, stripHarakat, stripPunctuation } from "../src/engine/arabicUtils";
 import { DOT_OPTIONS, MAX_SAME_MECHANIC_RUN, compileLesson, isGradedStep, sameDots, stepSpoilerWords, storySentences, type LessonStep } from "../src/engine/lessonPlan";
@@ -210,6 +210,8 @@ const PROPER = new Set([
   "Space", "Enter", "Settings", "Quick", "Review", "Boss", "Practice", "Mastery", "Check", "Everyday", "Words", "Badra",
   // Daily Warm-Up (SPEC §13) is a product name, like Quick Review; Home is the tab.
   "Warm-Up", "Boost", "Home",
+  // The Root Codex is the `/roots` screen's product name (it was the Root Garden).
+  "Codex",
 ]);
 const METAPHORS = /\b(boat|hinge|stopper|mold|bridge|wall)s?\b/i;
 
@@ -317,6 +319,11 @@ for (const [k, t] of Object.entries(LESSON_UI)) {
 for (const [k, t] of Object.entries(MASTERY_UI)) {
   checkTemplate(`mastery ${k}`, t);
   lintLine(`mastery ${k}`, t, { postCheck: k.startsWith("miss") });
+}
+// The Journey workspace and the Root Codex: labels and sentences in the same everyday English.
+for (const [k, t] of [...Object.entries(WORKSPACE_UI), ...Object.entries(CODEX_UI)]) {
+  checkTemplate(`workspace ${k}`, t);
+  lintLine(`workspace ${k}`, t);
 }
 for (const id of LETTER_IDS) {
   // A card header reads "name · sound label" (`ʿayn · deep throat`): quote-free, never a lone ʿ.
