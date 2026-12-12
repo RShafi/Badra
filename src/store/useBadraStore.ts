@@ -100,6 +100,7 @@ function pickGameState(store: BadraStore): GameState {
     devClockOffsetMs: store.devClockOffsetMs,
     autoPlayDrills: store.autoPlayDrills,
     mastery: store.mastery,
+    unassistedStoryIds: store.unassistedStoryIds,
     curriculumVersion: store.curriculumVersion,
   };
 }

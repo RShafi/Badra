@@ -62,6 +62,7 @@ export function createInitialState(): GameState {
     devClockOffsetMs: 0,
     autoPlayDrills: false,
     mastery: createMasteryState(),
+    unassistedStoryIds: [],
     curriculumVersion: CURRICULUM_VERSION,
   };
 }
@@ -230,6 +231,11 @@ export function completeLesson(
     ? state.mastery
     : applyGains(state.mastery, lessonMasteryGains(lessonId, newWordIds), { boost, cleanRun: session?.cleanRun ?? false }, now);
 
+  // A story read for the first time without the Root lens (the Atlas plate "Unassisted Eye"). Help never costs
+  // anything; this only records the read.
+  const unassisted = !isReplay && lesson.kind === "passage" && session !== undefined && session.rootLensCount === 0;
+  const unassistedStoryIds = unassisted && !state.unassistedStoryIds.includes(lessonId) ? [...state.unassistedStoryIds, lessonId] : state.unassistedStoryIds;
+
   const charms = lessonId === FIRST_ROOT_LESSON_ID && !isReplay && state.charms.length === 0 ? [...GUIDED_FIRST_CHARMS] : state.charms;
 
   return ok(
@@ -238,6 +244,7 @@ export function completeLesson(
       unlockedWords,
       charms,
       mastery,
+      unassistedStoryIds,
       completedLessonIds: isReplay ? state.completedLessonIds : [...state.completedLessonIds, lessonId],
       ink: state.ink + lessonCompletionInk(lessonId, isReplay),
     },

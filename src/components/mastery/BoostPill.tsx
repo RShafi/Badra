@@ -19,7 +19,7 @@ export function useBoostRemaining(): number | null {
 
 /**
  * The live 2× Root Mastery Boost pill (SPEC §13), emerald, on a one-second clock: `2× Mastery · 54:12` in the
- * header (`compact`: `2× · 54:12` on a phone, the full line stays in the accessible text). `clock`: the warm-up
+ * header (`compact`: `2× · 54:12` on a phone, without the bolt, the full line stays in the accessible text). `clock`: the warm-up
  * handoff's `2× Root Mastery active · 59:58`. Renders nothing when no boost runs, so it clears quietly when the
  * hour ends.
  */
@@ -36,7 +36,7 @@ export function BoostPill({ className, clock = false, compact = false }: { class
       data-qa="boost-pill"
       className={cn(
         "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-em-tint px-3 text-[12.5px] font-bold whitespace-nowrap text-em tabular-nums",
-        compact && "max-sm:h-7 max-sm:gap-1 max-sm:px-2 max-sm:text-[11.5px]",
+        compact && "max-sm:h-7 max-sm:gap-1 max-sm:px-2 max-sm:text-[11.5px] max-sm:[&>svg]:hidden",
         className,
       )}
     >

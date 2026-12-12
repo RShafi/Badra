@@ -4,7 +4,7 @@
  * repository interface so v0.2 can swap in Supabase sync without touching the store.
  */
 import type { PersistStorage, StorageValue } from "zustand/middleware";
-import { CURRICULUM_VERSION, normalizeLessonIds } from "@/data/mvpCurriculum";
+import { CURRICULUM_VERSION, LESSONS_BY_ID, normalizeLessonIds } from "@/data/mvpCurriculum";
 import { WORDS, WORD_IDS } from "@/data/mvpLexicon";
 import { CHARMS, charmSlotCount } from "@/data/mvpVaults";
 import type { LessonId, RootId, WordId } from "@/data/types";
@@ -195,6 +195,10 @@ export function normalizeState(raw: unknown): GameState {
     devClockOffsetMs: num(s.devClockOffsetMs, 0),
     autoPlayDrills: s.autoPlayDrills === true,
     mastery: masteryOf((raw as { mastery?: unknown }).mastery, completedLessonIds, unlockedWords),
+    // Only finished stories (a save from before this field has none).
+    unassistedStoryIds: Array.isArray(s.unassistedStoryIds)
+      ? completedLessonIds.filter((id) => (s.unassistedStoryIds as unknown[]).includes(id) && LESSONS_BY_ID[id].kind === "passage")
+      : [],
     curriculumVersion: CURRICULUM_VERSION,
   };
 }

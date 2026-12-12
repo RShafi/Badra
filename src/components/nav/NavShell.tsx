@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { CustomGlyph } from "@/components/ceramic/CustomGlyph";
 import { CrescentSeedMark, CrescentSunIcon, SkyLayer } from "@/components/observatory/Celestial";
+import { ATLAS_UI } from "@/data/promptTemplates";
+import { TAB_MILESTONE } from "@/engine/milestones";
 import { cn } from "@/lib/cn";
 import { SPRING } from "@/lib/motion";
 import { VAULTS_PARKED } from "@/lib/featureFlags";
@@ -19,12 +21,13 @@ export type Milestone = 0 | 1 | 2 | 3 | 4;
 type Tab = { href: string; label: string; minMilestone: Milestone; match: (pathname: string) => boolean };
 
 /**
- * SPEC §4: the Journey (Home and `/learn`, one workspace) from M0; the Root Codex from M2. The Vaults tab is
+ * SPEC §4: the Journey (Home and `/learn`, one workspace) from M0; the Root Codex and the Atlas from M2. The Vaults tab is
  * parked (`VAULTS_PARKED`, v0.1.7): `/battle` still works by direct URL or from the `?dev=1` drawer.
  */
 const TABS: readonly Tab[] = [
   { href: "/", label: "Journey", minMilestone: 0, match: (p) => p === "/" || p === "/learn" },
   { href: "/roots", label: "Root Codex", minMilestone: 2, match: (p) => p === "/roots" || p.startsWith("/roots/") },
+  { href: "/atlas", label: ATLAS_UI.tab, minMilestone: TAB_MILESTONE.atlas, match: (p) => p === "/atlas" },
   ...(VAULTS_PARKED
     ? []
     : [{ href: "/battle", label: "Vaults", minMilestone: 0, match: (p: string) => p.startsWith("/battle") } satisfies Tab]),
@@ -103,9 +106,10 @@ export function NavShell({ children, milestone, words, ink, onOpenSettings, devB
         <header className="pointer-events-none fixed inset-x-0 top-2.5 z-30 flex justify-center px-3 sm:top-3.5" data-qa="top-bar">
           <nav
             aria-label="Main"
-            className="glass pointer-events-auto relative flex h-[52px] w-full items-center justify-between gap-1.5 rounded-full pr-2 pl-[9px] sm:w-auto sm:justify-start sm:gap-2.5"
+            className="glass group/nav pointer-events-auto relative flex h-[52px] w-full items-center justify-between gap-1.5 rounded-full pr-2 pl-[9px] sm:w-auto sm:justify-start sm:gap-2.5"
           >
-            <Link href="/" className="flex shrink-0 items-center rounded-full" aria-label="Badra home">
+            {/* On a phone, while the 2× pill runs, the mark steps aside so the three tabs and the pill fit (Journey still leads home). */}
+            <Link href="/" className="flex shrink-0 items-center rounded-full max-sm:group-has-[[data-qa=boost-pill]]/nav:hidden" aria-label="Badra home">
               <BadraMark />
             </Link>
 
@@ -127,7 +131,7 @@ export function NavShell({ children, milestone, words, ink, onOpenSettings, devB
                         href={tab.href}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "relative z-[1] flex h-9 items-center rounded-full px-3 text-[13.5px] font-semibold whitespace-nowrap transition-colors duration-200 sm:px-3.5",
+                          "relative z-[1] flex h-9 items-center rounded-full px-3 text-[13.5px] font-semibold whitespace-nowrap transition-colors duration-200 max-sm:group-has-[[data-qa=boost-pill]]/nav:px-2 sm:px-3.5",
                           active ? "text-ink" : "text-mut hover:text-ink",
                         )}
                       >

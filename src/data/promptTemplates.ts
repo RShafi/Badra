@@ -347,3 +347,66 @@ export const CODEX_UI = {
   everyday: "Everyday words",
   everydayBody: "Words you learn as a whole, without a 3-letter root.",
 } as const;
+
+/**
+ * The Atlas (`/atlas`): the word sky (every charted word as a star, grouped by root, with the Pattern Lens) and the
+ * eight Observatory plates. Plain words only: a plate is "earned", never forged or unlocked like a game prize.
+ */
+export const ATLAS_UI = {
+  tab: "Atlas",
+  title: "Your Atlas",
+  wordsCharted: "{{count}} words charted",
+  wordCharted: "{{count}} word charted",
+  roots: "{{count}} roots",
+  root: "{{count}} root",
+  tapHint: "Tap any star to hear its word.",
+  moreRoots: "More roots join the sky as you finish lessons.",
+  uncharted: "Words still to come",
+  lensLabel: "Pattern lens",
+  lensAll: "All words",
+  rootKey: "Root",
+  hearWord: "Hear {{translit}}, {{meaning}}",
+  openInCodex: "Open in Root Codex",
+  closeCard: "Close",
+  switchLabel: "Atlas view",
+  sky: "Sky",
+  plates: "Plates",
+  platesTitle: "Observatory plates",
+  platesCount: "{{done}} of {{total}} earned",
+  filterAll: "All",
+  filterEarned: "Earned",
+  filterProgress: "In progress",
+  showing: "Showing: {{plate}}",
+  clear: "Clear",
+  nothingYet: "Nothing charted toward this one yet.",
+  spotlightInSky: "Spotlight in the sky",
+  plateEarned: "Earned",
+  plateInProgress: "In progress",
+  progressRoots: "{{done}} of {{total}} roots",
+  progressWords: "{{done}} of {{total}} words",
+  progressStars: "{{done}} of {{total}} stars",
+  progressNext: "{{progress}} · next in {{lesson}}",
+  opensIn: "Opens in {{lesson}}",
+  gateTitle: "Your Atlas opens soon",
+  gateBody: "Finish Lesson 1-3 to open your Atlas, where every word you learn becomes a star in the sky.",
+  firstLightLine: "Your first word charted.",
+  rootAwakenedLine: "Every word of one root charted.",
+  spacesPlacesLine: "The same place pattern on two roots.",
+  chapterOneEclipseLine: "The Chapter 1 story, read start to finish.",
+  fixedStarLine: "A root held at 3★.",
+  personPatternLine: "The person pattern on every root.",
+  courtyardReaderLine: "The Chapter 2 courtyard story, read through.",
+  unassistedEyeLine: "Read any story with the Root lens off.",
+} as const;
+
+/** The plates' names: titles, like lesson titles (Title Case), checked for game terms by the validator. */
+export const PLATE_NAMES = {
+  firstLight: "First Light",
+  rootAwakened: "Root Awakened",
+  spacesPlaces: "Spaces & Places",
+  chapterOneEclipse: "Chapter 1 Eclipse",
+  fixedStar: "Fixed Star",
+  personPattern: "The Person Pattern",
+  courtyardReader: "Courtyard Reader",
+  unassistedEye: "Unassisted Eye",
+} as const;
