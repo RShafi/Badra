@@ -287,6 +287,8 @@ export const WORKSPACE_UI = {
   openCodex: "Open Root Codex",
   newestRoot: "See your newest root",
   noRootsYet: "Finish Lesson 1-1 to grow your first root.",
+  /** Under a short Root mastery list (fewer than four roots). */
+  rootsAppearHint: "New roots appear here as you finish lessons.",
   allDone: "Every lesson is finished. Replay any lesson, or keep your roots sharp with the daily warm-up.",
   /** The Constellation readout's quick-start cue (`{{lesson}}` = `2-4`). */
   cueWarmUp: "Warm up first to switch on 2× Root Mastery, then continue Lesson {{lesson}}.",

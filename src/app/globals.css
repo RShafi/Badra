@@ -373,10 +373,86 @@ html[data-theme] {
   animation: badra-spoke 0.5s ease-out;
 }
 
+/*
+ * The Living Observatory: four idle motions, transform / opacity / stroke-dashoffset only, all frozen to a calm
+ * still frame under reduced motion (below).
+ */
+
+/* 1. The sky's astrolabe rings turn once every 150–180s around their off-screen centres. */
+@keyframes badra-drift {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.sky-drift {
+  transform-origin: 50% 50%;
+  will-change: transform;
+  animation: badra-drift 180s linear infinite;
+}
+
+/* 2. Pinpoint stars breathe out of step (each star sets its own 4.5–9s period and a negative delay). */
+@keyframes badra-twinkle {
+  0%,
+  100% {
+    opacity: 0.18;
+  }
+  50% {
+    opacity: 0.52;
+  }
+}
+.twinkle {
+  animation: badra-twinkle 6s ease-in-out infinite;
+}
+
+/* 3. Every 5.5s a soft gold glint glides along the finished path and fades out as it reaches Up next. */
+@keyframes badra-glint {
+  0% {
+    stroke-dashoffset: 0.08;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  46% {
+    opacity: 0.85;
+  }
+  60% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+.glint path {
+  stroke-dasharray: 0.08 2;
+  stroke-dashoffset: 0.08;
+  opacity: 0;
+  animation: badra-glint 5.5s ease-in-out infinite;
+}
+
+/* 4. The Up next reticle's gold satellite circles its outer ring every 11s. */
+@keyframes badra-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.orbit {
+  transform-box: view-box;
+  animation: badra-orbit 11s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .breathe,
   .tap-ripple,
-  .spoke-in {
+  .spoke-in,
+  .sky-drift,
+  .twinkle,
+  .orbit {
     animation: none;
+  }
+  .glint {
+    display: none;
   }
 }

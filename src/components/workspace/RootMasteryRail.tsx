@@ -16,9 +16,11 @@ import { cn } from "@/lib/cn";
 import { rootLetters } from "./JourneyTimeline";
 
 /**
- * The deck's Root mastery list (SPEC §13): each grown root as an equal-height row with its gold ring (the star
- * tier sits inside it), its letters and core meaning, its stars in words, and a muscle-memory pill when gentle
- * decay has taken it below its peak. Rings fill one after another. Opens the Root Codex once it is unlocked.
+ * The deck's Root mastery list (SPEC §13): each grown root as a fixed-height row anchored to the top of the card
+ * with its gold ring (the star tier sits inside it), its letters and core meaning, its stars in words, and a
+ * muscle-memory pill when gentle decay has taken it below its peak. Rings fill one after another. With fewer
+ * than four roots, a muted line under the list says new ones arrive with lessons. Opens the Root Codex once it
+ * is unlocked.
  */
 export function RootMasteryRail({ state, now, devMode, className }: { state: GameState; now: number; devMode: boolean; className?: string }) {
   const codexOpen = devMode || state.milestone >= TAB_MILESTONE.roots;
@@ -43,15 +45,25 @@ export function RootMasteryRail({ state, now, devMode, className }: { state: Gam
       {roots.length === 0 ? (
         <p className="pb-3 text-sm text-mut">{WORKSPACE_UI.noRootsYet}</p>
       ) : (
-        <ul className="flex flex-1 flex-col">
-          {roots.map((rootId, i) => (
-            <RootRailRow key={rootId} rootId={rootId} state={state} now={now} index={i} href={codexOpen ? `/roots?root=${rootId}` : null} />
-          ))}
-        </ul>
+        <>
+          <ul className="flex flex-col justify-start" data-qa="root-rail-rows">
+            {roots.map((rootId, i) => (
+              <RootRailRow key={rootId} rootId={rootId} state={state} now={now} index={i} href={codexOpen ? `/roots?root=${rootId}` : null} />
+            ))}
+          </ul>
+          {roots.length < FEW_ROOTS ? (
+            <p className="border-t border-line px-1 pt-3 pb-2 text-[13px] leading-relaxed text-mut" data-qa="root-rail-hint">
+              {WORKSPACE_UI.rootsAppearHint}
+            </p>
+          ) : null}
+        </>
       )}
     </section>
   );
 }
+
+/** Below this many roots, a quiet line under the list says more are on the way. */
+const FEW_ROOTS = 4;
 
 function RootRailRow({ rootId, state, now, index, href }: { rootId: RootId; state: GameState; now: number; index: number; href: string | null }) {
   const stored = state.mastery.roots[rootId] ?? emptyRootMastery();
@@ -74,9 +86,9 @@ function RootRailRow({ rootId, state, now, index, href }: { rootId: RootId; stat
       </span>
     </>
   );
-  const cls = "flex h-full min-h-[68px] items-center gap-3.5 rounded-xl px-1 py-2";
+  const cls = "flex min-h-[68px] items-center gap-3.5 rounded-xl px-1 py-2.5";
   return (
-    <li data-root={rootId} data-tier={rm.currentTier} className="flex-1 border-t border-line first:border-t-0">
+    <li data-root={rootId} data-tier={rm.currentTier} className="border-t border-line first:border-t-0">
       {href ? (
         <Link href={href} className={cn(cls, "transition-colors hover:bg-hover")}>
           {row}

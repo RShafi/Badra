@@ -2,9 +2,10 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { ArabicText, CeramicButton, CustomGlyph } from "@/components/ceramic";
-import { ArmillaryBadge, EclipseArmillary, MagnitudeNode, QuietNode, Reticle, splineLegs, splinePath, useRipple } from "@/components/observatory/Celestial";
+import { catmullRom, legEnd, measure, subPath, type Pt } from "@/components/observatory/arc";
+import { ArmillaryBadge, EclipseArmillary, MagnitudeNode, QuietNode, Reticle, splinePath, useRipple } from "@/components/observatory/Celestial";
 import { AudioWave } from "@/components/ui/AudioWave";
 import { fillTemplate } from "@/data/copy";
 import { letterByGlyph } from "@/data/entities/letters";
@@ -15,16 +16,19 @@ import { MASTERY_UI, WORKSPACE_UI } from "@/data/promptTemplates";
 import type { LessonId, RootId } from "@/data/types";
 import type { LessonAccess } from "@/engine/devAccess";
 import { lessonPracticeRoots } from "@/engine/rootMastery";
+import { useElementSize } from "@/hooks/useElementSize";
 import { useTapAudio } from "@/hooks/useTapAudio";
 import { cn } from "@/lib/cn";
 import { SPRING, TAP_SCALE } from "@/lib/motion";
 import { UI_TEXT } from "@/lib/uiLabels";
+import { CAP_CAPTION, constellationLayout, LABEL, LABEL_W, mobileArcPoints, NODE_R, TEASER_CAPTION, type StageLayout, type StageNode } from "./constellationLayout";
 
 /**
  * The Constellation: the Journey drawn as a star chart. Finished lessons are gold magnitude nodes on a gold
  * path, the lesson up next is a breathing reticle (the path fades from gold to ink into it), each chapter's
- * mini-passage is an Eclipse Armillary, and a dotted hint points at the chapter after. Every position comes
- * from a viewBox, so the chart scales with its box (1440, 1280 and a phone draw the same shapes).
+ * mini-passage is an Eclipse Armillary, and a dotted teaser continues the same arc toward the chapter after.
+ * The desktop chart is laid out in the stage's own pixels (`constellationLayout`), so labels keep one size and
+ * one offset at every width; the phone draws a gentle bow with one label column.
  */
 
 export type Status = (id: LessonId) => LessonAccess;
@@ -64,19 +68,17 @@ export function RootChip({ rootId, size = "md", className }: { rootId: RootId; s
   );
 }
 
-type Pt = readonly [number, number];
-type LabelSide = "below" | "right" | "left";
+/** A node's drawn radius on the desktop chart. */
+const nodeR = (s: LessonAccess) => (s === "done" ? NODE_R.done : s === "next" ? NODE_R.next : NODE_R.quiet);
 
-/** Chart layouts in a 480 × 600 viewBox, by the number of regular lessons in the chapter. */
-const LAYOUTS: Record<number, { nodes: Pt[]; sides: LabelSide[]; cap: Pt; hint: Pt }> = {
-  3: { nodes: [[70, 104], [282, 84], [322, 262]], sides: ["below", "right", "right"], cap: [170, 420], hint: [452, 520] },
-  4: { nodes: [[64, 104], [268, 66], [330, 226], [150, 386]], sides: ["below", "right", "right", "left"], cap: [254, 500], hint: [456, 540] },
-  5: { nodes: [[64, 96], [250, 58], [352, 186], [206, 300], [86, 430]], sides: ["below", "right", "right", "right", "left"], cap: [230, 520], hint: [456, 556] },
-};
-const VB_W = 480;
-const VB_H = 600;
+/** Open lessons with a root show its chip under their label; locked ones show the lesson number only. */
+const showsChip = (lesson: LessonNode, s: LessonAccess) => s !== "locked" && lessonRoot(lesson) !== null;
 
-const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(3)}%`;
+const stageNode = (lesson: LessonNode, s: LessonAccess): StageNode => ({
+  r: nodeR(s),
+  labelH: LABEL.id + (showsChip(lesson, s) ? LABEL.chip : 0),
+  idW: s === "next" ? LABEL_W.next : LABEL_W.id,
+});
 
 function nodeAria(lesson: LessonNode, s: LessonAccess) {
   const p = { lesson: lessonLabel(lesson.id), title: lesson.title };
@@ -99,20 +101,27 @@ function nodeSub(lesson: LessonNode, s: LessonAccess) {
   return prev ? fillTemplate(WORKSPACE_UI.storyOpens, { prev: lessonLabel(prev.id) }) : "";
 }
 
-/** The chart's path legs: gold between finished lessons, gold into ink into the next lesson, dashed after. */
-function PathLegs({ pts, status, lessons, gradId }: { pts: Pt[]; status: Status; lessons: readonly LessonNode[]; gradId: string }) {
-  const legs = splineLegs(pts);
+const armillaryState = (s: LessonAccess) => (s === "done" ? "done" : s === "locked" ? "locked" : "open");
+
+interface Leg {
+  d: string;
+  a: LessonAccess;
+  b: LessonAccess;
+  from: Pt;
+  to: Pt;
+}
+
+/** The chart's legs: gold between finished lessons, gold into ink into the next lesson, dashed after. */
+function Legs({ legs, gradId }: { legs: readonly Leg[]; gradId: string }) {
   return (
     <>
-      {legs.map((d, i) => {
-        const a = status(lessons[i].id);
-        const b = status(lessons[i + 1].id);
+      {legs.map(({ d, a, b, from, to }, i) => {
         if (a === "done" && b === "done") return <path key={i} d={d} fill="none" stroke="var(--gold)" strokeOpacity=".55" strokeWidth="1.3" data-leg="gold" />;
         if (a === "done" && (b === "next" || b === "dev"))
           return (
             <g key={i} data-leg="handoff">
               <defs>
-                <linearGradient id={`${gradId}-${i}`} gradientUnits="userSpaceOnUse" x1={pts[i][0]} y1={pts[i][1]} x2={pts[i + 1][0]} y2={pts[i + 1][1]}>
+                <linearGradient id={`${gradId}-${i}`} gradientUnits="userSpaceOnUse" x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]}>
                   <stop offset="0" stopColor="var(--gold)" stopOpacity=".55" />
                   <stop offset="1" stopColor="var(--ink)" stopOpacity=".45" />
                 </linearGradient>
@@ -126,14 +135,35 @@ function PathLegs({ pts, status, lessons, gradId }: { pts: Pt[]; status: Status;
   );
 }
 
-/** One node's hit target (44px), with a glass tooltip naming the lesson. */
+/** The light pulse: a soft gold glint that glides the finished path into Up next every 5.5s (hidden under reduced motion). */
+function Glint({ d }: { d: string }) {
+  return (
+    <g className="glint" aria-hidden data-qa="glint">
+      <path d={d} pathLength={1} fill="none" stroke="var(--gold)" strokeWidth="6" strokeOpacity=".22" strokeLinecap="round" />
+      <path d={d} pathLength={1} fill="none" stroke="var(--gold)" strokeWidth="1.8" strokeLinecap="round" />
+    </g>
+  );
+}
+
+/** The index of the lesson up next, if everything before it is finished (the stretch the glint travels). */
+function glintEnd(seq: readonly LessonAccess[]): number {
+  const i = seq.indexOf("next");
+  return i >= 1 && seq.slice(0, i).every((s) => s === "done") ? i : -1;
+}
+
+/** The node kind for a lesson's state: gold magnitude, the reticle, or a quiet dot. */
+function LessonDot({ s, x, y, r }: { s: LessonAccess; x: number; y: number; r?: number }) {
+  return s === "done" ? <MagnitudeNode x={x} y={y} /> : s === "next" ? <Reticle x={x} y={y} r={r} /> : <QuietNode x={x} y={y} />;
+}
+
+/** One node's hit target (44px, 64px for Up next and the mini-passage), with a glass tooltip naming the lesson. */
 function NodeLink({ lesson, s, x, y, big }: { lesson: LessonNode; s: LessonAccess; x: number; y: number; big?: boolean }) {
   const label = fillTemplate(WORKSPACE_UI.nodeLabel, { lesson: lessonLabel(lesson.id), title: lesson.title });
   const cls = cn(
-    "group absolute -translate-x-1/2 -translate-y-1/2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+    "group absolute z-[1] -translate-x-1/2 -translate-y-1/2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
     big ? "h-16 w-16" : "h-11 w-11",
   );
-  const style = { left: pct(x, VB_W), top: pct(y, VB_H) };
+  const style = { left: x, top: y };
   const tip = (
     <span className="glass pointer-events-none absolute bottom-[calc(100%+6px)] left-1/2 z-10 -translate-x-1/2 translate-y-1 rounded-xl px-2.5 py-1.5 text-[12.5px] font-semibold whitespace-nowrap text-ink opacity-0 transition-[opacity,translate] group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
       {label}
@@ -152,134 +182,198 @@ function NodeLink({ lesson, s, x, y, big }: { lesson: LessonNode; s: LessonAcces
   );
 }
 
-function NodeLabel({ lesson, s, x, y, side }: { lesson: LessonNode; s: LessonAccess; x: number; y: number; side: LabelSide }) {
+/** A lesson's label: its number (and "Up next") over its root chip, always centred one fixed gap below the node. */
+function NodeLabel({ lesson, s, x, y }: { lesson: LessonNode; s: LessonAccess; x: number; y: number }) {
   const root = lessonRoot(lesson);
-  const pos =
-    side === "below"
-      ? { left: pct(x, VB_W), top: pct(y + 24, VB_H), transform: "translateX(-50%)" }
-      : side === "right"
-        ? { left: pct(x + (s === "next" ? 40 : 26), VB_W), top: pct(y, VB_H), transform: "translateY(-50%)" }
-        : { right: pct(VB_W - x + (s === "next" ? 40 : 26), VB_W), top: pct(y, VB_H), transform: "translateY(-50%)" };
   return (
     <div
       aria-hidden
-      className={cn(
-        "pointer-events-none absolute flex flex-col gap-1 text-[12.5px] font-bold whitespace-nowrap",
-        side === "below" ? "items-center" : side === "right" ? "items-start" : "items-end",
-        s === "next" ? "text-ink" : "text-mut",
-      )}
-      style={pos}
+      className={cn("pointer-events-none absolute flex -translate-x-1/2 flex-col items-center gap-1 text-[12.5px] leading-[18px] font-bold whitespace-nowrap", s === "next" ? "text-ink" : "text-mut")}
+      style={{ left: x, top: y + nodeR(s) + LABEL.gap }}
       data-qa="node-label"
     >
       <span>
         {lessonLabel(lesson.id)}
         {s === "next" ? ` · ${WORKSPACE_UI.upNext}` : null}
       </span>
-      {root && s !== "locked" ? <RootChip rootId={root} size="sm" className="px-2 py-1" /> : null}
+      {root && showsChip(lesson, s) ? <RootChip rootId={root} size="sm" className="px-2 py-1" /> : null}
     </div>
   );
 }
 
+/** The next chapter's caption: its title and when it opens. */
+function TeaserText({ chapter }: { chapter: number }) {
+  const hasNext = CHAPTER_IDS.includes(chapter + 1);
+  return (
+    <>
+      <span className="text-ink">{fillTemplate(WORKSPACE_UI.chapterNextTitle, { n: String(chapter + 1) })}</span>
+      <span className="font-semibold text-mut">{hasNext ? fillTemplate(WORKSPACE_UI.chapterLocked, { prev: String(chapter) }) : WORKSPACE_UI.chapterStillWriting}</span>
+    </>
+  );
+}
+
+const clampN = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+
 /**
- * The current chapter as a star chart (desktop and tablet). Scales with its box: the SVG and every label
- * share one 480 × 600 coordinate system.
+ * The hairline from Up next to the docked focal card: straight down from under its label when the card is
+ * below it, otherwise down and then left into the card's right edge (it never crosses a node or label).
  */
-export function ChapterChart({ chapter, status, className }: { chapter: number; status: Status; className?: string }) {
+function hairline(p: Pt, below: number, card: { w: number; h: number }, cardTop: number, H: number): string {
+  const [x] = p;
+  const sy = Math.round(p[1] + below + 8);
+  if (x < card.w - 24) return `M${x},${sy} L${x},${Math.round(cardTop - 6)}`;
+  const ey = Math.round(clampN(sy + 36, cardTop + 28, H - 28));
+  const ex = card.w + 6;
+  const bend = Math.min(36, Math.max(0, x - ex), Math.max(0, ey - sy));
+  return `M${x},${sy} L${x},${ey - bend} Q${x},${ey} ${x - bend},${ey} L${ex},${ey}`;
+}
+
+/**
+ * The current chapter as a star chart (desktop): one sweeping arc in the stage's own pixels (see
+ * `constellationLayout`), its legs, the light pulse, the nodes and their labels, the Eclipse Armillary, the
+ * dotted teaser on the same tangent, and the hairline to the docked focal card.
+ */
+function ChapterChart({ chapter, status, layout, card }: { chapter: number; status: Status; layout: StageLayout; card: { w: number; h: number } | null }) {
   const gradId = useId().replace(/:/g, "");
   const all = chapterLessons(chapter);
   const lessons = all.filter((l) => l.kind !== "passage");
   const capstone = all.find((l) => l.kind === "passage") ?? null;
-  const layout = LAYOUTS[lessons.length] ?? LAYOUTS[4];
-  const pts = lessons.map((_, i) => layout.nodes[i] ?? layout.nodes[layout.nodes.length - 1]);
-  const last = pts[pts.length - 1];
-  const [cx, cy] = layout.cap;
-  const [hx, hy] = layout.hint;
-  const hasNext = CHAPTER_IDS.includes(chapter + 1);
+  const { path, stops, points, cap, teaser, capStop, width: W, height: H, cardTop } = layout;
+  const seqLessons = capstone ? [...lessons, capstone] : lessons;
+  const seq = seqLessons.map((l) => status(l.id));
+  const pts = capstone ? [...points, cap] : points;
+  const legs: Leg[] = pts.slice(0, -1).map((from, i) => ({ d: subPath(path, stops[i], stops[i + 1]), a: seq[i], b: seq[i + 1], from, to: pts[i + 1] }));
+  const g = glintEnd(seq);
+  const isCap = (i: number) => capstone !== null && i === lessons.length;
+  const glint = g > 0 ? subPath(path, 0, stops[g] - (isCap(g) ? NODE_R.cap : NODE_R.next) - 2) : null;
+  const ri = seq.indexOf("next");
+  const line =
+    card && ri >= 0 ? hairline(pts[ri], isCap(ri) ? NODE_R.cap : nodeR("next") + LABEL.gap + stageNode(seqLessons[ri], "next").labelH, card, cardTop, H) : null;
   const capState = capstone ? status(capstone.id) : "locked";
-  const allDone = lessons.every((l) => status(l.id) === "done");
+
   return (
-    <div className={cn("relative w-full", className)} style={{ aspectRatio: `${VB_W} / ${VB_H}` }} data-qa="chapter-chart" data-chapter={chapter}>
-      <svg viewBox={`0 0 ${VB_W} ${VB_H}`} className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
-        <PathLegs pts={pts} status={status} lessons={lessons} gradId={gradId} />
-        {capstone ? (
-          <path
-            d={`M${last[0]},${last[1] + 30} C${last[0] + 4},${cy - 10} ${cx - 70},${cy} ${cx - 26},${cy}`}
-            fill="none"
-            stroke={allDone && capState === "done" ? "var(--gold)" : "var(--ink)"}
-            strokeOpacity={allDone && capState === "done" ? 0.55 : 0.3}
-            strokeWidth="1.2"
-            strokeDasharray={allDone && capState === "done" ? undefined : "3 5"}
-          />
-        ) : null}
-        <path d={`M${cx + 26},${cy} C${cx + 80},${cy} ${hx - 50},${hy + 26} ${hx - 6},${hy + 3}`} fill="none" stroke="var(--ink)" strokeOpacity=".2" strokeWidth="1" strokeDasharray="1 6" />
-        <circle cx={hx} cy={hy} r={6} fill="none" stroke="var(--faint)" strokeDasharray="1.5 2.5" />
-        {lessons.map((l, i) => {
-          const s = status(l.id);
-          const [x, y] = pts[i];
-          return s === "done" ? <MagnitudeNode key={l.id} x={x} y={y} /> : s === "next" ? <Reticle key={l.id} x={x} y={y} /> : <QuietNode key={l.id} x={x} y={y} />;
-        })}
-        {capstone ? <EclipseArmillary x={cx} y={cy} state={capState === "done" ? "done" : capState === "locked" ? "locked" : "open"} /> : null}
+    <div className="absolute inset-0" data-qa="chapter-chart" data-chapter={chapter}>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 overflow-visible" aria-hidden>
+        <Legs legs={legs} gradId={gradId} />
+        {glint ? <Glint d={glint} /> : null}
+        <path d={subPath(path, capStop + NODE_R.cap + 4, path.total - 8)} fill="none" stroke="var(--ink)" strokeOpacity=".22" strokeWidth="1" strokeDasharray="1 6" data-qa="teaser-path" />
+        <circle cx={teaser[0]} cy={teaser[1]} r={6} fill="none" stroke="var(--faint)" strokeDasharray="1.5 2.5" />
+        {line ? <path d={line} fill="none" stroke="var(--ink)" strokeOpacity=".2" strokeWidth="1" data-qa="focal-hairline" /> : null}
+        {lessons.map((l, i) => (
+          <LessonDot key={l.id} s={seq[i]} x={points[i][0]} y={points[i][1]} />
+        ))}
+        {capstone ? <EclipseArmillary x={cap[0]} y={cap[1]} state={armillaryState(capState)} /> : null}
       </svg>
 
       {lessons.map((l, i) => (
-        <NodeLabel key={l.id} lesson={l} s={status(l.id)} x={pts[i][0]} y={pts[i][1]} side={layout.sides[i] ?? "right"} />
+        <NodeLabel key={l.id} lesson={l} s={seq[i]} x={points[i][0]} y={points[i][1]} />
       ))}
       {lessons.map((l, i) => (
-        <NodeLink key={l.id} lesson={l} s={status(l.id)} x={pts[i][0]} y={pts[i][1]} big={status(l.id) === "next"} />
+        <NodeLink key={l.id} lesson={l} s={seq[i]} x={points[i][0]} y={points[i][1]} big={seq[i] === "next"} />
       ))}
       {capstone ? (
         <>
-          <NodeLink lesson={capstone} s={capState} x={cx} y={cy} big />
-          <div aria-hidden className="pointer-events-none absolute flex -translate-x-1/2 flex-col items-center gap-0.5 text-center text-[12.5px] font-bold whitespace-nowrap text-ink" style={{ left: pct(cx, VB_W), top: pct(cy + 30, VB_H) }}>
+          <NodeLink lesson={capstone} s={capState} x={cap[0]} y={cap[1]} big />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute flex flex-col gap-0.5 text-[12.5px] leading-[18px] font-bold whitespace-nowrap text-ink"
+            style={{ left: cap[0] + CAP_CAPTION.dx, top: cap[1] - CAP_CAPTION.h + 6 }}
+            data-qa="cap-label"
+          >
             <span>{fillTemplate(WORKSPACE_UI.nodeLabel, { lesson: lessonLabel(capstone.id), title: capstone.title })}</span>
             <span className="font-semibold text-mut">{nodeSub(capstone, capState)}</span>
           </div>
         </>
       ) : null}
-      <div className="pointer-events-none absolute flex flex-col items-end gap-0.5 text-right text-[12.5px] font-bold whitespace-nowrap text-mut" style={{ right: "0%", top: pct(hy + 14, VB_H) }}>
-        <span className="text-ink">{fillTemplate(WORKSPACE_UI.chapterNextTitle, { n: String(chapter + 1) })}</span>
-        <span className="font-semibold">{hasNext ? fillTemplate(WORKSPACE_UI.chapterLocked, { prev: String(chapter) }) : WORKSPACE_UI.chapterStillWriting}</span>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute right-0 flex flex-col items-end gap-0.5 text-right text-[12.5px] leading-[18px] font-bold whitespace-nowrap text-mut"
+        style={{ top: teaser[1] + TEASER_CAPTION.dy }}
+        data-qa="hint-label"
+      >
+        <TeaserText chapter={chapter} />
       </div>
     </div>
   );
 }
 
-/** The current chapter as a vertical arc for a phone: nodes down the left, labels with room to breathe. */
+/**
+ * The desktop stage under the readout: the chapter title, the sweeping chart across the full width, and the
+ * focal card docked bottom-left (joined to Up next by a hairline). The chart is laid out around the card, and
+ * the stage grows rather than let anything overlap. Narrow stages put the card below the chart instead.
+ */
+export function ChapterStage({ chapter, status, head, card }: { chapter: number; status: Status; head: ReactNode; card: ReactNode }) {
+  const [regionRef, region] = useElementSize<HTMLDivElement>();
+  const [cardRef, cardBox] = useElementSize<HTMLDivElement>();
+  const docked = region.width >= 680;
+  const lessons = chapterLessons(chapter).filter((l) => l.kind !== "passage");
+  const nodeKey = lessons.map((l) => status(l.id)).join(",");
+  const cardFit = docked && cardBox.height > 0 ? { w: cardBox.width, h: cardBox.height } : null;
+  const ready = region.width > 0 && (!docked || cardFit !== null);
+  const layout = useMemo(
+    () =>
+      ready
+        ? constellationLayout({
+            width: region.width,
+            height: docked ? region.height : 0,
+            card: cardFit,
+            nodes: lessons.map((l) => stageNode(l, status(l.id))),
+          })
+        : null,
+    // `nodeKey` stands in for `lessons` and `status`: the layout only depends on each lesson's state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ready, region.width, region.height, docked, cardFit?.w, cardFit?.h, nodeKey, chapter],
+  );
+
+  return (
+    <>
+      <div ref={regionRef} className="relative min-w-0 flex-1" style={{ minHeight: layout?.minHeight ?? 360 }} data-qa="chapter-stage" data-docked={docked ? "1" : undefined}>
+        <div className="absolute top-0 left-0">{head}</div>
+        {layout ? <ChapterChart chapter={chapter} status={status} layout={layout} card={cardFit} /> : null}
+        {docked ? (
+          <div ref={cardRef} className="absolute bottom-0 left-0 z-[2] w-[min(400px,50%)]">
+            {card}
+          </div>
+        ) : null}
+      </div>
+      {docked ? null : card}
+    </>
+  );
+}
+
+/** The phone's label column: every label starts here, to the right of the bow. */
+const ARC_LABEL_X = 112;
+
+/** The current chapter as a gentle vertical bow for a phone: nodes down the left, one label column to the right. */
 export function ChapterArc({ chapter, status }: { chapter: number; status: Status }) {
   const gradId = useId().replace(/:/g, "");
   const all = chapterLessons(chapter);
-  const xs = [32, 70, 40, 80, 46, 76];
-  const step = 104;
-  const pts: Pt[] = all.map((_, i) => [xs[i % xs.length], 36 + i * step + (all[i].kind === "passage" ? 26 : 0)]);
-  const regular = all.filter((l) => l.kind !== "passage");
-  const regPts = pts.slice(0, regular.length);
-  const capIdx = all.findIndex((l) => l.kind === "passage");
-  const height = pts[pts.length - 1][1] + 110;
-  const hasNext = CHAPTER_IDS.includes(chapter + 1);
+  const pts = mobileArcPoints(all.map((l) => (l.kind === "passage" ? "passage" : "lesson")));
+  const teaser = pts[all.length];
+  const path = measure(catmullRom(pts));
+  const ends = path.cubics.map((_, i) => legEnd(path, i));
+  const starts = [0, ...ends];
+  const seq = all.map((l) => status(l.id));
+  const radius = (i: number) => (all[i].kind === "passage" ? NODE_R.cap : seq[i] === "next" ? 26 : seq[i] === "done" ? NODE_R.done : NODE_R.quiet);
+  const legs: Leg[] = all.slice(0, -1).map((_, i) => ({ d: subPath(path, starts[i], ends[i]), a: seq[i], b: seq[i + 1], from: pts[i], to: pts[i + 1] }));
+  const g = glintEnd(seq);
+  const glint = g > 0 ? subPath(path, 0, starts[g] - radius(g) - 2) : null;
+  const height = teaser[1] + 56;
   return (
     <div className="relative" style={{ height }} data-qa="chapter-arc" data-chapter={chapter}>
       <svg width="120" height={height} className="absolute top-0 left-0 overflow-visible" aria-hidden>
-        <PathLegs pts={regPts} status={status} lessons={regular} gradId={gradId} />
-        {capIdx >= 0 ? (
-          <path
-            d={`M${regPts[regPts.length - 1][0]},${regPts[regPts.length - 1][1] + 26} C${regPts[regPts.length - 1][0] + 4},${pts[capIdx][1] - 50} ${pts[capIdx][0] - 10},${pts[capIdx][1] - 50} ${pts[capIdx][0]},${pts[capIdx][1] - 26}`}
-            fill="none"
-            stroke="var(--ink)"
-            strokeOpacity=".3"
-            strokeDasharray="3 5"
-          />
-        ) : null}
-        <path d={`M${pts[pts.length - 1][0]},${pts[pts.length - 1][1] + 20} C${pts[pts.length - 1][0] + 2},${height - 40} 60,${height - 26} 96,${height - 24}`} fill="none" stroke="var(--ink)" strokeOpacity=".2" strokeDasharray="1 6" />
+        <Legs legs={legs} gradId={gradId} />
+        {glint ? <Glint d={glint} /> : null}
+        <path d={subPath(path, starts[all.length - 1] + radius(all.length - 1) + 4, path.total - 8)} fill="none" stroke="var(--ink)" strokeOpacity=".22" strokeDasharray="1 6" />
+        <circle cx={teaser[0]} cy={teaser[1]} r={6} fill="none" stroke="var(--faint)" strokeDasharray="1.5 2.5" />
         {all.map((l, i) => {
-          const s = status(l.id);
           const [x, y] = pts[i];
-          if (l.kind === "passage") return <EclipseArmillary key={l.id} x={x} y={y} state={s === "done" ? "done" : s === "locked" ? "locked" : "open"} />;
-          return s === "done" ? <MagnitudeNode key={l.id} x={x} y={y} /> : s === "next" ? <Reticle key={l.id} x={x} y={y} r={26} /> : <QuietNode key={l.id} x={x} y={y} />;
+          return l.kind === "passage" ? <EclipseArmillary key={l.id} x={x} y={y} state={armillaryState(seq[i])} /> : <LessonDot key={l.id} s={seq[i]} x={x} y={y} r={26} />;
         })}
       </svg>
       {all.map((l, i) => {
-        const s = status(l.id);
-        const [x, y] = pts[i];
+        const s = seq[i];
+        const y = pts[i][1];
         const root = lessonRoot(l);
         const body = (
           <>
@@ -288,12 +382,12 @@ export function ChapterArc({ chapter, status }: { chapter: number; status: Statu
             </b>
             <span className="flex flex-wrap items-center gap-2">
               <span className="text-[12.5px] text-mut">{nodeSub(l, s)}</span>
-              {root && s !== "locked" && l.kind !== "passage" ? <RootChip rootId={root} size="sm" className="px-2 py-1" /> : null}
+              {root && showsChip(l, s) && l.kind !== "passage" ? <RootChip rootId={root} size="sm" className="px-2 py-1" /> : null}
             </span>
           </>
         );
         const cls = "absolute right-0 flex min-h-11 flex-col items-start justify-center gap-1 rounded-xl text-left";
-        const style = { left: x + (s === "next" ? 40 : l.kind === "passage" ? 38 : 26), top: y - 24 };
+        const style = { left: ARC_LABEL_X, top: y - 24 };
         return s === "locked" ? (
           <div key={l.id} className={cls} style={style} data-lesson={l.id} data-status={s} aria-label={nodeAria(l, s)}>
             {body}
@@ -304,9 +398,8 @@ export function ChapterArc({ chapter, status }: { chapter: number; status: Statu
           </Link>
         );
       })}
-      <div className="absolute flex flex-col text-[12.5px] font-bold" style={{ left: 104, top: height - 44 }}>
-        <span className="text-ink">{fillTemplate(WORKSPACE_UI.chapterNextTitle, { n: String(chapter + 1) })}</span>
-        <span className="font-semibold text-mut">{hasNext ? fillTemplate(WORKSPACE_UI.chapterLocked, { prev: String(chapter) }) : WORKSPACE_UI.chapterStillWriting}</span>
+      <div className="absolute flex flex-col text-[12.5px] font-bold" style={{ left: ARC_LABEL_X, top: teaser[1] - 18 }}>
+        <TeaserText chapter={chapter} />
       </div>
     </div>
   );

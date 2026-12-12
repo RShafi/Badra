@@ -24,14 +24,14 @@ import { VAULTS_PARKED } from "@/lib/featureFlags";
 import { SPRING, STAGGER_S } from "@/lib/motion";
 import { useDevModeOn } from "@/store/devMode";
 import { useBadraStore } from "@/store/useBadraStore";
-import { CHAPTER_IDS, ChapterArc, ChapterChart, ChapterCluster, chapterLessons, currentChapter, FocalCard, UpNextCard, type Status } from "./JourneyTimeline";
+import { CHAPTER_IDS, ChapterArc, ChapterCluster, chapterLessons, ChapterStage, currentChapter, FocalCard, UpNextCard, type Status } from "./JourneyTimeline";
 import { RootMasteryRail } from "./RootMasteryRail";
 
 /**
  * The Journey workspace at both `/` and `/learn`: the Constellation. Desktop (≥1024px): a stage (~64%) and a
- * deck (~36%). The stage holds the readout, finished chapters as compact gold clusters, the focal card docked at
- * the bottom left and the current chapter's star chart; the deck holds the Daily Warm-Up module and root
- * mastery. Phone: the warm-up card, the up-next quick-start above the fold, then each chapter as a card, then
+ * deck (~36%). The stage holds the readout with finished chapters as compact gold clusters beside it, then the
+ * current chapter's sweeping star chart across the full width with the focal card docked at the bottom left;
+ * the deck holds the Daily Warm-Up module and root mastery. Phone: the warm-up card, the up-next quick-start above the fold, then each chapter as a card, then
  * root mastery.
  */
 export function Workspace() {
@@ -98,23 +98,14 @@ export function Workspace() {
   return (
     <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_clamp(340px,33%,460px)] lg:gap-6" data-milestone={m} data-qa="workspace">
       {/* ---------- Desktop stage ---------- */}
-      <section aria-label={WORKSPACE_UI.journeyTitle} className="@container hidden min-w-0 lg:block" data-qa="journey">
-        <div className="grid min-h-[calc(100dvh-108px)] gap-6 @[760px]:grid-cols-[minmax(300px,400px)_minmax(0,1fr)]">
-          <div className="flex min-w-0 flex-col gap-7">
-            <Readout done={done} total={total} cue={cue} />
-            {finished.map((c) => (
-              <ChapterCluster key={c} chapter={c} status={status} />
-            ))}
-            <FocalCard {...focal} className="hidden @[760px]:mt-auto @[760px]:flex" />
-          </div>
-          <div className="flex min-w-0 flex-col gap-3">
-            {chapterHead}
-            <div className="mx-auto w-full max-w-[min(100%,560px,calc((100dvh-220px)*0.8))] py-2">
-              <ChapterChart chapter={chapter} status={status} />
-            </div>
-          </div>
-          <FocalCard {...focal} className="@[760px]:hidden" />
+      <section aria-label={WORKSPACE_UI.journeyTitle} className="hidden min-w-0 lg:flex lg:min-h-[calc(100dvh-108px)] lg:flex-col lg:gap-4" data-qa="journey">
+        <div className="flex flex-wrap items-start gap-x-12 gap-y-5">
+          <Readout done={done} total={total} cue={cue} />
+          {finished.map((c) => (
+            <ChapterCluster key={c} chapter={c} status={status} className="w-[min(100%,380px)]" />
+          ))}
         </div>
+        <ChapterStage chapter={chapter} status={status} head={chapterHead} card={<FocalCard {...focal} />} />
       </section>
 
       {/* ---------- Deck (desktop) / momentum card (phone) ---------- */}

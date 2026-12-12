@@ -36,48 +36,149 @@ function seeded(seed: number) {
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
 
-function skyStars(w: number, h: number, seed: number) {
-  const rnd = seeded(seed);
-  return Array.from({ length: 16 }, () => ({
-    cx: +(rnd() * w).toFixed(1),
-    cy: +(rnd() * h * 0.9).toFixed(1),
-    r: +(0.55 + rnd() * 0.3).toFixed(2),
-    o: +(0.25 + rnd() * 0.2).toFixed(2),
-  }));
+interface SkyStar {
+  cx: number;
+  cy: number;
+  r: number;
+  /** Resting opacity (also the still frame under reduced motion). */
+  o: number;
+  /** Twinkle period (4.5–9s) and a negative delay, so no two stars breathe together. */
+  dur: number;
+  delay: number;
 }
 
-const WIDE_STARS = skyStars(1440, 900, 7);
-const NARROW_STARS = skyStars(390, 844, 11);
+function skyStars(w: number, h: number, seed: number): SkyStar[] {
+  const rnd = seeded(seed);
+  return Array.from({ length: 18 }, () => {
+    const dur = +(4.5 + rnd() * 4.5).toFixed(2);
+    return {
+      cx: +(rnd() * w).toFixed(1),
+      cy: +(rnd() * h * 0.9).toFixed(1),
+      r: +(0.6 + rnd() * 0.3).toFixed(2),
+      o: +(0.25 + rnd() * 0.2).toFixed(2),
+      dur,
+      delay: -+(rnd() * dur).toFixed(2),
+    };
+  });
+}
+
+interface SkyRing {
+  cx: number;
+  cy: number;
+  r: number;
+  /** One full turn, in seconds (150–180s), and which way. */
+  turn: number;
+  reverse?: boolean;
+}
+
+interface SkyField {
+  w: number;
+  h: number;
+  rings: SkyRing[];
+  stars: SkyStar[];
+}
+
+const WIDE: SkyField = {
+  w: 1440,
+  h: 900,
+  rings: [
+    { cx: 518, cy: 1170, r: 918, turn: 180 },
+    { cx: 1397, cy: 36, r: 270, turn: 150, reverse: true },
+  ],
+  stars: skyStars(1440, 900, 7),
+};
+const NARROW: SkyField = {
+  w: 390,
+  h: 844,
+  rings: [
+    { cx: 58, cy: 861, r: 523, turn: 180 },
+    { cx: 410, cy: 17, r: 203, turn: 150, reverse: true },
+  ],
+  stars: skyStars(390, 844, 11),
+};
+
+const pctOf = (n: number, of: number) => `${((n / of) * 100).toFixed(4)}%`;
+
+/** Fine degree ticks just inside a ring: every 3°, longer every 15° and 45°, like an astrolabe's limb. */
+function ringTicks(r: number): string {
+  let d = "";
+  for (let deg = 0; deg < 360; deg += 3) {
+    const len = deg % 45 === 0 ? 20 : deg % 15 === 0 ? 12 : 6;
+    const a = (deg * Math.PI) / 180;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    d += `M${(c * r).toFixed(1)},${(s * r).toFixed(1)}L${(c * (r - len)).toFixed(1)},${(s * (r - len)).toFixed(1)}`;
+  }
+  return d;
+}
 
 /**
- * The fixed, full-bleed sky: two whisper arcs (`--arc-o`) and sixteen faint pinpoint stars (opacity 0.25–0.45,
- * scaled by `--pin-k`). Never interactive, never animated.
+ * One sky drawing in a box with the drawing's aspect ratio that always covers the screen (the HTML twin of
+ * `preserveAspectRatio="xMidYMid slice"`). Rings and stars are separate HTML layers, so their drift and twinkle
+ * run on the compositor (transform and opacity only) and never repaint the page.
+ */
+function SkyFieldLayer({ field, className }: { field: SkyField; className: string }) {
+  const { w, h } = field;
+  return (
+    <div
+      className={cn("absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2", className)}
+      style={{ width: `max(100vw, ${((w / h) * 100).toFixed(3)}vh)`, height: `max(100vh, ${((h / w) * 100).toFixed(3)}vw)` }}
+    >
+      {field.rings.map((ring, i) => (
+        <div
+          key={i}
+          className="sky-drift absolute"
+          style={{
+            left: pctOf(ring.cx - ring.r, w),
+            top: pctOf(ring.cy - ring.r, h),
+            width: pctOf(ring.r * 2, w),
+            height: pctOf(ring.r * 2, h),
+            animationDuration: `${ring.turn}s`,
+            animationDirection: ring.reverse ? "reverse" : undefined,
+          }}
+          data-qa="sky-ring"
+        >
+          <svg viewBox={`${-ring.r - 1} ${-ring.r - 1} ${ring.r * 2 + 2} ${ring.r * 2 + 2}`} className="h-full w-full overflow-visible">
+            <g fill="none" stroke="var(--ink)" strokeWidth="1" style={{ strokeOpacity: "var(--arc-o)" }}>
+              <circle r={ring.r} vectorEffect="non-scaling-stroke" />
+              <path d={ringTicks(ring.r)} vectorEffect="non-scaling-stroke" />
+            </g>
+          </svg>
+        </div>
+      ))}
+      <div className="absolute inset-0" style={{ opacity: "var(--pin-k)" }}>
+        {field.stars.map((s, i) => (
+          <i
+            key={i}
+            className="twinkle absolute block rounded-full bg-ink"
+            style={{
+              left: pctOf(s.cx, w),
+              top: pctOf(s.cy, h),
+              width: `${(s.r * 2).toFixed(2)}px`,
+              height: `${(s.r * 2).toFixed(2)}px`,
+              marginLeft: `${(-s.r).toFixed(2)}px`,
+              marginTop: `${(-s.r).toFixed(2)}px`,
+              opacity: s.o,
+              animationDuration: `${s.dur}s`,
+              animationDelay: `${s.delay}s`,
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The fixed, full-bleed sky: two whisper astrolabe rings with fine degree ticks (`--arc-o`) that turn once every
+ * 150–180s around their off-screen centres, and eighteen pinpoint stars that breathe out of step (0.18–0.52,
+ * scaled down in light mode by `--pin-k`). Never interactive; perfectly still under reduced motion.
  */
 export function SkyLayer() {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" data-qa="sky">
-      <svg className="absolute inset-0 hidden h-full w-full sm:block" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
-        <g fill="none" stroke="var(--ink)" strokeWidth="1" style={{ strokeOpacity: "var(--arc-o)" }}>
-          <circle cx={518} cy={1170} r={918} />
-          <circle cx={1397} cy={36} r={270} />
-        </g>
-        <g style={{ opacity: "var(--pin-k)" }}>
-          {WIDE_STARS.map((s, i) => (
-            <circle key={i} cx={s.cx} cy={s.cy} r={s.r} fill="var(--ink)" fillOpacity={s.o} />
-          ))}
-        </g>
-      </svg>
-      <svg className="absolute inset-0 h-full w-full sm:hidden" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
-        <g fill="none" stroke="var(--ink)" strokeWidth="1" style={{ strokeOpacity: "var(--arc-o)" }}>
-          <circle cx={58} cy={861} r={523} />
-          <circle cx={410} cy={17} r={203} />
-        </g>
-        <g style={{ opacity: "var(--pin-k)" }}>
-          {NARROW_STARS.map((s, i) => (
-            <circle key={i} cx={s.cx} cy={s.cy} r={s.r} fill="var(--ink)" fillOpacity={s.o} />
-          ))}
-        </g>
-      </svg>
+      <SkyFieldLayer field={WIDE} className="hidden sm:block" />
+      <SkyFieldLayer field={NARROW} className="sm:hidden" />
     </div>
   );
 }
@@ -115,13 +216,20 @@ export function MagnitudeNode({ x, y, k = 1 }: { x: number; y: number; k?: numbe
   );
 }
 
-/** The next lesson: a two-ring reticle whose outer ring breathes (still under reduced motion). */
+/**
+ * The next lesson: a two-ring reticle whose outer ring breathes, with a small gold satellite circling that ring
+ * every 11s (the armillary bead's cousin). Both rest in place under reduced motion.
+ */
 export function Reticle({ x, y, r = 30 }: { x: number; y: number; r?: number }) {
+  const a = (-50 * Math.PI) / 180;
   return (
-    <g aria-hidden>
+    <g aria-hidden data-qa="reticle">
       <circle className="breathe" cx={x} cy={y} r={r} fill="none" stroke="var(--ink)" strokeOpacity=".34" />
       <circle cx={x} cy={y} r={Math.round(r * 0.56)} fill="var(--bg)" stroke="var(--ink)" strokeOpacity=".72" strokeWidth="1.2" />
       <circle cx={x} cy={y} r={r > 27 ? 4.5 : 4} fill="var(--ink)" />
+      <g className="orbit" style={{ transformOrigin: `${x}px ${y}px` }} data-qa="reticle-orbit">
+        <circle cx={+(x + r * Math.cos(a)).toFixed(2)} cy={+(y + r * Math.sin(a)).toFixed(2)} r={2.2} fill="var(--gold)" />
+      </g>
     </g>
   );
 }
