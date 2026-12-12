@@ -3,13 +3,15 @@
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { CustomGlyph } from "@/components/ceramic/CustomGlyph";
 import { CrescentSeedMark, CrescentSunIcon, SkyLayer } from "@/components/observatory/Celestial";
 import { cn } from "@/lib/cn";
 import { SPRING } from "@/lib/motion";
 import { VAULTS_PARKED } from "@/lib/featureFlags";
+import { whisperIn } from "@/lib/routeTransitions";
 import { setTheme, useTheme, type ThemeName } from "@/lib/theme";
+import { useTransitionStore } from "@/lib/transitionStore";
 import { useDevModeStore } from "@/store/devMode";
 
 export type Milestone = 0 | 1 | 2 | 3 | 4;
@@ -75,6 +77,22 @@ export function NavShell({ children, milestone, words, ink, onOpenSettings, devB
   const fullScreenRoute = FULL_SCREEN_ROUTE.test(pathname);
   const hidden = takeover || fullScreenRoute;
   const tabs = TABS.filter((tab) => milestone >= tab.minMilestone);
+  const view = useRef<HTMLDivElement>(null);
+  const lastPath = useRef(pathname);
+
+  // Whisper Crossfade: switching Journey <-> Root Codex fades the main view in with a 6px settle while the header
+  // (and its sliding pill) stays put. Runs before paint, on the view only, and leaves no inline style behind.
+  useLayoutEffect(() => {
+    const from = lastPath.current;
+    lastPath.current = pathname;
+    const fromTab = TABS.find((t) => t.match(from));
+    const toTab = TABS.find((t) => t.match(pathname));
+    if (!fromTab || !toTab || fromTab === toTab) return;
+    useTransitionStore.getState().setIntent("tab");
+    const animation = whisperIn(view.current);
+    if (animation) animation.onfinish = () => useTransitionStore.getState().takeIntent();
+  }, [pathname]);
+
   const countLabel =
     words === null ? undefined : ink === undefined ? `${formatCount.format(words)} words` : `${formatCount.format(words)} words, ${formatCount.format(ink ?? 0)} ink`;
 
@@ -130,7 +148,9 @@ export function NavShell({ children, milestone, words, ink, onOpenSettings, devB
       <main className={cn("min-h-[100dvh]", !hidden && "pt-[76px] pb-[env(safe-area-inset-bottom)] sm:pt-[84px]")}>
         {fullScreenRoute ? null : devBanner}
         {/* Full-screen routes own their layout; a takeover (e.g. an open Vault) keeps the page frame. */}
-        <div className={cn(!fullScreenRoute && "mx-auto w-full max-w-[1440px] px-4 pb-8 sm:px-6 lg:pb-6")}>{children}</div>
+        <div ref={view} className={cn(!fullScreenRoute && "mx-auto w-full max-w-[1440px] px-4 pb-8 sm:px-6 lg:pb-6")} data-qa="main-view">
+          {children}
+        </div>
       </main>
     </NavTakeoverContext.Provider>
   );

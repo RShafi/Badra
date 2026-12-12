@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useStepPresent } from "@/components/lesson/StepPresence";
 
 /**
  * PC keyboard flow (SPEC §3): `Space` = audio, `1`–`9` = pick option/tile, `Enter` = confirm/continue,
@@ -64,7 +65,10 @@ function onKeyDown(event: KeyboardEvent) {
   handler();
 }
 
-export function useLessonKeys(handlers: LessonKeyHandlers, { enabled = true, modal = false } = {}) {
+export function useLessonKeys(handlers: LessonKeyHandlers, { enabled: wanted = true, modal = false } = {}) {
+  // A lesson step gliding out stops hearing keys at once (its replacement already has them).
+  const present = useStepPresent();
+  const enabled = wanted && present;
   const ref = useRef(handlers);
   // A layer takes its place in render order when it turns on (mount, or `enabled` flipping true),
   // so an always-mounted drawer that opens later still sits above the lesson underneath it.

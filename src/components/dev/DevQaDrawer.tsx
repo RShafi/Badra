@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
+import { LESSONS, lessonLabel } from "@/data/mvpCurriculum";
 import { currentClaimableInk, unlockedWordIds } from "@/engine/gameState";
 import { dueWordIds } from "@/engine/warmUp";
 import type { Milestone, UiTier } from "@/engine/gameTypes";
@@ -12,6 +13,7 @@ import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { useNow } from "@/hooks/useNow";
 import { cn } from "@/lib/cn";
 import { useDevMode } from "@/lib/devMode";
+import { useTransitionStore } from "@/lib/transitionStore";
 import { useDevModeStore } from "@/store/devMode";
 import { DEV_CLOCK_STEP_MS, selectUiTier, selectWordCount, useBadraStore } from "@/store/useBadraStore";
 
@@ -66,6 +68,14 @@ export function DevQaDrawer() {
 
   if (!enabled) return null;
 
+  // The ignition replays on the last lesson finished in path order (nothing is saved or changed).
+  const lastDone = [...LESSONS].reverse().find((l) => store.completedLessonIds.includes(l.id)) ?? null;
+  const previewIgnition = () => {
+    if (!lastDone) return;
+    useTransitionStore.getState().markCompleted(lastDone.id);
+    toggle(false);
+    router.push("/");
+  };
   const claimable = now === null ? 0 : currentClaimableInk(store, now);
   const due = now === null ? 0 : dueWordIds(unlockedWordIds(store).map((wordId) => ({ wordId, card: store.unlockedWords[wordId]!.fsrsCard })), now).length;
 
@@ -169,6 +179,18 @@ export function DevQaDrawer() {
                 Simulate 14 days away
               </CeramicButton>
             </div>
+          </section>
+
+          <section className="mb-3" aria-label="Motion">
+            <h3 className="mb-1.5 text-xs font-bold text-ink-muted">Motion</h3>
+            <CeramicButton size="sm" fullWidth onClick={previewIgnition} disabled={!lastDone} data-qa="dev-preview-ignition">
+              Preview Constellation Ignition
+            </CeramicButton>
+            <p className="mt-1.5 text-xs text-ink-muted">
+              {lastDone
+                ? `Replays the return to Journey after finishing Lesson ${lessonLabel(lastDone.id)}. Nothing is saved.`
+                : "Finish a lesson first: the ignition plays on the last one finished."}
+            </p>
           </section>
 
           <section className="mb-3">

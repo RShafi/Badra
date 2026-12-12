@@ -5,6 +5,7 @@ import { createContext, useContext, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 import { SPRING } from "@/lib/motion";
+import { useStepPresent } from "./StepPresence";
 
 /**
  * The lesson runner's slots: the bottom dock's primary button (Back on the left, the step's primary button on
@@ -36,16 +37,18 @@ export function LessonFooterSlotProvider({
  */
 export function FooterAction({ children }: { children: ReactNode }) {
   const ctx = useContext(FooterSlotContext);
+  const present = useStepPresent();
   if (!ctx) return <>{children}</>;
-  if (!ctx.slot) return null;
+  if (!ctx.slot || !present) return null;
   return createPortal(children, ctx.slot);
 }
 
 /** A step's tool for the lesson's top bar (the Root lens pill). Outside a lesson it renders where it is written. */
 export function HeaderAction({ children }: { children: ReactNode }) {
   const ctx = useContext(FooterSlotContext);
+  const present = useStepPresent();
   if (!ctx) return <>{children}</>;
-  if (!ctx.header) return null;
+  if (!ctx.header || !present) return null;
   return createPortal(children, ctx.header);
 }
 
@@ -56,6 +59,7 @@ export function HeaderAction({ children }: { children: ReactNode }) {
  */
 export function FooterFeedback({ correct, children, className }: { correct: boolean; children: ReactNode; className?: string }) {
   const ctx = useContext(FooterSlotContext);
+  const present = useStepPresent();
   const card = (
     <div
       aria-live="polite"
@@ -72,7 +76,7 @@ export function FooterFeedback({ correct, children, className }: { correct: bool
     </div>
   );
   if (!ctx) return card;
-  if (!ctx.feedback) return null;
+  if (!ctx.feedback || !present) return null;
   return createPortal(
     <motion.div initial={{ y: 18, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={SPRING} className="pb-3 [&>div]:shadow-raised">
       {card}

@@ -7,6 +7,7 @@ import { DevModeBar } from "@/components/dev/DevModeBar";
 import { DevQaDrawer } from "@/components/dev/DevQaDrawer";
 import { BoostPill } from "@/components/mastery/BoostPill";
 import { NavShell } from "@/components/nav/NavShell";
+import { TransitionLayer } from "@/components/observatory/TransitionLayer";
 import { SettingsDrawer } from "@/components/nav/SettingsDrawer";
 import { useNow } from "@/hooks/useNow";
 import { setAudioEnabled } from "@/lib/audio";
@@ -63,6 +64,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </NavShell>
       {settingsOpen ? <SettingsDrawer onClose={() => setSettingsOpen(false)} /> : null}
       <DevQaDrawer />
+      <TransitionLayer />
     </MotionConfig>
   );
 }

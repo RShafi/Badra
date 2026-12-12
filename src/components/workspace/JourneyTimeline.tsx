@@ -19,8 +19,9 @@ import { lessonPracticeRoots } from "@/engine/rootMastery";
 import { useElementSize } from "@/hooks/useElementSize";
 import { useTapAudio } from "@/hooks/useTapAudio";
 import { cn } from "@/lib/cn";
-import { SPRING, TAP_SCALE } from "@/lib/motion";
+import { IGNITION, SPRING, TAP_SCALE } from "@/lib/motion";
 import { UI_TEXT } from "@/lib/uiLabels";
+import { DRAW_ON, FocusIn, IgniteArmillary, IgniteStar, useIgnition } from "./Ignition";
 import { CAP_CAPTION, constellationLayout, LABEL, LABEL_W, mobileArcPoints, NODE_R, TEASER_CAPTION, type StageLayout, type StageNode } from "./constellationLayout";
 
 /**
@@ -111,25 +112,31 @@ interface Leg {
   to: Pt;
 }
 
-/** The chart's legs: gold between finished lessons, gold into ink into the next lesson, dashed after. */
-function Legs({ legs, gradId }: { legs: readonly Leg[]; gradId: string }) {
+/** The chart's legs: gold between finished lessons, gold into ink into the next lesson, dashed after. Leg `draw` draws on (ignition). */
+function Legs({ legs, gradId, draw = -1 }: { legs: readonly Leg[]; gradId: string; draw?: number }) {
   return (
     <>
       {legs.map(({ d, a, b, from, to }, i) => {
-        if (a === "done" && b === "done") return <path key={i} d={d} fill="none" stroke="var(--gold)" strokeOpacity=".55" strokeWidth="1.3" data-leg="gold" />;
-        if (a === "done" && (b === "next" || b === "dev"))
-          return (
-            <g key={i} data-leg="handoff">
+        const kind = a === "done" && b === "done" ? "gold" : a === "done" && (b === "next" || b === "dev") ? "handoff" : "dashed";
+        const stroke =
+          kind === "gold"
+            ? { stroke: "var(--gold)", strokeOpacity: 0.55, strokeWidth: 1.3 }
+            : kind === "handoff"
+              ? { stroke: `url(#${gradId}-${i})`, strokeWidth: 1.3 }
+              : { stroke: "var(--ink)", strokeOpacity: 0.3, strokeWidth: 1.2, strokeDasharray: "3 5" };
+        return (
+          <g key={i} data-leg={kind}>
+            {kind === "handoff" ? (
               <defs>
                 <linearGradient id={`${gradId}-${i}`} gradientUnits="userSpaceOnUse" x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]}>
                   <stop offset="0" stopColor="var(--gold)" stopOpacity=".55" />
                   <stop offset="1" stopColor="var(--ink)" stopOpacity=".45" />
                 </linearGradient>
               </defs>
-              <path d={d} fill="none" stroke={`url(#${gradId}-${i})`} strokeWidth="1.3" />
-            </g>
-          );
-        return <path key={i} d={d} fill="none" stroke="var(--ink)" strokeOpacity=".3" strokeWidth="1.2" strokeDasharray="3 5" data-leg="dashed" />;
+            ) : null}
+            {i === draw && kind !== "dashed" ? <motion.path d={d} fill="none" {...stroke} {...DRAW_ON} data-qa="ignite-leg" /> : <path d={d} fill="none" {...stroke} />}
+          </g>
+        );
       })}
     </>
   );
@@ -154,6 +161,18 @@ function glintEnd(seq: readonly LessonAccess[]): number {
 /** The node kind for a lesson's state: gold magnitude, the reticle, or a quiet dot. */
 function LessonDot({ s, x, y, r }: { s: LessonAccess; x: number; y: number; r?: number }) {
   return s === "done" ? <MagnitudeNode x={x} y={y} /> : s === "next" ? <Reticle x={x} y={y} r={r} /> : <QuietNode x={x} y={y} />;
+}
+
+/** A lesson's node, igniting (`lit`) or breathing into focus (`focus`) during the post-lesson ignition. */
+function ChartDot({ s, x, y, r, lit, focus }: { s: LessonAccess; x: number; y: number; r?: number; lit: boolean; focus: boolean }) {
+  if (lit) return <IgniteStar x={x} y={y} r={r} />;
+  if (focus)
+    return (
+      <FocusIn>
+        <LessonDot s={s} x={x} y={y} r={r} />
+      </FocusIn>
+    );
+  return <LessonDot s={s} x={x} y={y} r={r} />;
 }
 
 /** One node's hit target (44px, 64px for Up next and the mini-passage), with a glass tooltip naming the lesson. */
@@ -250,19 +269,36 @@ function ChapterChart({ chapter, status, layout, card }: { chapter: number; stat
   const line =
     card && ri >= 0 ? hairline(pts[ri], isCap(ri) ? NODE_R.cap : nodeR("next") + LABEL.gap + stageNode(seqLessons[ri], "next").labelH, card, cardTop, H) : null;
   const capState = capstone ? status(capstone.id) : "locked";
+  // Post-lesson ignition: the finished node lights up, its outgoing leg draws on, and Up next breathes in.
+  const ignition = useIgnition();
+  const lit = ignition ? seqLessons.findIndex((l) => l.id === ignition.lessonId && status(l.id) === "done") : -1;
 
   return (
-    <div className="absolute inset-0" data-qa="chapter-chart" data-chapter={chapter}>
-      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 overflow-visible" aria-hidden>
-        <Legs legs={legs} gradId={gradId} />
-        {glint ? <Glint d={glint} /> : null}
+    <div className="absolute inset-0" data-qa="chapter-chart" data-chapter={chapter} data-igniting={ignition ? ignition.lessonId : undefined}>
+      <svg key={ignition?.key} width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 overflow-visible" aria-hidden>
+        <Legs legs={legs} gradId={gradId} draw={lit} />
+        {glint && !ignition ? <Glint d={glint} /> : null}
         <path d={subPath(path, capStop + NODE_R.cap + 4, path.total - 8)} fill="none" stroke="var(--ink)" strokeOpacity=".22" strokeWidth="1" strokeDasharray="1 6" data-qa="teaser-path" />
         <circle cx={teaser[0]} cy={teaser[1]} r={6} fill="none" stroke="var(--faint)" strokeDasharray="1.5 2.5" />
         {line ? <path d={line} fill="none" stroke="var(--ink)" strokeOpacity=".2" strokeWidth="1" data-qa="focal-hairline" /> : null}
         {lessons.map((l, i) => (
-          <LessonDot key={l.id} s={seq[i]} x={points[i][0]} y={points[i][1]} />
+          <g key={l.id} data-node={l.id}>
+            <ChartDot s={seq[i]} x={points[i][0]} y={points[i][1]} lit={i === lit} focus={ignition !== null && seq[i] === "next"} />
+          </g>
         ))}
-        {capstone ? <EclipseArmillary x={cap[0]} y={cap[1]} state={armillaryState(capState)} /> : null}
+        {capstone ? (
+          <g data-node={capstone.id}>
+            {lit === lessons.length ? (
+              <IgniteArmillary x={cap[0]} y={cap[1]} />
+            ) : ignition && capState === "next" ? (
+              <FocusIn>
+                <EclipseArmillary x={cap[0]} y={cap[1]} state="open" />
+              </FocusIn>
+            ) : (
+              <EclipseArmillary x={cap[0]} y={cap[1]} state={armillaryState(capState)} />
+            )}
+          </g>
+        ) : null}
       </svg>
 
       {lessons.map((l, i) => (
@@ -359,16 +395,33 @@ export function ChapterArc({ chapter, status }: { chapter: number; status: Statu
   const g = glintEnd(seq);
   const glint = g > 0 ? subPath(path, 0, starts[g] - radius(g) - 2) : null;
   const height = teaser[1] + 56;
+  const ignition = useIgnition();
+  const lit = ignition ? all.findIndex((l) => l.id === ignition.lessonId && status(l.id) === "done") : -1;
   return (
-    <div className="relative" style={{ height }} data-qa="chapter-arc" data-chapter={chapter}>
-      <svg width="120" height={height} className="absolute top-0 left-0 overflow-visible" aria-hidden>
-        <Legs legs={legs} gradId={gradId} />
-        {glint ? <Glint d={glint} /> : null}
+    <div className="relative" style={{ height }} data-qa="chapter-arc" data-chapter={chapter} data-igniting={ignition ? ignition.lessonId : undefined}>
+      <svg key={ignition?.key} width="120" height={height} className="absolute top-0 left-0 overflow-visible" aria-hidden>
+        <Legs legs={legs} gradId={gradId} draw={lit} />
+        {glint && !ignition ? <Glint d={glint} /> : null}
         <path d={subPath(path, starts[all.length - 1] + radius(all.length - 1) + 4, path.total - 8)} fill="none" stroke="var(--ink)" strokeOpacity=".22" strokeDasharray="1 6" />
         <circle cx={teaser[0]} cy={teaser[1]} r={6} fill="none" stroke="var(--faint)" strokeDasharray="1.5 2.5" />
         {all.map((l, i) => {
           const [x, y] = pts[i];
-          return l.kind === "passage" ? <EclipseArmillary key={l.id} x={x} y={y} state={armillaryState(seq[i])} /> : <LessonDot key={l.id} s={seq[i]} x={x} y={y} r={26} />;
+          const focus = ignition !== null && seq[i] === "next";
+          return (
+            <g key={l.id} data-node={l.id}>
+              {l.kind !== "passage" ? (
+                <ChartDot s={seq[i]} x={x} y={y} r={26} lit={i === lit} focus={focus} />
+              ) : i === lit ? (
+                <IgniteArmillary x={x} y={y} />
+              ) : focus ? (
+                <FocusIn>
+                  <EclipseArmillary x={x} y={y} state="open" />
+                </FocusIn>
+              ) : (
+                <EclipseArmillary x={x} y={y} state={armillaryState(seq[i])} />
+              )}
+            </g>
+          );
         })}
       </svg>
       {all.map((l, i) => {
@@ -414,14 +467,30 @@ export function ChapterCluster({ chapter, status, className }: { chapter: number
   const lessons = chapterLessons(chapter);
   const roots = [...new Set(lessons.flatMap((l) => lessonPracticeRoots(l.id)))];
   const pts: Pt[] = lessons.map((_, i) => [8 + i * 22, i % 2 === 0 ? 26 : 12]);
+  // A chapter just closed by its capstone ignites here (the chart has already moved on to the next chapter):
+  // its gold path draws on and the capstone's star lights up at the end.
+  const ignition = useIgnition();
+  const lit = ignition ? lessons.findIndex((l) => l.id === ignition.lessonId) : -1;
   return (
-    <div className={cn("flex flex-col gap-2", className)} data-chapter={chapter} data-state="complete" data-qa="chapter-summary">
+    <div className={cn("flex flex-col gap-2", className)} data-chapter={chapter} data-state="complete" data-qa="chapter-summary" data-igniting={lit >= 0 ? ignition!.lessonId : undefined}>
       <div className="flex items-center gap-3">
-        <svg width={pts[pts.length - 1][0] + 10} height="38" aria-hidden className="shrink-0 overflow-visible">
-          <path d={splinePath(pts)} fill="none" stroke="var(--gold)" strokeOpacity=".55" />
-          {pts.map(([x, y], i) => (
-            <MagnitudeNode key={i} x={x} y={y} k={0.42} />
-          ))}
+        <svg key={lit >= 0 ? ignition!.key : undefined} width={pts[pts.length - 1][0] + 10} height="38" aria-hidden className="shrink-0 overflow-visible">
+          {lit >= 0 ? (
+            <motion.path d={splinePath(pts)} fill="none" stroke="var(--gold)" strokeOpacity={0.55} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: IGNITION.delay, duration: IGNITION.draw, ease: "easeOut" }} data-qa="ignite-leg" />
+          ) : (
+            <path d={splinePath(pts)} fill="none" stroke="var(--gold)" strokeOpacity=".55" />
+          )}
+          {pts.map(([x, y], i) =>
+            i === lit ? (
+              <g key={i} data-node={lessons[i].id}>
+                <IgniteStar x={x} y={y} r={11} k={0.42} />
+              </g>
+            ) : (
+              <g key={i} data-node={lessons[i].id}>
+                <MagnitudeNode x={x} y={y} k={0.42} />
+              </g>
+            ),
+          )}
         </svg>
         <div className="flex items-baseline gap-2.5 whitespace-nowrap">
           <h2 className="text-[15px] font-bold text-ink">{fillTemplate(WORKSPACE_UI.chapter, { n: String(chapter) })}</h2>

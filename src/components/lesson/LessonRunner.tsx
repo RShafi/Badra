@@ -1,7 +1,8 @@
 "use client";
 
+import { AnimatePresence, motion, useIsPresent, useReducedMotion, type Variants } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { CeramicButton, CustomGlyph, ProgressBar, SurfacePlate } from "@/components/ceramic";
 import { LESSON_UI, MASTERY_UI } from "@/data/promptTemplates";
 import { GUIDED_FIRST_CHARMS, LESSONS, LESSONS_BY_ID, lessonLabel } from "@/data/mvpCurriculum";
@@ -25,10 +26,14 @@ import { SessionSignalsContext, type SessionSignals } from "./SessionSignals";
 import { stopAudio } from "@/lib/audio";
 import { VAULTS_PARKED } from "@/lib/featureFlags";
 import { cn } from "@/lib/cn";
+import { EASE_SETTLE, ROUTE_MS, STEP_GLIDE } from "@/lib/motion";
+import { useTransitionStore } from "@/lib/transitionStore";
 import { useBadraStore } from "@/store/useBadraStore";
 import { CopyText } from "./CopyText";
 import { LessonFooterSlotProvider } from "./LessonFooter";
+import { StepPresenceContext } from "./StepPresence";
 import { StepView } from "./StepView";
+import type { ExerciseOutcome } from "./exercises/useChoiceExercise";
 import { useStepQueue } from "./useStepQueue";
 
 interface Summary {
@@ -65,7 +70,77 @@ export function LessonRunner({ lessonId, devPreview = false }: { lessonId: Lesso
     stopAudio();
     setSession((n) => n + 1);
   };
-  return <LessonSession key={session} lessonId={lessonId} devPreview={devPreview} onReplay={replay} />;
+  // Arrival, once per visit (a replay restarts the session in place, without it): Optical Aperture Focus for a
+  // lesson, the Eclipse Reveal glide for a chapter capstone. A calm opacity fade under reduced motion.
+  const reduced = useReducedMotion() ?? false;
+  const [capstone] = useState(() => useTransitionStore.getState().intent === "capstone" || LESSONS_BY_ID[lessonId].kind === "passage");
+  useEffect(() => {
+    useTransitionStore.getState().takeIntent();
+  }, []);
+  const from = reduced ? { opacity: 0 } : capstone ? { opacity: 0, y: 14, scale: 0.97 } : { opacity: 0, scale: 0.97 };
+  const ms = reduced ? ROUTE_MS.reduced : capstone ? ROUTE_MS.capstoneIn : ROUTE_MS.lessonIn;
+  return (
+    <motion.div
+      initial={from}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: ms / 1000, ease: EASE_SETTLE }}
+      data-qa="lesson-stage"
+      data-entrance={capstone ? "eclipse" : "aperture"}
+    >
+      <LessonSession key={session} lessonId={lessonId} devPreview={devPreview} onReplay={replay} />
+    </motion.div>
+  );
+}
+
+type GlideDir = 1 | -1;
+
+/** Tight Directional Glide: forward steps enter from the right and leave to the left (mirrored for Back). */
+function glideVariants(reduced: boolean): Variants {
+  const fade = { duration: ROUTE_MS.reduced / 1000 };
+  return {
+    enter: (dir: GlideDir) => (reduced ? { opacity: 0 } : { opacity: 0, x: STEP_GLIDE.enterX * dir }),
+    center: { opacity: 1, x: 0, transition: reduced ? fade : { duration: STEP_GLIDE.in, ease: EASE_SETTLE } },
+    exit: (dir: GlideDir) =>
+      reduced ? { opacity: 0, transition: fade } : { opacity: 0, x: -STEP_GLIDE.exitX * dir, transition: { duration: STEP_GLIDE.out, ease: EASE_SETTLE } },
+  };
+}
+
+/**
+ * One step (or the wrap-up) on the stage. While it glides out it is an inert ghost: no data hooks, no focus, no
+ * keys, and its dock button, feedback sheet and Root lens are gone (`StepPresenceContext`), so the dock and the
+ * progress bar never move and nothing can act on the step that replaced it.
+ */
+function StepFrame({
+  ref,
+  dir,
+  data,
+  children,
+}: {
+  ref?: Ref<HTMLDivElement>;
+  dir: GlideDir;
+  data?: Record<`data-${string}`, string | number | undefined>;
+  children: ReactNode;
+}) {
+  const present = useIsPresent();
+  const reduced = useReducedMotion() ?? false;
+  return (
+    <StepPresenceContext.Provider value={present}>
+      <motion.div
+        ref={ref}
+        custom={dir}
+        variants={glideVariants(reduced)}
+        initial="enter"
+        animate="center"
+        exit="exit"
+        inert={!present}
+        aria-hidden={present ? undefined : true}
+        className={present ? undefined : "pointer-events-none"}
+        {...(present ? data : undefined)}
+      >
+        {children}
+      </motion.div>
+    </StepPresenceContext.Provider>
+  );
 }
 
 function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId; devPreview: boolean; onReplay: () => void }) {
@@ -206,7 +281,7 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
     );
   }, [queue.done, queue.firstOutcomes, lessonId, lesson.wordIds, start, devPreview]);
 
-  useLessonKeys({ onEscape: () => (summary ? router.push("/learn") : setConfirmExit(true)) });
+  useLessonKeys({ onEscape: () => (summary ? leaveForJourney() : setConfirmExit(true)) });
 
   // Back / Next (Next: replay only): stop any sound first, so nothing plays into the step; it remounts fresh.
   const goBack = () => {
@@ -228,6 +303,24 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
   const replay = start.isReplay && !devPreview;
   const freeNav = start.isReplay || devPreview;
 
+  // Which way the stage glides: forward unless the learner went back (Back or an earlier jump).
+  const [nav, setNav] = useState<{ index: number; dir: GlideDir }>({ index: queue.index, dir: 1 });
+  if (nav.index !== queue.index) setNav({ index: queue.index, dir: queue.index < nav.index ? -1 : 1 });
+  const stepKey = queue.current?.key ?? null;
+  const completeStep = queue.completeStep;
+  const onStepComplete = useMemo(() => (outcome: ExerciseOutcome | null) => (stepKey ? completeStep(stepKey, outcome) : undefined), [stepKey, completeStep]);
+
+  // Leaving a lesson just finished for the Journey arms the Constellation ignition there (once; never for a
+  // replay, a Dev Mode preview or a run that couldn't be saved).
+  const finishedNow = summary !== null && !summary.isReplay && !summary.devPreview && !summary.error;
+  const armIgnition = () => {
+    if (finishedNow) useTransitionStore.getState().markCompleted(lessonId);
+  };
+  const leaveForJourney = () => {
+    armIgnition();
+    router.push("/learn");
+  };
+
   const progress = summary ? queue.total : queue.index;
   const finishLabel = queue.onLastStep ? "Finish" : "Next";
 
@@ -238,7 +331,7 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
         <div className="mx-auto flex h-16 w-full max-w-[780px] items-center gap-3.5 px-4 lg:max-w-[900px] lg:px-5" data-qa="lesson-header">
           <button
             type="button"
-            onClick={() => (summary ? router.push("/learn") : setConfirmExit(true))}
+            onClick={() => (summary ? leaveForJourney() : setConfirmExit(true))}
             aria-label="Exit lesson"
             title="Exit lesson (Esc)"
             data-qa="lesson-exit"
@@ -267,23 +360,28 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
         ) : null}
       </header>
 
-      <main className="mx-auto flex w-full max-w-[780px] flex-1 flex-col justify-center px-4 py-6 lg:max-w-[900px] lg:px-5 lg:py-10" data-lesson={lessonId}>
-        {summary ? (
-          <LessonSummary lessonId={lessonId} summary={summary} onReplay={onReplay} />
-        ) : queue.current ? (
-          <div key={queue.current.key} data-step={queue.current.step.kind} data-step-index={queue.index}>
-            {queue.current.retry ? (
-              <p className="mb-3 text-center text-sm font-semibold text-mut"><CopyText line={LESSON_UI.retry} /></p>
-            ) : null}
-            <CopyScopeProvider value={copyScope}>
-              <LessonFooterSlotProvider slot={footerSlot} feedback={feedbackSlot} header={headerSlot}>
-                <SessionSignalsContext.Provider value={signals}>
-                  <StepView step={queue.current.step} retry={queue.current.retry} onComplete={queue.complete} />
-                </SessionSignalsContext.Provider>
-              </LessonFooterSlotProvider>
-            </CopyScopeProvider>
-          </div>
-        ) : null}
+      {/* `relative`: a step gliding out is lifted out of the flow (popLayout) and positioned against the stage. */}
+      <main className="relative mx-auto flex w-full max-w-[780px] flex-1 flex-col justify-center px-4 py-6 lg:max-w-[900px] lg:px-5 lg:py-10" data-lesson={lessonId}>
+        <AnimatePresence mode="popLayout" initial={false} custom={nav.dir}>
+          {summary ? (
+            <StepFrame key="summary" dir={nav.dir}>
+              <LessonSummary lessonId={lessonId} summary={summary} onReplay={onReplay} onJourney={armIgnition} />
+            </StepFrame>
+          ) : queue.current ? (
+            <StepFrame key={queue.current.key} dir={nav.dir} data={{ "data-step": queue.current.step.kind, "data-step-index": queue.index }}>
+              {queue.current.retry ? (
+                <p className="mb-3 text-center text-sm font-semibold text-mut"><CopyText line={LESSON_UI.retry} /></p>
+              ) : null}
+              <CopyScopeProvider value={copyScope}>
+                <LessonFooterSlotProvider slot={footerSlot} feedback={feedbackSlot} header={headerSlot}>
+                  <SessionSignalsContext.Provider value={signals}>
+                    <StepView step={queue.current.step} retry={queue.current.retry} onComplete={onStepComplete} />
+                  </SessionSignalsContext.Provider>
+                </LessonFooterSlotProvider>
+              </CopyScopeProvider>
+            </StepFrame>
+          ) : null}
+        </AnimatePresence>
         <div ref={spacer} aria-hidden className="shrink-0" data-qa="feedback-room" />
       </main>
 
@@ -399,7 +497,7 @@ function ExitDialog({ onStay, onLeave }: { onStay: () => void; onLeave: () => vo
 }
 
 /** “3 new words added to your library”. */
-function LessonSummary({ lessonId, summary, onReplay }: { lessonId: LessonId; summary: Summary; onReplay: () => void }) {
+function LessonSummary({ lessonId, summary, onReplay, onJourney }: { lessonId: LessonId; summary: Summary; onReplay: () => void; onJourney: () => void }) {
   const router = useRouter();
   const unlockedWords = useBadraStore((s) => s.unlockedWords);
   const lesson = LESSONS_BY_ID[lessonId];
@@ -414,7 +512,14 @@ function LessonSummary({ lessonId, summary, onReplay }: { lessonId: LessonId; su
   // Ink belongs to the Vault game: while it is parked, the wrap-up is about the words only.
   const showInk = !VAULTS_PARKED && !summary.isReplay && !summary.devPreview;
 
-  useLessonKeys({ onEnter: () => router.push(primaryHref) });
+  // Every way back to the Journey from here arms its ignition (`onJourney`).
+  const journeyClick = primaryHref === "/" ? onJourney : undefined;
+  useLessonKeys({
+    onEnter: () => {
+      journeyClick?.();
+      router.push(primaryHref);
+    },
+  });
 
   if (summary.error) {
     return (
@@ -484,7 +589,7 @@ function LessonSummary({ lessonId, summary, onReplay }: { lessonId: LessonId; su
       ) : null}
 
       <div className="flex flex-col gap-2">
-        <CeramicButton href={primaryHref} variant={vaultsUnlocked ? "play" : "learn"} size="lg" fullWidth data-qa="summary-primary">
+        <CeramicButton href={primaryHref} onClick={journeyClick} variant={vaultsUnlocked ? "play" : "learn"} size="lg" fullWidth data-qa="summary-primary">
           {primaryLabel}
           <CustomGlyph name="arrowRight" size={20} />
         </CeramicButton>
@@ -493,7 +598,7 @@ function LessonSummary({ lessonId, summary, onReplay }: { lessonId: LessonId; su
             Replay lesson
           </CeramicButton>
           {primaryHref !== "/" ? (
-            <CeramicButton href="/" variant="neutral" size="lg" fullWidth data-qa="summary-home">
+            <CeramicButton href="/" onClick={onJourney} variant="neutral" size="lg" fullWidth data-qa="summary-home">
               {MASTERY_UI.backHome}
             </CeramicButton>
           ) : (

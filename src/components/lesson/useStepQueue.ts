@@ -30,6 +30,11 @@ export function useStepQueue(steps: readonly LessonStep[], options: { replay?: b
   const [state, setState] = useState<StepQueueState<ExerciseOutcome>>(() => createStepQueue<ExerciseOutcome>(steps, options));
 
   const complete = useCallback((outcome: ExerciseOutcome | null) => setState((q) => queueComplete(q, outcome)), []);
+  /** Completes the step only if it is still the current one (a step gliding out can never complete its successor). */
+  const completeStep = useCallback(
+    (key: string, outcome: ExerciseOutcome | null) => setState((q) => (queueCurrent(q)?.key === key ? queueComplete(q, outcome) : q)),
+    [],
+  );
   const back = useCallback(() => setState((q) => queueBack(q)), []);
   const next = useCallback(() => setState((q) => queueNext(q)), []);
   const jump = useCallback((index: number) => setState((q) => queueJump(q, index)), []);
@@ -42,6 +47,7 @@ export function useStepQueue(steps: readonly LessonStep[], options: { replay?: b
     replay: state.replay,
     firstOutcomes: state.firstOutcomes,
     complete,
+    completeStep,
     back,
     next,
     jump,

@@ -1,7 +1,8 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { IdleRewardCard } from "@/components/home/IdleRewardCard";
 import { NextBossCard } from "@/components/home/NextBossCard";
 import { PracticeVaultCard } from "@/components/home/PracticeVaultCard";
@@ -10,7 +11,7 @@ import { DailyWarmUpModal } from "@/components/lesson/DailyWarmUpModal";
 import { PlacementGate } from "@/components/lesson/PlacementGate";
 import { DailyWarmUpCard } from "@/components/mastery/DailyWarmUpCard";
 import { fillTemplate } from "@/data/copy";
-import { LESSONS, lessonLabel } from "@/data/mvpCurriculum";
+import { isLessonId, LESSONS, LESSONS_BY_ID, lessonLabel } from "@/data/mvpCurriculum";
 import { WORKSPACE_UI } from "@/data/promptTemplates";
 import { lessonAccess } from "@/engine/devAccess";
 import type { GameState } from "@/engine/gameTypes";
@@ -21,7 +22,9 @@ import { resolveWarmUpEntry } from "@/engine/warmUp";
 import { useNow } from "@/hooks/useNow";
 import { cn } from "@/lib/cn";
 import { VAULTS_PARKED } from "@/lib/featureFlags";
-import { SPRING, STAGGER_S } from "@/lib/motion";
+import { prefersReducedMotion, ROUTE_MS, SPRING, STAGGER_S } from "@/lib/motion";
+import { leanIn, pullBackIn, releaseExitBeats, settle } from "@/lib/routeTransitions";
+import { useTransitionStore } from "@/lib/transitionStore";
 import { useDevModeOn } from "@/store/devMode";
 import { useBadraStore } from "@/store/useBadraStore";
 import { CHAPTER_IDS, ChapterArc, ChapterCluster, chapterLessons, ChapterStage, currentChapter, FocalCard, UpNextCard, type Status } from "./JourneyTimeline";
@@ -39,8 +42,28 @@ export function Workspace() {
   const devMode = useDevModeOn();
   const now = useNow();
   const [overlay, setOverlay] = useState<"placement" | "review" | null>(null);
+  const ready = store.hasHydrated && now !== null;
+  const root = useRef<HTMLDivElement>(null);
+  const onLessonLink = useLessonLinkTransition(root);
+  const armed = useTransitionStore((s) => s.justCompletedLessonId);
 
-  if (!store.hasHydrated || now === null) {
+  // Next keeps a visited route alive, so a Journey that leaned in before a lesson is shown again as it was left:
+  // return it to rest before paint, every time it is shown.
+  useLayoutEffect(() => {
+    if (!ready) return;
+    releaseExitBeats();
+    settle(root.current);
+  }, [ready]);
+
+  // Post-Lesson Constellation Ignition: consumed once, on arrival, and cleared at once (a refresh never replays it).
+  // Under reduced motion the finished state simply shows.
+  useEffect(() => {
+    if (!ready || !armed) return;
+    const animate = !prefersReducedMotion();
+    if (useTransitionStore.getState().consumeIgnition(animate) && animate) pullBackIn(root.current);
+  }, [ready, armed]);
+
+  if (!ready) {
     return (
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_clamp(340px,33%,460px)] lg:gap-6" aria-busy="true">
         <div className="min-h-[420px] rounded-2xl glass lg:min-h-[calc(100dvh-108px)]">
@@ -96,7 +119,13 @@ export function Workspace() {
   );
 
   return (
-    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_clamp(340px,33%,460px)] lg:gap-6" data-milestone={m} data-qa="workspace">
+    <div
+      ref={root}
+      onClickCapture={onLessonLink}
+      className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_clamp(340px,33%,460px)] lg:gap-6"
+      data-milestone={m}
+      data-qa="workspace"
+    >
       {/* ---------- Desktop stage ---------- */}
       <section aria-label={WORKSPACE_UI.journeyTitle} className="hidden min-w-0 lg:flex lg:min-h-[calc(100dvh-108px)] lg:flex-col lg:gap-4" data-qa="journey">
         <div className="flex flex-wrap items-start gap-x-12 gap-y-5">
@@ -142,6 +171,48 @@ export function Workspace() {
       {overlay === "review" ? <DailyWarmUpModal onClose={() => setOverlay(null)} /> : null}
     </div>
   );
+}
+
+/** The center of the drawn node for `lessonId` (any visible `data-node` mark), else of the tapped link. */
+function nodeCenter(lessonId: string, link: HTMLElement): { x: number; y: number } {
+  const marks = [...document.querySelectorAll<Element>(`[data-node="${lessonId}"]`)];
+  const r = (marks.find((el) => el.getClientRects().length > 0) ?? link).getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+/**
+ * Optical Aperture Focus / Eclipse Reveal, the Journey's half: a plain tap on any lesson link here (a chart node,
+ * the focal card, the phone quick-start, a finished chapter's drawer) leans the Journey in and dims it for
+ * 100ms (140ms for a capstone, whose gold ring starts spreading from its node), then opens the lesson. Modified
+ * clicks (new tab, etc.), links inside a dialog and reduced motion keep the link's own instant navigation.
+ */
+function useLessonLinkTransition(root: RefObject<HTMLDivElement | null>) {
+  const router = useRouter();
+  const leaving = useRef(false);
+  return (e: MouseEvent<HTMLDivElement>) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = (e.target as Element).closest<HTMLAnchorElement>("a[href^='/learn/']");
+    if (!link || link.target === "_blank" || link.closest("[aria-modal=true]")) return;
+    const id = link.getAttribute("href")!.slice("/learn/".length).split(/[?#]/)[0];
+    if (!isLessonId(id)) return;
+    const capstone = LESSONS_BY_ID[id].kind === "passage";
+    const transitions = useTransitionStore.getState();
+    transitions.setIntent(capstone ? "capstone" : "lesson");
+    if (prefersReducedMotion()) return;
+    e.preventDefault();
+    if (leaving.current) return;
+    leaving.current = true;
+    const ms = capstone ? ROUTE_MS.capstoneExit : ROUTE_MS.lessonExit;
+    if (capstone) {
+      const { x, y } = nodeCenter(id, link);
+      transitions.firePulse(x, y);
+    }
+    leanIn(root.current, ms);
+    window.setTimeout(() => {
+      leaving.current = false;
+      router.push(`/learn/${id}`);
+    }, ms);
+  };
 }
 
 /** The stage's readout: the title, lessons finished, one pill per lesson, and the adaptive quick-start cue. */

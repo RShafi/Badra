@@ -116,6 +116,7 @@ function WarmUpBatch({ onClose, onMore }: { onClose: () => void; onMore: () => v
 
   return (
     <FullScreenOverlay
+      entrance="sheet"
       keys={{ onEnter: result || session.steps.length === 0 ? onClose : undefined }}
       label={MASTERY_UI.warmUp}
       onClose={onClose}
