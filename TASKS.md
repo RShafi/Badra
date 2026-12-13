@@ -479,6 +479,16 @@
   - tsc, eslint, build.
   - Audit on the production build: dark + light at 1440×900, 1280×800 and 390×844, normal and reduced motion, the brief's scenario and the full path. It checks that nothing between the sky and the page draws a border, fill, shadow or blur; label / star / core overlaps from the DOM; filaments and arcs sampled in screen space against every label; galaxy star count and animation (off under reduced motion); the thin scrollbar; lens arcs, receding, the key; a star tap requesting audio; the card docking bottom left; each plate type's spotlight by the grammar; medallions centered with at most one arc and no bars; tilt; the phone lens bar, sheets and Spotlight in the sky.
   - 0 problems.
+- [x] `S12-18` The Atlas and the Observatory Plates removed completely (owner's call; S12-14 to S12-17 are history). The header is back to two tabs, Journey · Root Codex, and `/atlas` is a 404. Removed:
+  - the route, `src/components/atlas/` and `src/engine/plates.ts`;
+  - `ATLAS_UI` / `PLATE_NAMES` and their validator checks;
+  - `TAB_MILESTONE.atlas`;
+  - the saved field `unassistedStoryIds`. `normalizeState` drops it from old saves, so nothing crashes;
+  - the galaxy tokens and Atlas-only CSS (`.sky-ripple`, `.galaxy-*`, `.bridge-glint`, `.thin-scroll`, `.no-scrollbar`);
+  - the phone header tweaks made for a third tab;
+  - `scripts/test-atlas.ts`, and the CLAUDE.md galaxy exception and Atlas test line.
+
+  Checks: validate 0 / 0; unit tests 42 / 132 / 20 / 22; tsc; eslint; build. Playwright, dark + light at 1440×900 and 390×844: two tabs, the active pill moves Journey → Root Codex → Journey, no overflow, `/atlas` returns 404, and there are no console or hydration errors beyond the browser's own 404 resource line.
 
 ## QA & Bug Queue
 - [ ] At 1280×800 the Journey stage grows rather than overlap in two states: a brand-new learner (42px of page scroll, from the tall first-word card) and `L2-1` up next (about 12px). Both fit at 1440×900.
@@ -691,7 +701,7 @@
 - [ ] `QA-47` (owner call, S12) Vowel marks on teaching cards (`VowelCallout`, `VowelPairCard`, the vowel signs in `TeachBeat`) are still emerald. Under the strict rule emerald is only for pattern letters and the live boost; decide whether taught vowel marks turn neutral ink (a one-class change per component).
 - [ ] `QA-48` (found in S12, pre-existing) The lesson crawl flags the `hafiz` clip (1520 ms) as suspiciously long on L2-P and L2-4; no audio changed in S12. Ear-check it.
 
-- [ ] `QA-49` (awaiting sign-off, S12) The Atlas wording (`ATLAS_UI`, `PLATE_NAMES`) and these calls made from the brief:
+- [x] `QA-49` (closed: the Atlas was removed in S12-18; was awaiting sign-off, S12) The Atlas wording (`ATLAS_UI`, `PLATE_NAMES`) and these calls made from the brief:
   - "earned", not "forged": the validator bans "forge" as a game term, so the rail reads "5 of 8 earned" and the filter "Earned".
   - The brief's fixed numbers ("19 words · 5 roots" next to "5 of 8 forged" and "4 of 5 roots · next in 2-4") cannot all be true at once, so every count comes from saved progress. The brief's plate picture is the state after `L2-3` with ʿ-l-m at 3★.
   - Plate rules: Root Awakened = the first root family fully charted; Spaces & Places = the place pattern on 2 roots; Fixed Star = any root's best tier at 3★ (it shows that root's letters); Unassisted Eye = a story's first read with the Root lens never on (replays save nothing, so a re-read can't earn it; it needs the new saved field `unassistedStoryIds`).
@@ -699,9 +709,9 @@
   - Labels are plain ink at rest; role colors and the key appear when a lens or spotlight lights words.
   - The arcs between words are called "arcs" in code and docs; "bridge" is a banned metaphor in copy and never appears on screen.
 - [x] `QA-50` (found and fixed in S12-14) With three tabs, the phone header's live 2× pill sat on top of the Atlas tab (the tab list was 60px short). Fixed by hiding the mark, tightening tab padding and dropping the pill's bolt, on phones and only while the pill runs.
-- [ ] `QA-51` (awaiting sign-off, S12-16) The Atlas galaxy goes beyond the CLAUDE.md sky rule (one `SkyLayer`, about 16 stars, no nebulas): the owner's brief asked for the luminance band, 70 stars and the turning coordinate arcs on the Atlas only. CLAUDE.md now records that exception. The band is a soft sapphire / gold gradient, not a colored cloud.
-- [ ] `QA-52` (open, S12-16) At 1280×800 with all 19 words charted, the sky needs about 80px more than the window, so the page scrolls 49px; the plates rail also scrolls about 50px behind its thin scrollbar. 1440×900 fits at every stage. Labels were kept at 22px rather than shrunk to fit.
-- [ ] `QA-53` (open, S12-16) 18 of the 162 emerald arcs in the layout sweep (every lens, every stage, three chart sizes) still touch a word label's collision box. Each is a one-sample corner of the padded box, or a phone arc passing 3 samples through `maftuh` under the Place lens. No arc enters a root core or root label (tested). Root letters on the chart and the plates are spaced `ك · ت · ب`.
+- [x] `QA-51` (closed: the Atlas was removed in S12-18; was awaiting sign-off, S12-16) The Atlas galaxy goes beyond the CLAUDE.md sky rule (one `SkyLayer`, about 16 stars, no nebulas): the owner's brief asked for the luminance band, 70 stars and the turning coordinate arcs on the Atlas only. CLAUDE.md now records that exception. The band is a soft sapphire / gold gradient, not a colored cloud.
+- [x] `QA-52` (closed: the Atlas was removed in S12-18; was open, S12-16) At 1280×800 with all 19 words charted, the sky needs about 80px more than the window, so the page scrolls 49px; the plates rail also scrolls about 50px behind its thin scrollbar. 1440×900 fits at every stage. Labels were kept at 22px rather than shrunk to fit.
+- [x] `QA-53` (closed: the Atlas was removed in S12-18; was open, S12-16) 18 of the 162 emerald arcs in the layout sweep (every lens, every stage, three chart sizes) still touch a word label's collision box. Each is a one-sample corner of the padded box, or a phone arc passing 3 samples through `maftuh` under the Place lens. No arc enters a root core or root label (tested). Root letters on the chart and the plates are spaced `ك · ت · ب`.
 ## Deferred Backlog (`v0.2+`)
 - [ ] Supabase Auth & cloud sync (swap `src/store/storage.ts` adapter)
 - [ ] Tiered Async Arena (ghost squad JSON snapshots)

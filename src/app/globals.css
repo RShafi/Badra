@@ -73,11 +73,6 @@ html[data-theme="dark"] {
   --scrim: rgba(2, 3, 6, 0.66);
   --play: #e58a63;
   --play-sm: #c96d47;
-  /* The Atlas's galaxy (owner's spec): a midnight-sapphire band with a faint lunar-gold core, fine rings, stars. */
-  --galaxy-band: rgba(36, 62, 120, 0.18);
-  --galaxy-dust: rgba(240, 185, 82, 0.055);
-  --galaxy-ring-o: 0.04;
-  --galaxy-star-k: 1;
 }
 
 html[data-theme="light"] {
@@ -118,10 +113,6 @@ html[data-theme="light"] {
   --scrim: rgba(18, 22, 33, 0.34);
   --play: #c85a38;
   --play-sm: #943f25;
-  --galaxy-band: rgba(168, 110, 10, 0.045);
-  --galaxy-dust: rgba(168, 110, 10, 0.03);
-  --galaxy-ring-o: 0.06;
-  --galaxy-star-k: 0.55;
 }
 
 /*
@@ -369,84 +360,6 @@ html[data-theme] {
   animation: badra-ripple 0.7s ease-out;
 }
 
-/* The Atlas: a tapped word star sends two concentric rings out once (gold, decorative). */
-.sky-ripple {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 34px;
-  height: 34px;
-  margin: -17px 0 0 -17px;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  pointer-events: none;
-  opacity: 0;
-  animation: badra-ripple 0.68s ease-out;
-}
-.sky-ripple-late {
-  animation-delay: 0.16s;
-  animation-fill-mode: backwards;
-}
-
-/* The Atlas galaxy: each micro-star breathes between its own two opacities; the coordinate rings turn in 160s. */
-@keyframes badra-galaxy-twinkle {
-  0%,
-  100% {
-    opacity: var(--lo);
-  }
-  50% {
-    opacity: var(--hi);
-  }
-}
-.galaxy-twinkle {
-  animation: badra-galaxy-twinkle 7s ease-in-out infinite;
-}
-.galaxy-drift {
-  will-change: transform;
-  animation: badra-drift 160s linear infinite;
-}
-
-/* A light glint travels along an emerald pattern arc, then rests before the next pass. */
-@keyframes badra-bridge-glint {
-  0% {
-    stroke-dashoffset: 0.08;
-    opacity: 0;
-  }
-  8% {
-    opacity: 0.9;
-  }
-  52% {
-    opacity: 0.9;
-  }
-  60%,
-  100% {
-    stroke-dashoffset: -1;
-    opacity: 0;
-  }
-}
-.bridge-glint {
-  stroke-dasharray: 0.06 2;
-  stroke-dashoffset: 0.08;
-  opacity: 0;
-  animation: badra-bridge-glint 3.6s ease-in-out infinite both;
-}
-
-/* A quiet scrollbar for inner panels (the plates rail): thin, with a near-invisible thumb and no track. */
-.thin-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklab, var(--ink) 12%, transparent) transparent;
-}
-.thin-scroll::-webkit-scrollbar {
-  width: 6px;
-}
-.thin-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-.thin-scroll::-webkit-scrollbar-thumb {
-  background: color-mix(in oklab, var(--ink) 12%, transparent);
-  border-radius: 999px;
-}
-
 /* A lit astrolabe spoke draws in once when a station is chosen. */
 @keyframes badra-spoke {
   from {
@@ -533,25 +446,13 @@ html[data-theme] {
 @media (prefers-reduced-motion: reduce) {
   .breathe,
   .tap-ripple,
-  .sky-ripple,
-  .galaxy-twinkle,
-  .galaxy-drift,
   .spoke-in,
   .sky-drift,
   .twinkle,
   .orbit {
     animation: none;
   }
-  .glint,
-  .bridge-glint {
+  .glint {
     display: none;
   }
-}
-
-/* A horizontal strip that scrolls without a visible bar (the Atlas lens on the phone). */
-.no-scrollbar {
-  scrollbar-width: none;
-}
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
 }

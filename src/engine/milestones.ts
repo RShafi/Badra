@@ -67,7 +67,7 @@ export function isCharmKindUnlocked(kind: CharmKind, milestone: Milestone): bool
  * Vaults was visible from M0 (before Lesson 1-2 it opens the Practice Vault, nothing saved). Since
  * v0.1.7 the tab is parked (`VAULTS_PARKED` in `src/lib/featureFlags.ts`); `/battle` still works by URL.
  */
-export const TAB_MILESTONE = { home: 0, learn: 0, vaults: 0, roots: 2, atlas: 2 } as const;
+export const TAB_MILESTONE = { home: 0, learn: 0, vaults: 0, roots: 2 } as const;
 
 export const FEATURE_MILESTONE = {
   workbenchStrip: 2,

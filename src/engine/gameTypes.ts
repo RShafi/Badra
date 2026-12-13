@@ -40,11 +40,6 @@ export interface GameState {
   autoPlayDrills: boolean;
   /** Root Mastery tiers, decay inputs and the once-a-day 60-minute 2× Root Mastery Boost (SPEC §13). */
   mastery: MasteryState;
-  /**
-   * Mini-passage stories read for the first time with the Root lens never switched on (the Atlas `Unassisted
-   * Eye` plate). A replay saves nothing, so only a first read counts.
-   */
-  unassistedStoryIds: LessonId[];
   /** Lesson-map version the save's `completedLessonIds` use (`CURRICULUM_VERSION`). */
   curriculumVersion: number;
 }
