@@ -15,7 +15,7 @@ import { HOUR_MS } from "@/engine/idleEconomy";
 import { resolveUiTier } from "@/engine/milestones";
 import { localDateKey } from "@/engine/rootMastery";
 import { applySuggestedCharms } from "@/engine/workbench";
-import { buildDevFixture } from "./devFixtures";
+import { buildDevFixture, buildLessonFixture } from "./devFixtures";
 import { SCHEMA_VERSION, STORAGE_KEY, clearBadraLocalStorage, createLocalStorageRepository, createPersistStorage, migratePersisted, normalizeState } from "./storage";
 
 export type ActionResult = { ok: true } | { ok: false; reason: string };
@@ -57,6 +57,8 @@ interface BadraActions {
 
   dev: {
     jumpToMilestone(milestone: Milestone): void;
+    /** A fresh save with every lesson before `lessonId` finished in order, so it is the active lesson. */
+    jumpToLesson(lessonId: LessonId): void;
     addInk(amount: number): void;
     advanceClock(ms: number): void;
     forceDue(count: number): void;
@@ -164,6 +166,10 @@ export const useBadraStore = create<BadraStore>()(
           jumpToMilestone: (milestone) => {
             const t = Date.now();
             set({ ...buildDevFixture(milestone, t), uiTierOverride: get().uiTierOverride });
+          },
+          jumpToLesson: (lessonId) => {
+            const t = Date.now();
+            set({ ...buildLessonFixture(lessonId, t), uiTierOverride: get().uiTierOverride });
           },
           addInk: (amount) => set({ ink: get().ink + amount }),
           advanceClock: (ms) => {

@@ -1,15 +1,21 @@
 /** Shared content schemas for the vetted MVP pack (SPEC.md §7). Type-only: no Arabic lives here. */
 
-export type RootId = "ktb" | "fth" | "alm" | "hfz" | "nzr";
+export type RootId = "ktb" | "fth" | "alm" | "hfz" | "nzr" | "drs" | "jls" | "dkhl" | "khrj";
 
 export type WordId =
   | "bab" | "kataba" | "kitab" | "katib" | "maktab" | "maktub"
   | "fataha" | "fatih" | "miftah" | "maftuh"
   | "alima" | "alim" | "malam" | "malum"
   | "hafiza" | "hafiz" | "mahfuz"
-  | "nazara" | "nazir" | "minzar" | "manzar";
+  | "nazara" | "nazir" | "minzar" | "manzar"
+  // Chapter 3 (L3-1 … L3-5).
+  | "darasa" | "daris" | "dars" | "madrasa" | "maktaba" | "katiba" | "alima_f"
+  | "jalasa" | "jalis" | "majlis" | "dakhala" | "dakhil" | "madkhal" | "kharaja" | "kharij" | "makhraj";
 
-export type LessonId = "L1-1" | "L1-2" | "L1-3" | "L1-P" | "L2-1" | "L2-2" | "L2-3" | "L2-4" | "L2-P";
+export type LessonId =
+  | "L1-1" | "L1-2" | "L1-3" | "L1-P"
+  | "L2-1" | "L2-2" | "L2-3" | "L2-4" | "L2-P"
+  | "L3-1" | "L3-2" | "L3-3" | "L3-4" | "L3-5" | "L3-P";
 
 export type VaultId = "1-1" | "1-2" | "1-3" | "1-4" | "1-5" | "2-1" | "2-2" | "2-3" | "2-4" | "2-5";
 
@@ -63,7 +69,7 @@ export interface WordEntity {
   lessonId: LessonId;
 }
 
-export type GlueId = "fi" | "min" | "ala" | "hatha" | "wa";
+export type GlueId = "fi" | "min" | "ala" | "hatha" | "wa" | "maa";
 
 export interface GlueWord {
   id: GlueId;
@@ -73,6 +79,11 @@ export interface GlueWord {
   lessonId: LessonId;
   /** Vetted in-phrase variants (e.g. مِنْ → مِنَ before الـ). */
   variants?: readonly string[];
+  /**
+   * File-safe clip ids for the variants, one per variant in the same order (`mina` → `glue_mina`), so a phrase or
+   * story word written in a variant form plays its own clip. A variant without one has no clip.
+   */
+  variantClips?: readonly string[];
 }
 
 /**

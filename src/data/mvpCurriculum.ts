@@ -4,7 +4,8 @@
  */
 import { LETTER_IDS, LETTERS } from "./entities/letters";
 import { MARK_DISPLAY } from "./entities/vowels";
-import type { AcousticDuelId, ExerciseType, GlueId, HarakaFocus, LessonId, PatternId, RootId, WordId } from "./types";
+import { wordsOfRoot } from "./mvpLexicon";
+import type { AcousticDuelId, ExerciseType, GlueId, HarakaFocus, LessonId, PatternId, RootId, WordEntity, WordId } from "./types";
 
 /* ---------- §5: 60s Placement Gate ---------- */
 
@@ -117,7 +118,7 @@ export type LessonKind = "guided" | "standard" | "passage";
 export interface LessonNode {
   id: LessonId;
   order: number;
-  chapter: 1 | 2;
+  chapter: 1 | 2 | 3;
   kind: LessonKind;
   /** Plain-English title (Arabic root letters come from ROOTS via `rootFocus`). */
   title: string;
@@ -353,6 +354,83 @@ export const LESSONS: readonly LessonNode[] = [
     },
     inkReward: 60,
   },
+  /* ---------- Chapter 3 (2026-12-13 brief; lesson copy awaits the owner's review, TASKS QA-55) ---------- */
+  {
+    id: "L3-1", order: 10, chapter: 3, kind: "guided",
+    title: "The Study Root",
+    summary: "Two new letters, dāl and sīn, and a root about studying: he studied, a learner, and a lesson.",
+    approxMinutes: [4, 6],
+    focusLetters: ["د", "س"], rootFocus: "drs",
+    wordIds: ["darasa", "daris", "dars"],
+    gluesIntroduced: [],
+    exercises: ["join_or_break", "root_spotter"],
+    inkReward: 25,
+  },
+  {
+    id: "L3-2", order: 11, chapter: 3, kind: "guided",
+    title: "The Quiet Ending",
+    summary: "A quiet a ending that names places and female people, four new words, and the glue word for “with”.",
+    approxMinutes: [4, 6],
+    focusLetters: ["ة"], focusPatterns: ["mafal", "faail"], rootFocus: "drs",
+    wordIds: ["madrasa", "maktaba", "katiba", "alima_f"],
+    gluesIntroduced: ["maa"],
+    exercises: ["sound_dot_match", "root_spotter"],
+    inkReward: 25,
+  },
+  {
+    id: "L3-3", order: 12, chapter: 3, kind: "guided",
+    title: "The Gathering Hall",
+    summary: "One new letter, jīm, and a root about sitting: he sat, seated, and a hall.",
+    approxMinutes: [4, 6],
+    focusLetters: ["ج"], rootFocus: "jls",
+    wordIds: ["jalasa", "jalis", "majlis"],
+    gluesIntroduced: [],
+    exercises: ["sound_dot_match", "root_spotter"],
+    inkReward: 25,
+  },
+  {
+    id: "L3-4", order: 13, chapter: 3, kind: "guided",
+    title: "Inside the Door",
+    summary: "One new letter, khāʼ, and a root about entering: he entered, inside, and an entrance.",
+    approxMinutes: [4, 6],
+    focusLetters: ["خ"], rootFocus: "dkhl",
+    wordIds: ["dakhala", "dakhil", "madkhal"],
+    gluesIntroduced: [],
+    exercises: ["sound_dot_match", "root_spotter"],
+    inkReward: 25,
+  },
+  {
+    id: "L3-5", order: 14, chapter: 3, kind: "guided",
+    title: "Out Through the Exit",
+    summary: "No new letters: a root about leaving, and the glue word for “from”. He left, outside, and an exit.",
+    approxMinutes: [4, 6],
+    rootFocus: "khrj",
+    wordIds: ["kharaja", "kharij", "makhraj"],
+    gluesIntroduced: ["min"],
+    exercises: ["root_spotter", "phrase_fill"],
+    inkReward: 25,
+  },
+  {
+    id: "L3-P", order: 15, chapter: 3, kind: "passage",
+    title: "Morning at the Library",
+    summary: "A short four-sentence scene that brings Chapter 3 together.",
+    approxMinutes: [3, 4],
+    wordIds: [],
+    gluesIntroduced: [],
+    exercises: ["phrase_fill"],
+    // The owner's four-sentence scene (2026-12-13 brief). Every token is vetted text: a word, a glue word (مَعَ, مِنَ),
+    // or a vetted phrase's الـ form (الدَّارِس, المَكْتَبَة, العَالِمَة, المَجْلِس, الكَاتِب, الكِتَاب). وَ is stored as its
+    // own token, as in vetted phrases; the reader shows it joined (وَدَرَسَ, one clip: `wa_darasa`).
+    story: {
+      sentences: [
+        { text: "دَخَلَ الدَّارِس المَكْتَبَة", english: "The learner entered the library." },
+        { text: "العَالِمَة فِي المَجْلِس مَعَ الكَاتِب", english: "The scholar is in the hall with the writer." },
+        { text: "جَلَسَ الدَّارِس وَ دَرَسَ الكِتَاب", english: "The learner sat and studied the book." },
+        { text: "خَرَجَ الدَّارِس مِنَ المَكْتَبَة مَعَ العَالِمَة", english: "The learner left the library with the scholar." },
+      ],
+    },
+    inkReward: 60,
+  },
 ];
 
 export const LESSON_IDS: readonly LessonId[] = LESSONS.map((l) => l.id);
@@ -363,6 +441,18 @@ export const LESSONS_BY_ID: Readonly<Record<LessonId, LessonNode>> = Object.from
 
 export function isLessonId(value: string): value is LessonId {
   return (LESSON_IDS as readonly string[]).includes(value);
+}
+
+/**
+ * A root's home family: its words taught in the chapter where the root first grows (`ك-ت-ب` → its five Chapter 1
+ * words). A later chapter can add words to an older family (Chapter 3's مَكْتَبَة, كَاتِبَة); those extend it once
+ * learned, but never take away a family the learner already completed. Pure.
+ */
+export function rootHomeWords(rootId: RootId): readonly WordEntity[] {
+  const words = wordsOfRoot(rootId);
+  const chapterOf = (w: WordEntity) => LESSONS_BY_ID[w.lessonId]?.chapter ?? 1;
+  const home = Math.min(...words.map(chapterOf));
+  return words.filter((w) => chapterOf(w) === home);
 }
 
 /** Display label without the `L` prefix: `L1-2` → `1-2`. */

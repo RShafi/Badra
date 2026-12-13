@@ -141,7 +141,7 @@ const spec = readFileSync(join(__dirname, "..", "SPEC.md"), "utf8");
 const cells = (line: string) => line.split("|").slice(1, -1).map((c) => c.trim().replace(/^`|`$/g, ""));
 const specWordRows = spec.split(/\r?\n/).filter((l) => /^\| `\w+` \| `(\w+|null)` \|/.test(l)).map(cells);
 
-test("SPEC §7B table parsed: 21 rows", () => assert.equal(specWordRows.length, 21));
+test("SPEC §7B table parsed: 37 rows (21 through Chapter 2, 16 from Chapter 3)", () => assert.equal(specWordRows.length, 37));
 
 test("Lexicon matches SPEC §7B verbatim (every Arabic field, craft cost, target index)", () => {
   for (const row of specWordRows) {
@@ -174,10 +174,13 @@ test("phraseUnvoweled is derived (stripHarakat) and target index aligns across a
   }
 });
 
-test("Pattern words vs Foundational words: 14 / 7; the 9 place / tool / ward words are the Workbench Charms", () => {
-  assert.equal(PATTERN_WORD_IDS.length, 14);
-  assert.deepEqual([...FOUNDATIONAL_IDS].sort(), ["alima", "bab", "fataha", "hafiza", "kataba", "kitab", "nazara"]);
-  const charmWords = WORD_IDS.filter((id) => ["place", "tool", "ward"].includes(WORDS[id].role));
+test("Pattern words vs Foundational words: 25 / 12 (Chapter 3 adds 11 / 5); the 9 Chapter 1–2 place / tool / ward words are the Workbench Charms", () => {
+  assert.equal(PATTERN_WORD_IDS.length, 25);
+  assert.deepEqual([...FOUNDATIONAL_IDS].sort(), ["alima", "bab", "dakhala", "darasa", "dars", "fataha", "hafiza", "jalasa", "kataba", "kharaja", "kitab", "nazara"]);
+  // The Vaults are parked (§11E): Chapter 3's place words are hand tiles, never charms.
+  const vaultEra = (id: WordId) => LESSONS.find((l) => l.id === WORDS[id].lessonId)!.chapter <= 2;
+  const charmWords = WORD_IDS.filter((id) => vaultEra(id) && ["place", "tool", "ward"].includes(WORDS[id].role));
+  assert.equal(charmWords.length, 9);
   assert.deepEqual(CHARMS.map((c) => c.wordId).sort(), [...charmWords].sort());
 });
 
@@ -186,13 +189,13 @@ test("craftInkCost is non-null only on maktub 45, miftah 55, maftuh 55, malam 60
   assert.deepEqual(priced, { maktub: 45, miftah: 55, maftuh: 55, malam: 60, malum: 60 });
 });
 
-test("Every word is taught by exactly the lesson it names; lessons cover 20 of the 21 words (minzar is parked with the Vaults)", () => {
+test("Every word is taught by exactly the lesson it names; lessons cover 36 of the 37 words (minzar is parked with the Vaults)", () => {
   const taught = LESSONS.flatMap((l) => l.wordIds.map((w) => [w, l.id] as const));
-  assert.equal(taught.length, 20);
+  assert.equal(taught.length, 36);
   assert.deepEqual(WORD_IDS.filter((id) => !taught.some(([w]) => w === id)), ["minzar"], "the L2-4 blueprint drops مِنْظَار from the path");
   for (const [w, l] of taught) assert.equal(WORDS[w].lessonId, l, w);
-  assert.deepEqual(LESSON_IDS, ["L1-1", "L1-2", "L1-3", "L1-P", "L2-1", "L2-2", "L2-3", "L2-4", "L2-P"]);
-  assert.deepEqual(LESSONS.map((l) => l.order), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(LESSON_IDS, ["L1-1", "L1-2", "L1-3", "L1-P", "L2-1", "L2-2", "L2-3", "L2-4", "L2-P", "L3-1", "L3-2", "L3-3", "L3-4", "L3-5", "L3-P"]);
+  assert.deepEqual(LESSONS.map((l) => l.order), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
 });
 
 test("Plain-English copy (titles, summaries, glosses) contains no Arabic script", () => {
@@ -213,6 +216,8 @@ test("Passages match SPEC §7C verbatim", () => {
     const p = LESSONS.find((l) => l.id === id)!.passage!.text;
     assert.ok(spec.includes(`\`${p}\``), `${id} passage drifted from SPEC`);
   }
+  // Chapter 3's story (no old passage): every sentence as SPEC §7C lists it.
+  for (const st of LESSONS.find((l) => l.id === "L3-P")!.story!.sentences) assert.ok(spec.includes(`\`${st.text}\``), `L3-P sentence drifted from SPEC: ${st.text}`);
 });
 
 test("Glue words match SPEC §7C", () => {

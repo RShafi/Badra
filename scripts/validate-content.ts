@@ -733,8 +733,9 @@ for (const lessonId of LESSON_IDS) {
 
 /* ---------- Code: no lesson-ID branches ---------- */
 
-const LESSON_ID_LITERAL = /["'`]L[12]-(?:[1-4]|P)[a-z]?["'`]/;
-const LESSON_ID_ANY = /\bL[12]-(?:[1-4]|P)\b/;
+// Every chapter on the path (L1-1 … L3-P and later ones).
+const LESSON_ID_LITERAL = /["'`]L[1-9]-(?:[1-9]|P)[a-z]?["'`]/;
+const LESSON_ID_ANY = /\bL[1-9]-(?:[1-9]|P)\b/;
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
     const p = path.join(dir, f);

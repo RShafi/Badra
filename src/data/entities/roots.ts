@@ -25,6 +25,10 @@ const EMBLEMS: Readonly<Record<RootId, GlyphName>> = {
   alm: "star",
   hfz: "vault",
   nzr: "seed",
+  drs: "learn",
+  jls: "home",
+  dkhl: "lock",
+  khrj: "arrowRight",
 };
 
 function latinOf(letters: readonly string[]): string {

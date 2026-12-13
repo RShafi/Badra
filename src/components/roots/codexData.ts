@@ -5,8 +5,8 @@
  */
 import { PATTERN_ENTITIES } from "@/data/entities/patterns";
 import { LESSON_MANIFESTS } from "@/data/lessons";
-import { LESSONS, LESSONS_BY_ID } from "@/data/mvpCurriculum";
-import { wordsOfRoot } from "@/data/mvpLexicon";
+import { LESSONS, LESSONS_BY_ID, rootHomeWords } from "@/data/mvpCurriculum";
+import { ROOT_IDS, wordsOfRoot } from "@/data/mvpLexicon";
 import { CODEX_UI } from "@/data/promptTemplates";
 import type { CopyLine } from "@/data/copy";
 import type { LessonId, PatternId, RootId, WordEntity, WordId } from "@/data/types";
@@ -45,6 +45,16 @@ export function wordGloss(word: WordEntity): CopyLine {
   return stacks().glosses[word.id] ?? word.english.split(" / ")[0];
 }
 
+/**
+ * The words of a root the Codex shows: its home family (the chapter where the root first grows) always, and a word
+ * a later chapter adds to it (Chapter 3's مَكْتَبَة on ك-ت-ب) only once it is open (`isOpen`: unlocked, or Dev Mode),
+ * so an older family never spoils a later lesson.
+ */
+export function codexWords(rootId: RootId, isOpen: (word: WordEntity) => boolean): WordEntity[] {
+  const home = new Set(rootHomeWords(rootId).map((w) => w.id));
+  return wordsOfRoot(rootId).filter((w) => home.has(w.id) || isOpen(w));
+}
+
 export type SlotId = "action" | "person" | "placeOrTool" | "result";
 
 export interface FamilySlot {
@@ -57,11 +67,14 @@ export interface FamilySlot {
 
 /**
  * A root's family as four slots, one word per pattern: Action (the verb), Person (فَاعِل), Place or Tool
- * (مَفْعَل / مِفْعَال) and Result (مَفْعُول). Every other word of the root is listed under `also`.
+ * (مَفْعَل / مِفْعَال) and Result (مَفْعُول). Every other word of the root is listed under `also`. A word a later
+ * chapter adds to the family is listed only once `isOpen` (see `codexWords`).
  */
-export function familySlots(rootId: RootId): { slots: FamilySlot[]; also: WordEntity[] } {
-  const words = wordsOfRoot(rootId);
-  const pick = (test: (w: WordEntity) => boolean) => words.find(test) ?? null;
+export function familySlots(rootId: RootId, isOpen: (word: WordEntity) => boolean = () => true): { slots: FamilySlot[]; also: WordEntity[] } {
+  const words = codexWords(rootId, isOpen);
+  // The four slots hold the home family; a later chapter's word (مَكْتَبَة next to مَكْتَب) joins `also`.
+  const home = rootHomeWords(rootId);
+  const pick = (test: (w: WordEntity) => boolean) => home.find(test) ?? null;
   const place = pick((w) => w.role === "place");
   const tool = pick((w) => w.role === "tool");
   const third = place ?? tool;
@@ -88,17 +101,22 @@ export function lessonOfWord(word: WordEntity): LessonId | null {
   return LESSONS.find((l) => l.wordIds.includes(word.id))?.id ?? null;
 }
 
-/** A word's place in its family in plain words: Action, Place, Tool or Thing. */
+/** A word's place in its family in plain words: Action, Person, Place, Tool, Result or Thing. */
 export function wordSlotLabel(word: WordEntity): string {
   if (word.role === "tool") return CODEX_UI.slotTool;
   if (word.role === "place") return CODEX_UI.slotPlace;
   if (word.role === "verb") return CODEX_UI.slotAction;
+  if (word.role === "unit") return CODEX_UI.slotPerson;
+  if (word.role === "ward") return CODEX_UI.slotResult;
   return CODEX_UI.slotThing;
 }
 
-/** The chapter a root first grows in (its first word's lesson). */
-export function rootChapter(rootId: RootId): 1 | 2 {
-  const first = wordsOfRoot(rootId)[0];
+/** The chapter a root first grows in (its home family's lesson). */
+export function rootChapter(rootId: RootId): 1 | 2 | 3 {
+  const first = rootHomeWords(rootId)[0];
   const lesson = first?.lessonId ? LESSONS_BY_ID[first.lessonId] : undefined;
   return lesson?.chapter ?? 1;
 }
+
+/** The chapters the Codex index groups its roots under, in path order. */
+export const CODEX_CHAPTERS: readonly (1 | 2 | 3)[] = [...new Set(ROOT_IDS.map(rootChapter))].sort((a, b) => a - b);

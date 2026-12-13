@@ -2,8 +2,8 @@
  * Idle Ink economy (SPEC §6). Pure timestamp-delta math: zero React, zero timers.
  * `now` is always passed in so the dev clock offset and tests stay deterministic.
  */
-import { LESSON_REPLAY_INK, LESSONS_BY_ID } from "@/data/mvpCurriculum";
-import { ROOT_IDS, wordsOfRoot } from "@/data/mvpLexicon";
+import { LESSON_REPLAY_INK, LESSONS_BY_ID, rootHomeWords } from "@/data/mvpCurriculum";
+import { ROOT_IDS } from "@/data/mvpLexicon";
 import type { LessonId, WordId } from "@/data/types";
 
 export const HOUR_MS = 60 * 60 * 1000;
@@ -63,8 +63,9 @@ export function totalWordStars(words: Partial<Record<WordId, { starTier: number 
   return Object.values(words).reduce((sum, w) => sum + (w?.starTier ?? 0), 0);
 }
 
+/** Roots whose home family is fully learned (a later chapter's addition never un-completes one). */
 export function completedRootFamilyCount(unlocked: ReadonlySet<WordId>): number {
-  return ROOT_IDS.filter((rootId) => wordsOfRoot(rootId).every((w) => unlocked.has(w.id))).length;
+  return ROOT_IDS.filter((rootId) => rootHomeWords(rootId).every((w) => unlocked.has(w.id))).length;
 }
 
 /** Ceramic Level Upgrade cost: `40 * currentLevel` Ink; null at max level 5. */

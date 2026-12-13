@@ -7,6 +7,7 @@ import { LESSONS, lessonLabel } from "@/data/mvpCurriculum";
 import { currentClaimableInk, unlockedWordIds } from "@/engine/gameState";
 import { dueWordIds } from "@/engine/warmUp";
 import type { Milestone, UiTier } from "@/engine/gameTypes";
+import type { LessonId } from "@/data/types";
 import { HOUR_MS } from "@/engine/idleEconomy";
 import { MINUTE_MS, boostRemainingMs, formatBoostLeft } from "@/engine/rootMastery";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
@@ -76,6 +77,11 @@ export function DevQaDrawer() {
     toggle(false);
     router.push("/");
   };
+  const jumpToLesson = (lessonId: LessonId) => {
+    store.dev.jumpToLesson(lessonId);
+    toggle(false);
+    router.push("/");
+  };
   const claimable = now === null ? 0 : currentClaimableInk(store, now);
   const due = now === null ? 0 : dueWordIds(unlockedWordIds(store).map((wordId) => ({ wordId, card: store.unlockedWords[wordId]!.fsrsCard })), now).length;
 
@@ -142,6 +148,18 @@ export function DevQaDrawer() {
                   M{m}
                 </CeramicButton>
               ))}
+            </div>
+          </section>
+
+          <section className="mb-3" aria-label="Jump along the path">
+            <h3 className="mb-1.5 text-xs font-bold text-ink-muted">Jump along the path</h3>
+            <div className="flex flex-col gap-1.5">
+              <CeramicButton size="sm" fullWidth onClick={() => jumpToLesson("L3-3")} data-qa="dev-jump-ch3">
+                Jump to Chapter 3 (L3-3)
+              </CeramicButton>
+              <CeramicButton size="sm" fullWidth onClick={() => jumpToLesson("L3-P")} data-qa="dev-jump-l3p">
+                Jump to L3-P Capstone
+              </CeramicButton>
             </div>
           </section>
 

@@ -110,9 +110,14 @@ export function resolveToken(kind: string, id: string | undefined): string {
       return long;
     }
     case "glue": {
-      const glue = GLUE_WORDS[id as GlueId];
+      // `{glue:min}` is the glue word; `{glue:min:1}` its first vetted in-phrase variant (مِنَ before الـ).
+      const [glueId, variant] = (id ?? "").split(":");
+      const glue = GLUE_WORDS[glueId as GlueId];
       if (!glue) throw new Error(`copy: unknown glue token "${id}"`);
-      return glue.text;
+      if (variant === undefined) return glue.text;
+      const text = glue.variants?.[Number(variant) - 1];
+      if (!text) throw new Error(`copy: unknown glue variant "${id}"`);
+      return text;
     }
     case "root": {
       const root = ROOTS[id as RootId];

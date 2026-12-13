@@ -19,7 +19,7 @@ import { PATTERN_ENTITIES, wordLetterRoles } from "@/data/entities/patterns";
 import { ROOT_ENTITIES } from "@/data/entities/roots";
 import { wordTransliteration } from "@/data/entities/wordRef";
 import { lessonLabel } from "@/data/mvpCurriculum";
-import { ROOT_IDS, ROOTS, wordsOfRoot } from "@/data/mvpLexicon";
+import { ROOT_IDS, ROOTS } from "@/data/mvpLexicon";
 import { CODEX_UI, MASTERY_UI } from "@/data/promptTemplates";
 import type { RootId, WordEntity, WordId } from "@/data/types";
 import type { GameState } from "@/engine/gameTypes";
@@ -35,7 +35,7 @@ import { SPRING, TAP_SCALE } from "@/lib/motion";
 import { useDevModeOn } from "@/store/devMode";
 import { useBadraStore } from "@/store/useBadraStore";
 import { rootLetters } from "@/components/workspace/JourneyTimeline";
-import { familySlots, lessonOfWord, rootChapter, rootSubtitle, wordGloss, wordSlotLabel, type FamilySlot } from "./codexData";
+import { CODEX_CHAPTERS, codexWords, familySlots, lessonOfWord, rootChapter, rootSubtitle, wordGloss, wordSlotLabel, type FamilySlot } from "./codexData";
 import { EarlyCraftModal } from "./EarlyCraftModal";
 import { EverydayWordsShelf } from "./EverydayWordsShelf";
 import { WordInspector } from "./WordInspector";
@@ -56,9 +56,9 @@ function rootStanding(state: GameState, rootId: RootId, now: number) {
   return { points: rm.masteryPoints, tier: rm.currentTier, peak: stored.peakTier, rebound: muscleMemoryActive(stored, now) };
 }
 
-/** First grown word of a family (falls back to the first word). */
+/** First grown word of a family (falls back to the first word of its home family). */
 function defaultWordOf(rootId: RootId, unlocked: GameState["unlockedWords"]): WordId {
-  const words = wordsOfRoot(rootId);
+  const words = codexWords(rootId, (w) => unlocked[w.id] !== undefined);
   return (words.find((w) => unlocked[w.id]) ?? words[0]).id;
 }
 
@@ -136,7 +136,9 @@ export function RootCodex() {
     if (filter === "climbing" && tier >= 3) return false;
     if (!q) return true;
     const root = ROOTS[rootId];
-    const hay = [root.core, ROOT_ENTITIES[rootId].latin, root.letters.join(""), rootSubtitle(rootId) ?? "", ...wordsOfRoot(rootId).map((w) => w.english)]
+    // Meanings of the words the Codex shows (a later chapter's addition only once it is open), the Latin code and the letters.
+    const shown = codexWords(rootId, (w) => devMode || state.unlockedWords[w.id] !== undefined);
+    const hay = [root.core, ROOT_ENTITIES[rootId].latin, root.letters.join(""), rootSubtitle(rootId) ?? "", ...shown.map((w) => w.english)]
       .join(" ")
       .toLowerCase();
     return hay.includes(q) || hay.replace(/[-\s]/g, "").includes(q.replace(/[-\s·]/g, ""));
@@ -204,7 +206,7 @@ export function RootCodex() {
 
             <div className="flex flex-1 flex-col gap-1 overflow-y-auto px-2.5 pt-1.5 pb-3">
               {visible.length === 0 ? <p className="px-3 py-6 text-[13.5px] text-mut">{CODEX_UI.noMatch}</p> : null}
-              {([1, 2] as const).map((chapter) => {
+              {CODEX_CHAPTERS.map((chapter) => {
                 const roots = visible.filter((r) => rootChapter(r) === chapter);
                 if (roots.length === 0) return null;
                 return (
@@ -272,7 +274,7 @@ function IndexRow({
   onOpen: () => void;
 }) {
   const root = ROOTS[rootId];
-  const words = wordsOfRoot(rootId);
+  const words = codexWords(rootId, (w) => devMode || state.unlockedWords[w.id] !== undefined);
   const grown = words.filter((w) => state.unlockedWords[w.id]).length;
   const { points, tier, rebound } = rootStanding(state, rootId, now);
   const firstLesson = words.map(lessonOfWord).find((l) => l !== null) ?? null;
@@ -369,8 +371,8 @@ function RootSheet({
   onCraft: (id: WordId) => void;
 }) {
   const { playing, play } = useTapAudio();
-  const { slots, also } = familySlots(rootId);
   const seen = (w: WordEntity) => devMode || state.unlockedWords[w.id] !== undefined;
+  const { slots, also } = familySlots(rootId, seen);
   // The key goes only where a word shows both colors: a patterned word on a station.
   const showsBoth = slots.some((s) => s.word && s.word.pattern && seen(s.word));
   const active = slots.find((s) => s.word?.id === wordId && seen(s.word)) ?? null;

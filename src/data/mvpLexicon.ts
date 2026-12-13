@@ -1,5 +1,6 @@
 /**
- * Vetted MVP lexicon — copied verbatim from SPEC.md §7A–§7C. NEVER invent or edit Arabic here.
+ * Vetted MVP lexicon — copied verbatim from SPEC.md §7A–§7C (Chapter 3's roots, words and phrases since the
+ * 2026-12-13 brief; its drafted phrases await the owner's sign-off, TASKS QA-54). NEVER invent or edit Arabic here.
  * scripts/test-sprint1-engines.ts re-parses SPEC.md and fails on any drift.
  */
 import { stripHarakat } from "@/engine/arabicUtils";
@@ -19,7 +20,7 @@ import type {
   WordId,
 } from "./types";
 
-/* ---------- §7A: 5 Regular Roots ---------- */
+/* ---------- §7A: 9 Regular Roots (5 in Chapters 1–2, 4 in Chapter 3) ---------- */
 
 export const ROOTS: Readonly<Record<RootId, RootEntity>> = {
   ktb: { id: "ktb", letters: ["ك", "ت", "ب"], core: "Write", archetype: "DPS" },
@@ -27,9 +28,13 @@ export const ROOTS: Readonly<Record<RootId, RootEntity>> = {
   alm: { id: "alm", letters: ["ع", "ل", "م"], core: "Know", archetype: "Support" },
   hfz: { id: "hfz", letters: ["ح", "ف", "ظ"], core: "Guard", archetype: "Tank" },
   nzr: { id: "nzr", letters: ["ن", "ظ", "ر"], core: "Watch", archetype: "Scout" },
+  drs: { id: "drs", letters: ["د", "ر", "س"], core: "Study", archetype: "Support" },
+  jls: { id: "jls", letters: ["ج", "ل", "س"], core: "Sit", archetype: "Tank" },
+  dkhl: { id: "dkhl", letters: ["د", "خ", "ل"], core: "Enter", archetype: "Breaker" },
+  khrj: { id: "khrj", letters: ["خ", "ر", "ج"], core: "Leave", archetype: "Scout" },
 };
 
-export const ROOT_IDS: readonly RootId[] = ["ktb", "fth", "alm", "hfz", "nzr"];
+export const ROOT_IDS: readonly RootId[] = ["ktb", "fth", "alm", "hfz", "nzr", "drs", "jls", "dkhl", "khrj"];
 
 /* ---------- Pattern names & UI terms (SPEC §4 terminology table) ---------- */
 
@@ -61,7 +66,7 @@ function defineWord(input: WordInput): WordEntity {
   return { ...input, phraseUnvoweled: stripHarakat(input.phraseVoweled) };
 }
 
-/* ---------- §7B: 21 Vetted Core Words ---------- */
+/* ---------- §7B: 37 Vetted Core Words (21 in Chapters 1–2, 16 in Chapter 3) ---------- */
 
 const WORD_LIST: readonly WordEntity[] = [
   defineWord({
@@ -232,6 +237,136 @@ const WORD_LIST: readonly WordEntity[] = [
     phraseEnglish: "This is a known view",
     craftInkCost: null, lessonId: "L2-4",
   }),
+  /* Chapter 3 (2026-12-13 brief): the words and meanings are the owner's; each context phrase is composed only
+   * from vetted words, glue words and الـ forms (drafted for sign-off, TASKS QA-54), and every token plays a clip. */
+  defineWord({
+    id: "darasa", rootId: "drs", role: "verb",
+    voweled: "دَرَسَ", partial: "دَرَس", unvoweled: "درس", english: "He studied",
+    ttsOverride: "دَرَسَ",
+    phraseVoweled: "دَرَسَ الدَّارِس الكِتَاب", phrasePartial: "دَرَس الدارس الكتاب", phraseTargetIndex: 0,
+    phraseEnglish: "The learner studied the book",
+    craftInkCost: null, lessonId: "L3-1",
+  }),
+  defineWord({
+    id: "daris", rootId: "drs", role: "unit", pattern: "faail",
+    voweled: "دَارِس", partial: "دارِس", unvoweled: "دارس", english: "Learner",
+    ttsOverride: "دَارِس",
+    phraseVoweled: "الدَّارِس فِي المَكْتَب", phrasePartial: "الدارِس في المكتب", phraseTargetIndex: 0,
+    phraseEnglish: "The learner is in the office",
+    craftInkCost: null, lessonId: "L3-1",
+  }),
+  defineWord({
+    id: "dars", rootId: "drs", role: "noun",
+    voweled: "دَرْس", partial: "دَرس", unvoweled: "درس", english: "Lesson",
+    ttsOverride: "دَرْس",
+    phraseVoweled: "دَرَسَ الدَّارِس الدَّرْس", phrasePartial: "درس الدارس الدَرس", phraseTargetIndex: 2,
+    phraseEnglish: "The learner studied the lesson",
+    craftInkCost: null, lessonId: "L3-1",
+  }),
+  defineWord({
+    id: "madrasa", rootId: "drs", role: "place", pattern: "mafal",
+    voweled: "مَدْرَسَة", partial: "مَدرَسَة", unvoweled: "مدرسة", english: "School",
+    ttsOverride: "مَدْرَسَة",
+    phraseVoweled: "الدَّارِس فِي المَدْرَسَة", phrasePartial: "الدارس في المَدرَسَة", phraseTargetIndex: 2,
+    phraseEnglish: "The learner is at the school",
+    craftInkCost: null, lessonId: "L3-2",
+  }),
+  defineWord({
+    id: "maktaba", rootId: "ktb", role: "place", pattern: "mafal",
+    voweled: "مَكْتَبَة", partial: "مَكتَبَة", unvoweled: "مكتبة", english: "Library",
+    ttsOverride: "مَكْتَبَة",
+    phraseVoweled: "الكِتَاب فِي المَكْتَبَة", phrasePartial: "الكتاب في المَكتَبَة", phraseTargetIndex: 2,
+    phraseEnglish: "The book is in the library",
+    craftInkCost: null, lessonId: "L3-2",
+  }),
+  defineWord({
+    id: "katiba", rootId: "ktb", role: "unit", pattern: "faail",
+    voweled: "كَاتِبَة", partial: "كاتِبَة", unvoweled: "كاتبة", english: "Writer (female)",
+    ttsOverride: "كَاتِبَة",
+    phraseVoweled: "العَالِمَة كَاتِبَة", phrasePartial: "العالمة كاتِبَة", phraseTargetIndex: 1,
+    phraseEnglish: "The scholar is a writer",
+    craftInkCost: null, lessonId: "L3-2",
+  }),
+  defineWord({
+    id: "alima_f", rootId: "alm", role: "unit", pattern: "faail",
+    voweled: "عَالِمَة", partial: "عالِمَة", unvoweled: "عالمة", english: "Scholar (female)",
+    ttsOverride: "عَالِمَة",
+    phraseVoweled: "العَالِمَة مَعَ الكَاتِب", phrasePartial: "العالِمَة مع الكاتب", phraseTargetIndex: 0,
+    phraseEnglish: "The scholar is with the writer",
+    craftInkCost: null, lessonId: "L3-2",
+  }),
+  defineWord({
+    id: "jalasa", rootId: "jls", role: "verb",
+    voweled: "جَلَسَ", partial: "جَلَس", unvoweled: "جلس", english: "He sat",
+    ttsOverride: "جَلَسَ",
+    phraseVoweled: "جَلَسَ الدَّارِس وَ دَرَسَ الكِتَاب", phrasePartial: "جَلَس الدارس و درس الكتاب", phraseTargetIndex: 0,
+    phraseEnglish: "The learner sat and studied the book",
+    craftInkCost: null, lessonId: "L3-3",
+  }),
+  defineWord({
+    id: "jalis", rootId: "jls", role: "unit", pattern: "faail",
+    voweled: "جَالِس", partial: "جالِس", unvoweled: "جالس", english: "Seated",
+    ttsOverride: "جَالِس",
+    phraseVoweled: "الكَاتِب جَالِس فِي المَجْلِس", phrasePartial: "الكاتب جالِس في المجلس", phraseTargetIndex: 1,
+    phraseEnglish: "The writer is seated in the hall",
+    craftInkCost: null, lessonId: "L3-3",
+  }),
+  defineWord({
+    id: "majlis", rootId: "jls", role: "place", pattern: "mafal",
+    voweled: "مَجْلِس", partial: "مَجلِس", unvoweled: "مجلس", english: "Hall",
+    ttsOverride: "مَجْلِس",
+    phraseVoweled: "العَالِمَة فِي المَجْلِس مَعَ الكَاتِب", phrasePartial: "العالمة في المَجلِس مع الكاتب", phraseTargetIndex: 2,
+    phraseEnglish: "The scholar is in the hall with the writer",
+    craftInkCost: null, lessonId: "L3-3",
+  }),
+  defineWord({
+    id: "dakhala", rootId: "dkhl", role: "verb",
+    voweled: "دَخَلَ", partial: "دَخَل", unvoweled: "دخل", english: "He entered",
+    ttsOverride: "دَخَلَ",
+    phraseVoweled: "دَخَلَ الدَّارِس المَكْتَبَة", phrasePartial: "دَخَل الدارس المكتبة", phraseTargetIndex: 0,
+    phraseEnglish: "The learner entered the library",
+    craftInkCost: null, lessonId: "L3-4",
+  }),
+  defineWord({
+    id: "dakhil", rootId: "dkhl", role: "unit", pattern: "faail",
+    voweled: "دَاخِل", partial: "داخِل", unvoweled: "داخل", english: "Inside",
+    ttsOverride: "دَاخِل",
+    phraseVoweled: "الكِتَاب دَاخِل المَكْتَب", phrasePartial: "الكتاب داخِل المكتب", phraseTargetIndex: 1,
+    phraseEnglish: "The book is inside the office",
+    craftInkCost: null, lessonId: "L3-4",
+  }),
+  defineWord({
+    id: "madkhal", rootId: "dkhl", role: "place", pattern: "mafal",
+    voweled: "مَدْخَل", partial: "مَدخَل", unvoweled: "مدخل", english: "Entrance",
+    ttsOverride: "مَدْخَل",
+    phraseVoweled: "الدَّارِس فِي مَدْخَل المَكْتَبَة", phrasePartial: "الدارس في مَدخَل المكتبة", phraseTargetIndex: 2,
+    phraseEnglish: "The learner is at the library entrance",
+    craftInkCost: null, lessonId: "L3-4",
+  }),
+  defineWord({
+    id: "kharaja", rootId: "khrj", role: "verb",
+    voweled: "خَرَجَ", partial: "خَرَج", unvoweled: "خرج", english: "He left",
+    ttsOverride: "خَرَجَ",
+    phraseVoweled: "خَرَجَ الدَّارِس مِنَ المَكْتَبَة مَعَ العَالِمَة", phrasePartial: "خَرَج الدارس من المكتبة مع العالمة", phraseTargetIndex: 0,
+    phraseEnglish: "The learner left the library with the scholar",
+    craftInkCost: null, lessonId: "L3-5",
+  }),
+  defineWord({
+    id: "kharij", rootId: "khrj", role: "unit", pattern: "faail",
+    voweled: "خَارِج", partial: "خارِج", unvoweled: "خارج", english: "Outside",
+    ttsOverride: "خَارِج",
+    phraseVoweled: "الدَّارِس خَارِج المَدْرَسَة", phrasePartial: "الدارس خارِج المدرسة", phraseTargetIndex: 1,
+    phraseEnglish: "The learner is outside the school",
+    craftInkCost: null, lessonId: "L3-5",
+  }),
+  defineWord({
+    id: "makhraj", rootId: "khrj", role: "place", pattern: "mafal",
+    voweled: "مَخْرَج", partial: "مَخرَج", unvoweled: "مخرج", english: "Exit",
+    ttsOverride: "مَخْرَج",
+    phraseVoweled: "خَرَجَ الدَّارِس مِنْ مَخْرَج المَكْتَبَة", phrasePartial: "خرج الدارس من مَخرَج المكتبة", phraseTargetIndex: 3,
+    phraseEnglish: "The learner left by the library exit",
+    craftInkCost: null, lessonId: "L3-5",
+  }),
 ];
 
 export const WORD_IDS: readonly WordId[] = WORD_LIST.map((w) => w.id);
@@ -248,10 +383,10 @@ export function isPatternRole(role: WordEntity["role"]): role is PatternRole {
   return role === "unit" || role === "tool" || role === "place" || role === "ward";
 }
 
-/** The 14 derived pattern words that become Battle Bench tiles. */
+/** The derived pattern words (14 in Chapters 1–2, 11 in Chapter 3). The parked Vault's charms stay the 9 in `CHARMS`. */
 export const PATTERN_WORD_IDS: readonly WordId[] = WORD_LIST.filter((w) => isPatternRole(w.role)).map((w) => w.id);
 
-/** The 7 Foundational Words (verb / noun): Root Garden only, never the Bench. */
+/** The Foundational Words (verb / noun): 7 in Chapters 1–2, 5 in Chapter 3. */
 export const FOUNDATIONAL_IDS: readonly WordId[] = WORD_LIST.filter((w) => !isPatternRole(w.role)).map((w) => w.id);
 
 export function wordsOfRoot(rootId: RootId): readonly WordEntity[] {
@@ -262,13 +397,15 @@ export function wordsOfRoot(rootId: RootId): readonly WordEntity[] {
 
 export const GLUE_WORDS: Readonly<Record<GlueId, GlueWord>> = {
   fi: { id: "fi", text: "فِي", english: "in", lessonId: "L1-2" },
-  min: { id: "min", text: "مِنْ", english: "from", lessonId: "L2-4", variants: ["مِنَ"] },
+  // Taught in L3-5 (the L2-4 brief dropped it). Before الـ it is written مِنَ, with its own clip (`glue_mina`).
+  min: { id: "min", text: "مِنْ", english: "from", lessonId: "L3-5", variants: ["مِنَ"], variantClips: ["mina"] },
   ala: { id: "ala", text: "عَلَى", english: "on", lessonId: "L1-P" },
   hatha: { id: "hatha", text: "هٰذَا", english: "this", lessonId: "L1-P" },
   wa: { id: "wa", text: "وَ", english: "and", lessonId: "L2-1" },
+  maa: { id: "maa", text: "مَعَ", english: "with", lessonId: "L3-2" },
 };
 
-export const GLUE_IDS: readonly GlueId[] = ["fi", "min", "ala", "hatha", "wa"];
+export const GLUE_IDS: readonly GlueId[] = ["fi", "min", "ala", "hatha", "wa", "maa"];
 
 /**
  * The definite-article prefix (introduced in L1-2). Not a standalone Everyday Words chip. `tts` is the
@@ -331,7 +468,7 @@ export const EAR_CONTRASTS: Readonly<Record<EarContrastLetter, EarContrastPair>>
  * the word's own token in a vetted phrase (`definiteForm()`, a pure split). A form that no passage or story
  * clip already covers gets one clip, `al_{wordId}` (`definiteAudioKey()`).
  */
-export const DEFINITE_FORM_WORDS: readonly WordId[] = ["nazir"];
+export const DEFINITE_FORM_WORDS: readonly WordId[] = ["nazir", "daris", "dars", "madrasa", "maktaba", "alima_f", "majlis"];
 
 /* ---------- §8: TTS prosody context (sent to ElevenLabs only; never shown) ---------- */
 

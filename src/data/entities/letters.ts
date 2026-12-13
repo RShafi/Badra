@@ -11,8 +11,10 @@ import { letterIdAudioKey } from "../audioKeys";
 
 export type LetterId =
   | "ba" | "alif" | "kaf" | "ta" | "mim" | "waw" | "fa" | "hha" | "ha" | "ayn" | "lam" | "dha" | "nun" | "ra" | "ya"
+  // Chapter 3: dāl and sīn (L3-1), tāʼ marbūṭa (L3-2), jīm (L3-3) and khāʼ (L3-4).
+  | "dal" | "sin" | "ta_marbuta" | "jim" | "kha"
   // Dot-family siblings, shown on dot cards only (never quizzed as targets, no clip).
-  | "tha" | "jim" | "kha" | "ghayn";
+  | "tha" | "ghayn";
 
 export type DotPosition = "none" | "above" | "below";
 
@@ -146,17 +148,33 @@ const LETTER_LIST: readonly LetterEntity[] = [
     shapeNote: "A curved base with two dots below. At the start or middle of a word it shrinks to a short stroke.",
   }),
   defineLetter({
+    id: "dal", glyph: "د", tts: "دَ", name: "dāl", latin: "d", isShapeShifter: false, dotCount: 0, dotPosition: "none",
+    sound: "d, as in “desk”.",
+    shapeNote: "A small bent shape, like an elbow. It is a non-connecting letter: it never joins the letter after it.",
+  }),
+  defineLetter({
+    id: "sin", glyph: "س", tts: "سَ", name: "sīn", latin: "s", isShapeShifter: true, dotCount: 0, dotPosition: "none",
+    sound: "s, as in “sun”.",
+    shapeNote: "Three small teeth on a wide curved base, with no dots. At the start or middle of a word it keeps its teeth and drops the curved tail.",
+  }),
+  // Always the last letter of a word (it never starts or sits inside one), so it is never asked to join forward.
+  defineLetter({
+    id: "ta_marbuta", glyph: "ة", tts: "ةَ", name: "tāʼ marbūṭa", latin: "a", soundLabel: "quiet a ending", isShapeShifter: false, dotCount: 2, dotPosition: "above",
+    sound: "A quiet “a” at the very end of a word.",
+    shapeNote: "A small round loop with two dots above. It only ever comes at the very end of a word.",
+  }),
+  defineLetter({
     id: "tha", glyph: "ث", tts: null, name: "thāʼ", latin: "th", isShapeShifter: false, dotCount: 3, dotPosition: "above",
     sound: "th, as in “think”.",
     shapeNote: "The same base shape as ب, with three dots above.",
   }),
   defineLetter({
-    id: "jim", glyph: "ج", tts: null, name: "jīm", latin: "j", isShapeShifter: false, dotCount: 1, dotPosition: "below",
+    id: "jim", glyph: "ج", tts: "جَ", name: "jīm", latin: "j", isShapeShifter: false, dotCount: 1, dotPosition: "below",
     sound: "j, as in “jam”.",
     shapeNote: "The same shape as ح, with one dot below.",
   }),
   defineLetter({
-    id: "kha", glyph: "خ", tts: null, name: "khāʼ", latin: "kh", isShapeShifter: false, dotCount: 1, dotPosition: "above",
+    id: "kha", glyph: "خ", tts: "خَ", name: "khāʼ", latin: "kh", soundLabel: "rough kh", isShapeShifter: false, dotCount: 1, dotPosition: "above",
     sound: "A rough “kh”, like the end of Scottish “loch”.",
     shapeNote: "The same shape as ح, with one dot above.",
   }),

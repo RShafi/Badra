@@ -19,8 +19,9 @@ import { rootLetters } from "./JourneyTimeline";
  * The deck's Root mastery list (SPEC §13): each grown root as a fixed-height row anchored to the top of the card
  * with its gold ring (the star tier sits inside it), its letters and core meaning, its stars in words, and a
  * muscle-memory pill when gentle decay has taken it below its peak. Rings fill one after another. With fewer
- * than four roots, a muted line under the list says new ones arrive with lessons. Opens the Root Codex once it
- * is unlocked.
+ * than four roots, a muted line under the list says new ones arrive with lessons; with more than six (Chapter 3
+ * on), each row is one line (ring, letters and meaning, stars) so the deck fits a laptop screen, and on a desktop
+ * a list taller than the deck scrolls inside it. Opens the Root Codex once it is unlocked.
  */
 export function RootMasteryRail({ state, now, devMode, className }: { state: GameState; now: number; devMode: boolean; className?: string }) {
   const codexOpen = devMode || state.milestone >= TAB_MILESTONE.roots;
@@ -28,7 +29,7 @@ export function RootMasteryRail({ state, now, devMode, className }: { state: Gam
   const roots = ROOT_IDS.filter((r) => isRootUnlocked(state, r)).reverse();
 
   return (
-    <section aria-label={WORKSPACE_UI.rootMastery} className={cn("glass flex flex-col rounded-2xl px-4 pt-3 pb-2 sm:px-5", className)} data-qa="root-mastery-rail">
+    <section aria-label={WORKSPACE_UI.rootMastery} className={cn("glass flex flex-col rounded-2xl px-4 pt-3 pb-2 sm:px-5 lg:min-h-0", className)} data-qa="root-mastery-rail">
       <div className="flex min-h-11 items-center justify-between gap-3">
         <h2 className="text-[16.5px] font-bold text-ink">{WORKSPACE_UI.rootMastery}</h2>
         {codexOpen ? (
@@ -46,9 +47,9 @@ export function RootMasteryRail({ state, now, devMode, className }: { state: Gam
         <p className="pb-3 text-sm text-mut">{WORKSPACE_UI.noRootsYet}</p>
       ) : (
         <>
-          <ul className="flex flex-col justify-start" data-qa="root-rail-rows">
+          <ul className="flex flex-col justify-start lg:min-h-0 lg:overflow-y-auto lg:[scrollbar-width:thin]" data-qa="root-rail-rows">
             {roots.map((rootId, i) => (
-              <RootRailRow key={rootId} rootId={rootId} state={state} now={now} index={i} href={codexOpen ? `/roots?root=${rootId}` : null} />
+              <RootRailRow key={rootId} rootId={rootId} state={state} now={now} index={i} href={codexOpen ? `/roots?root=${rootId}` : null} dense={roots.length > DENSE_ROOTS} />
             ))}
           </ul>
           {roots.length < FEW_ROOTS ? (
@@ -64,12 +65,29 @@ export function RootMasteryRail({ state, now, devMode, className }: { state: Gam
 
 /** Below this many roots, a quiet line under the list says more are on the way. */
 const FEW_ROOTS = 4;
+/** Above this many roots, each row is a single line (a smaller ring, the stars beside the meaning). */
+const DENSE_ROOTS = 6;
 
-function RootRailRow({ rootId, state, now, index, href }: { rootId: RootId; state: GameState; now: number; index: number; href: string | null }) {
+function RootRailRow({ rootId, state, now, index, href, dense }: { rootId: RootId; state: GameState; now: number; index: number; href: string | null; dense: boolean }) {
   const stored = state.mastery.roots[rootId] ?? emptyRootMastery();
   const rm = effectiveRoot(stored, now);
   const rebound = muscleMemoryActive(stored, now);
-  const row: ReactNode = (
+  const stars = fillTemplate(MASTERY_UI.starsOf, { tier: String(rm.currentTier) });
+  const row: ReactNode = dense ? (
+    <>
+      <RootRing points={rm.masteryPoints} tier={rm.currentTier} index={index} size={40} />
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-0.5">
+        <span className="flex min-w-0 items-center gap-2.5">
+          <span className="inline-flex items-center leading-[1.7]">
+            <ArabicText className="text-[21px] text-gold">{rootLetters(rootId)}</ArabicText>
+          </span>
+          <span className="truncate text-[14px] font-bold text-ink">{ROOTS[rootId].core}</span>
+        </span>
+        <span className="ml-auto text-[12.5px] whitespace-nowrap text-mut tabular-nums">{stars}</span>
+        {rebound ? <MuscleMemoryPill peak={stored.peakTier} qa="rail-muscle-memory" /> : null}
+      </span>
+    </>
+  ) : (
     <>
       <RootRing points={rm.masteryPoints} tier={rm.currentTier} index={index} size={52} />
       <span className="flex min-w-0 flex-1 flex-col">
@@ -80,13 +98,13 @@ function RootRailRow({ rootId, state, now, index, href }: { rootId: RootId; stat
           <span className="truncate text-[14px] font-bold text-ink">{ROOTS[rootId].core}</span>
         </span>
         <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] text-mut tabular-nums">
-          <span>{fillTemplate(MASTERY_UI.starsOf, { tier: String(rm.currentTier) })}</span>
+          <span>{stars}</span>
           {rebound ? <MuscleMemoryPill peak={stored.peakTier} qa="rail-muscle-memory" /> : null}
         </span>
       </span>
     </>
   );
-  const cls = "flex min-h-[68px] items-center gap-3.5 rounded-xl px-1 py-2.5";
+  const cls = cn("flex items-center rounded-xl px-1", dense ? "min-h-[52px] gap-3 py-1" : "min-h-[68px] gap-3.5 py-2.5");
   return (
     <li data-root={rootId} data-tier={rm.currentTier} className="border-t border-line first:border-t-0">
       {href ? (

@@ -8,6 +8,7 @@
  *   word      `{wordId}`               → ttsOverride
  *   phrase    `{wordId}_phrase`        → phraseVoweled (1★)
  *   glue      `glue_{glueId}`          → glue word text
+ *   glue      `glue_{variantClip}`     → a glue word's vetted in-phrase variant (`glue_mina` → مِنَ before الـ)
  *   article   `al`                     → the article prefix الـ on its own (`DEFINITE_PREFIX.tts`)
  *   duel      `{duelId}_{pair}_{side}` → acoustic-duel syllable
  *   passage   `passage_{lessonId}`     → mini-passage text
@@ -24,7 +25,7 @@
  * or glue word; only the `الـ` forms and other unmatched tokens get their own clip.
  */
 import { splitDefiniteArticle, stripPunctuation, splitArabicTokens } from "@/engine/arabicUtils";
-import { ARTICLE_AUDIO_KEY, contrastAudioKey, duelAudioKey, glueAudioKey, phraseAudioKey, syllableAudioKey, wordAudioKey } from "./audioKeys";
+import { ARTICLE_AUDIO_KEY, contrastAudioKey, duelAudioKey, glueAudioKey, glueVariantAudioKey, phraseAudioKey, syllableAudioKey, wordAudioKey } from "./audioKeys";
 import { LETTERS_WITH_CLIPS, letterByGlyph } from "./entities/letters";
 import { ACOUSTIC_DUELS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_IDS, GLUE_WORDS, PASSAGES, STORIES, WORD_IDS, WORDS, definiteForm } from "./entities/lexicon";
 import { DEFINITE_FORM_WORDS } from "./mvpLexicon";
@@ -62,7 +63,13 @@ function existingTokenKey(token: string): string | null {
   const word = WORD_IDS.find((id) => WORDS[id].voweled === bare);
   if (word) return wordAudioKey(word);
   const glue = GLUE_IDS.find((id) => GLUE_WORDS[id].text === bare);
-  return glue ? glueAudioKey(glue) : null;
+  if (glue) return glueAudioKey(glue);
+  for (const id of GLUE_IDS) {
+    const i = GLUE_WORDS[id].variants?.indexOf(bare) ?? -1;
+    const clip = i >= 0 ? GLUE_WORDS[id].variantClips?.[i] : undefined;
+    if (clip) return glueVariantAudioKey(clip);
+  }
+  return null;
 }
 
 /**
@@ -143,7 +150,13 @@ function buildClips(): AudioClip[] {
     clips.push({ key: wordAudioKey(id), kind: "word", text: w.ttsOverride });
     clips.push({ key: phraseAudioKey(id), kind: "phrase", text: w.phraseVoweled });
   }
-  for (const id of GLUE_IDS) clips.push({ key: glueAudioKey(id), kind: "glue", text: GLUE_WORDS[id].text });
+  for (const id of GLUE_IDS) {
+    const g = GLUE_WORDS[id];
+    clips.push({ key: glueAudioKey(id), kind: "glue", text: g.text });
+    g.variantClips?.forEach((clip, i) => {
+      if (g.variants?.[i]) clips.push({ key: glueVariantAudioKey(clip), kind: "glue", text: g.variants[i] });
+    });
+  }
   clips.push({ key: ARTICLE_AUDIO_KEY, kind: "article", text: DEFINITE_PREFIX.tts });
   for (const duel of Object.values(ACOUSTIC_DUELS)) {
     duel.pairs.forEach((pair, i) => {

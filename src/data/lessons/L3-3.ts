@@ -1,0 +1,143 @@
+import type { LessonManifest } from "./types";
+
+/**
+ * Lesson 3-3: one new letter, ج (the ح shape with one dot underneath), and the root ج-ل-س (sitting). The learner
+ * hears جَلَسَ, جَالِس and مَجْلِس, meets ج, spots it inside جَلَسَ, spells جَلَسَ by ear, deduces جَالِس (person), hears
+ * جَلَسَ against جَالِس, sees ج join the letter after it, deduces مَجْلِس (place; its second vowel is a short i, but
+ * the ma- place pattern holds) and finds its root, then a blind payoff, the phrase جَلَسَ الدَّارِس وَ دَرَسَ الكِتَاب
+ * (وَدَرَسَ joined, as the L3-P story writes it) and the ج-ل-س family. ج's dot family card waits for L3-4, so no
+ * screen here shows خ. Copy written for the 2026-12-13 brief, awaiting the owner's review (TASKS QA-55).
+ */
+export const L3_3: LessonManifest = {
+  id: "L3-3",
+  steps: [
+    // 1. Preview: tap-to-hear tiles; جَالِس and مَجْلِس read "New word" (deduced later). It names the new root.
+    {
+      kind: "preview",
+      words: ["jalasa", "jalis", "majlis"],
+      introducesRoot: "jls",
+      note: "Time for a new {root}: {root:jls}, built around sitting and gathering. Tap each word to hear it.",
+    },
+    // 2. Meet ج: one card, the isolated letter plus its start shape (its copy names it).
+    {
+      kind: "teach_letter",
+      letters: ["jim"],
+      isolatedOnly: true,
+      forms: { jim: ["start", "middle"] },
+      note: "Meet {jim} ({letter:jim}). Tap the letter to hear it.",
+      cards: {
+        jim: "Sounds like the j in jam. It has the same shape as {hha}, with one dot underneath. At the start or middle of a word it drops its tail: {start:jim} / {middle:jim}.",
+      },
+    },
+    // 3. Spot the start-of-word جـ in جَلَسَ (no popover: جَلَسَ is spelled by ear next).
+    {
+      kind: "letter_spot",
+      wordId: "jalasa",
+      letters: ["jim"],
+      joinedTiles: true,
+      note: "Tap the {jim} inside {word:jalasa}.",
+      hint: "Look on the right side of the word for the {hha} shape with one dot underneath.",
+      onCorrect: "Nice—{jim} starts {wordref:jalasa} flat on the line, with its one dot underneath.",
+    },
+    // 4. Build جَلَسَ by ear from its bare letters: sound + meaning only, the spelling shows after the last tile.
+    {
+      kind: "word_build",
+      wordId: "jalasa",
+      tiles: "letters",
+      hideTarget: true,
+      meaning: "He sat",
+      note: "Listen, then fill the slots from right to left.",
+      hint: "Start on the right with {jim}, then {lam}, and finish on the left with {sin}.",
+      onCorrect: "Right—{wordref:jalasa} puts {jim}, {lam} and {sin} together to carry the core idea of sitting.",
+    },
+    // 5. Deduction: كَاتِب and دَارِس above جَالِس (person pattern, new root); the new word stays ink until Check.
+    {
+      kind: "decode_word",
+      wordId: "jalis",
+      compareWith: ["katib", "daris"],
+      plainUntilCheck: true,
+      choices: ["A hall", "Seated", "He sat"],
+      answer: "Seated",
+      fixedOrder: true,
+      note: "Compare {wordref:katib} and {wordref:daris} with {word:jalis}. Same {pattern}, new {root}—what does {word:jalis} mean?",
+      hint: "Look at the {alif} right after the first {root} letter: that {pattern} names the one doing the action.",
+      onCorrect: "Exactly—{wordref:jalis} is the one who sits: someone seated.",
+    },
+    // 6. Sound and sight: جَلَسَ against جَالِس (the long ā), Arabic only until Check.
+    {
+      kind: "vowel_contrast",
+      wordId: "jalis",
+      options: ["jalasa", "jalis"],
+      fixedOrder: true,
+      tapToPlayOnly: true,
+      note: "Listen closely to the first vowel. Which word did you hear?",
+      hint: "Listen for the stretched ā right after {jim} in {wordref:jalis} versus the quick a in {wordref:jalasa}.",
+      onCorrect: "Right—that stretched ā comes from {alif}, turning the action into the one who sits.",
+    },
+    // 7. Connect or break: ج joins the ا after it in جَالِس (only ا then leaves a gap).
+    {
+      kind: "connect_break",
+      wordId: "jalis",
+      position: 0,
+      note: "Look at {wordref:jalis}. Does {jim} join the {alif} after it?",
+      hint: "{jim|Jim} is a connecting letter: it reaches forward into the next letter. Only {alif} leaves the gap after itself.",
+      onCorrect: "Right—{jim} reaches forward into {alif}, and then {alif} leaves its usual gap.",
+    },
+    // 8. Deduction: مَكْتَب and مَعْلَم above مَجْلِس (place pattern); the new word stays ink until Check.
+    {
+      kind: "decode_word",
+      wordId: "majlis",
+      compareWith: ["maktab", "malam"],
+      plainUntilCheck: true,
+      compareGloss: { maktab: "Office" },
+      choices: ["Seated", "He sat", "A hall"],
+      answer: "A hall",
+      fixedOrder: true,
+      note: "Compare {wordref:maktab} and {wordref:malam} with {word:majlis}. What does {word:majlis} mean?",
+      hint: "Look at the {cluster:majlis:0} at the front—just like {wordref:maktab} and {wordref:malam}, it points to a place: here, a place for sitting together.",
+      onCorrect: "Right—{wordref:majlis} is a hall, a place where people sit together. Its second vowel is a short i instead of a, but the ma- place {pattern} is the same.",
+    },
+    // 9. Root spotter on مَجْلِس: مَـ pattern (green), ج ل س the root (gold).
+    {
+      kind: "root_spot",
+      wordId: "majlis",
+      note: "Tap the three {root} letters inside {word:majlis}.",
+      hint: "Skip {cluster:majlis:0} at the front—look for {jim}, {lam} and {sin}.",
+      onCorrect: "Sharp eye—{cluster:majlis:0} is the place {pattern}, and {root:jls} follows right after it.",
+    },
+    // 10. Blind payoff: the ج-ل-س words against د-ر-س and Chapter 2 foils (the FSRS signal for all three).
+    {
+      kind: "payoff",
+      words: ["jalasa", "jalis", "majlis"],
+      foils: ["darasa", "daris", "malam"],
+      tapToPlayOnly: true,
+      note: "Which word did you hear?",
+      roundHints: {
+        jalasa: "Listen for three quick short a sounds after the j: jalasa.",
+        jalis: "Listen for the long ā right after the j: jālis.",
+        majlis: "Listen for ma- at the start, then j: majlis.",
+      },
+      onCorrect: "Nice ear!",
+    },
+    // 11. Phrase payoff: جَلَسَ الدَّارِس وَ دَرَسَ الكِتَاب, with وَدَرَسَ shown joined (its own clip).
+    {
+      kind: "phrase_read",
+      wordId: "jalasa",
+      note: "Read this phrase from right to left. {wa} is written joined to the word after it. Tap any word or hear the whole phrase, then check the English.",
+    },
+    // 12. Wrap-up: the ج-ل-س family as a root-to-family stack.
+    {
+      kind: "family_compare",
+      families: [{ rootId: "jls", wordIds: ["jalasa", "jalis", "majlis"] }],
+      stack: {
+        subtitle: "Sitting · Gathering",
+        rows: {
+          jalasa: { role: "Action", gloss: "He sat" },
+          jalis: { role: "Person", gloss: "Seated" },
+          majlis: { role: "Place pattern", gloss: "A hall" },
+        },
+      },
+      note: "You just grew the {root:jls} family. Next up, the last letter of the {hha} family and a {root} about entering.",
+    },
+  ],
+};

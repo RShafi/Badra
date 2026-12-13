@@ -131,14 +131,15 @@ export function Workspace() {
         <div className="flex flex-wrap items-start gap-x-12 gap-y-5">
           <Readout done={done} total={total} cue={cue} />
           {finished.map((c) => (
-            <ChapterCluster key={c} chapter={c} status={status} className="w-[min(100%,380px)]" />
+            <ChapterCluster key={c} chapter={c} status={status} className="w-[min(100%,340px)]" />
           ))}
         </div>
         <ChapterStage chapter={chapter} status={status} head={chapterHead} card={<FocalCard {...focal} />} />
       </section>
 
       {/* ---------- Deck (desktop) / momentum card (phone) ---------- */}
-      <aside className="flex min-w-0 flex-col gap-4 lg:min-h-[calc(100dvh-108px)]" aria-label="Today">
+      {/* Desktop: the deck fills the screen height and never grows past it (a long root list scrolls inside). */}
+      <aside className="flex min-w-0 flex-col gap-4 lg:h-[calc(100dvh-108px)] lg:min-h-[calc(100dvh-108px)]" aria-label="Today">
         <DailyWarmUpCard entry={warmUp} now={now} next={next} onStart={() => setOverlay("review")} />
         <div className="lg:hidden">
           <UpNextCard {...focal} />

@@ -1,0 +1,129 @@
+import type { LessonManifest } from "./types";
+
+/**
+ * Lesson 3-5: no new letters. The root خ-ر-ج (leaving) pairs خ and ج in one word, and the glue word مِنْ (from) joins
+ * the path, with its light a link before الـ (مِنَ). The learner hears خَرَجَ, خَارِج and مَخْرَج, spots خ and ج inside
+ * خَرَجَ, spells it by ear, deduces خَارِج (person) and places its ا, deduces مَخْرَج (place, the partner of مَدْخَل) and
+ * finds its root, then a blind payoff against د-خ-ل, the phrase خَرَجَ الدَّارِس مِنْ مَخْرَج المَكْتَبَة (it introduces
+ * مِنْ), the phrase خَرَجَ الدَّارِس مِنَ المَكْتَبَة مَعَ العَالِمَة (مِنَ before الـ) and the خ-ر-ج family.
+ * Copy written for the 2026-12-13 brief, awaiting the owner's review (TASKS QA-55).
+ */
+export const L3_5: LessonManifest = {
+  id: "L3-5",
+  steps: [
+    // 1. Preview: tap-to-hear tiles; خَارِج and مَخْرَج read "New word" (deduced later). It names the new root.
+    {
+      kind: "preview",
+      words: ["kharaja", "kharij", "makhraj"],
+      introducesRoot: "khrj",
+      note: "No new letters this time. Your last new {root} in Chapter 3 is {root:khrj}, built around leaving and being outside. Tap each word to hear it.",
+    },
+    // 2. Spot خ and ج inside خَرَجَ: the same shape, dots on opposite sides (no popover: خَرَجَ is spelled next).
+    {
+      kind: "letter_spot",
+      wordId: "kharaja",
+      letters: ["kha", "jim"],
+      joinedTiles: true,
+      note: "This {root} puts {kha} and {jim} in one word. Tap both of them inside {word:kharaja}.",
+      hint: "Both share the {hha} shape. {kha} has its dot on top and starts the word; {jim} has its dot underneath and ends it.",
+      onCorrect: "Nice—{kha} on the right and {jim} on the left: one shape, with the dot on opposite sides.",
+    },
+    // 3. Build خَرَجَ by ear from its bare letters: sound + meaning only, the spelling shows after the last tile.
+    {
+      kind: "word_build",
+      wordId: "kharaja",
+      tiles: "letters",
+      hideTarget: true,
+      meaning: "He left",
+      note: "Listen, then fill the slots from right to left.",
+      hint: "Start on the right with rough {kha}, then {ra}, and finish on the left with {jim}.",
+      onCorrect: "Right—{wordref:kharaja} puts {kha}, {ra} and {jim} together to carry the core idea of leaving.",
+    },
+    // 4. Deduction: دَاخِل and جَالِس above خَارِج (person pattern, new root); the new word stays ink until Check.
+    {
+      kind: "decode_word",
+      wordId: "kharij",
+      compareWith: ["dakhil", "jalis"],
+      plainUntilCheck: true,
+      choices: ["An exit", "Outside", "He left"],
+      answer: "Outside",
+      fixedOrder: true,
+      note: "Compare {wordref:dakhil} and {wordref:jalis} with {word:kharij}. Same {pattern}, new {root}—what does {word:kharij} mean?",
+      hint: "Look at the {alif} right after the first {root} letter. {wordref:dakhil} is the one who has gone in; this word is its opposite.",
+      onCorrect: "Exactly—{wordref:kharij} is the one who has gone out, so it means outside: the opposite of {wordref:dakhil}.",
+    },
+    // 5. Analogy Mirror: place the ا in خَرَجَ to make خَارِج (silent Check; tap to hear it).
+    {
+      kind: "analogy_mirror",
+      from: "kharaja",
+      wordId: "kharij",
+      insert: "alif",
+      tapToPlayOnly: true,
+      note: "Turn {wordref:kharaja} into the word for outside by adding one {pattern} letter.",
+      hint: "Drop {alif} right after {kha} to shift from the action to the one doing it.",
+      onCorrect: "Right—adding {alif} turns the action ({wordref:kharaja}) into {wordref:kharij}.",
+    },
+    // 6. Deduction: مَدْخَل and مَجْلِس above مَخْرَج (place pattern); the new word stays ink until Check.
+    {
+      kind: "decode_word",
+      wordId: "makhraj",
+      compareWith: ["madkhal", "majlis"],
+      plainUntilCheck: true,
+      choices: ["Outside", "He left", "An exit"],
+      answer: "An exit",
+      fixedOrder: true,
+      note: "Compare {wordref:madkhal} and {wordref:majlis} with {word:makhraj}. What does {word:makhraj} mean?",
+      hint: "Look at the {cluster:makhraj:0} at the front—just like {wordref:madkhal}, it points to a place: here, the place where you leave.",
+      onCorrect: "Right—{wordref:makhraj} is the place you go out through: an exit, the partner of {wordref:madkhal}.",
+    },
+    // 7. Root spotter on مَخْرَج: مَـ pattern (green), خ ر ج the root (gold).
+    {
+      kind: "root_spot",
+      wordId: "makhraj",
+      note: "Tap the three {root} letters inside {word:makhraj}.",
+      hint: "Skip {cluster:makhraj:0} at the front—look for {kha}, {ra} and {jim}.",
+      onCorrect: "Sharp eye—{cluster:makhraj:0} is the place {pattern}, and {root:khrj} follows right after it.",
+    },
+    // 8. Blind payoff: the خ-ر-ج words against their د-خ-ل partners (the FSRS signal for all three).
+    {
+      kind: "payoff",
+      words: ["kharaja", "kharij", "makhraj"],
+      foils: ["dakhala", "dakhil", "madkhal"],
+      tapToPlayOnly: true,
+      note: "Which word did you hear?",
+      roundHints: {
+        kharaja: "Listen for the rough kh at the start and three quick short a sounds: kharaja.",
+        kharij: "Listen for the long ā right after the kh: khārij.",
+        makhraj: "Listen for ma- at the start, then the rough kh: makhraj.",
+      },
+      onCorrect: "Nice ear!",
+    },
+    // 9. Phrase payoff: خَرَجَ الدَّارِس مِنْ مَخْرَج المَكْتَبَة. It introduces مِنْ.
+    {
+      kind: "phrase_read",
+      wordId: "makhraj",
+      introduces: { glue: ["min"] },
+      note: "Meet one new glue word: {min} means 'from'. Tap any word or hear the whole phrase, then check the English.",
+    },
+    // 10. A second phrase: before الـ, مِنْ links into the next word with a light a (مِنَ).
+    {
+      kind: "phrase_read",
+      wordId: "kharaja",
+      note: "Before {al}, {min} picks up a light a and becomes {glue:min:1}, so it links smoothly into the next word. Tap any word or hear the whole phrase.",
+    },
+    // 11. Wrap-up: the خ-ر-ج family as a root-to-family stack.
+    {
+      kind: "family_compare",
+      families: [{ rootId: "khrj", wordIds: ["kharaja", "kharij", "makhraj"] }],
+      stack: {
+        subtitle: "Leaving · Outside",
+        rows: {
+          kharaja: { role: "Action", gloss: "He left" },
+          kharij: { role: "Person", gloss: "Outside" },
+          makhraj: { role: "Place pattern", gloss: "An exit" },
+        },
+      },
+      note: "You just grew the {root:khrj} family and finished every new {root} in Chapter 3. Next up, a short morning at the library that uses everything you know.",
+    },
+  ],
+};

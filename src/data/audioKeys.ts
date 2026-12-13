@@ -7,6 +7,8 @@ import type { AcousticDuelId, GlueId, LessonId, WordId } from "./types";
 export const wordAudioKey = (id: WordId) => id;
 export const phraseAudioKey = (id: WordId) => `${id}_phrase`;
 export const glueAudioKey = (id: GlueId) => `glue_${id}`;
+/** A glue word's in-phrase variant, by its clip id (`mina` → `glue_mina`, مِنَ before الـ). */
+export const glueVariantAudioKey = (clipId: string) => `glue_${clipId}`;
 export const duelAudioKey = (duel: AcousticDuelId, pair: number, side: 0 | 1) => `${duel}_${pair}_${side}`;
 export const passageAudioKey = (lessonId: LessonId) => `passage_${lessonId}`;
 export const sentenceAudioKey = (lessonId: LessonId, sentence: number) => `passage_${lessonId}_s${sentence}`;

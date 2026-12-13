@@ -1,7 +1,8 @@
 /**
  * Glossary — the single source of truth for every Arabic term the app names in English copy (fatha,
- * kasra, damma, sukun, alif, waw, ya, the taught consonants ba, ta, kaf, mim, fa, ḥa, ʿayn, lam and ẓa, root, pattern, and the
- * prefix الـ and the glue words فِي, هٰذَا and وَ, which are named by their own vetted Arabic). Copy lines name a term with a `{termId}` token
+ * kasra, damma, sukun, alif, waw, ya, the taught consonants ba, ta, kaf, mim, fa, ḥa, ʿayn, lam, ẓa, nun, ra and
+ * (Chapter 3) dal, sin, tāʼ marbūṭa, jim and kha, root, pattern, and the prefix الـ and the glue words فِي, هٰذَا, وَ, مَعَ
+ * and مِنْ, which are named by their own vetted Arabic). Copy lines name a term with a `{termId}` token
  * (shows `displayName`) or `{termId|label}` (shows `label`, e.g. `{root|roots}`), and the lesson UI
  * renders it as a dotted-underline term that opens this entry (`GlossaryTerm`).
  *
@@ -21,7 +22,11 @@ import { LETTERS } from "./letters";
 import { PATTERN_ENTITIES } from "./patterns";
 import { MARK_DISPLAY, SUKUN_DISPLAY, VOWEL_PAIRS, exampleAudioKey, exampleText } from "./vowels";
 
-export const GLOSSARY_IDS = ["fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "fa", "hha", "ayn", "lam", "dha", "nun", "ra", "root", "pattern", "al", "fi", "hatha", "wa"] as const;
+export const GLOSSARY_IDS = [
+  "fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "fa", "hha", "ayn", "lam", "dha", "nun", "ra",
+  "dal", "sin", "tamarbuta", "jim", "kha",
+  "root", "pattern", "al", "fi", "hatha", "wa", "maa", "min",
+] as const;
 export type GlossaryId = (typeof GLOSSARY_IDS)[number];
 
 /** A concrete example: vetted Arabic, optionally inside a vetted word, with a transliteration or meaning. */
@@ -225,6 +230,55 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     audioKey: letterIdAudioKey("ra"),
     audioOf: "letter",
   },
+  // Chapter 3 letters. Each example is a word the lesson shows in plain view (never a word it asks the learner to
+  // deduce or spell by ear) and uses only letters taught by then.
+  {
+    id: "dal",
+    displayName: "dal",
+    arabicSymbol: LETTERS.dal.glyph,
+    shortDef: "Sounds like the d in desk. Like {letter:alif}, it never joins the letter after it.",
+    example: { arabic: [WORDS.dars.voweled], caption: "dars (a lesson)", wordIds: ["dars"] },
+    audioKey: letterIdAudioKey("dal"),
+    audioOf: "letter",
+  },
+  {
+    id: "sin",
+    displayName: "sin",
+    arabicSymbol: LETTERS.sin.glyph,
+    shortDef: "Sounds like the s in sun: three small teeth on a curved base. It joins the letter after it.",
+    example: { arabic: [WORDS.dars.voweled], caption: "dars (a lesson)", wordIds: ["dars"] },
+    audioKey: letterIdAudioKey("sin"),
+    audioOf: "letter",
+  },
+  {
+    id: "tamarbuta",
+    displayName: "tāʼ marbūṭa",
+    arabicSymbol: LETTERS.ta_marbuta.glyph,
+    shortDef: "A small loop with two dots on top that only ever ends a word. You say it as a soft a.",
+    // مَكْتَبَة is L3-2's first deduction, so the example is عَالِمَة, which L3-2 builds in plain view.
+    example: { arabic: [WORDS.alima_f.voweled], caption: "ʿālima (a female scholar)", wordIds: ["alima_f"] },
+    audioKey: letterIdAudioKey("ta_marbuta"),
+    audioOf: "letter",
+  },
+  {
+    id: "jim",
+    displayName: "jim",
+    arabicSymbol: LETTERS.jim.glyph,
+    shortDef: "Sounds like the j in jam. The same shape as {letter:hha}, with one dot underneath.",
+    // جَلَسَ is met and spelled in plain view in L3-3; جَالِس / مَجْلِس are its deductions, never examples.
+    example: { arabic: [WORDS.jalasa.voweled], caption: "jalasa (he sat)", wordIds: ["jalasa"] },
+    audioKey: letterIdAudioKey("jim"),
+    audioOf: "letter",
+  },
+  {
+    id: "kha",
+    displayName: "kha",
+    arabicSymbol: LETTERS.kha.glyph,
+    shortDef: "A rough kh: start from {letter:hha} and lift the back of your tongue so the air scrapes through. One dot on top.",
+    example: { arabic: [WORDS.dakhala.voweled], caption: "dakhala (he entered)", wordIds: ["dakhala"] },
+    audioKey: letterIdAudioKey("kha"),
+    audioOf: "letter",
+  },
   {
     id: "root",
     displayName: "root",
@@ -283,6 +337,28 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     // وَ الكَاتِب is the end of عَلِمَ's vetted phrase.
     example: { arabic: [phraseSlice("alima", 2, 3)], caption: "and the writer" },
     audioKey: glueAudioKey("wa"),
+    audioOf: "letter",
+  },
+  {
+    id: "maa",
+    displayName: GLUE_WORDS.maa.text,
+    englishName: "maʿa",
+    arabicSymbol: GLUE_WORDS.maa.text,
+    shortDef: "A common glue word meaning 'with'.",
+    // مَعَ الكَاتِب is the end of عَالِمَة's vetted phrase.
+    example: { arabic: [phraseSlice("alima_f", 1, 2)], caption: "with the writer" },
+    audioKey: glueAudioKey("maa"),
+    audioOf: "letter",
+  },
+  {
+    id: "min",
+    displayName: GLUE_WORDS.min.text,
+    englishName: "min",
+    arabicSymbol: GLUE_WORDS.min.text,
+    shortDef: "A common glue word meaning 'from'. Before the article it links in with a light a.",
+    // مِنْ مَخْرَج is the middle of مَخْرَج's vetted phrase.
+    example: { arabic: [phraseSlice("makhraj", 2, 3)], caption: "from an exit" },
+    audioKey: glueAudioKey("min"),
     audioOf: "letter",
   },
 ];

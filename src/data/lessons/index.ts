@@ -9,6 +9,12 @@ import { L2_2 } from "./L2-2";
 import { L2_3 } from "./L2-3";
 import { L2_4 } from "./L2-4";
 import { L2_P } from "./L2-P";
+import { L3_1 } from "./L3-1";
+import { L3_2 } from "./L3-2";
+import { L3_3 } from "./L3-3";
+import { L3_4 } from "./L3-4";
+import { L3_5 } from "./L3-5";
+import { L3_P } from "./L3-P";
 import type { LessonManifest } from "./types";
 
 export type { CompareWith, EarContrastLabels, FamilyExtras, FamilyStack, LessonManifest, LetterFormId, LexRef, StepSpec, StepSpecKind, StepText, StoryCheckSpec, VowelCalloutSpec } from "./types";
@@ -23,4 +29,10 @@ export const LESSON_MANIFESTS: Readonly<Record<LessonId, LessonManifest>> = {
   "L2-3": L2_3,
   "L2-4": L2_4,
   "L2-P": L2_P,
+  "L3-1": L3_1,
+  "L3-2": L3_2,
+  "L3-3": L3_3,
+  "L3-4": L3_4,
+  "L3-5": L3_5,
+  "L3-P": L3_P,
 };

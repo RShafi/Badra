@@ -70,6 +70,8 @@ export function wordTransliteration(wordId: WordId): string {
       return;
     }
     const sound = latinOf(c.base);
+    // A word-final ة after a fatha is the quiet ending the fatha already spells (`madrasa`, never `madrasaa`).
+    if (c.base === "ة" && out.endsWith(sound)) return;
     out += c.marks.includes(SHADDA) ? sound + sound : sound;
     const vowel = c.marks.find((m) => SHORT[m]);
     if (vowel) out += SHORT[vowel];

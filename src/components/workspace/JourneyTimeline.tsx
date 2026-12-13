@@ -10,7 +10,7 @@ import { AudioWave } from "@/components/ui/AudioWave";
 import { fillTemplate } from "@/data/copy";
 import { letterByGlyph } from "@/data/entities/letters";
 import { ROOT_ENTITIES } from "@/data/entities/roots";
-import { LESSONS, lessonLabel, type LessonNode } from "@/data/mvpCurriculum";
+import { LESSONS, LESSONS_BY_ID, lessonLabel, rootHomeWords, type LessonNode } from "@/data/mvpCurriculum";
 import { ROOTS } from "@/data/mvpLexicon";
 import { MASTERY_UI, WORKSPACE_UI } from "@/data/promptTemplates";
 import type { LessonId, RootId } from "@/data/types";
@@ -460,12 +460,15 @@ export function ChapterArc({ chapter, status }: { chapter: number; status: Statu
 
 /**
  * A finished chapter folded into a compact gold cluster: its lessons as small magnitude nodes on a gold path,
- * its root chips, and a "View 4 lessons" drawer that opens in place (it pushes what follows; nothing overlaps).
+ * the chips of the roots it grew (a capstone's review of older roots stays with their own chapter, so the chips
+ * fit one row), and a "View 4 lessons" drawer that opens in place (it pushes what follows; nothing overlaps).
  */
 export function ChapterCluster({ chapter, status, className }: { chapter: number; status: Status; className?: string }) {
   const [open, setOpen] = useState(false);
   const lessons = chapterLessons(chapter);
-  const roots = [...new Set(lessons.flatMap((l) => lessonPracticeRoots(l.id)))];
+  const practiced = [...new Set(lessons.flatMap((l) => lessonPracticeRoots(l.id)))];
+  const grown = practiced.filter((r) => LESSONS_BY_ID[rootHomeWords(r)[0].lessonId].chapter === chapter);
+  const roots = grown.length > 0 ? grown : practiced;
   const pts: Pt[] = lessons.map((_, i) => [8 + i * 22, i % 2 === 0 ? 26 : 12]);
   // A chapter just closed by its capstone ignites here (the chart has already moved on to the next chapter):
   // its gold path draws on and the capstone's star lights up at the end.

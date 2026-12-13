@@ -182,12 +182,12 @@ Main Learn path nodes are 100% free and unlock strictly in order: `L1-1` → `L1
   - `claimableInk = Math.floor(Math.min(elapsedHours, 12) * baseRatePerHour * effectiveMultiplier)`
 - **Input definitions:**
   - `highestVaultCleared`: integer `0..10` — the highest `vaultIndex` (§7E) cracked; `0` = none.
-  - `totalWordStars`: sum of current stars (`1–3`) across **all 21** unlocked words, Foundational Words included (`+3 Ink/hr` per star).
-  - `completedRootFamilyCount`: number of Roots whose every word (Foundational + derived) is unlocked; each adds `+5%` via `completedRootsBonus`. `bab` (root `null`) counts toward `totalWordStars` only.
+  - `totalWordStars`: sum of current stars (`1–3`) across **all 37** unlocked words, Foundational Words included (`+3 Ink/hr` per star).
+  - `completedRootFamilyCount`: number of Roots whose every home-family word (Foundational + derived, from the chapter where the root first grows: `rootHomeWords`) is unlocked; each adds `+5%` via `completedRootsBonus`. A later chapter's addition (Chapter 3's `maktaba`, `katiba` on `ktb`, `alima_f` on `alm`) never un-completes a family. `bab` (root `null`) counts toward `totalWordStars` only.
 - **Lesson Ink (per completed lesson node, not per word):**
-  - `+25 Ink` on first completion of `L1-1`..`L2-4`
+  - `+25 Ink` on first completion of `L1-1`..`L2-4` and `L3-1`..`L3-5`
   - `+40 Ink` on first completion of `L1-P`
-  - `+60 Ink` on first completion of `L2-P`
+  - `+60 Ink` on first completion of `L2-P` and of `L3-P`
   - `+10 Ink` for replaying an already-completed lesson
 - **Ink Sinks:**
   - **Early Root Garden Craft:**
@@ -209,17 +209,22 @@ Main Learn path nodes are 100% free and unlock strictly in order: `L1-1` → `L1
 ## 7. Vetted MVP Content Pack (Zero Hallucinated Arabic)
 Cursor & Claude Code MUST import 100% of Arabic strings exclusively from the vetted data below.
 
-### A. 5 Regular Roots (`src/data/mvpLexicon.ts`)
+### A. 9 Regular Roots (`src/data/mvpLexicon.ts`)
 1. `ktb` — `['ك','ت','ب']` — Core: `Write` — Archetype: `DPS`
 2. `fth` — `['ف','ت','ح']` — Core: `Open` — Archetype: `Breaker`
 3. `alm` — `['ع','ل','م']` — Core: `Know` — Archetype: `Support`
 4. `hfz` — `['ح','ف','ظ']` — Core: `Guard` — Archetype: `Tank`
 5. `nzr` — `['ن','ظ','ر']` — Core: `Watch` — Archetype: `Scout`
+6. `drs` — `['د','ر','س']` — Core: `Study` — Archetype: `Support` *(Chapter 3, §12U)*
+7. `jls` — `['ج','ل','س']` — Core: `Sit` — Archetype: `Tank` *(Chapter 3)*
+8. `dkhl` — `['د','خ','ل']` — Core: `Enter` — Archetype: `Breaker` *(Chapter 3)*
+9. `khrj` — `['خ','ر','ج']` — Core: `Leave` — Archetype: `Scout` *(Chapter 3)*
 
-### B. 21 Vetted Core Words
+### B. 37 Vetted Core Words
 **Foundational Words vs. Pattern Words (`v0.1.5`):**
 - The **7 Foundational Words** (role `verb` / `noun`: `bab`, `kataba`, `kitab`, `fataha`, `alima`, `hafiza`, `nazara`) and the **14 derived pattern words** (role `unit` / `tool` / `place` / `ward`) are all playable Vault hand tiles (base Power `30` Foundational, `40` derived). All count toward `totalWordStars` (`+3 Ink/hr` per star) and completed Root Family mastery (`+5%` Idle Ink).
 - The **9** `place` / `tool` / `ward` words can also be slotted as **Workbench Charms** (§10C.5); a slotted charm is a passive modifier and stays in the Forge deck. Only derived pattern words have ceramic levels.
+- **Chapter 3 (§12U)** adds 16 words: 5 Foundational (`darasa`, `dars`, `jalasa`, `dakhala`, `kharaja`) and 11 pattern words. They are hand tiles like any unlocked word, but the Workbench Charms stay the 9 Chapter 1–2 words above (the Vaults are parked, §11E). `maktaba` and `katiba` join `ktb`, and `alima_f` joins `alm`: they extend those families once learned, never before (`rootHomeWords`).
 
 **`WordEntity` shape (`src/data/mvpLexicon.ts`):**
 ```ts
@@ -271,10 +276,28 @@ interface WordEntity {
 | `nazir` | `nzr` | `unit` (`فَاعِل`) | `نَاظِر` | `ناظِر` | `ناظر` | Watcher | `النَّاظِر فِي المَنْظَر` | The watcher is at the lookout | Hand tile (40) | `null` | `نَاظِر` | `الناظِر في المنظر` | `0` |
 | `minzar` | `nzr` | `tool` (`مِفْعَال`) | `مِنْظَار` | `مِنظار` | `منظار` | Lens / Spyglass | `هٰذَا مِنْظَار النَّاظِر` | This is the watcher's spyglass | Hand tile (40) · Tool charm: `+35` on 2★ / 3★ tiles | `null` | `مِنْظَار` | `هذا مِنظار الناظر` | `1` |
 | `manzar` | `nzr` | `place` (`مَفْعَل`) | `مَنْظَر` | `مَنظَر` | `منظر` | View | `هٰذَا مَنْظَر مَعْلُوم` | This is a known view | Hand tile (40) · Place charm: `+25` per `nzr` tile | `null` | `مَنْظَر` | `هذا مَنظَر معلوم` | `1` |
+| `darasa` | `drs` | `verb` | `دَرَسَ` | `دَرَس` | `درس` | He studied | `دَرَسَ الدَّارِس الكِتَاب` | The learner studied the book | Hand tile (30) | `null` | `دَرَسَ` | `دَرَس الدارس الكتاب` | `0` |
+| `daris` | `drs` | `unit` (`فَاعِل`) | `دَارِس` | `دارِس` | `دارس` | Learner | `الدَّارِس فِي المَكْتَب` | The learner is in the office | Hand tile (40) | `null` | `دَارِس` | `الدارِس في المكتب` | `0` |
+| `dars` | `drs` | `noun` | `دَرْس` | `دَرس` | `درس` | Lesson | `دَرَسَ الدَّارِس الدَّرْس` | The learner studied the lesson | Hand tile (30) | `null` | `دَرْس` | `درس الدارس الدَرس` | `2` |
+| `madrasa` | `drs` | `place` (`مَفْعَل`) | `مَدْرَسَة` | `مَدرَسَة` | `مدرسة` | School | `الدَّارِس فِي المَدْرَسَة` | The learner is at the school | Hand tile (40) | `null` | `مَدْرَسَة` | `الدارس في المَدرَسَة` | `2` |
+| `maktaba` | `ktb` | `place` (`مَفْعَل`) | `مَكْتَبَة` | `مَكتَبَة` | `مكتبة` | Library | `الكِتَاب فِي المَكْتَبَة` | The book is in the library | Hand tile (40) | `null` | `مَكْتَبَة` | `الكتاب في المَكتَبَة` | `2` |
+| `katiba` | `ktb` | `unit` (`فَاعِل`) | `كَاتِبَة` | `كاتِبَة` | `كاتبة` | Writer (female) | `العَالِمَة كَاتِبَة` | The scholar is a writer | Hand tile (40) | `null` | `كَاتِبَة` | `العالمة كاتِبَة` | `1` |
+| `alima_f` | `alm` | `unit` (`فَاعِل`) | `عَالِمَة` | `عالِمَة` | `عالمة` | Scholar (female) | `العَالِمَة مَعَ الكَاتِب` | The scholar is with the writer | Hand tile (40) | `null` | `عَالِمَة` | `العالِمَة مع الكاتب` | `0` |
+| `jalasa` | `jls` | `verb` | `جَلَسَ` | `جَلَس` | `جلس` | He sat | `جَلَسَ الدَّارِس وَ دَرَسَ الكِتَاب` | The learner sat and studied the book | Hand tile (30) | `null` | `جَلَسَ` | `جَلَس الدارس و درس الكتاب` | `0` |
+| `jalis` | `jls` | `unit` (`فَاعِل`) | `جَالِس` | `جالِس` | `جالس` | Seated | `الكَاتِب جَالِس فِي المَجْلِس` | The writer is seated in the hall | Hand tile (40) | `null` | `جَالِس` | `الكاتب جالِس في المجلس` | `1` |
+| `majlis` | `jls` | `place` (`مَفْعَل`) | `مَجْلِس` | `مَجلِس` | `مجلس` | Hall | `العَالِمَة فِي المَجْلِس مَعَ الكَاتِب` | The scholar is in the hall with the writer | Hand tile (40) | `null` | `مَجْلِس` | `العالمة في المَجلِس مع الكاتب` | `2` |
+| `dakhala` | `dkhl` | `verb` | `دَخَلَ` | `دَخَل` | `دخل` | He entered | `دَخَلَ الدَّارِس المَكْتَبَة` | The learner entered the library | Hand tile (30) | `null` | `دَخَلَ` | `دَخَل الدارس المكتبة` | `0` |
+| `dakhil` | `dkhl` | `unit` (`فَاعِل`) | `دَاخِل` | `داخِل` | `داخل` | Inside | `الكِتَاب دَاخِل المَكْتَب` | The book is inside the office | Hand tile (40) | `null` | `دَاخِل` | `الكتاب داخِل المكتب` | `1` |
+| `madkhal` | `dkhl` | `place` (`مَفْعَل`) | `مَدْخَل` | `مَدخَل` | `مدخل` | Entrance | `الدَّارِس فِي مَدْخَل المَكْتَبَة` | The learner is at the library entrance | Hand tile (40) | `null` | `مَدْخَل` | `الدارس في مَدخَل المكتبة` | `2` |
+| `kharaja` | `khrj` | `verb` | `خَرَجَ` | `خَرَج` | `خرج` | He left | `خَرَجَ الدَّارِس مِنَ المَكْتَبَة مَعَ العَالِمَة` | The learner left the library with the scholar | Hand tile (30) | `null` | `خَرَجَ` | `خَرَج الدارس من المكتبة مع العالمة` | `0` |
+| `kharij` | `khrj` | `unit` (`فَاعِل`) | `خَارِج` | `خارِج` | `خارج` | Outside | `الدَّارِس خَارِج المَدْرَسَة` | The learner is outside the school | Hand tile (40) | `null` | `خَارِج` | `الدارس خارِج المدرسة` | `1` |
+| `makhraj` | `khrj` | `place` (`مَفْعَل`) | `مَخْرَج` | `مَخرَج` | `مخرج` | Exit | `خَرَجَ الدَّارِس مِنْ مَخْرَج المَكْتَبَة` | The learner left by the library exit | Hand tile (40) | `null` | `مَخْرَج` | `خرج الدارس من مَخرَج المكتبة` | `3` |
+
+*Chapter 3 rows (2026-12-13): the 2★ partials and the context phrases are drafted from vetted tokens only, following the Chapter 1–2 partial convention, and await the owner's sign-off (TASKS QA-54). `majlis` keeps the `ma-` place pattern with a short i under its `ل`.*
 
 ### C. Glue Words, Acoustic Duels & Mini-Passages
-- **5 Glue Words:** `فِي` (*in*), `مِنْ` (*from*), `عَلَى` (*on*), `هٰذَا` (*this*), `وَ` (*and*), plus prefix `الـ` (*the*).
-  - **Note:** Glue word `مِنْ` appears as `مِنَ` before `الـ` (`نَظَرَ النَّاظِر مِنَ البَاب`). Phrase-token matching must accept this vetted form and must never rewrite it.
+- **6 Glue Words:** `فِي` (*in*), `مِنْ` (*from*), `عَلَى` (*on*), `هٰذَا` (*this*), `وَ` (*and*), `مَعَ` (*with*) since `L3-2`, plus prefix `الـ` (*the*).
+  - **Note:** Glue word `مِنْ` appears as `مِنَ` before `الـ` (`نَظَرَ النَّاظِر مِنَ البَاب`). Phrase-token matching must accept this vetted form and must never rewrite it. `مِنَ` plays its own clip, `glue_mina` (`variantClips`, `{glue:min:1}`). Old `L2-4` dropped `مِنْ`: `L3-5` teaches it (§12U).
 - **True Cousin vs. Impostor sets** (vetted IDs only; given the anchor, pick the word sharing its root):
 
   | Set | Lesson | Anchor | True Cousin | Impostors (why they look related) |
@@ -286,9 +309,10 @@ interface WordEntity {
 - **Acoustic Duel 2 (Ch 2):** `عَا` vs `آ`, `عِي` vs `إِي`.
 - **Ch 1 Passage (`L1-P`):** `هٰذَا بَاب المَكْتَب. الكَاتِب فِي المَكْتَب. الكِتَاب عَلَى المَكْتَب.` *(kept verbatim so its clip keys stay stable; since §12L, `L1-P` reads its owner-vetted story instead)*
 - **Ch 2 Passage (`L2-P`):** `هٰذَا مِفْتَاح البَاب. فَتَحَ الفَاتِح البَاب وَ الكِتَاب مَفْتُوح. العَالِم فِي المَعْلَم وَ الكِتَاب مَحْفُوظ.`
+- **Ch 3 Story (`L3-P`, §12U):** `دَخَلَ الدَّارِس المَكْتَبَة` · `العَالِمَة فِي المَجْلِس مَعَ الكَاتِب` · `جَلَسَ الدَّارِس وَ دَرَسَ الكِتَاب` · `خَرَجَ الدَّارِس مِنَ المَكْتَبَة مَعَ العَالِمَة` (the reader shows `وَ دَرَسَ` joined as one tile, `وَدَرَسَ`, with its own clip `wa_darasa`).
 
 ### D. Explicit Lesson-by-Lesson Map (`src/data/mvpCurriculum.ts`)
-Every lesson is 100% free on the Learn path and nodes unlock sequentially in table order. Chapter 1 (`v0.1.7`, §11) is four hand-scripted nodes: `L1-1`–`L1-3` are **guided** lessons (Preview → Teach & Spot → Contrast Practice → Payoff) whose steps and copy live in their manifests in `src/data/lessons/` (§12), and `L1-P` is the guided Chapter 1 reading. `L2-1`, `L2-2`, `L2-3` and `L2-4` are guided 12-beat lessons with their own manifests (§12N, §12O, §12P, §12Q). Saves from the old Chapter 1 map (`L1-1a`–`L1-1c`, `L1-2`–`L1-4`) are migrated by `normalizeLessonIds` (§11). Lesson Ink per node is defined in §6.
+Every lesson is 100% free on the Learn path and nodes unlock sequentially in table order. Chapter 1 (`v0.1.7`, §11) is four hand-scripted nodes: `L1-1`–`L1-3` are **guided** lessons (Preview → Teach & Spot → Contrast Practice → Payoff) whose steps and copy live in their manifests in `src/data/lessons/` (§12), and `L1-P` is the guided Chapter 1 reading. `L2-1`, `L2-2`, `L2-3` and `L2-4` are guided 12-beat lessons with their own manifests (§12N, §12O, §12P, §12Q); Chapter 3 (`L3-1`–`L3-5`, `L3-P`) follows the same shape (§12U). Saves from the old Chapter 1 map (`L1-1a`–`L1-1c`, `L1-2`–`L1-4`) are migrated by `normalizeLessonIds` (§11). Lesson Ink per node is defined in §6.
 | Node ID | Chapter | Title | Letters / Focus | Words Unlocked | Featured Exercises |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `L1-1` | Ch 1 | Your First Three Words *(~4–6 min)* | `ب ت` (same shape, dots), `ا` (long ā, non-connecting), `ك` shape-shifter spotlight, fatha + kasra | `bab`, `kataba`, `kitab` | Dot-Placer, connect-or-break, letter spot, word build, vowel contrast, payoff run |
@@ -300,6 +324,12 @@ Every lesson is 100% free on the Learn path and nodes unlock sequentially in tab
 | `L2-3` | Ch 2 | Guardians (`ح-ف-ظ`) *(~4–6 min, guided, §12P)* | heavy `ظ` (`ذَلَّ` vs. `ظَلَّ` ear contrast) + the start / middle `حـ` `ـحـ` (the `/learn` summary names no game terms, §12L) | `hafiza`, `hafiz`, `mahfuz` | letter spot ×2 (joined tiles), spell by ear, decode ×2, Analogy Mirror, `root_spotter`, payoff run, phrase payoff, `ح-ف-ظ` family |
 | `L2-4` | Ch 2 | The Lookout (`ن-ظ-ر`) *(~4–6 min, guided, §12Q)* | `ن` (start / middle `نـ` `ـنـ`) + `ر` (non-connecting) + the sun-letter blend (`الكَاتِب` vs. `النَّاظِر` = *an-nāẓir*) | `nazara`, `nazir`, `manzar` (`minzar` stays a parked Vault Tool charm) | letter spot (joined tiles), spell by ear, decode ×2, blend contrast, `root_spotter` on `النَّاظِر`, payoff run, phrase payoff, `ن-ظ-ر` family stack |
 | `L2-P` | Ch 2 | Courtyard Reading II *(~3–4 min, §12R, §12T)* | a three-sentence scene on `ن-ظ-ر`, `ح-ف-ظ` and Chapter 1, read one sentence at a time (joined `وَالكَاتِب`) | — *(Bonus +60 Ink)* | framing card, 3 sentence beats (2 light story checks), victory read (whole-story audio, Root lens, Show / Hide English), Chapter 2 family stack |
+| `L3-1` | Ch 3 | The Study Root *(~4–6 min, guided, §12U)* | `د` (non-connecting) + `س`; root `د-ر-س` | `darasa`, `daris`, `dars` | connect-or-break, letter spot, spell by ear, decode, Analogy Mirror, sukun callout, `root_spotter` on `الدَّارِس`, payoff run, phrase payoff, `د-ر-س` family stack |
+| `L3-2` | Ch 3 | The Quiet Ending *(~4–6 min, guided)* | `ة` (the quiet a ending); place and person words with `ة` on `د-ر-س`, `ك-ت-ب`, `ع-ل-م`; glue `مَعَ` | `madrasa`, `maktaba`, `katiba`, `alima_f` | decode ×3, letter spot, `root_spotter`, Analogy Mirror, sound contrast, payoff run, phrase payoff, 3-root stack |
+| `L3-3` | Ch 3 | The Gathering Hall *(~4–6 min, guided)* | `ج`; root `ج-ل-س`; `مَجْلِس` keeps the `ma-` place pattern with a short i | `jalasa`, `jalis`, `majlis` | letter spot, spell by ear, decode ×2, sound contrast, connect-or-break, `root_spotter`, payoff run, phrase payoff (joined `وَدَرَسَ`), `ج-ل-س` family stack |
+| `L3-4` | Ch 3 | Inside the Door *(~4–6 min, guided)* | `خ` (start from `ح`, one dot on top; no ear-contrast strip yet, TASKS QA-56); root `د-خ-ل` | `dakhala`, `dakhil`, `madkhal` | letter spot, Dot-Placer, spell by ear, decode ×2, sound contrast, `root_spotter`, payoff run, phrase payoff, `د-خ-ل` family stack |
+| `L3-5` | Ch 3 | Out Through the Exit *(~4–6 min, guided)* | no new letters; root `خ-ر-ج`; glue `مِنْ` / `مِنَ` | `kharaja`, `kharij`, `makhraj` | letter spot, spell by ear, decode ×2, Analogy Mirror, `root_spotter`, payoff run, phrase payoff ×2, `خ-ر-ج` family stack |
+| `L3-P` | Ch 3 | Morning at the Library *(~3–4 min, §12T, §12U)* | a four-sentence scene on the four Chapter 3 roots, read one sentence at a time (joined `وَدَرَسَ`) | — *(Bonus +60 Ink)* | framing card, 4 sentence beats (each with a light story check), victory read, Chapter 3 family stack |
 
 ### E. Word-Forge Vaults (`src/data/mvpVaults.ts`, §10C)
 Each Vault carries an explicit integer `vaultIndex` (`1..10`). `highestVaultCleared` (§6) stores the highest cracked `vaultIndex` (`0` = none). Every Vault has a hidden `×2` Lock multiplier. Early Vaults (`1-1`–`1-3`) are 2-Forge tutorials with Meaning and Whisper Locks only and no Redraw; `1-4`–`2-5` give 3 Forges + 1 Redraw and add Root Chain Locks (and the Boss Locks). Targets were calibrated (`v0.1.5` stabilization) so a careful reader cracks each Vault (≥ 90%, the final boss ≥ 80%) at 1★ Lv 1 with suggested charms, while random clicking rarely does (≤ 25% in the two tutorial Vaults `1-1`/`1-2`, ≤ 5% after) — `scripts/test-vault-engine.ts` enforces both.
@@ -818,6 +848,18 @@ Turning Dev Mode off re-checks the real locks at once: a dev-only lesson returns
   - Step 4 teaches هٰذَا first (its intro and tap-to-hear card under a "Sight word" eyebrow, then Continue) and only then shows the check with the card gone: a listening pick that `introduces` a sight word always runs in these two phases (`StepWithIntro`). Its hint drops the raw `('in')` gloss.
   - Both framing lines are two short sentences (see Beat 1). The story checks' hints and why-lines follow the one-clue and sentence-true rules above.
 - **Crawl:** `npm run crawl` turns the Root lens on in each step that has one (`-root-lens.png`: it fails if the key is missing, or if the key or the nudge shows before the lens is on), then taps words in reading order until one shows its root (`-root-nudge.png`). The tapped clips are not reported as auto-play.
+
+### U. Chapter 3: `د س ة ج خ`, four new roots, the quiet `ة` ending and `L3-P` (2026-12-13)
+- **Content.** Six nodes (`L3-1`–`L3-5`, `L3-P`, §7D), 16 words (§7B), 4 roots (`drs`, `jls`, `dkhl`, `khrj`, §7A), 5 letters (`dal`, `sin`, `ta_marbuta`, `jim`, `kha`, each with a glossary term: `{dal}`, `{sin}`, `{tamarbuta}`, `{jim}`, `{kha}`) and the glue word `مَعَ` (`{maa}`). `مِنْ` (`{min}`) is taught in `L3-5`, where `{glue:min:1}` shows its vetted variant `مِنَ` (before `الـ`), with its own clip `glue_mina`. The `ة` ending is a plain letter entity: `getWordClusterRoles` colors it, like the `مَـ` of the place words, as a pattern letter, and `wordTransliteration` drops it after a fatha (`madrasa`, never `madrasaa`).
+- **Zero untaught glyphs.** Every Arabic letter in a Chapter 3 lesson (exercises, distractors, hints, feedback, phrases, the story) belongs to the letters taught up to that lesson: `هٰذَا` (whose `ه` / `ذ` were never taught) is not used, `خ` first appears in `L3-4` (its teach card teaches the `ح`-family dot rule before the Dot-Placer), and `دَرَسَ` / `دَرْس` (the same letters without harakat) are never offered together.
+- **`خ` follows the hard-letter standard without its ear strip.** Its card anchors it to `ح` with a physical cue (lift the back of the tongue so the air scrapes through); no `EAR_CONTRASTS` pair exists yet, so `L3-4` has no "Hear the difference" strip (TASKS QA-56: the owner supplies the pair).
+- **Joined `وَ`.** `جَلَسَ`'s phrase and `L3-P` sentence 3 show `وَ دَرَسَ` as one tile, `وَدَرَسَ`, with its own clip `wa_darasa`.
+- **`L3-P`** is the §12T capstone with four `sentence_read` beats, each with a light story check (the brief asks for one per sentence), then the victory read and the four-family stack (13 rows).
+- **Older families grow without spoilers.** `rootHomeWords(rootId)` is a root's family from the chapter where it first grows. Outside a lesson, a root popover lists only that family; the Root Codex lists a later chapter's word (`maktaba`, `katiba` on `ktb`, `alima_f` on `alm`, under "Also in this family") only once it is unlocked (or in Dev Mode); the four family slots always hold the home family; and `completedRootFamilyCount` counts home families, so `L3-2` never un-completes `ktb`.
+- **Codex and Journey.** The Codex index groups roots by `CODEX_CHAPTERS` (Chapter 3 included). A family with no Result word shows that slot as a well reading "Unlocks in a later lesson". `wordSlotLabel` names `unit` words Person and `ward` words Result. The Journey is generic over chapters: with Chapter 3 active, Chapters 1 and 2 fold into gold clusters next to the readout ("X of 15 lessons finished"), Chapter 3's six nodes sweep one arc into its Eclipse Armillary, and the teaser reads "Chapter 4 · Still being written"; while Chapter 2 is current it reads "Opens after Chapter 2". A finished chapter's cluster shows only the roots that chapter grew (one chip row, 340px wide), and the deck's Root mastery rows turn single-line past six roots (on a desktop the deck never grows past the screen; a longer list scrolls inside it).
+- **Audio.** 46 new clips (5 letters, the glue word `مَعَ` and the `مِنَ` variant, 16 words with their 16 phrases, 6 `al_*` forms, `wa_darasa`), generated without `--force`; no existing clip changed and `AUDIO_VERSION` stays `10`. `الكِتَاب` and `الكَاتِب` reuse `passage_L1-P_s2_w0` and `passage_L1-P_s1_w0`.
+- **Dev QA.** The drawer's "Jump along the path" offers "Jump to Chapter 3 (L3-3)" and "Jump to L3-P Capstone" (`buildLessonFixture`: the M4 fixture, then every earlier lesson finished through `completeLesson`).
+- **Owner review.** The 2★ partials and context phrases (QA-54), the lesson copy (QA-55), the `خ` ear pair (QA-56) and an ear check of every new clip (QA-57) await the owner.
 
 ## 13. Daily Warm-Up, Root Mastery tiers & the 60-minute 2× Boost
 
