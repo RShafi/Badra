@@ -2,8 +2,8 @@ import type { LessonManifest } from "./types";
 
 /**
  * Lesson 3-4: one new letter, خ, the last of the ح family (ح no dot, ج one dot below, خ one dot above), and the root
- * د-خ-ل (entering). The learner hears دَخَلَ, دَاخِل and مَدْخَل, meets خ (a physical cue anchored to ح; no ear-contrast
- * strip until the owner supplies a minimal pair, TASKS QA-56) with the three-letter dot family under it, spots خ
+ * د-خ-ل (entering). The learner hears دَخَلَ, دَاخِل and مَدْخَل, meets خ (a physical cue anchored to ح, and the حَال / خَال
+ * ear-contrast strip) with the three-letter dot family under it, spots خ
  * inside دَخَلَ, places its dot, spells دَخَلَ by ear, deduces دَاخِل (person) and hears it against دَخَلَ, deduces مَدْخَل
  * (place) and finds its root, then a blind payoff, the phrase الدَّارِس فِي مَدْخَل المَكْتَبَة and the د-خ-ل family.
  * Copy written for the 2026-12-13 brief, awaiting the owner's review (TASKS QA-55).
@@ -18,10 +18,12 @@ export const L3_4: LessonManifest = {
       introducesRoot: "dkhl",
       note: "Time for a new {root}: {root:dkhl}, built around entering and being inside. Tap each word to hear it.",
     },
-    // 2. Meet خ: its card, with the ح / ج / خ dot family (one shape, three dot choices) under it.
+    // 2. Meet خ: its card, with the ح / ج / خ dot family (one shape, three dot choices) under it, and the full-width
+    // حَال / خَال "Hear the difference" strip (owner-supplied pair, QA-56).
     {
       kind: "teach_letter",
       letters: ["kha"],
+      contrast: "kha",
       dots: "hah",
       isolatedOnly: true,
       note: "Meet {kha} ({letter:kha}), the last letter of the {hha} family. Tap the letter to hear it.",
@@ -70,7 +72,9 @@ export const L3_4: LessonManifest = {
       fixedOrder: true,
       note: "Compare {wordref:daris} and {wordref:jalis} with {word:dakhil}. Same {pattern}, new {root}—what does {word:dakhil} mean?",
       hint: "Look at the {alif} right after the first {root} letter: that {pattern} names the one doing the action. Someone who has entered is inside.",
-      onCorrect: "Exactly—{wordref:dakhil} is the one who has gone in, so it also means inside.",
+      onCorrect: "Exactly—{wordref:dakhil} is the one who has gone in.",
+      // QA-55 lightbulb: why a Person-pattern word answers "inside" (shown after Check, right or wrong).
+      reveal: "Arabic uses the same person {pattern} here—'the one entering' is also how you say 'inside'.",
     },
     // 7. Sound and sight: دَخَلَ against دَاخِل (the long ā), Arabic only until Check.
     {
@@ -133,7 +137,7 @@ export const L3_4: LessonManifest = {
         subtitle: "Entering · Inside",
         rows: {
           dakhala: { role: "Action", gloss: "He entered" },
-          dakhil: { role: "Person", gloss: "Inside" },
+          dakhil: { role: "Person", gloss: "Entering / inside" },
           madkhal: { role: "Place pattern", gloss: "An entrance" },
         },
       },

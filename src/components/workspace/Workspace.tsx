@@ -127,8 +127,8 @@ export function Workspace() {
       data-qa="workspace"
     >
       {/* ---------- Desktop stage ---------- */}
-      <section aria-label={WORKSPACE_UI.journeyTitle} className="hidden min-w-0 lg:flex lg:min-h-[calc(100dvh-108px)] lg:flex-col lg:gap-4" data-qa="journey">
-        <div className="flex flex-wrap items-start gap-x-12 gap-y-5">
+      <section aria-label={WORKSPACE_UI.journeyTitle} className="hidden min-w-0 lg:flex lg:min-h-[calc(100dvh-108px)] lg:flex-col lg:gap-4 lg-short:gap-2" data-qa="journey">
+        <div className="flex flex-wrap items-start gap-x-12 gap-y-5 lg-short:gap-y-2.5">
           <Readout done={done} total={total} cue={cue} />
           {finished.map((c) => (
             <ChapterCluster key={c} chapter={c} status={status} className="w-[min(100%,340px)]" />

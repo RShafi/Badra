@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* A short desktop screen (lg width, at most 820px tall, e.g. 1280x800): the Journey tightens its vertical rhythm so the
+   whole stage fits without a page scroll. 1440x900 and phones never match. */
+@custom-variant lg-short (@media (min-width: 64rem) and (max-height: 820px));
+
 /*
  * Badra dual-theme tokens: Warm Obsidian (dark, the default) and Warm Ceramic (light).
  * One semantic set of names drives both themes, so layout and spacing never change between them.

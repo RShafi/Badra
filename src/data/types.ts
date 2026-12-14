@@ -131,7 +131,7 @@ export interface AcousticDuel {
 }
 
 /** A hard letter that has a one-tap ear contrast (SPEC §12N), by letter id. */
-export type EarContrastLetter = "ayn" | "dha";
+export type EarContrastLetter = "ayn" | "dha" | "kha";
 
 /**
  * One side of an ear contrast: an owner-supplied voweled word (shown and voiced verbatim; TTS adds only the

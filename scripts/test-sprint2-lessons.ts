@@ -582,7 +582,7 @@ test("Glossary: 31 entries (marks, long-vowel letters, the taught consonants inc
     sin: ["س", "Sounds like the s in sun: three small teeth on a curved base. It joins the letter after it.", "دَرْس"],
     tamarbuta: ["ة", "A small loop with two dots on top that only ever ends a word. You say it as a soft a.", "عَالِمَة"],
     jim: ["ج", "Sounds like the j in jam. The same shape as ح, with one dot underneath.", "جَلَسَ"],
-    kha: ["خ", "A rough kh: start from ح and lift the back of your tongue so the air scrapes through. One dot on top.", "دَخَلَ"],
+    kha: ["خ", "A rough kh: start from ح and lift the back of your tongue so the air scrapes through. One dot on top.", "خَال"],
     root: ["ك - ت - ب", "The three core consonants that carry a word family's shared meaning.", "كَتَبَ"],
     pattern: ["فَاعِل", "The vowels and extra letters wrapped around a root to shape its meaning (like person, place, or result).", "كَاتِب"],
     al: ["الـ", "Attached to the front of a noun to mean 'the'.", "البَاب"],
@@ -609,7 +609,7 @@ test("Glossary: 31 entries (marks, long-vowel letters, the taught consonants inc
   }
   assert.deepEqual(GLOSSARY.root.example.arabic, [WORDS.kataba.voweled, WORDS.kitab.voweled, WORDS.katib.voweled]);
   assert.equal(GLOSSARY.sukun.example.inWord, WORDS.maktab.voweled, "كْ in مَكْتَب");
-  assert.deepEqual(GLOSSARY_IDS.map((id) => GLOSSARY[id].example.caption ?? ""), ["ta", "ki", "tu", "mak-tab", "bāb", "maktūb", "fī", "bāb", "kataba", "kitāb", "maktab", "fataḥa", "fataḥa", "ʿalam (flag)", "ʿalima (he knew)", "ẓalla (stayed)", "naẓara (he looked)", "naẓara (he looked)", "dars (a lesson)", "dars (a lesson)", "ʿālima (a female scholar)", "jalasa (he sat)", "dakhala (he entered)", "", "writer", "the door", "in the office", "this door", "and the writer", "with the writer", "from an exit"]);
+  assert.deepEqual(GLOSSARY_IDS.map((id) => GLOSSARY[id].example.caption ?? ""), ["ta", "ki", "tu", "mak-tab", "bāb", "maktūb", "fī", "bāb", "kataba", "kitāb", "maktab", "fataḥa", "fataḥa", "ʿalam (flag)", "ʿalima (he knew)", "ẓalla (stayed)", "naẓara (he looked)", "naẓara (he looked)", "dars (a lesson)", "dars (a lesson)", "ʿālima (a female scholar)", "jalasa (he sat)", "khāl (uncle)", "", "writer", "the door", "in the office", "this door", "and the writer", "with the writer", "from an exit"]);
   assert.deepEqual([GLOSSARY.al.englishName, GLOSSARY.fi.englishName, GLOSSARY.hatha.englishName, GLOSSARY.wa.englishName, GLOSSARY.maa.englishName, GLOSSARY.min.englishName], ["al-", "fi", "hatha", "wa", "maʿa", "min"]);
   assert.deepEqual([GLOSSARY.maa.audioKey, GLOSSARY.min.audioKey], ["glue_maa", "glue_min"], "مَعَ and مِنْ play their own glue-word clips");
   assert.deepEqual([GLOSSARY.wa.audioKey, GLOSSARY.wa.audioOf], ["glue_wa", "letter"], "وَ uses its existing glue-word clip");
@@ -1182,7 +1182,7 @@ test("L1-P story: every word plays its own clip in logical reading order; only �
   const storyClips = AUDIO_CLIPS.filter((c) => c.key.startsWith("story_"));
   assert.deepEqual(storyClips.map((c) => [c.key, c.text]), [["story_L1-P_s3_w1", "المَكْتُوب"]]);
   assert.deepEqual([...CLIPS_AWAITING_VOICE], [], "voiced in the v7 audio pass");
-  assert.equal(AUDIO_CLIPS.length, 143, "the story clip and the article clip (al) since v7, the two L2-1 ear-contrast clips (now the أَلَم / عَلَم pair) since §12N, the joined wa_al_katib since v9, the L2-3 ذَلَّ / ظَلَّ pair since §12P, the L2-4 النَّاظِر blend (al_nazir) since §12Q, then Chapter 3's 46 (§12U)");
+  assert.equal(AUDIO_CLIPS.length, 145, "the story clip and the article clip (al) since v7, the two L2-1 ear-contrast clips (now the أَلَم / عَلَم pair) since §12N, the joined wa_al_katib since v9, the L2-3 ذَلَّ / ظَلَّ pair since §12P, the L2-4 النَّاظِر blend (al_nazir) since §12Q, then Chapter 3's 46 (§12U) and L3-4's حَال / خَال pair (QA-56)");
 });
 
 test("Shape-shifter spotlights: ك and م show the isolated letter and a different joined start shape (ZWJ only)", () => {
@@ -2123,7 +2123,7 @@ test("L2-1 ear contrast: the أَلَم / عَلَم minimal pair (owner-supplie
   assert.deepEqual([copyText("{contrast:alam} vs. {contrast:alam_ayn}"), copyText("({middle:ayn})")], ["أَلَم vs. عَلَم", "(‍ع‍)"]);
   assert.throws(() => resolveCopy("{contrast:nope}"), /unknown contrast/);
   // The old one-syllable pair is gone (clips and files); the only other pair is L2-3's ذَلَّ / ظَلَّ.
-  assert.deepEqual(AUDIO_CLIPS.filter((c) => c.kind === "contrast").map((c) => c.key), ["contrast_alam", "contrast_alam_ayn", "contrast_dhalla", "contrast_zalla"]);
+  assert.deepEqual(AUDIO_CLIPS.filter((c) => c.kind === "contrast").map((c) => c.key), ["contrast_alam", "contrast_alam_ayn", "contrast_dhalla", "contrast_zalla", "contrast_hal", "contrast_khal"]);
   for (const old of ["contrast_alif_a", "contrast_ayn_a"]) assert.ok(!existsSync(`public/audio/${old}.mp3`), `${old}.mp3 removed`);
   // Onset clips: letter_ayn opens the owner's TTS-only carrier عَامْ. (a long open vowel). glue_wa is a trimmed copy of
   // letter_waw (same vetted وَ), since the ل of the joined
@@ -2406,7 +2406,7 @@ test("L2-2 Beat 11: هٰذَا مَعْلَم مَعْلُوم plays word by wor
   // Old L2-2 introduced no glue word, and L2-3 to L2-P need nothing new from it.
   assert.deepEqual(LESSONS.find((l) => l.id === "L2-2")!.gluesIntroduced, []);
   for (const id of ["L2-3", "L2-4", "L2-P"] as LessonId[]) assert.deepEqual(compileLesson(id).autoTaught, [], id);
-  assert.equal(AUDIO_CLIPS.length, 143, "no new clip was needed (the ones added since are L2-3's ear contrast, L2-4's al_nazir and Chapter 3's 46)");
+  assert.equal(AUDIO_CLIPS.length, 145, "no new clip was needed (the ones added since are L2-3's ear contrast, L2-4's al_nazir, Chapter 3's 46 and L3-4's ear contrast)");
 });
 
 test("L2-2 Beat 12: ع-ل-م, ك-ت-ب and ف-ت-ح line up strictly by pattern (action, person, place, already done), an empty slot for ف-ت-ح's place", () => {

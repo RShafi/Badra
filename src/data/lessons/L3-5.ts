@@ -119,7 +119,7 @@ export const L3_5: LessonManifest = {
         subtitle: "Leaving · Outside",
         rows: {
           kharaja: { role: "Action", gloss: "He left" },
-          kharij: { role: "Person", gloss: "Outside" },
+          kharij: { role: "Person", gloss: "Leaving / outside" },
           makhraj: { role: "Place pattern", gloss: "An exit" },
         },
       },

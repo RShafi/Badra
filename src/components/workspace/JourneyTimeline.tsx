@@ -475,9 +475,9 @@ export function ChapterCluster({ chapter, status, className }: { chapter: number
   const ignition = useIgnition();
   const lit = ignition ? lessons.findIndex((l) => l.id === ignition.lessonId) : -1;
   return (
-    <div className={cn("flex flex-col gap-2", className)} data-chapter={chapter} data-state="complete" data-qa="chapter-summary" data-igniting={lit >= 0 ? ignition!.lessonId : undefined}>
+    <div className={cn("flex flex-col gap-2 lg-short:gap-1.5", className)} data-chapter={chapter} data-state="complete" data-qa="chapter-summary" data-igniting={lit >= 0 ? ignition!.lessonId : undefined}>
       <div className="flex items-center gap-3">
-        <svg key={lit >= 0 ? ignition!.key : undefined} width={pts[pts.length - 1][0] + 10} height="38" aria-hidden className="shrink-0 overflow-visible">
+        <svg key={lit >= 0 ? ignition!.key : undefined} width={pts[pts.length - 1][0] + 10} height="38" aria-hidden className="shrink-0 overflow-visible lg-short:h-8">
           {lit >= 0 ? (
             <motion.path d={splinePath(pts)} fill="none" stroke="var(--gold)" strokeOpacity={0.55} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: IGNITION.delay, duration: IGNITION.draw, ease: "easeOut" }} data-qa="ignite-leg" />
           ) : (
@@ -564,12 +564,12 @@ function LetterChip({ glyph, playing, onPlay }: { glyph: string; playing: string
       aria-label={fillTemplate(WORKSPACE_UI.hearLetter, { name: letter.name })}
       data-playing={on ? "1" : undefined}
       className={cn(
-        "relative flex min-h-[58px] min-w-0 items-center gap-2 overflow-hidden rounded-xl border bg-well py-0.5 pr-2.5 pl-2 text-left transition-colors",
+        "relative flex min-h-[58px] min-w-0 items-center gap-2 overflow-hidden rounded-xl border bg-well py-0.5 pr-2.5 pl-2 text-left transition-colors lg-short:min-h-12",
         on ? "border-ink" : "border-line hover:border-line2",
       )}
       data-qa="letter-chip"
     >
-      <ArabicText className="min-w-[22px] text-center text-[28px] leading-[1.6] text-ink">{letter.glyph}</ArabicText>
+      <ArabicText className="min-w-[22px] text-center text-[28px] leading-[1.6] text-ink lg-short:text-[24px]">{letter.glyph}</ArabicText>
       <span className="text-[13.5px] leading-tight font-bold text-ink">{letter.name}</span>
       <span className="ml-auto flex h-4 w-4 items-center justify-center text-mut">{on ? <AudioWave on /> : <CustomGlyph name="speaker" size={16} />}</span>
       <span className="text-mut">{rings}</span>
@@ -599,7 +599,7 @@ export function FocalCard({
 }) {
   const { playing, play } = useTapAudio();
   const lesson = next ? LESSONS.find((l) => l.id === next) ?? null : null;
-  const frame = "raise flex flex-col gap-3.5 rounded-2xl px-5 pt-[18px] pb-5";
+  const frame = "raise flex flex-col gap-3.5 rounded-2xl px-5 pt-[18px] pb-5 lg-short:gap-2 lg-short:pt-3 lg-short:pb-4";
 
   if (!lesson) {
     return (
@@ -628,7 +628,7 @@ export function FocalCard({
 
   return (
     <section aria-label="Next step" className={cn(frame, className)} data-qa="quick-start">
-      <article className="flex flex-col gap-3.5" data-qa="journey-focus" data-lesson={lesson.id}>
+      <article className="flex flex-col gap-3.5 lg-short:gap-2" data-qa="journey-focus" data-lesson={lesson.id}>
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-[12.5px] font-semibold text-mut">{meta}</p>
@@ -651,7 +651,7 @@ export function FocalCard({
                 <LetterChip key={g} glyph={g} playing={playing} onPlay={(id, keys) => void play(id, keys)} />
               ))}
               {root ? (
-                <span className="col-span-2 flex min-h-[58px] items-center justify-center rounded-xl border border-line bg-gold-tint px-3 sm:ml-auto sm:w-[128px]">
+                <span className="col-span-2 flex min-h-[58px] items-center justify-center rounded-xl border border-line bg-gold-tint px-3 sm:ml-auto sm:w-[128px] lg-short:min-h-12">
                   <ArabicText className="text-[24px] leading-[1.7] whitespace-nowrap text-gold">{rootLetters(root)}</ArabicText>
                 </span>
               ) : null}
@@ -663,7 +663,7 @@ export function FocalCard({
           href={`/learn/${lesson.id}`}
           variant={quiet ? "neutral" : "learn"}
           size="lg"
-          className="self-stretch sm:self-start"
+          className="self-stretch sm:self-start lg-short:min-h-11"
           data-qa="journey-continue"
           data-emphasis={quiet ? "secondary" : "primary"}
         >

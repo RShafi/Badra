@@ -329,7 +329,7 @@ const WORD_LIST: readonly WordEntity[] = [
   }),
   defineWord({
     id: "dakhil", rootId: "dkhl", role: "unit", pattern: "faail",
-    voweled: "دَاخِل", partial: "داخِل", unvoweled: "داخل", english: "Inside",
+    voweled: "دَاخِل", partial: "داخِل", unvoweled: "داخل", english: "Entering / inside",
     ttsOverride: "دَاخِل",
     phraseVoweled: "الكِتَاب دَاخِل المَكْتَب", phrasePartial: "الكتاب داخِل المكتب", phraseTargetIndex: 1,
     phraseEnglish: "The book is inside the office",
@@ -353,7 +353,7 @@ const WORD_LIST: readonly WordEntity[] = [
   }),
   defineWord({
     id: "kharij", rootId: "khrj", role: "unit", pattern: "faail",
-    voweled: "خَارِج", partial: "خارِج", unvoweled: "خارج", english: "Outside",
+    voweled: "خَارِج", partial: "خارِج", unvoweled: "خارج", english: "Leaving / outside",
     ttsOverride: "خَارِج",
     phraseVoweled: "الدَّارِس خَارِج المَدْرَسَة", phrasePartial: "الدارس خارِج المدرسة", phraseTargetIndex: 1,
     phraseEnglish: "The learner is outside the school",
@@ -457,6 +457,12 @@ export const EAR_CONTRASTS: Readonly<Record<EarContrastLetter, EarContrastPair>>
     letter: "dha",
     plain: { id: "dhalla", text: "ذَلَّ", translit: "dhalla", meaning: "yielded", cue: "light th" },
     hard: { id: "zalla", text: "ظَلَّ", translit: "ẓalla", meaning: "stayed", cue: "heavy th" },
+  },
+  // Owner-supplied, Chapter 3 polish brief (2026-12-13, TASKS QA-56): breathy ح vs. rough خ, the same long ā and ل after.
+  kha: {
+    letter: "kha",
+    plain: { id: "hal", text: "حَال", translit: "ḥāl", meaning: "condition" },
+    hard: { id: "khal", text: "خَال", translit: "khāl", meaning: "uncle" },
   },
 };
 

@@ -275,7 +275,8 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     displayName: "kha",
     arabicSymbol: LETTERS.kha.glyph,
     shortDef: "A rough kh: start from {letter:hha} and lift the back of your tongue so the air scrapes through. One dot on top.",
-    example: { arabic: [WORDS.dakhala.voweled], caption: "dakhala (he entered)", wordIds: ["dakhala"] },
+    // The ear-contrast word خَال (uncle), never a lesson's quiz word (دَخَلَ is spelled by ear in L3-4 Beat 5).
+    example: { arabic: [EAR_CONTRASTS.kha.hard.text], caption: `${EAR_CONTRASTS.kha.hard.translit} (${EAR_CONTRASTS.kha.hard.meaning})` },
     audioKey: letterIdAudioKey("kha"),
     audioOf: "letter",
   },
