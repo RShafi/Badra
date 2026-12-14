@@ -6,7 +6,9 @@ import type { LessonManifest } from "./types";
  * it makes that person female (كَاتِب → كَاتِبَة, عَالِم → عَالِمَة). The learner deduces مَكْتَبَة from مَكْتَب, spots its
  * ة, deduces مَدْرَسَة from مَكْتَبَة and finds its root, deduces كَاتِبَة, adds ة to عَالِم, hears عَالِم against عَالِمَة,
  * then a blind payoff, the phrase العَالِمَة مَعَ الكَاتِب (it introduces مَعَ) and the four new words by family.
- * Copy written for the 2026-12-13 brief, awaiting the owner's review (TASKS QA-55); tightened in the Chapter 3 sweep (QA-64).
+ * Copy written for the 2026-12-13 brief, tightened in the Chapter 3 sweep (QA-64) and revised after the owner's L3-2
+ * review (QA-65): ة's card says what it does (a soft a; some words for places and for women) and shows its joined
+ * end shape, deduction prompts leave the work to the comparison cards, and each wrong-answer hint gives one clue.
  */
 export const L3_2: LessonManifest = {
   id: "L3-2",
@@ -15,16 +17,17 @@ export const L3_2: LessonManifest = {
     {
       kind: "preview",
       words: ["madrasa", "maktaba", "katiba", "alima_f"],
-      note: "No new {root} this time. One new letter, a quiet ending, shows up on some familiar words. Tap each word to hear it.",
+      note: "Tap each word and listen for the same soft ending.",
     },
-    // 2. Meet ة: one card, the isolated letter only.
+    // 2. Meet ة: one card, the letter on its own and its joined end shape ـة, before any recognition drill.
     {
       kind: "teach_letter",
       letters: ["ta_marbuta"],
       isolatedOnly: true,
-      note: "Meet {tamarbuta} ({letter:ta_marbuta}), a quiet ending. Tap the letter to hear it.",
+      forms: { ta_marbuta: ["end"] },
+      note: "Meet {tamarbuta} ({letter:ta_marbuta}). Tap the letter to hear it.",
       cards: {
-        ta_marbuta: "A small round loop with the two dots of {ta} on top. It only ever ends a word, and you say it as a soft a.",
+        ta_marbuta: "A small loop with the two dots of {ta} on top. You'll hear a soft a at the end of a word. You'll see this letter in some words for places and words for women.",
       },
     },
     // 3. Deduction: مَكْتَب above مَكْتَبَة (the place pattern, plus ة); the new word stays ink until Check.
@@ -37,8 +40,8 @@ export const L3_2: LessonManifest = {
       choices: ["A writer", "A library", "He wrote"],
       answer: "A library",
       fixedOrder: true,
-      note: "What does {word:maktaba} mean? It is {wordref:maktab} with {tamarbuta} added to the end.",
-      hint: "Start from {wordref:maktab}, a place where writing happens. With {tamarbuta} on the end it is still a place on {root:ktb}: a place full of books.",
+      note: "What does {word:maktaba} mean? Compare the two words.",
+      hint: "Only the ending is new: the rest is still {wordref:maktab}.",
       onCorrect: "{wordref:maktaba} is a library: a place full of books, with {tamarbuta} at the end of the word.",
     },
     // 4. Spot ة at the end of مَكْتَبَة (tiles in their joined shapes).
@@ -60,8 +63,8 @@ export const L3_2: LessonManifest = {
       choices: ["A learner", "A lesson", "A school"],
       answer: "A school",
       fixedOrder: true,
-      note: "What does {word:madrasa} mean? Compare {wordref:maktaba}: same place {pattern}, same ending, now on {root:drs}.",
-      hint: "Look for {cluster:madrasa:0} at the front of the word and {tamarbuta} at the end of it, wrapped around {root:drs}: a place for studying.",
+      note: "What does {word:madrasa} mean? Compare the two words.",
+      hint: "Look at what the two words share at the front and the end.",
       onCorrect: "{wordref:madrasa} is the place where studying happens: a school.",
     },
     // 6. Root spotter on مَدْرَسَة: مَـ and ة are pattern (green), د ر س the root (gold).
@@ -69,8 +72,8 @@ export const L3_2: LessonManifest = {
       kind: "root_spot",
       wordId: "madrasa",
       note: "Tap the three {root} letters inside {word:madrasa}.",
-      hint: "Skip {cluster:madrasa:0} at the front and {tamarbuta} at the end of the word: both belong to the place {pattern}, not the {root}.",
-      onCorrect: "The {pattern} wraps around {root:drs}: {cluster:madrasa:0} in front and {tamarbuta} at the end of the word.",
+      hint: "Skip the first {cluster:madrasa:0} and the final {letter:ta_marbuta}.",
+      onCorrect: "The first letter, {cluster:madrasa:0}, and the last, {letter:ta_marbuta}, belong to the place {pattern}. {root:drs} sits between them.",
     },
     // 7. Deduction: كَاتِب above كَاتِبَة (the person pattern, plus ة); the new word stays ink until Check.
     {
@@ -78,23 +81,24 @@ export const L3_2: LessonManifest = {
       wordId: "katiba",
       compareWith: ["katib"],
       plainUntilCheck: true,
-      choices: ["A school", "A writer (female)", "A library"],
-      answer: "A writer (female)",
+      choices: ["A school", "A female writer", "A library"],
+      answer: "A female writer",
       fixedOrder: true,
-      note: "What does {word:katiba} mean? Start from {wordref:katib}, a writer, and add {tamarbuta} to the end.",
-      hint: "The person {pattern} is still there: a long ā, then a short i. {tamarbuta} on the end of a person word makes that person female.",
-      onCorrect: "{wordref:katiba} is a female writer: on a person word, {tamarbuta} makes that person female.",
+      note: "What does {word:katiba} mean? Compare the two words.",
+      hint: "Look at what {tamarbuta} adds to {wordref:katib}.",
+      onCorrect: "Here, adding {tamarbuta} tells us the writer is a woman.",
     },
-    // 8. Analogy Mirror: place ة at the end of عَالِم to make عَالِمَة (silent Check; tap to hear it).
+    // 8. Analogy Mirror: place ة at the end of عَالِم to make عَالِمَة (silent Check; tap to hear it). The prompt names
+    //    the new ending first: the م takes a fatha (the row already shows مَ), then the soft a of ة.
     {
       kind: "analogy_mirror",
       from: "alim",
       wordId: "alima_f",
       insert: "ta_marbuta",
       tapToPlayOnly: true,
-      note: "Turn {wordref:alim} into a female scholar by adding one letter.",
-      hint: "{tamarbuta|Tāʼ marbūṭa} only ever goes at the end of a word, after its last letter.",
-      onCorrect: "{tamarbuta|Tāʼ marbūṭa} at the end of the word turns {wordref:alim} into {wordref:alima_f}, a female scholar.",
+      note: "Place one letter to make the word for a female scholar. {mim|Mim} takes a {fatha} here, so the word ends in a soft a.",
+      hint: "Try the gap on the far left.",
+      onCorrect: "Here, adding {tamarbuta} tells us the scholar is a woman: {wordref:alim} becomes {wordref:alima_f}.",
     },
     // 9. Sound and sight: عَالِم against عَالِمَة, the quiet a at the end (Arabic only until Check).
     {
@@ -104,7 +108,7 @@ export const L3_2: LessonManifest = {
       fixedOrder: true,
       tapToPlayOnly: true,
       note: "Which word did you hear? Listen to the very end.",
-      hint: "Listen for a soft a at the end of the word: that is {tamarbuta}, as in {wordref:alima_f}. {wordref:alim} stops on the m.",
+      hint: "Listen for the extra a after the m.",
       onCorrect: "That soft a at the end of {wordref:alima_f} is {tamarbuta}.",
     },
     // 10. Blind payoff: the four new words against their Chapter 1 and 2 partners without ة.
@@ -115,7 +119,7 @@ export const L3_2: LessonManifest = {
       tapToPlayOnly: true,
       note: "Which word did you hear?",
       roundHints: {
-        madrasa: "Listen for ma- at the start and a soft a at the end of the word: madrasa.",
+        madrasa: "Listen for the dr in madrasa.",
         maktaba: "Listen for maktab with a soft a added to the end of the word: maktaba.",
         katiba: "Listen for the long ā after the k and a soft a at the end of the word: kātiba.",
         alima_f: "Listen for the deep throat sound at the start and a soft a at the end of the word: ʿālima.",
@@ -127,7 +131,7 @@ export const L3_2: LessonManifest = {
       kind: "phrase_read",
       wordId: "alima_f",
       introduces: { glue: ["maa"] },
-      note: "Meet one new glue word: {maa} means 'with'. Tap any word or hear the whole phrase, then check the English.",
+      note: "Tap {maa} to hear it. Then listen to the whole phrase.",
     },
     // 12. Wrap-up: the four new words by family (one root-to-family stack).
     {
@@ -146,11 +150,11 @@ export const L3_2: LessonManifest = {
         rows: {
           madrasa: { role: "Place pattern", gloss: "A school" },
           maktaba: { role: "Place pattern", gloss: "A library" },
-          katiba: { role: "Person", gloss: "A writer (female)" },
-          alima_f: { role: "Person", gloss: "A scholar (female)" },
+          katiba: { role: "Person", gloss: "A female writer" },
+          alima_f: { role: "Person", gloss: "A female scholar" },
         },
       },
-      note: "{tamarbuta|Tāʼ marbūṭa} ends some place words, like {wordref:madrasa}, and makes a person word female, like {wordref:katiba}. Next up, one new letter and a {root} about sitting.",
+      note: "You've seen {letter:ta_marbuta} in words for places and people. Tap each word to review.",
     },
   ],
 };

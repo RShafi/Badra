@@ -34,7 +34,7 @@ import {
   queueNext,
   type StepQueueState,
 } from "../src/engine/stepQueue";
-import { GLOSSARY, GLOSSARY_IDS, glossaryEntryErrors, isGlossaryId } from "../src/data/entities/glossary";
+import { GLOSSARY, GLOSSARY_IDS, glossaryEntryErrors, isGlossaryId, letterGlossaryIds } from "../src/data/entities/glossary";
 import { LETTERS, LETTER_IDS, letterByGlyph, letterCardLabel } from "../src/data/entities/letters";
 import { PATTERN_ENTITIES, familyPatternRows, phraseTokenRoles, phraseTokenWord, wordClusterRoles, wordLetterRoles, wordTemplate } from "../src/data/entities/patterns";
 import { definiteTransliteration, wordRefInfo, wordTransliteration } from "../src/data/entities/wordRef";
@@ -3366,6 +3366,29 @@ test("Chapter 3 copy rules (QA-64): no mark ambush, task-first prompts, a calm h
     const mirror = LESSON_MANIFESTS[lesson].steps.find((s) => s.kind === "analogy_mirror")!;
     for (const line of [mirror.note!, mirror.hint!, mirror.onCorrect!]) assert.match(line, /long ā[\s\S]*\{kasra\}/, `${lesson} analogy names the long ā and the kasra`);
   }
+});
+
+test("L3-2 owner review (QA-65): ة taught with its joined shape, no letter-spot card spoiler, female glosses, layout fixes", () => {
+  // A letter's glossary terms are found by glyph, so a term id that differs from the letter id (tamarbuta / ta_marbuta)
+  // still stays plain until Check in a Letter Spot prompt.
+  assert.deepEqual(letterGlossaryIds("ta_marbuta"), ["tamarbuta"]);
+  assert.deepEqual(letterGlossaryIds("kaf"), ["kaf"]);
+  const guided = readFileSync("src/components/lesson/GuidedSteps.tsx", "utf8");
+  assert.match(guided, /return id \? letterGlossaryIds\(id\) : \[\];/);
+  // ة's card shows the letter and its joined end shape, and says what it does without "quiet ending".
+  const teach = LESSON_MANIFESTS["L3-2"].steps[1];
+  assert.ok(teach.kind === "teach_letter" && teach.forms?.ta_marbuta?.includes("end"));
+  assert.doesNotMatch(JSON.stringify(LESSON_MANIFESTS["L3-2"]), /quiet ending|\(female\)|makes that person female/);
+  assert.equal(LETTERS.ta_marbuta.soundLabel, "soft a");
+  assert.deepEqual([WORDS.katiba.english, WORDS.alima_f.english], ["Female writer", "Female scholar"]);
+  // Deduction prompts leave the work to the comparison cards.
+  for (const i of [2, 4, 6]) assert.equal(LESSON_MANIFESTS["L3-2"].steps[i].note?.replace(/\{word:\w+\}/, "X"), "What does X mean? Compare the two words.");
+  // The key sits under the colored comparison words, before the arrow to the still-plain new word.
+  const decode = guided.slice(guided.indexOf("export function Decode"), guided.indexOf("/* ---------- Meaning → word"));
+  assert.ok(decode.indexOf("<PatternLegend showRoot />") < decode.indexOf('name="arrowRight"'), "key above the arrow");
+  assert.match(decode, /className="px-2! lg:px-6!"/, "tighter choice padding on a phone");
+  // An empty analogy gap has a visible outline.
+  assert.match(guided, /filled \? "border-transparent" : "well border-faint"/);
 });
 
 test("L2-P summary: the three Chapter 2 families as one single-column root-to-family stack (no grid, no overflow), every word tap-to-hear", () => {

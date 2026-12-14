@@ -159,7 +159,7 @@ const LETTER_LIST: readonly LetterEntity[] = [
   }),
   // Always the last letter of a word (it never starts or sits inside one), so it is never asked to join forward.
   defineLetter({
-    id: "ta_marbuta", glyph: "ة", tts: "ةَ", name: "tāʼ marbūṭa", latin: "a", soundLabel: "quiet a ending", isShapeShifter: false, dotCount: 2, dotPosition: "above",
+    id: "ta_marbuta", glyph: "ة", tts: "ةَ", name: "tāʼ marbūṭa", latin: "a", soundLabel: "soft a", isShapeShifter: false, dotCount: 2, dotPosition: "above",
     sound: "A quiet “a” at the very end of a word.",
     shapeNote: "A small round loop with two dots above. It only ever comes at the very end of a word.",
   }),

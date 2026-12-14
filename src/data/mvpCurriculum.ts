@@ -369,7 +369,7 @@ export const LESSONS: readonly LessonNode[] = [
   {
     id: "L3-2", order: 11, chapter: 3, kind: "guided",
     title: "The Quiet Ending",
-    summary: "A quiet a ending that names places and female people, four new words, and the glue word for “with”.",
+    summary: "A soft a ending seen on some place words and words for women, four new words, and the glue word for “with”.",
     approxMinutes: [4, 6],
     focusLetters: ["ة"], focusPatterns: ["mafal", "faail"], rootFocus: "drs",
     wordIds: ["madrasa", "maktaba", "katiba", "alima_f"],

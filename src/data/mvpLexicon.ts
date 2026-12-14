@@ -281,7 +281,7 @@ const WORD_LIST: readonly WordEntity[] = [
   }),
   defineWord({
     id: "katiba", rootId: "ktb", role: "unit", pattern: "faail",
-    voweled: "كَاتِبَة", partial: "كاتِبَة", unvoweled: "كاتبة", english: "Writer (female)",
+    voweled: "كَاتِبَة", partial: "كاتِبَة", unvoweled: "كاتبة", english: "Female writer",
     ttsOverride: "كَاتِبَة",
     phraseVoweled: "العَالِمَة كَاتِبَة", phrasePartial: "العالمة كاتِبَة", phraseTargetIndex: 1,
     phraseEnglish: "The scholar is a writer",
@@ -289,7 +289,7 @@ const WORD_LIST: readonly WordEntity[] = [
   }),
   defineWord({
     id: "alima_f", rootId: "alm", role: "unit", pattern: "faail",
-    voweled: "عَالِمَة", partial: "عالِمَة", unvoweled: "عالمة", english: "Scholar (female)",
+    voweled: "عَالِمَة", partial: "عالِمَة", unvoweled: "عالمة", english: "Female scholar",
     ttsOverride: "عَالِمَة",
     phraseVoweled: "العَالِمَة مَعَ الكَاتِب", phrasePartial: "العالِمَة مع الكاتب", phraseTargetIndex: 0,
     phraseEnglish: "The scholar is with the writer",

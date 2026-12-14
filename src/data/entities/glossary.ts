@@ -18,7 +18,7 @@ import { ARTICLE_AUDIO_KEY, glueAudioKey, letterIdAudioKey, wordAudioKey } from 
 import { LESSONS_BY_ID } from "../mvpCurriculum";
 import { DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_WORDS, ROOTS, WORDS } from "../mvpLexicon";
 import type { WordId } from "../types";
-import { LETTERS } from "./letters";
+import { LETTERS, type LetterId } from "./letters";
 import { PATTERN_ENTITIES } from "./patterns";
 import { MARK_DISPLAY, SUKUN_DISPLAY, VOWEL_PAIRS, exampleAudioKey, exampleText } from "./vowels";
 
@@ -368,6 +368,15 @@ export const GLOSSARY: Readonly<Record<GlossaryId, GlossaryEntry>> = Object.from
 
 export function isGlossaryId(id: string): id is GlossaryId {
   return (GLOSSARY_IDS as readonly string[]).includes(id);
+}
+
+/**
+ * The glossary terms that name a letter, matched by its glyph (a term id need not equal the letter id:
+ * `tamarbuta` names the letter `ta_marbuta`). Used to keep a drill target letter's card closed until Check.
+ */
+export function letterGlossaryIds(letterId: LetterId): GlossaryId[] {
+  const glyph = LETTERS[letterId].glyph;
+  return GLOSSARY_IDS.filter((id) => GLOSSARY[id].arabicSymbol === glyph);
 }
 
 /**

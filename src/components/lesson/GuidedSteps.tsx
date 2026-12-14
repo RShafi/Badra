@@ -8,7 +8,7 @@ import { PATTERN_ENTITIES, familyPatternRows, type FamilyRowKey } from "@/data/e
 import { letterByGlyph } from "@/data/entities/letters";
 import { LESSONS, LESSONS_BY_ID, lessonLabel } from "@/data/mvpCurriculum";
 import { DEFINITE_PREFIX, GLUE_IDS, GLUE_WORDS, ROOTS, WORDS, WORD_IDS } from "@/data/mvpLexicon";
-import { isGlossaryId } from "@/data/entities/glossary";
+import { isGlossaryId, letterGlossaryIds } from "@/data/entities/glossary";
 import { GlossaryTerm } from "@/components/ui/GlossaryTerm";
 import { CopyScopeProvider, useCopyScope } from "@/components/ui/CopyScope";
 import { WordRef } from "@/components/ui/WordRef";
@@ -345,6 +345,7 @@ export function WordRow({ wordIds, rootLetters, hideGloss }: { wordIds: readonly
               rootLetters={rootLetters}
               showStars={false}
               size="lg"
+              className="min-w-[9.5rem] lg:min-w-40"
               onClick={() => void playAudio(wordAudioKey(id))}
               aria-label={`Hear ${english}`}
             />
@@ -515,7 +516,7 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
   const scope = useCopyScope();
   const targetTerms = clusters.flatMap((c, i) => {
     const id = step.targets.includes(i) ? letterByGlyph(c.base)?.id : undefined;
-    return id && isGlossaryId(id) ? [id] : [];
+    return id ? letterGlossaryIds(id) : [];
   });
   const plainScope = !spot && !checked && targetTerms.length > 0 ? { ...scope, plainTerms: new Set(targetTerms) } : null;
   // A look-alike trap shows the two letters joining vs. leaving a gap; otherwise the letter's two shapes.
@@ -735,7 +736,7 @@ export function AnalogyMirror({ step, onComplete }: ExerciseProps<Step<"analogy"
         data-qa="analogy-gap"
         className={cn(
           "flex h-[72px] min-w-9 shrink-0 items-center justify-center rounded-xl border px-0.5 lg:min-w-11 lg:px-1",
-          filled ? "border-transparent" : "well",
+          filled ? "border-transparent" : "well border-faint",
           state === "correct" && "border-ink! bg-surface-hover",
           state === "wrong" && "bg-[color-mix(in_srgb,var(--error)_14%,var(--surface-elevated))]",
           state === "dim" && "opacity-55",
@@ -815,9 +816,10 @@ export function Decode({ step, onComplete }: ExerciseProps<Step<"decode"> | Step
               <PatternWord key={id} wordId={id} caption={(step.kind === "decode" ? step.compareGloss?.[id] : undefined) ?? firstGloss(id)} showRoot size={compareWith.length > 1 ? "text-[40px]" : undefined} />
             ))}
           </div>
+          {/* The key labels the colored words above it, right under them. */}
+          <PatternLegend showRoot />
           <CustomGlyph name="arrowRight" size={20} className="rotate-90 text-ink-muted" />
           <PatternWord wordId={step.wordId} caption={LESSON_UI.newWord} showRoot plain={plain} />
-          <PatternLegend showRoot />
         </div>
       ) : (
         <div className="flex justify-center">
@@ -832,8 +834,8 @@ export function Decode({ step, onComplete }: ExerciseProps<Step<"decode"> | Step
       <OptionGrid count={choices?.length ?? step.options.length}>
         {choices
           ? choices.map((line, i) => (
-              <OptionButton key={line} index={i} state={ex.optionState(i)} onPick={ex.pick} label={copyText(line)}>
-                <span className="text-[15px] font-bold">
+              <OptionButton key={line} index={i} state={ex.optionState(i)} onPick={ex.pick} label={copyText(line)} className="px-2! lg:px-6!">
+                <span className="text-[15px] font-bold text-balance">
                   <CopyText line={line} />
                 </span>
               </OptionButton>
