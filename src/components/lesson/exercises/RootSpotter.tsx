@@ -102,8 +102,9 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
 
       <div className="flex justify-center">
         <ArabicSegments className="text-[60px] text-ink" segments={segments.map((s, i) => {
-            // Before checking: the learner's picks in the root color. After: every role in its own color.
-            const tone = checked ? ROLE_TONE[s.role] : selected.includes(i) ? ROLE_TONE.root : undefined;
+            // Before checking the word stays ink (picks show as outlined tiles below), except a hinted letter, a real
+            // root letter, in gold. After: every role in its own color (root gold, pattern green, الـ ink).
+            const tone = checked ? ROLE_TONE[s.role] : hinted.includes(i) ? ROLE_TONE.root : undefined;
             return { text: s.text, marked: Boolean(tone), tone, role: checked ? s.role : undefined };
           })} />
       </div>
@@ -126,7 +127,7 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
                 className={cn(
                   "h-[72px] px-0",
                   tight ? "w-[52px] lg:w-16" : "w-16",
-                  state === "selected" && "border-ink! bg-surface-hover!",
+                  state === "selected" && "border-ink! bg-surface-hover! outline-2 outline-offset-2 outline-ink",
                   state === "correct" && "border-ink! bg-surface-hover",
                   state === "wrong" && "bg-[color-mix(in_srgb,var(--error)_14%,var(--surface-elevated))]",
                   state === "dim" && "opacity-55",

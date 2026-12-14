@@ -17,7 +17,7 @@ export function GlossaryText({ line, arClassName }: { line: CopyLine; arClassNam
   return (
     <>
       {resolveCopy(line).map((part, i) => {
-        if (part.lang === "ar" && part.wordRef) return <WordRef key={i} wordId={part.wordRef} text={part.text} arClassName={arClassName} />;
+        if (part.lang === "ar" && part.wordRef) return <WordRef key={i} wordId={part.wordRef} form={part.wordForm} text={part.text} arClassName={arClassName} />;
         if (part.lang === "ar" && part.rootRef) return <RootRef key={i} rootId={part.rootRef} text={part.text} arClassName={arClassName} />;
         if (part.lang === "ar") {
           return (

@@ -6,7 +6,8 @@ import type { LessonManifest } from "./types";
  * جَلَسَ against جَالِس, sees ج join the letter after it, deduces مَجْلِس (place; its second vowel is a short i, but
  * the ma- place pattern holds) and finds its root, then a blind payoff, the phrase جَلَسَ الدَّارِس وَ دَرَسَ الكِتَاب
  * (وَدَرَسَ joined, as the L3-P story writes it) and the ج-ل-س family. ج's dot family card waits for L3-4, so no
- * screen here shows خ. Copy written for the 2026-12-13 brief, awaiting the owner's review (TASKS QA-55).
+ * screen here shows خ. Copy written for the 2026-12-13 brief, awaiting the owner's review (TASKS QA-55); tightened in the Chapter 3 sweep (QA-64):
+ * مَجْلِس's short i is named before its deduction, never only after it.
  */
 export const L3_3: LessonManifest = {
   id: "L3-3",
@@ -37,7 +38,7 @@ export const L3_3: LessonManifest = {
       joinedTiles: true,
       note: "Tap the {jim} inside {word:jalasa}.",
       hint: "Look on the right side of the word for the {hha} shape with one dot underneath.",
-      onCorrect: "Nice—{jim} starts {wordref:jalasa} flat on the line, with its one dot underneath.",
+      onCorrect: "{jim|Jim} starts {wordref:jalasa} flat on the line, with its one dot underneath.",
     },
     // 4. Build جَلَسَ by ear from its bare letters: sound + meaning only, the spelling shows after the last tile.
     {
@@ -48,7 +49,7 @@ export const L3_3: LessonManifest = {
       meaning: "He sat",
       note: "Listen, then fill the slots from right to left.",
       hint: "Start on the right with {jim}, then {lam}, and finish on the left with {sin}.",
-      onCorrect: "Right—{wordref:jalasa} puts {jim}, {lam} and {sin} together to carry the core idea of sitting.",
+      onCorrect: "Together, {jim}, {lam} and {sin} carry the core idea of sitting in {wordref:jalasa}.",
     },
     // 5. Deduction: كَاتِب and دَارِس above جَالِس (person pattern, new root); the new word stays ink until Check.
     {
@@ -59,9 +60,9 @@ export const L3_3: LessonManifest = {
       choices: ["A hall", "Seated", "He sat"],
       answer: "Seated",
       fixedOrder: true,
-      note: "Compare {wordref:katib} and {wordref:daris} with {word:jalis}. Same {pattern}, new {root}—what does {word:jalis} mean?",
+      note: "What does {word:jalis} mean? Compare {wordref:katib} and {wordref:daris}: same {pattern}, new {root}.",
       hint: "Look at the {alif} right after the first {root} letter: that {pattern} names the one doing the action.",
-      onCorrect: "Exactly—{wordref:jalis} is the one who sits: someone seated.",
+      onCorrect: "{wordref:jalis} names the one who sits: someone seated.",
     },
     // 6. Sound and sight: جَلَسَ against جَالِس (the long ā), Arabic only until Check.
     {
@@ -70,9 +71,9 @@ export const L3_3: LessonManifest = {
       options: ["jalasa", "jalis"],
       fixedOrder: true,
       tapToPlayOnly: true,
-      note: "Listen closely to the first vowel. Which word did you hear?",
+      note: "Which word did you hear? Listen to the first vowel.",
       hint: "Listen for the stretched ā right after {jim} in {wordref:jalis} versus the quick a in {wordref:jalasa}.",
-      onCorrect: "Right—that stretched ā comes from {alif}, turning the action into the one who sits.",
+      onCorrect: "The stretched ā after {jim} comes from {alif}: {wordref:jalis} is the one who sits.",
     },
     // 7. Connect or break: ج joins the ا after it in جَالِس (only ا then leaves a gap).
     {
@@ -81,9 +82,10 @@ export const L3_3: LessonManifest = {
       position: 0,
       note: "Look at {wordref:jalis}. Does {jim} join the {alif} after it?",
       hint: "{jim|Jim} is a connecting letter: it reaches forward into the next letter. Only {alif} leaves the gap after itself.",
-      onCorrect: "Right—{jim} reaches forward into {alif}, and then {alif} leaves its usual gap.",
+      onCorrect: "{jim|Jim} joins the {alif} after it, and then {alif} leaves its usual gap.",
     },
-    // 8. Deduction: مَكْتَب and مَعْلَم above مَجْلِس (place pattern); the new word stays ink until Check.
+    // 8. Deduction: مَكْتَب and مَعْلَم above مَجْلِس (place pattern); the new word stays ink until Check. Its short i
+    //    under ل is named in the prompt, before the learner answers (QA-64).
     {
       kind: "decode_word",
       wordId: "majlis",
@@ -93,17 +95,17 @@ export const L3_3: LessonManifest = {
       choices: ["Seated", "He sat", "A hall"],
       answer: "A hall",
       fixedOrder: true,
-      note: "Compare {wordref:maktab} and {wordref:malam} with {word:majlis}. What does {word:majlis} mean?",
-      hint: "Look at the {cluster:majlis:0} at the front—just like {wordref:maktab} and {wordref:malam}, it points to a place: here, a place for sitting together.",
-      onCorrect: "Right—{wordref:majlis} is a hall, a place where people sit together. Its second vowel is a short i instead of a, but the ma- place {pattern} is the same.",
+      note: "What does {word:majlis} mean? Compare {wordref:maktab} and {wordref:malam}: same ma- in front, though {lam} takes a {kasra}, a short i.",
+      hint: "Look at the {cluster:majlis:0} at the front. Just like {wordref:maktab} and {wordref:malam}, it points to a place: here, a place for sitting together.",
+      onCorrect: "{wordref:majlis} is a hall, a place where people sit together. The short i under {lam} does not change the place {pattern}.",
     },
     // 9. Root spotter on مَجْلِس: مَـ pattern (green), ج ل س the root (gold).
     {
       kind: "root_spot",
       wordId: "majlis",
       note: "Tap the three {root} letters inside {word:majlis}.",
-      hint: "Skip {cluster:majlis:0} at the front—look for {jim}, {lam} and {sin}.",
-      onCorrect: "Sharp eye—{cluster:majlis:0} is the place {pattern}, and {root:jls} follows right after it.",
+      hint: "Skip {cluster:majlis:0} at the front: it belongs to the place {pattern}, not the {root}.",
+      onCorrect: "The place {pattern} starts with {cluster:majlis:0}, and {root:jls} follows right after it.",
     },
     // 10. Blind payoff: the ج-ل-س words against د-ر-س and Chapter 2 foils (the FSRS signal for all three).
     {

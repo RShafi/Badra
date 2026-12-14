@@ -21,6 +21,9 @@ export const MARK_DISPLAY: Readonly<Record<ShortMarkId, string>> = { fatha: "ـ�
 /** The sukun mark on its own, on a tatweel like the marks above (display only; the glossary shows it). */
 export const SUKUN_DISPLAY = "ـْ";
 
+/** The shadda mark (a held, doubled letter) on its own, on a tatweel like the marks above (display only). */
+export const SHADDA_DISPLAY = "ـّ";
+
 /** A short vowel + its long-vowel letter, on a tatweel (display only). */
 export const LONG_DISPLAY: Readonly<Record<VowelPairId, string>> = { a: "ـَا", u: "ـُو", i: "ـِي" };
 

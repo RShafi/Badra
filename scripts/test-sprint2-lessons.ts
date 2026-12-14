@@ -3319,6 +3319,55 @@ test("Chapter 3: zero untaught glyphs — every Arabic letter a lesson shows (st
   for (const [id, glyph] of [["L3-1", "ة"], ["L3-3", "خ"]] as const) assert.ok(!JSON.stringify(compileLesson(id)).includes(glyph), `${id} never shows ${glyph}`);
 });
 
+test("Chapter 3 copy rules (QA-64): no mark ambush, task-first prompts, a calm human voice, Root Spotter hints that never name the root", () => {
+  const ch3 = LESSONS.filter((l) => l.chapter >= 3).map((l) => l.id);
+  const UNGRADED = new Set(["preview", "family_compare", "story_read", "phrase_read"]);
+  const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
+  for (const id of ch3) {
+    const steps = LESSON_MANIFESTS[id].steps;
+    steps.forEach((st, i) => {
+      const where = `${id} step ${i + 1} (${st.kind})`;
+      // Task-first scannability: the lead sentence is at most 12 words, everything after it at most 20.
+      if (!UNGRADED.has(st.kind) && !st.kind.startsWith("teach_")) {
+        const line = (("prompt" in st && st.prompt) || ("note" in st && st.note) || "").replace(/\{[^}]*\}/g, "X");
+        const [lead = "", ...rest] = line.split(/(?<=[.?!])\s+/);
+        assert.ok(words(lead) <= 12, `${where}: lead line over 12 words`);
+        assert.ok(rest.reduce((n, s) => n + words(s), 0) <= 20, `${where}: supporting note over 20 words`);
+      }
+      // Human voice: no cheerleader opener and no em-dash in feedback; a lone short line ("Nice ear!") is fine.
+      const feedback = [("onCorrect" in st && st.onCorrect) || "", ("hint" in st && st.hint) || "", ("reveal" in st && st.reveal) || ""];
+      if (st.kind === "sentence_read" && st.check) feedback.push(st.check.onCorrect, st.check.hint);
+      for (const line of feedback.filter(Boolean)) {
+        assert.doesNotMatch(line, /^(Right|Exactly|Nice|Sharp|Spot on|Great|Perfect|Correct)\b[^!]*[—:,]/, `${where}: cheerleader opener: ${line}`);
+        assert.doesNotMatch(line, /—/, `${where}: em-dash in feedback: ${line}`);
+      }
+      // A Root Spotter hint gives one clue and never names the root's own letters.
+      if (st.kind === "root_spot") {
+        const root = ROOTS[WORDS[st.wordId].rootId!].letters as readonly string[];
+        const named = glossaryTerms(st.hint ?? "").map((t) => GLOSSARY[t.termId].arabicSymbol).filter((g) => g && root.includes(g));
+        assert.deepEqual(named, [], `${where}: the hint names root letters`);
+        // No mark ambush: a sun-letter الـ (silent ل + shadda) gets its own no-test beat earlier in the lesson.
+        if (st.definite && isSunLetterArticle(definiteForm(st.wordId)!)) {
+          assert.ok(steps.slice(0, i).some((s) => s.kind === "teach_sun_letter" && s.wordId === st.wordId), `${where}: ${st.wordId}'s blend is never introduced first`);
+          assert.doesNotMatch(st.note ?? "", /blend|silent|ad-/, `${where}: the Root Spotter prompt stays task-only`);
+        }
+      }
+    });
+  }
+  // L3-1: the sukun callout is one sentence, the الدَّارِس beat shows the shadda on its own, both analogies name both changes.
+  const l31 = LESSON_MANIFESTS["L3-1"].steps;
+  const dars = l31.find((s) => s.kind === "word_build" && s.wordId === "dars");
+  assert.ok(dars?.kind === "word_build" && dars.callout && dars.callout.text.split(/(?<=[.?!])\s+/).length === 1);
+  const blend = l31.find((s) => s.kind === "teach_sun_letter");
+  assert.ok(blend?.kind === "teach_sun_letter" && blend.wordId === "daris" && blend.note?.includes("{vowel:shadda}"));
+  assert.equal(copyText("{vowel:shadda}"), "ـّ");
+  assert.doesNotMatch(JSON.stringify(blend), /assimilat|sun letter|geminat/i, "no grammar jargon");
+  for (const lesson of ["L3-1", "L3-5"] as const) {
+    const mirror = LESSON_MANIFESTS[lesson].steps.find((s) => s.kind === "analogy_mirror")!;
+    for (const line of [mirror.note!, mirror.hint!, mirror.onCorrect!]) assert.match(line, /long ā[\s\S]*\{kasra\}/, `${lesson} analogy names the long ā and the kasra`);
+  }
+});
+
 test("L2-P summary: the three Chapter 2 families as one single-column root-to-family stack (no grid, no overflow), every word tap-to-hear", () => {
   const spec = LESSON_MANIFESTS["L2-P"].steps.at(-1)!;
   assert.ok(spec.kind === "family_compare" && spec.stack && typeof spec.stack.subtitle === "object");
@@ -3384,8 +3433,36 @@ test("Mini-passage review fixes: no spoiler before a check, sentence-true feedba
   assert.equal(joinedWaForm("katib"), `${GLUE_WORDS.wa.text}الكَاتِب`);
   assert.equal(joinedWaForm("kitab"), null, "no vetted text joins وَ to كِتَاب");
   assert.throws(() => resolveCopy("{waref:kitab}"), /no vetted joined/);
-  assert.deepEqual(resolveCopy("{waref:katib}"), [{ text: joinedWaForm("katib")!, lang: "ar", wordRef: "katib" }]);
+  assert.deepEqual(resolveCopy("{waref:katib}"), [{ text: joinedWaForm("katib")!, lang: "ar", wordRef: "katib", wordForm: "wa" }]);
   assert.deepEqual(wordRefIds("{waref:katib}"), ["katib"]);
+  // L3-1 review (QA-60): a definite or وَ-joined popover keeps the form it shows: its sound, transliteration and meaning.
+  assert.deepEqual(resolveCopy("{definiteref:daris}"), [{ text: definiteForm("daris")!, lang: "ar", wordRef: "daris", wordForm: "definite" }]);
+  const adDaris = wordRefInfo("daris", undefined, "definite");
+  assert.deepEqual([adDaris.voweled, adDaris.transliteration, adDaris.meaning, adDaris.audioKey], [definiteForm("daris"), "ad-dāris", "the learner", "al_daris"]);
+  const alKitab = wordRefInfo("kitab", undefined, "definite");
+  assert.deepEqual([alKitab.transliteration, alKitab.meaning, alKitab.audioKey], ["al-kitāb", "the book", definiteAudioKey("kitab")]);
+  assert.notEqual(alKitab.audioKey, wordAudioKey("kitab"), "الكِتَاب plays its own definite clip, not the bare كِتَاب");
+  const waKatib = wordRefInfo("katib", undefined, "wa");
+  assert.deepEqual([waKatib.voweled, waKatib.transliteration, waKatib.meaning, waKatib.audioKey], [joinedWaForm("katib"), "wa-l-kātib", "and the writer", "wa_al_katib"]);
+  for (const id of WORD_IDS) {
+    if (!definiteForm(id)) continue;
+    const info = wordRefInfo(id, undefined, "definite");
+    // A definite form with no clip of its own (الحَافِظ) falls back to the bare word, so sound and text still match.
+    if (!definiteAudioKey(id)) {
+      assert.deepEqual(info, wordRefInfo(id), `${id}: no definite clip, bare popover`);
+      continue;
+    }
+    assert.ok(AUDIO_CLIPS_BY_KEY.has(info.audioKey) && info.audioKey === definiteAudioKey(id), `${id}: a definite popover plays its definite clip`);
+    assert.ok(info.meaning.startsWith("the ") && !/^the (?:a|an|the) /.test(info.meaning), `${id}: "${info.meaning}"`);
+  }
+  // A phrase card looks up a sun-letter token (الدَّارِس) despite its added shadda, and keeps its الـ.
+  const phraseSrc = readFileSync(new URL("../src/components/lesson/GuidedSteps.tsx", import.meta.url), "utf8");
+  assert.match(phraseSrc, /bareStem = stem\.replace\(\/\\u0651\/gu, ""\)/, "phrase lookups ignore a sun letter's shadda");
+  assert.match(phraseSrc, /<WordRef wordId=\{lookup\} form=\{form\}/, "a definite phrase token opens its definite popover");
+  // Color rules (QA-60): a standalone vowel mark is ink, Root Spotter picks are outlined (never gold before Check).
+  assert.doesNotMatch(readFileSync(new URL("../src/components/lesson/VowelCallout.tsx", import.meta.url), "utf8"), /text-learn/);
+  assert.match(readFileSync(new URL("../src/components/lesson/exercises/RootSpotter.tsx", import.meta.url), "utf8"), /checked \? ROLE_TONE\[s\.role\] : hinted\.includes\(i\) \? ROLE_TONE\.root : undefined/);
+  assert.doesNotMatch(readFileSync(new URL("../src/components/lesson/exercises/JoinOrBreak.tsx", import.meta.url), "utf8"), /ArabicSegments/, "the joining drill's example word is plain ink");
   // Root lens: بَاب and the glue words are words the learner met whole; the nudge never claims they have no root.
   assert.equal(LESSON_UI.rootLensNoRoot, "You learned this as a whole word.");
   assert.doesNotMatch(JSON.stringify(LESSON_UI), /no 3-letter/i);

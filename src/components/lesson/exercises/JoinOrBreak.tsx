@@ -1,9 +1,9 @@
 "use client";
 
-import { ArabicSegments, ArabicText, CeramicButton, SurfacePlate } from "@/components/ceramic";
+import { ArabicText, CeramicButton, SurfacePlate } from "@/components/ceramic";
 import { wordAudioKey } from "@/data/audioManifest";
 import { WORDS } from "@/data/mvpLexicon";
-import { NON_CONNECTORS, segmentLetters } from "@/engine/arabicUtils";
+import { NON_CONNECTORS } from "@/engine/arabicUtils";
 import type { LessonStep } from "@/engine/lessonPlan";
 import { cn } from "@/lib/cn";
 import { ExerciseFooter, ExercisePrompt } from "./ExerciseParts";
@@ -32,7 +32,6 @@ export function JoinOrBreak({ step, onComplete }: ExerciseProps<Step>) {
   const seam = ex.selected === null ? null : ex.selected === 0 ? "bridge" : "wall";
   const shown = ex.checked ? (step.joins ? "bridge" : "wall") : seam;
   const toggle = () => ex.pick(seam === "bridge" ? 1 : 0);
-  const clusters = segmentLetters(WORDS[step.wordId].voweled);
 
   const tile = (letter: string, edge: "left" | "right") => (
     <SurfacePlate
@@ -106,10 +105,12 @@ export function JoinOrBreak({ step, onComplete }: ExerciseProps<Step>) {
           )
         }
       >
+        {/* The real word after Check, all neutral ink: the pair's letters are not marked in green (pattern only) or
+            gold (root only), since the drill is about joining, not roles. */}
         {ex.checked ? (
           <p className="flex items-center justify-center gap-2 text-sm text-ink-muted">
             In the word
-            <ArabicSegments className="text-3xl text-ink" segments={clusters.map((text, i) => ({ text, marked: i === step.position || i === step.position + 1 }))} />
+            <ArabicText className="text-3xl text-ink">{WORDS[step.wordId].voweled}</ArabicText>
           </p>
         ) : null}
       </ExerciseFooter>

@@ -239,8 +239,12 @@ export type StepSpec = StepText &
     | ({ kind: "read_check"; show: { pair: readonly [WordId, WordId]; sentence?: never } | { sentence: number; pair?: never }; choices: readonly CopyLine[] } & FixedOrder)
     /** Hear a word, pick it. Without `options`, foils are drawn from words the learner has met. */
     | ({ kind: "audio_pick"; wordId: WordId; options?: readonly WordId[]; callout?: VowelCalloutSpec } & FixedOrder)
-    /** Two (or more) look-alike words: hear one, pick it. */
-    | ({ kind: "vowel_contrast"; wordId: WordId; options: readonly WordId[]; callout?: VowelCalloutSpec } & FixedOrder & TapToPlayOnly)
+    /**
+     * Two (or more) look-alike words: hear one, pick it. `sameLetters`: the two options share their bare letters on
+     * purpose (دَرَسَ vs. دَرْس) and differ only in their vowels; options are always shown fully voweled, so the step
+     * contrasts those vowels by ear. Exactly two options; everywhere else options must differ without harakat.
+     */
+    | ({ kind: "vowel_contrast"; wordId: WordId; options: readonly WordId[]; callout?: VowelCalloutSpec; sameLetters?: true } & FixedOrder & TapToPlayOnly)
     /**
      * Hear one word, bare or with a sun-letter `الـ` blended on (نَاظِر vs. النَّاظِر), and pick which one played.
      * `target`: the form that plays (default `definite`). Options are the two forms, Arabic only until Check.

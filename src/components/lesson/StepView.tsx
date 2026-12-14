@@ -6,8 +6,9 @@ import { passageAudioKey, passageTokenAudioKey, sentenceAudioKey, wordAudioKey }
 import { wordLetterRoles, wordTemplate } from "@/data/entities/patterns";
 import { ROOT_ENTITIES } from "@/data/entities/roots";
 import { LESSONS_BY_ID } from "@/data/mvpCurriculum";
-import { ROOTS, WORDS } from "@/data/mvpLexicon";
-import type { LessonId } from "@/data/types";
+import { ROOTS, WORD_IDS, WORDS } from "@/data/mvpLexicon";
+import type { LessonId, RootId } from "@/data/types";
+import { CopyScopeProvider, useCopyScope } from "@/components/ui/CopyScope";
 import { splitArabicTokens, splitSentences } from "@/engine/arabicUtils";
 import type { LessonStep, StepCopy } from "@/engine/lessonPlan";
 import { LESSON_UI } from "@/data/promptTemplates";
@@ -173,7 +174,7 @@ function StepBody({ step, onComplete, retry }: StepViewProps) {
           template={wordTemplate(step.wordId)}
           audioKey={step.audioKey ?? wordAudioKey(step.wordId)}
           onComplete={onComplete}
-          title={promptTitle(step.copy, retry ? "Try again: tap the 3 root letters" : "Tap the 3 root letters")}
+          title={<SameRootHidden rootId={word.rootId!}>{promptTitle(step.copy, retry ? "Try again: tap the 3 root letters" : "Tap the 3 root letters")}</SameRootHidden>}
           feedback={(correct) => guidedFeedback(step.copy, correct)}
         />
       );
@@ -314,4 +315,14 @@ function Passage({ lessonId, text, copy, onContinue }: { lessonId: LessonId; tex
       {last ? <EchoCue audioKey={passageAudioKey(lessonId)} label="Now say the whole passage aloud once" /> : null}
     </TeachFrame>
   );
+}
+
+/**
+ * A Root Spotter's prompt: no popover in it shows a word of the target's root (spoiler rule), since any such word
+ * hands over the root letters, e.g. the {dal} card's example دَرْس while the learner looks for د-ر-س in الدَّارِس.
+ */
+function SameRootHidden({ rootId, children }: { rootId: RootId; children: React.ReactNode }) {
+  const scope = useCopyScope();
+  const hidden = new Set([...(scope.hidden ?? []), ...WORD_IDS.filter((id) => WORDS[id].rootId === rootId)]);
+  return <CopyScopeProvider value={{ ...scope, hidden }}>{children}</CopyScopeProvider>;
 }

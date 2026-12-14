@@ -391,6 +391,12 @@ function RootPlate({ rootId }: { rootId: RootId }) {
  * "Hear the whole phrase" plays each word's clip in logical reading order (index 0 first, shown
  * rightmost) and marks the word that is playing; tapping a word, stepping back or leaving cancels it.
  */
+/** A phrase tile's lookup label: the word's English as the lexicon writes it, with “the” for a definite token (the book). */
+function phraseLookupLabel(wordId: WordId, form: "bare" | "definite"): string {
+  const english = WORDS[wordId].english.toLowerCase();
+  return form === "definite" ? `the ${english.replace(/^(?:a|an|the)\s+/, "")}` : english;
+}
+
 function PhrasePlate({ wordId }: { wordId: WordId }) {
   const word = WORDS[wordId];
   const [english, setEnglish] = useState(false);
@@ -404,17 +410,22 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
   return (
     <>
       <SurfacePlate tone="elevated" padding="md" className="flex w-full flex-col items-center gap-3" data-qa="story-phrase">
-        {/* A proclitic وَ is joined to the next word; tapping it plays the joined word's own clip. */}
-        <div dir="rtl" className="flex flex-wrap items-start justify-center gap-2" role="group" aria-label="Words in this phrase">
+        {/* A proclitic وَ is joined to the next word; tapping it plays the joined word's own clip. The row is as wide
+            as its words (centered); a phrase too long for one row wraps like Arabic text, continuation rows right-aligned. */}
+        <div dir="rtl" className="flex w-fit max-w-full flex-wrap items-start justify-start gap-1.5 lg:gap-2" role="group" aria-label="Words in this phrase">
           {chunks.map((chunk, c) => {
             const on = active !== null && chunk.words.some((w) => w.index === active);
             const playable = chunk.key ? [{ key: chunk.key }] : chunk.words.filter((w) => w.key);
             // A glue word with a glossary entry (هٰذَا) gets a lookup under its tile; the tile itself still plays it.
             const glue = GLUE_IDS.find((g) => GLUE_WORDS[g].text === chunk.text || GLUE_WORDS[g].variants?.includes(chunk.text));
             const term = glue && isGlossaryId(glue) ? glue : null;
-            // A vetted word (bare or with الـ) gets a word lookup under its tile (meaning, letters, clip).
-            const stem = splitDefiniteArticle(stripPunctuation(chunk.text)).stem;
-            const lookup = !term && chunk.words.length === 1 ? WORD_IDS.find((id) => WORDS[id].voweled === stem) : undefined;
+            // A vetted word (bare or with الـ) gets a word lookup under its tile (meaning, letters, clip). A sun letter's
+            // added shadda (الدَّارِس) is not part of the word, and a definite token's lookup keeps its الـ: its own
+            // clip, transliteration and meaning (the learner, the book).
+            const { article, stem } = splitDefiniteArticle(stripPunctuation(chunk.text));
+            const bareStem = stem.replace(/\u0651/gu, "");
+            const lookup = !term && chunk.words.length === 1 ? WORD_IDS.find((id) => WORDS[id].voweled.replace(/\u0651/gu, "") === bareStem) : undefined;
+            const form = lookup && article && definiteForm(lookup) === stripPunctuation(chunk.text) && definiteAudioKey(lookup) ? "definite" : "bare";
             const tile = (
               <CeramicButton
                 key={`${c}-${chunk.text}`}
@@ -427,9 +438,9 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
                 data-qa="phrase-word"
                 data-index={chunk.words[0].index}
                 data-active={on ? "1" : undefined}
-                className={cn("px-3", on && PLAYING)}
+                className={cn("px-2.5 lg:px-3", on && PLAYING)}
               >
-                <ArabicText className="text-[28px] text-ink lg:text-[32px]">{chunk.text}</ArabicText>
+                <ArabicText className="text-[26px] text-ink lg:text-[32px]">{chunk.text}</ArabicText>
               </CeramicButton>
             );
             if (lookup) {
@@ -437,7 +448,7 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
                 <span key={`${c}-${chunk.text}`} className="flex flex-col items-center gap-1" data-qa="phrase-lookup" data-word={lookup}>
                   {tile}
                   <span className="text-xs font-semibold text-ink-muted">
-                    <WordRef wordId={lookup} text={WORDS[lookup].voweled} label={WORDS[lookup].english.toLowerCase()} />
+                    <WordRef wordId={lookup} form={form} text={chunk.text} label={phraseLookupLabel(lookup, form)} />
                   </span>
                 </span>
               );

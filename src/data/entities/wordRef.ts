@@ -9,8 +9,9 @@
  *   and its semantic role from the shared highlighting rule (`wordLetterRoles`).
  */
 import { isSunLetterArticle, letterClusters, splitDefiniteArticle, type LetterRole } from "@/engine/arabicUtils";
-import { definiteForm } from "./lexicon";
+import { definiteForm, joinedWaForm } from "./lexicon";
 import { wordAudioKey } from "../audioKeys";
+import { definiteAudioKey, joinedAudioKey } from "../audioManifest";
 import { WORDS } from "../mvpLexicon";
 import type { WordId } from "../types";
 import { letterByGlyph } from "./letters";
@@ -94,6 +95,16 @@ export function wordLetterStrip(wordId: WordId): StripLetter[] {
   return clusters.map((c, i) => ({ glyph: c.base, label: isLongVowel(clusters, i) ?? latinOf(c.base), role: roles[i].role }));
 }
 
+/**
+ * Which written form a word popover stands for: the bare word (`{wordref:id}`), its definite form (`{definiteref:id}`,
+ * الدَّارِس) or its form joined to a proclitic وَ (`{waref:id}`, وَالكَاتِب). The popover keeps that form's sound,
+ * transliteration and meaning (`ad-dāris`, "the learner"); its letter strip is the word's own letters.
+ */
+export type WordRefForm = "bare" | "definite" | "wa";
+
+/** An English meaning with its own article dropped (`a learner` → `learner`), lower case. */
+const bareMeaning = (meaning: string) => meaning.toLowerCase().replace(/^(?:a|an|the)\s+/, "");
+
 export interface WordRefInfo {
   wordId: WordId;
   voweled: string;
@@ -106,17 +117,45 @@ export interface WordRefInfo {
   patternTag?: string;
 }
 
-/** Everything a word popover shows. */
-export function wordRefInfo(wordId: WordId, gloss?: string): WordRefInfo {
+/**
+ * Everything a word popover shows. `form`: a definite or وَ-joined token keeps its own text, sound,
+ * transliteration and meaning (`ad-dāris`, "the learner", the `al_daris` clip); a form the vetted text lacks, or
+ * one with no clip of its own, falls back to the bare word.
+ */
+export function wordRefInfo(wordId: WordId, gloss?: string, form: WordRefForm = "bare"): WordRefInfo {
   const word = WORDS[wordId];
-  return {
+  // `gloss`: the sense the step gives the word (a decode step's caption), so popover and card agree.
+  const meaning = (gloss ?? word.english.split(" / ")[0]).toLowerCase();
+  const base: WordRefInfo = {
     wordId,
     voweled: word.voweled,
     transliteration: wordTransliteration(wordId),
-    // `gloss`: the sense the step gives the word (a decode step's caption), so popover and card agree.
-    meaning: (gloss ?? word.english.split(" / ")[0]).toLowerCase(),
+    meaning,
     audioKey: wordAudioKey(wordId),
     letters: wordLetterStrip(wordId),
     ...(word.pattern ? { patternTag: `Pattern: ${PATTERN_ENTITIES[word.pattern].tagLabel}` } : {}),
   };
+  // Only a definite form with its own clip: sound and text always match (الحَافِظ has none yet, so it stays bare).
+  const definite = definiteForm(wordId);
+  const definiteKey = definiteAudioKey(wordId);
+  const definiteInfo =
+    definite && definiteKey
+      ? { voweled: definite, transliteration: definiteTransliteration(wordId) ?? base.transliteration, meaning: `the ${bareMeaning(meaning)}`, audioKey: definiteKey }
+      : null;
+  if (form === "definite") return definiteInfo ? { ...base, ...definiteInfo } : base;
+  if (form === "wa") {
+    const joined = joinedWaForm(wordId);
+    if (!joined) return base;
+    // وَ before الـ drops the article's vowel: `al-kātib` → `wa-l-kātib`, `an-nāẓir` → `wa-n-nāẓir`.
+    const withArticle = definiteInfo !== null && joined.endsWith(definiteInfo.voweled);
+    const inner = withArticle ? definiteInfo : base;
+    return {
+      ...base,
+      voweled: joined,
+      transliteration: withArticle ? `wa-${inner.transliteration.slice(1)}` : `wa-${inner.transliteration}`,
+      meaning: `and ${inner.meaning}`,
+      audioKey: joinedAudioKey(joined) ?? inner.audioKey,
+    };
+  }
+  return base;
 }

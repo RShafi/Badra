@@ -15,6 +15,8 @@ Human-written lesson copy is used verbatim (CLAUDE.md). A finding on owner copy 
 
 - **Everyday English, no textbook jargon.** Never "voiced", "voiceless", "pharyngeal", "fricative", "glottal", or "voice turned on". Describe what the mouth or throat does ("gently squeeze the back of your throat") and anchor to a sound already taught.
 - **Short intros.** At most 1–2 short sentences, about 25–30 words, above the exercise or the cards.
+- **Task-first scannability.** An interactive step leads with one clear action line of at most 12 words ("Tap the 3 root letters in الدَّارِس."). Any supporting note after it stays at most 20 words, and a callout is one sentence. The learner sees what to do before any explanation.
+- **Human voice filter.** No cheerleader openers ("Sharp ear—", "Spot on—", "Exactly—", "Nice—") and no em-dash praise-plus-lecture formulas in feedback. Say the concrete thing calmly ("That was دَرْس: the sukun on ra makes it one beat"). No metaphor bloat ("squeezes", "does real work", "quietly reshapes"). A lone punchy line on a mechanical drill ("Nice ear!") is still fine.
 - **Say each thing once.** The intro never repeats what a card, callout or footnote explains. The intro names what is new and says what to tap. The cards explain.
 - **One idea per line.** Feedback is one line.
 - **Self-contained, natural sentences.** Every prompt, hint, footnote and feedback line must sound like natural everyday English and make complete sense on its own. Never use robotic one-word status fragments ("Built.", "Matched."), ambiguous pronouns ("It" without clearly naming the word, letter or root), or vague meta-filler ("It comes back once more at the end"). Reinforce the actual Arabic concept or meaning instead.
@@ -63,6 +65,7 @@ Human-written lesson copy is used verbatim (CLAUDE.md). A finding on owner copy 
   - Every wrong answer gets a one-line hint that explains.
   - A right answer gets a one-line *why* on concept and contrast beats, and a punchy line ("Nice!") on mechanical drills.
 - **Teach before asking.** No step quizzes an untaught letter, vowel, rule, root or pattern.
+- **No mark ambushes.** A new mark, symbol or sound quirk (the sukun, the shadda and silent ل of a sun-letter الـ, ة, a vowel that shifts inside a known pattern, مِنْ becoming مِنَ) is explained in 1–2 plain lines on a no-test preview or intro moment before it appears in a quiz or a Root Spotter. The Root Spotter prompt then stays task-only, and its wrong-answer hint gives one clue (what to skip), never the root letters.
 - **Logical reading order.** Phrases and sentences play word 0 first, shown rightmost.
 - **No leaked game words.** Garden, planted, forge, vault, ink and glaze never appear.
 - **Tap-to-play only.** Nothing plays when a step opens. The crawl reports any auto-play.
@@ -91,6 +94,7 @@ Human-written lesson copy is used verbatim (CLAUDE.md). A finding on owner copy 
 - **Vague filler.** "comes back once more", "see it again", "at the end" on its own (`at the end of a word` names a place and passes), "later in this lesson" (`vagueCopyErrors`).
 - **Transliteration and glosses.** Quotation marks touching ʿ, ḥ or ẓ, a lone bracketed ʿ (`transliterationQuoteErrors`), and a raw `Arabic (English)` gloss in manifest copy and in any feedback line (`parentheticalGlossErrors`).
 - **Story checks.** A mini-passage's light check (`sentence_read` `check`) is linted like any answer box: its hint and right-answer line are post-Check lines, its prompt and choices pre-Check lines; it needs a prompt, a hint and a right-answer line, two distinct choices, and a story sentence whose every word plays a clip. `test-sprint2-lessons.ts` also checks that no check choice is the sentence's own English, that every hint opens on "Turn on the Root lens and tap" and names no root letters, that every Arabic word in a right-answer line is written as the sentence writes it, and that no sentence beat renders English.
+- **Chapter 3 onward** (`test-sprint2-lessons.ts`): the task-first word limits, no cheerleader opener or em-dash in feedback, Root Spotter hints that name no root letter, and a no-test beat before any Root Spotter on a sun-letter الـ word.
 - Plus unknown tokens, glossary terms and clips, typed Arabic, sentence case, game terms, roots named by meaning, and pre-check popover spoilers (`wordRefSpoilers`).
 
 ## 6. Audio sanity

@@ -7,7 +7,7 @@
  *   {letter:ba}    → LETTERS.ba.glyph                    (ب)
  *   {start:kaf}    → LETTERS.kaf.initial, the joined start shape (ZWJ only, no added letters)
  *   {middle:ayn}   → LETTERS.ayn.medial, the joined middle shape (ZWJ on both sides, no added letters)
- *   {vowel:fatha}  → MARK_DISPLAY.fatha, the mark on its own ({vowel:sukun} → SUKUN_DISPLAY)
+ *   {vowel:fatha}  → MARK_DISPLAY.fatha, the mark on its own ({vowel:sukun} → SUKUN_DISPLAY, {vowel:shadda} → SHADDA_DISPLAY)
  *   {long:a}       → LONG_DISPLAY.a, short vowel + long-vowel letter
  *   {glue:fi}      → GLUE_WORDS.fi.text                  (فِي)
  *   {root:ktb}     → the root letters joined with “-”    (ك-ت-ب), rendered as a root popover (letters,
@@ -28,10 +28,11 @@
 import { joinedCluster } from "@/engine/arabicUtils";
 import { GLOSSARY_TOKEN_SOURCE, glossaryLabel, isGlossaryId, type GlossaryId } from "./entities/glossary";
 import { LETTERS, isLetterId } from "./entities/letters";
-import { LONG_DISPLAY, MARK_DISPLAY, SUKUN_DISPLAY } from "./entities/vowels";
+import { LONG_DISPLAY, MARK_DISPLAY, SHADDA_DISPLAY, SUKUN_DISPLAY } from "./entities/vowels";
 import { DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_WORDS, ROOTS, WORDS } from "./mvpLexicon";
 import { definiteForm, joinedWaForm } from "./entities/lexicon";
 import type { GlueId, RootId, WordId } from "./types";
+import type { WordRefForm } from "./entities/wordRef";
 
 /** A copy line: English with `{kind:id}` tokens for any Arabic. */
 export type CopyLine = string;
@@ -42,7 +43,7 @@ export type CopyLine = string;
  */
 export type CopyPart =
   | { text: string; lang: "en" }
-  | { text: string; lang: "ar"; wordRef?: WordId; rootRef?: RootId }
+  | { text: string; lang: "ar"; wordRef?: WordId; wordForm?: WordRefForm; rootRef?: RootId }
   | { text: string; lang: "term"; termId: GlossaryId };
 
 /**
@@ -100,7 +101,7 @@ export function resolveToken(kind: string, id: string | undefined): string {
       return side.text;
     }
     case "vowel": {
-      const mark = id === "sukun" ? SUKUN_DISPLAY : MARK_DISPLAY[id as keyof typeof MARK_DISPLAY];
+      const mark = id === "sukun" ? SUKUN_DISPLAY : id === "shadda" ? SHADDA_DISPLAY : MARK_DISPLAY[id as keyof typeof MARK_DISPLAY];
       if (!mark) throw new Error(`copy: unknown vowel token "${id}"`);
       return mark;
     }
@@ -144,7 +145,11 @@ export function resolveCopy(line: CopyLine): CopyPart[] {
   for (const match of line.matchAll(TOKEN)) {
     if (match.index > last) parts.push({ text: line.slice(last, match.index), lang: "en" });
     const [, kind, id, article, termId, label] = match;
-    if (kind === "wordref" || kind === "definiteref" || kind === "waref") parts.push({ text: resolveToken(kind, id), lang: "ar", wordRef: id as WordId });
+    if (kind === "wordref" || kind === "definiteref" || kind === "waref") {
+      // A definite / وَ-joined popover keeps the form it shows (its sound, transliteration and meaning).
+      const wordForm: WordRefForm = kind === "definiteref" ? "definite" : kind === "waref" ? "wa" : "bare";
+      parts.push({ text: resolveToken(kind, id), lang: "ar", wordRef: id as WordId, ...(wordForm !== "bare" ? { wordForm } : {}) });
+    }
     else if (kind === "root") parts.push({ text: resolveToken(kind, id), lang: "ar", rootRef: id as RootId });
     else if (kind) parts.push({ text: resolveToken(kind, id), lang: "ar" });
     else if (article) parts.push({ text: resolveToken(article, undefined), lang: "ar" });

@@ -218,8 +218,11 @@ export type LessonStep =
    * `joined`: each tile shows its letter in the shape it has inside the joined word (`contextualCluster`).
    */
   | ({ kind: "letter_spot"; id: string; wordId: WordId; targets: readonly number[]; spotlight?: string; lookAlike?: LookAlikePair; joined?: true } & WithCopy)
-  /** Two look-alike words: hear one, pick it (vowel / sound contrast). */
-  | ({ kind: "listen_contrast"; wordId: WordId; options: readonly WordId[] } & ChoiceStep & WithCopy & WithCallout & WithTapOnly)
+  /**
+   * Two look-alike words: hear one, pick it (vowel / sound contrast). `sameLetters`: the two options share their
+   * bare letters and differ only in their (always shown) vowels, e.g. دَرَسَ vs. دَرْس.
+   */
+  | ({ kind: "listen_contrast"; wordId: WordId; options: readonly WordId[]; sameLetters?: true } & ChoiceStep & WithCopy & WithCallout & WithTapOnly)
   /**
    * Analogy Mirror: `base` is `wordId` split into clusters with `insert` taken out; the learner picks the gap
    * where `insert` goes (gap g = after base cluster g − 1). Teaches the finished word.
@@ -1381,7 +1384,17 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
       return t.add({ kind: "read_check", id, show, choices, correctIndex: choices.indexOf(spec.choices[0]), copy: copyFor(spec, P.read_check) });
     }
     case "vowel_contrast":
-      return t.add({ kind: "listen_contrast", id: `${seed}:contrast:${spec.wordId}`, wordId: spec.wordId, ...pick(spec.wordId, spec.options, `contrast:${spec.wordId}`), copy: copyFor(spec, P.vowel_contrast), ...callout, ...tapOnly });
+      if (spec.sameLetters) need(spec.options.length === 2 ? true : null, "vowel_contrast: sameLetters takes exactly two options");
+      return t.add({
+        kind: "listen_contrast",
+        id: `${seed}:contrast:${spec.wordId}`,
+        wordId: spec.wordId,
+        ...pick(spec.wordId, spec.options, `contrast:${spec.wordId}`),
+        ...(spec.sameLetters ? { sameLetters: true as const } : {}),
+        copy: copyFor(spec, P.vowel_contrast),
+        ...callout,
+        ...tapOnly,
+      });
     case "article_contrast": {
       const form = need(definiteForm(spec.wordId), `article_contrast: ${spec.wordId} has no vetted definite form`);
       need(isSunLetterArticle(form) && definiteAudioKey(spec.wordId) ? true : null, `article_contrast: ${spec.wordId}'s definite form needs a sun-letter blend and a clip`);

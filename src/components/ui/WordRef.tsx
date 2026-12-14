@@ -2,7 +2,7 @@
 
 import { Fragment } from "react";
 import { ArabicText, CustomGlyph, ROLE_TONE, SurfacePlate } from "@/components/ceramic";
-import { wordRefInfo } from "@/data/entities/wordRef";
+import { wordRefInfo, type WordRefForm } from "@/data/entities/wordRef";
 import type { WordId } from "@/data/types";
 import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
@@ -20,11 +20,11 @@ const TONE_CLASS: Readonly<Record<NonNullable<(typeof ROLE_TONE)[keyof typeof RO
  * right-to-left strip of its letters on their own with short sound labels, root letters gold and pattern
  * letters green (the shared role rule), and for a patterned word a compact tag (`Pattern: Place`) with the
  * “● Root ● Pattern” micro-key. For supporting / reference words only, never a drill's target before it
- * is answered (spoiler rule).
+ * is answered (spoiler rule). `form`: a definite (الدَّارِس) or وَ-joined token keeps its own sound and meaning.
  */
-export function WordRef({ wordId, text, arClassName, label }: { wordId: WordId; text: string; arClassName?: string; label?: string }) {
+export function WordRef({ wordId, text, arClassName, label, form = "bare" }: { wordId: WordId; text: string; arClassName?: string; label?: string; form?: WordRefForm }) {
   const gloss = useCopyScope().glosses?.[wordId];
-  const info = wordRefInfo(wordId, gloss);
+  const info = wordRefInfo(wordId, gloss, form);
   return (
     <InlinePopover
       trigger={
@@ -35,16 +35,16 @@ export function WordRef({ wordId, text, arClassName, label }: { wordId: WordId; 
       popoverLabel={`${info.transliteration}: ${info.meaning}`}
       triggerQa="wordref"
       popoverQa="wordref-popover"
-      data={{ "data-word": wordId }}
+      data={{ "data-word": wordId, "data-form": form }}
       triggerClassName="cursor-pointer"
     >
-      <WordRefCard wordId={wordId} gloss={gloss} />
+      <WordRefCard wordId={wordId} gloss={gloss} form={form} />
     </InlinePopover>
   );
 }
 
-function WordRefCard({ wordId, gloss }: { wordId: WordId; gloss?: string }) {
-  const info = wordRefInfo(wordId, gloss);
+function WordRefCard({ wordId, gloss, form }: { wordId: WordId; gloss?: string; form: WordRefForm }) {
+  const info = wordRefInfo(wordId, gloss, form);
   return (
     <SurfacePlate tone="elevated" padding="sm" className="flex flex-col gap-2 text-sm leading-snug font-normal text-ink normal-case">
       <span className="flex items-center gap-3">

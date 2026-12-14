@@ -538,7 +538,12 @@ function checkStep(where: string, step: LessonStep) {
         break;
       }
       check(step.options[step.correctIndex] === step.wordId, where, "the answer is not the step's word");
-      check(!ambiguous(step.options.map((id) => WORDS[id].voweled)), where, "two options read the same without harakat");
+      if (step.kind === "listen_contrast" && step.sameLetters) {
+        // An opt-in vowel contrast (دَرَسَ vs. دَرْس): exactly two fully voweled options that really do share their
+        // bare letters and differ only in their harakat. Every other word pick still needs options that differ bare.
+        const [a, b] = step.options.map((id) => WORDS[id].voweled);
+        check(step.options.length === 2 && matchesUnvoweled(a, b) && a !== b, where, "sameLetters needs exactly two options that differ only in their harakat");
+      } else check(!ambiguous(step.options.map((id) => WORDS[id].voweled)), where, "two options read the same without harakat");
       if (step.kind === "decode" || step.kind === "guess" || step.kind === "deduce") {
         const glosses = step.options.map((id) => WORDS[id].english.toLowerCase());
         check(new Set(glosses).size === glosses.length, where, "two options share an English meaning");
