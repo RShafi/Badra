@@ -11,9 +11,9 @@ import { RoleKey } from "@/components/ui/RoleKey";
 import { fillTemplate, tok } from "@/data/copy";
 import { PROMPT_TEMPLATES } from "@/data/promptTemplates";
 import type { RootId } from "@/data/types";
-import { CopyText } from "../CopyText";
+import { CopyText, isGuidedFeedback } from "../CopyText";
 import { FooterAction, FooterFeedback } from "../LessonFooter";
-import { ListenButton } from "./ExerciseParts";
+import { FeedbackLines, ListenButton } from "./ExerciseParts";
 import type { ExerciseOutcome } from "./useChoiceExercise";
 
 /** Event-time clock (only ever called from click / key handlers and effects). */
@@ -149,7 +149,12 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
         })}
       </div>
 
-      {checked ? (
+      {checked && isGuidedFeedback(feedback?.(correct)) ? (
+        // The lesson's own feedback (it names the root itself) replaces the generic root line.
+        <FooterFeedback correct={correct}>
+          <FeedbackLines correct={correct} feedback={feedback!(correct)} />
+        </FooterFeedback>
+      ) : checked ? (
         <FooterFeedback correct={correct} className="font-bold">
           <span className="flex flex-wrap items-center gap-2">
             {correct ? <CustomGlyph name="check" size={18} /> : null}

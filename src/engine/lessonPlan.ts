@@ -69,6 +69,8 @@ export type TeachCard =
       /** Non-connectors (by glyph) whose card copy states their joining rule. */
       joins?: readonly string[];
       isolatedOnly?: boolean;
+      /** With `dots`: the family's members side by side instead of its bare base shape. */
+      familyRow?: boolean;
     }
   | { topic: "joins"; letters: readonly string[]; wordId: WordId }
   /** A letter's shapes side by side in neutral ink (right to left, ZWJ-built), the letter tap-to-hear, then "Hear it in" `wordId`. */
@@ -1136,6 +1138,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         need(forms.length > 0 && !forms.includes("alone") ? true : null, `teach_letter: forms for ${id} must be joined shapes (start, middle, end)`);
       }
       const cardForms = formEntries.length > 0 ? Object.fromEntries(formEntries.map(([id, forms]) => [LETTERS[id].glyph, forms])) : undefined;
+      if (spec.familyRow) need(spec.dots ? true : null, "teach_letter: familyRow needs a dot family (dots)");
       for (const id of spec.joins ?? []) {
         need(spec.letters.includes(id) ? true : null, `teach_letter: joins ${id}, which is not among its letters`);
         need(NON_CONNECTORS.has(LETTERS[id].glyph) ? true : null, `teach_letter: joins ${id}, which is not a non-connecting letter`);
@@ -1154,6 +1157,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
           ...(cardForms ? { cardForms } : {}),
           ...(spec.joins?.length ? { joins: spec.joins.map((id) => LETTERS[id].glyph) } : {}),
           ...(spec.isolatedOnly ? { isolatedOnly: true } : {}),
+          ...(spec.familyRow ? { familyRow: true } : {}),
         },
         spec.note,
       );
@@ -1253,6 +1257,8 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         kind: "story",
         id: `${seed}:phrase:${spec.wordId}`,
         eyebrow: T.phrase_read.eyebrow,
+        // A `prompt` is the card's heading; the `note` then sits under it as a short supporting line.
+        ...(spec.prompt ? { title: spec.prompt } : {}),
         copy: spec.note ?? P.phrase_read,
         display: { type: "phrase", wordId: spec.wordId },
         teaches,

@@ -8,7 +8,7 @@ import { wordRefInfo } from "@/data/entities/wordRef";
 import { PATTERN_ENTITIES, familyPatternRows, type FamilyRowKey } from "@/data/entities/patterns";
 import { letterByGlyph } from "@/data/entities/letters";
 import { LESSONS, LESSONS_BY_ID, lessonLabel } from "@/data/mvpCurriculum";
-import { DEFINITE_PREFIX, GLUE_IDS, GLUE_WORDS, ROOTS, WORDS, WORD_IDS } from "@/data/mvpLexicon";
+import { DEFINITE_PREFIX, GLUE_IDS, GLUE_WORDS, ROOTS, WORDS, WORD_IDS, glueGloss } from "@/data/mvpLexicon";
 import { isGlossaryId, letterGlossaryIds } from "@/data/entities/glossary";
 import { GlossaryTerm } from "@/components/ui/GlossaryTerm";
 import { CopyScopeProvider, useCopyScope } from "@/components/ui/CopyScope";
@@ -26,7 +26,7 @@ import { playAudio } from "@/lib/audio";
 import { chunkLineGroups, chunkPlayback, phraseChunks, phraseWords } from "@/lib/phrasePlayback";
 import { cn } from "@/lib/cn";
 import { CopyText, guidedFeedback, guidedHeadline, promptTitle } from "./CopyText";
-import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton, OptionGrid, TextTileOption, WordOption } from "./exercises/ExerciseParts";
+import { ExerciseFooter, ExercisePrompt, FeedbackLines, ListenButton, OptionButton, OptionGrid, TextTileOption, WordOption } from "./exercises/ExerciseParts";
 import { SoundDotMatch } from "./exercises/SoundDotMatch";
 import { useChoiceExercise, type ExerciseOutcome, type ExerciseProps } from "./exercises/useChoiceExercise";
 import { PatternLegend, PatternWord, firstGloss } from "./PatternWord";
@@ -420,9 +420,10 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
         {/* A proclitic وَ is joined to the next word; tapping it plays the joined word's own clip. The row is as wide
             as its words (centered); a phrase too long for one row wraps like Arabic text, continuation rows right-aligned. */}
         <div dir="rtl" className="flex w-fit max-w-full flex-wrap items-start justify-start gap-1.5 lg:gap-2" role="group" aria-label="Words in this phrase">
-          {/* Line groups: a glue word, or a word joined to its وَ, never ends a line (وَدَرَسَ stays with الكِتَاب). */}
-          {chunkLineGroups(chunks, { joinedLeads: true }).map((group) => (
-          <span key={group[0]} className="flex flex-nowrap items-start gap-1.5 lg:gap-2" data-qa="phrase-line-group">
+          {/* Line groups: a glue word, or a word joined to its وَ, never ends a line (وَدَرَسَ stays with الكِتَاب), and a bare
+              noun stays with the الـ word it belongs to (مَدْخَل المَكْتَبَة). A group wider than the row wraps inside itself. */}
+          {chunkLineGroups(chunks, { joinedLeads: true, nounPairs: true }).map((group) => (
+          <span key={group[0]} className="flex max-w-full flex-wrap items-start gap-1.5 lg:gap-2" data-qa="phrase-line-group">
           {group.map((c) => {
             const chunk = chunks[c];
             const on = active !== null && chunk.words.some((w) => w.index === active);
@@ -473,7 +474,7 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
               <span key={`${c}-${chunk.text}`} className="flex flex-col items-center gap-1" data-qa="phrase-glue" data-glue={term}>
                 {tile}
                 <span className="text-xs font-semibold text-ink-muted">
-                  <GlossaryTerm termId={term} label={GLUE_WORDS[glue!].english} />
+                  <GlossaryTerm termId={term} label={glueGloss(glue!, word.phraseEnglish)} />
                 </span>
               </span>
             );
@@ -621,11 +622,7 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
 
       {checked ? (
         <FooterFeedback correct={correct}>
-          <p className="flex items-center gap-2 font-bold">
-            {correct ? <CustomGlyph name="check" size={18} /> : null}
-            {correct ? (guidedHeadline(step.copy, correct) ?? <CopyText line={LESSON_UI.correct} />) : <CopyText line={LESSON_UI.wrong} />}
-          </p>
-          {guidedFeedback(step.copy, correct) ? <div className="leading-relaxed text-ink-muted">{guidedFeedback(step.copy, correct)}</div> : null}
+          <FeedbackLines correct={correct} feedback={guidedFeedback(step.copy, correct)} headline={guidedHeadline(step.copy, correct)} />
         </FooterFeedback>
       ) : null}
 

@@ -329,7 +329,7 @@ const WORD_LIST: readonly WordEntity[] = [
   }),
   defineWord({
     id: "dakhil", rootId: "dkhl", role: "unit", pattern: "faail",
-    voweled: "دَاخِل", partial: "داخِل", unvoweled: "داخل", english: "Entering / inside",
+    voweled: "دَاخِل", partial: "داخِل", unvoweled: "داخل", english: "Someone going in / inside",
     ttsOverride: "دَاخِل",
     phraseVoweled: "الكِتَاب دَاخِل المَكْتَب", phrasePartial: "الكتاب داخِل المكتب", phraseTargetIndex: 1,
     phraseEnglish: "The book is inside the office",
@@ -396,7 +396,7 @@ export function wordsOfRoot(rootId: RootId): readonly WordEntity[] {
 /* ---------- §7C: Glue Words ---------- */
 
 export const GLUE_WORDS: Readonly<Record<GlueId, GlueWord>> = {
-  fi: { id: "fi", text: "فِي", english: "in", lessonId: "L1-2" },
+  fi: { id: "fi", text: "فِي", english: "in", lessonId: "L1-2", senses: ["in", "at"] },
   // Taught in L3-5 (the L2-4 brief dropped it). Before الـ it is written مِنَ, with its own clip (`glue_mina`).
   min: { id: "min", text: "مِنْ", english: "from", lessonId: "L3-5", variants: ["مِنَ"], variantClips: ["mina"] },
   ala: { id: "ala", text: "عَلَى", english: "on", lessonId: "L1-P" },
@@ -406,6 +406,13 @@ export const GLUE_WORDS: Readonly<Record<GlueId, GlueWord>> = {
 };
 
 export const GLUE_IDS: readonly GlueId[] = ["fi", "min", "ala", "hatha", "wa", "maa"];
+
+/** A glue word's English as one phrase uses it: the first of its `senses` the phrase's English has as a whole word. */
+export function glueGloss(id: GlueId, phraseEnglish?: string): string {
+  const glue = GLUE_WORDS[id];
+  const words = new Set((phraseEnglish ?? "").toLowerCase().split(/[^a-z]+/u));
+  return glue.senses?.find((s) => words.has(s)) ?? glue.english;
+}
 
 /**
  * The definite-article prefix (introduced in L1-2). Not a standalone Everyday Words chip. `tts` is the

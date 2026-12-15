@@ -11,6 +11,8 @@ import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton } from "./Ex
 import { CopyText, guidedFeedback, guidedHeadline, promptTitle } from "../CopyText";
 import { fillTemplate, tok } from "@/data/copy";
 import { letterByGlyph } from "@/data/entities/letters";
+import { letterGlossaryIds } from "@/data/entities/glossary";
+import { CopyScopeProvider, useCopyScope } from "@/components/ui/CopyScope";
 import { PROMPT_TEMPLATES } from "@/data/promptTemplates";
 import { useChoiceExercise, type ExerciseProps } from "./useChoiceExercise";
 
@@ -57,7 +59,7 @@ export function DotPlacer({ step, onComplete }: ExerciseProps<Step>) {
   const family = DOT_FAMILIES.find((f) => f.id === step.familyId)!;
   const word = WORDS[step.wordId];
   const note = LETTER_NOTES[step.letter];
-  const target = step.options[step.correctIndex];
+  const answer = step.options[step.correctIndex];
 
   const ex = useChoiceExercise({
     optionCount: step.options.length,
@@ -68,27 +70,46 @@ export function DotPlacer({ step, onComplete }: ExerciseProps<Step>) {
   });
 
   const current = ex.selected === null ? null : step.options[ex.selected];
-  // After Check the base turns into the real letter for the placed dots (when that pattern is a letter of this family).
+  // After Check the base turns into the right letter, named; a wrong pick also says which letter its dots made
+  // (when that pattern is a letter of this family), so a caption never names the wrong shape.
   const placedMember = current ? family.members.find((m) => sameDots(m, current)) : undefined;
-  const glyph = ex.checked ? (ex.correct ? step.letter : (placedMember?.letter ?? family.base)) : family.base;
+  const placed = ex.checked && !ex.correct && placedMember && placedMember.letter !== step.letter ? letterByGlyph(placedMember.letter) : undefined;
+  const glyph = ex.checked ? step.letter : family.base;
   const clusters = segmentLetters(word.voweled);
+  // The letter's own glossary term stays plain until Check, so its popover can't show the answer.
+  const scope = useCopyScope();
+  const target = letterByGlyph(step.letter);
+  const targetTerms = target ? letterGlossaryIds(target.id) : [];
+  const prompt = (
+    <ExercisePrompt eyebrow="Place the dots" title={promptTitle(step.copy, `Where do the dots go for the ${note?.name ?? step.letter} you hear?`)}>
+      {step.copy?.prompt ? null : "Same base shape, different dots. Pick the number of dots and where they sit."}
+    </ExercisePrompt>
+  );
 
   return (
     <div className="flex flex-col gap-5" data-qa="dot-placer">
-      <ExercisePrompt eyebrow="Dot-Placer" title={promptTitle(step.copy, `Where do the dots go for the ${note?.name ?? step.letter} you hear?`)}>
-        {step.copy?.prompt ? null : "Same base shape, different dots. Pick the number of dots and where they sit."}
-      </ExercisePrompt>
+      {!ex.checked && targetTerms.length > 0 ? <CopyScopeProvider value={{ ...scope, plainTerms: new Set(targetTerms) }}>{prompt}</CopyScopeProvider> : prompt}
       <ListenButton onClick={ex.replay} played={ex.played} />
 
-      <div className="flex justify-center">
-        <SurfacePlate tone="elevated" padding="sm" className="flex w-44 flex-col items-center" aria-label="Base shape">
-          <span className="flex h-28 items-center justify-center" data-glyph={glyph}>
-            <ArabicText variant="calligraphy" className={cn("text-[84px]", ex.checked && !ex.correct ? "text-error" : "text-ink")}>
+      <div className="flex flex-col items-center gap-2">
+        {/* A tall glyph box: the 1.9 line box holds a deep letter's tail (ح) clear of the caption under it. */}
+        <SurfacePlate tone="elevated" padding="sm" className="flex w-44 flex-col items-center gap-1" aria-label={ex.checked ? "The right letter" : "Base shape"}>
+          <span className="flex h-36 items-center justify-center" data-glyph={glyph}>
+            <ArabicText variant="calligraphy" className="text-[72px] text-ink">
               {glyph}
             </ArabicText>
           </span>
-          <span className="text-xs font-semibold text-ink-muted">{ex.checked ? `the letter ${note?.name ?? ""}` : "base shape"}</span>
+          <span className="text-xs font-semibold text-ink-muted" data-qa="dot-caption">
+            {ex.checked ? `the letter ${note?.name ?? ""}` : "base shape"}
+          </span>
         </SurfacePlate>
+        {placed ? (
+          <p className="flex items-center gap-1.5 text-sm text-ink-muted" data-qa="dot-placed">
+            Your dots made
+            <ArabicText className="text-2xl text-error">{placed.glyph}</ArabicText>
+            {placed.name}
+          </p>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-5" role="group" aria-label="Dot choices" data-qa="dot-options">
@@ -108,7 +129,7 @@ export function DotPlacer({ step, onComplete }: ExerciseProps<Step>) {
         feedback={
           guidedFeedback(step.copy, ex.correct) ?? (
             <CopyText
-              line={fillTemplate(PROMPT_TEMPLATES.dot_reveal, { letter: tok.letter(letterByGlyph(step.letter)!.id), dots: describeDots(target) })}
+              line={fillTemplate(PROMPT_TEMPLATES.dot_reveal, { letter: tok.letter(letterByGlyph(step.letter)!.id), dots: describeDots(answer) })}
             />
           )
         }
@@ -116,9 +137,10 @@ export function DotPlacer({ step, onComplete }: ExerciseProps<Step>) {
         {ex.checked ? (
           <p className="flex items-center justify-center gap-2 text-sm text-ink-muted">
             In
+            {/* Not a root hunt: the letter stays ink and the rest of the word quiets (green is for pattern letters only). */}
             <ArabicSegments
               className="text-3xl text-ink"
-              segments={clusters.map((text, i) => ({ text, marked: i === step.position }))}
+              segments={clusters.map((text, i) => ({ text, marked: true, tone: i === step.position ? "ink" : "muted" }))}
             />
             = {word.english}
           </p>

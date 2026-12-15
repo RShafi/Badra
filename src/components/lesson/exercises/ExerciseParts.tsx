@@ -7,7 +7,7 @@ import type { WordId } from "@/data/types";
 import { LESSON_UI } from "@/data/promptTemplates";
 import { useAudioStatus } from "@/hooks/useAudioStatus";
 import { cn } from "@/lib/cn";
-import { CopyText } from "../CopyText";
+import { CopyText, isGuidedFeedback } from "../CopyText";
 import { FooterAction, FooterFeedback } from "../LessonFooter";
 import type { ChoiceExercise, OptionState } from "./useChoiceExercise";
 
@@ -225,6 +225,32 @@ export function VoiceNotice() {
   );
 }
 
+/**
+ * The feedback sheet's lines. A step's own copy (`guidedFeedback`) stands alone, with the check mark when right:
+ * it replaces the generic right / wrong line (a punchy `onCorrect` headline still heads it). Without it, the
+ * generic line (or the component's own `generic` line) heads the component's explanation.
+ */
+export function FeedbackLines({ correct, feedback, headline, generic }: { correct: boolean; feedback?: ReactNode; headline?: ReactNode; generic?: ReactNode }) {
+  if (isGuidedFeedback(feedback) && !headline) {
+    return (
+      <div className="flex items-start gap-2 leading-relaxed" data-qa="authored-feedback">
+        {correct ? <CustomGlyph name="check" size={18} className="mt-[3px] shrink-0" /> : null}
+        <div className="min-w-0">{feedback}</div>
+      </div>
+    );
+  }
+  const authored = isGuidedFeedback(feedback);
+  return (
+    <>
+      <p className="flex flex-wrap items-center gap-2 font-bold">
+        {correct ? <CustomGlyph name="check" size={18} /> : null}
+        {correct && headline ? headline : authored ? null : (generic ?? <CopyText line={correct ? LESSON_UI.correct : LESSON_UI.wrong} />)}
+      </p>
+      {feedback ? <div className="leading-relaxed text-ink-muted">{feedback}</div> : null}
+    </>
+  );
+}
+
 /** Feedback line + Check / Continue. Hidden for instant (tap = answer) exercises. */
 export function ExerciseFooter({
   ex,
@@ -247,11 +273,7 @@ export function ExerciseFooter({
     <div className="flex flex-col gap-3">
       {ex.checked ? (
         <FooterFeedback correct={ex.correct}>
-          <p className="flex items-center gap-2 font-bold">
-            {ex.correct ? <CustomGlyph name="check" size={18} /> : null}
-            {ex.correct ? (headline ?? <CopyText line={LESSON_UI.correct} />) : <CopyText line={LESSON_UI.wrong} />}
-          </p>
-          {feedback ? <div className="leading-relaxed text-ink-muted">{feedback}</div> : null}
+          <FeedbackLines correct={ex.correct} feedback={feedback} headline={headline} />
         </FooterFeedback>
       ) : null}
       {children}

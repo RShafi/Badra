@@ -7,8 +7,8 @@
  * plays in can be unit-tested without a browser. It only ever starts from a tap.
  */
 import { joinedAudioKey, passageTokenAudioKey } from "@/data/audioManifest";
-import { GLUE_WORDS } from "@/data/mvpLexicon";
-import { splitArabicTokens } from "@/engine/arabicUtils";
+import { GLUE_WORDS, WORDS, WORD_IDS } from "@/data/mvpLexicon";
+import { splitArabicTokens, splitDefiniteArticle, stripPunctuation } from "@/engine/arabicUtils";
 import type { PlayOutcome } from "./audio";
 
 export interface PhraseWord {
@@ -48,20 +48,34 @@ const LEADING_GLUE: ReadonlySet<string> = new Set(
  * Line-break groups for a sentence's chunks (chunk indices, in reading order): a glue word stays on the same
  * line as the chunk after it (`فِي` + `المَعْلَم`), every other chunk is its own group. Display only: each chunk
  * keeps its own button and clip. `joinedLeads` (phrase cards): a word joined to its `وَ` opens a clause and stays on
- * the same line as the chunk after it too (`وَدَرَسَ` + `الكِتَاب`).
+ * the same line as the chunk after it too (`وَدَرَسَ` + `الكِتَاب`). `nounPairs` (phrase cards): a bare vetted noun
+ * right before a word with `الـ` reads as one unit with it (`مَدْخَل المَكْتَبَة`, the library entrance) and stays with it.
  */
-export function chunkLineGroups(chunks: readonly PhraseChunk[], { joinedLeads = false }: { joinedLeads?: boolean } = {}): number[][] {
+export function chunkLineGroups(
+  chunks: readonly PhraseChunk[],
+  { joinedLeads = false, nounPairs = false }: { joinedLeads?: boolean; nounPairs?: boolean } = {},
+): number[][] {
   const groups: number[][] = [];
   let pending: number[] = [];
   chunks.forEach((chunk, i) => {
     pending.push(i);
     const leadsWithWa = joinedLeads && chunk.words.length > 1 && ATTACHED_GLUE.has(chunk.words[0].token);
     const glue = (chunk.words.length === 1 && LEADING_GLUE.has(chunk.words[0].token)) || leadsWithWa;
-    if (glue && i < chunks.length - 1) return;
+    const pair = nounPairs && bareNounBeforeDefinite(chunk, chunks[i + 1]);
+    if ((glue || pair) && i < chunks.length - 1) return;
     groups.push(pending);
     pending = [];
   });
   return groups;
+}
+
+/** A one-word chunk that is a vetted noun without `الـ` (never a verb), followed by a one-word chunk with `الـ`. */
+function bareNounBeforeDefinite(chunk: PhraseChunk, next: PhraseChunk | undefined): boolean {
+  if (!next || chunk.words.length !== 1 || next.words.length !== 1) return false;
+  const token = stripPunctuation(chunk.words[0].token);
+  if (splitDefiniteArticle(token).article) return false;
+  const word = WORD_IDS.map((id) => WORDS[id]).find((w) => w.voweled === token);
+  return Boolean(word && word.role !== "verb" && splitDefiniteArticle(stripPunctuation(next.words[0].token)).article);
 }
 
 /**

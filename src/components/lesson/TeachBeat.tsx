@@ -194,6 +194,7 @@ function LettersCard({
   cardNotes,
   cardForms,
   isolatedOnly,
+  familyRow,
   text,
   onContinue,
 }: {
@@ -206,13 +207,33 @@ function LettersCard({
   cardNotes?: Readonly<Record<string, CopyLine>>;
   cardForms?: Readonly<Record<string, readonly LetterFormId[]>>;
   isolatedOnly?: boolean;
+  familyRow?: boolean;
   text: TeachText;
   onContinue: () => void;
 }) {
   const family = dots ? DOT_FAMILIES.find((f) => f.id === dots) : undefined;
   return (
     <CardFrame text={text} onContinue={onContinue} qa="letters-card">
-      {family ? (
+      {family && familyRow ? (
+        // The whole family on one shape, first member on the right as Arabic reads: each letter and where its dots go.
+        <SurfacePlate tone="elevated" padding="sm" className="flex flex-col items-center gap-1 px-4" aria-label="Dot family" data-qa="dot-family-row">
+          <span className="text-xs font-semibold text-ink-muted">{LESSON_UI.dotFamilyRow}</span>
+          <div dir="rtl" className="flex justify-center gap-2 lg:gap-4">
+            {family.members.map((m) => (
+              <span key={m.letter} className="flex w-24 flex-col items-center" data-member={m.letter}>
+                <ArabicText variant="calligraphy" className="text-[44px] text-ink">
+                  {m.letter}
+                </ArabicText>
+                <span dir="ltr" className="text-center text-xs leading-tight font-semibold text-ink-muted">
+                  {letterByGlyph(m.letter)?.name}
+                  <br />
+                  {describeDots(m)}
+                </span>
+              </span>
+            ))}
+          </div>
+        </SurfacePlate>
+      ) : family ? (
         <div className="flex justify-center">
           <SurfacePlate tone="elevated" padding="sm" className="flex flex-col items-center px-6" aria-label="Shared base shape" data-qa="base-shape">
             <ArabicText variant="calligraphy" className="text-[56px] text-ink-muted">
@@ -224,7 +245,12 @@ function LettersCard({
       ) : null}
       <div className={cn("grid gap-3", letters.length > 1 && (family ? "grid-cols-2" : "sm:grid-cols-2"))} aria-label="Letters">
         {letters.map((l) =>
-          family ? <DotLetterCard key={l} letter={l} /> : <LetterPlate key={l} letter={l} note={cardNotes?.[l]} isolatedOnly={isolatedOnly} forms={cardForms?.[l]} />,
+          // A dot-family letter with its own card copy (a sound cue) takes the full card, with where its dots go.
+          family && !cardNotes?.[l] ? (
+            <DotLetterCard key={l} letter={l} />
+          ) : (
+            <LetterPlate key={l} letter={l} note={cardNotes?.[l]} isolatedOnly={isolatedOnly} forms={cardForms?.[l]} showDots={Boolean(family)} />
+          ),
         )}
       </div>
       {contrast ? <EarContrast contrast={contrast} note={contrastNote} labels={contrastLabels} /> : null}
@@ -289,7 +315,20 @@ function DotLetterCard({ letter }: { letter: string }) {
  * forms if it changes shape (unless `isolatedOnly`). `forms`: the step's picked joined shapes, centered at
  * the foot of this letter's own card (side-by-side cards stretch to one height, so both strips line up).
  */
-function LetterPlate({ letter, note, isolatedOnly, forms }: { letter: string; note?: CopyLine; isolatedOnly?: boolean; forms?: readonly LetterFormId[] }) {
+function LetterPlate({
+  letter,
+  note,
+  isolatedOnly,
+  forms,
+  showDots,
+}: {
+  letter: string;
+  note?: CopyLine;
+  isolatedOnly?: boolean;
+  forms?: readonly LetterFormId[];
+  /** A dot-family card: a muted line under the header says where this letter's dots go. */
+  showDots?: boolean;
+}) {
   const entity = letterByGlyph(letter);
   return (
     <SurfacePlate tone="elevated" padding="sm" className="flex flex-col gap-2 px-4" data-letter={letter} data-qa="letter-card">
@@ -299,6 +338,11 @@ function LetterPlate({ letter, note, isolatedOnly, forms }: { letter: string; no
           <p className="font-extrabold text-ink" data-qa="letter-card-label">
             {entity ? `${entity.name} · ${letterCardLabel(entity)}` : null}
           </p>
+          {showDots && entity ? (
+            <p className="text-sm font-semibold text-mut" data-qa="letter-dots">
+              {describeDots({ zone: entity.dotPosition, count: entity.dotCount })}
+            </p>
+          ) : null}
           {note ? (
             <p className="leading-relaxed text-ink" data-qa="letter-card-note">
               <CopyText line={note} />
@@ -799,6 +843,7 @@ export function TeachBeat({ card, text, onContinue }: { card: TeachCard; text: T
           cardNotes={card.cardNotes}
           cardForms={card.cardForms}
           isolatedOnly={card.isolatedOnly}
+          familyRow={card.familyRow}
           text={text}
           onContinue={onContinue}
         />

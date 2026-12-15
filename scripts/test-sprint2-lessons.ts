@@ -46,7 +46,7 @@ import { LESSON_MANIFESTS } from "../src/data/lessons";
 import { LESSON_UI, PROMPT_TEMPLATES } from "../src/data/promptTemplates";
 import { checkCopyStrings, validateContent, wordRefSpoilers } from "./validate-content";
 import { CURRICULUM_VERSION, DOT_FAMILIES, LESSONS, LESSON_IDS, LETTER_NOTES, PLACEMENT_GATE, normalizeLessonIds } from "../src/data/mvpCurriculum";
-import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_WORDS, PATTERNS, ROOTS, WORDS, WORD_IDS } from "../src/data/mvpLexicon";
+import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_WORDS, PATTERNS, ROOTS, WORDS, WORD_IDS, glueGloss } from "../src/data/mvpLexicon";
 import type { CousinOption, LessonId, WordId } from "../src/data/types";
 import {
   NON_CONNECTORS,
@@ -589,7 +589,7 @@ test("Glossary: 32 entries (marks, the shadda, long-vowel letters, the taught co
     root: ["ك - ت - ب", "The three core consonants that carry a word family's shared meaning.", "كَتَبَ"],
     pattern: ["فَاعِل", "The vowels and extra letters wrapped around a root to shape its meaning (like person, place, or result).", "كَاتِب"],
     al: ["الـ", "Attached to the front of a noun to mean 'the'.", "البَاب"],
-    fi: ["فِي", "A common glue word meaning 'in'.", "فِي المَكْتَب"],
+    fi: ["فِي", "A common glue word meaning 'in' or 'at'.", "فِي المَكْتَب"],
     hatha: ["هٰذَا", "A common sight word meaning 'this'.", "هٰذَا البَاب"],
     wa: ["وَ", "A common glue word meaning 'and'.", "وَالكَاتِب"], // written joined, as the lessons teach (QA-73)
     maa: ["مَعَ", "A common glue word meaning 'with'.", "مَعَ الكَاتِب"],
@@ -2776,7 +2776,9 @@ test("Answer-box validator: rejects a bare known Arabic word in feedback, a stat
   assert.ok(probe({ hint: "Look at {wordref:katib} (writer)." }).some((e) => /English gloss "\(writer\)"/.test(e)));
   // Every answer box renders through CopyText: the generic headlines and the components' own fallbacks are copy lines.
   const parts = readFileSync("src/components/lesson/exercises/ExerciseParts.tsx", "utf8");
-  assert.match(parts, /headline \?\? <CopyText line=\{LESSON_UI\.correct\} \/>\) : <CopyText line=\{LESSON_UI\.wrong\} \/>/);
+  // The generic line is a fallback only: a step's own feedback (`guidedFeedback`) replaces it (QA-79).
+  assert.match(parts, /generic \?\? <CopyText line=\{correct \? LESSON_UI\.correct : LESSON_UI\.wrong\} \/>/);
+  assert.match(parts, /if \(isGuidedFeedback\(feedback\) && !headline\)/);
   for (const f of ["exercises/RootSpotter.tsx", "exercises/JoinOrBreak.tsx", "exercises/DotPlacer.tsx", "exercises/MorphCraft.tsx", "exercises/AcousticOrCousin.tsx"]) {
     assert.match(readFileSync(`src/components/lesson/${f}`, "utf8"), /<CopyText[\s\S]*PROMPT_TEMPLATES\.(root_found|joins_yes|dot_reveal|meaning_drift|cousin_root)/, f);
   }
@@ -3001,7 +3003,7 @@ test("L2-4 QA review: spoiler-safe build hint, one sound per blend label, one sh
   const beat2 = m[1];
   assert.ok(beat2.kind === "teach_letter" && !/\{(start|middle):nun\}/.test(beat2.cards?.nun ?? ""));
   const teachSrc = readFileSync("src/components/lesson/TeachBeat.tsx", "utf8");
-  assert.match(teachSrc, /<LetterPlate key=\{l\} letter=\{l\} note=\{cardNotes\?\.\[l\]\} isolatedOnly=\{isolatedOnly\} forms=\{cardForms\?\.\[l\]\} \/>/);
+  assert.match(teachSrc, /<LetterPlate key=\{l\} letter=\{l\} note=\{cardNotes\?\.\[l\]\} isolatedOnly=\{isolatedOnly\} forms=\{cardForms\?\.\[l\]\} showDots=\{Boolean\(family\)\} \/>/);
   assert.doesNotMatch(teachSrc, /LetterShapesStrip/, "no full-width strip under both cards");
   assert.match(teachSrc, /className="mt-auto flex flex-col items-center gap-1\.5 border-t border-line pt-2\.5" data-qa="letter-shapes"/, "centered at the card's foot");
   // Beats 6-7: the l is not heard, only the n is held; one note, no footnote.
@@ -3616,6 +3618,37 @@ test("Journey sky: every chapter lays out on one arc with zero label collisions,
   assert.match(timeline, /layoutId="chapter-pill-indicator"/);
   assert.match(workspace, /<AnimatePresence initial=\{false\}>/);
   assert.ok(!/autoPlay|useEffect\(\(\) => \{\s*void play/.test(readFileSync("src/components/workspace/LessonDock.tsx", "utf8")), "dock letters are tap-to-hear only");
+});
+
+test("QA-79 L3-4 audit: dot-family card, plain dot prompt, authored feedback replaces the generic line, noun pairs stay together, فِي in / at", () => {
+  const steps = LESSON_MANIFESTS["L3-4"].steps;
+  const teach = steps[1];
+  assert.ok(teach.kind === "teach_letter" && teach.familyRow && teach.forms?.kha?.join() === "start,middle", "Step 2: the family row and the joined Start / Middle shapes");
+  assert.equal(teach.kind === "teach_letter" ? teach.cards?.kha : "", "Start with {letter:hha}. Raise the back of your tongue slightly and breathe out to make a rough kh sound.");
+  const decode = steps[5];
+  assert.ok(decode.kind === "decode_word" && decode.answer === "Someone going in" && !/inside/i.test(decode.hint ?? ""), "Step 6: the person meaning, a hint about the pattern only");
+  assert.equal(decode.kind === "decode_word" ? decode.reveal : "", "The same word can also mean inside.");
+  assert.equal(WORDS.dakhil.english, "Someone going in / inside");
+  // A letter card with its own copy in a dot family is the full card (with where its dots go); the row shows every member.
+  const teachSrc = readFileSync("src/components/lesson/TeachBeat.tsx", "utf8");
+  assert.match(teachSrc, /data-qa="dot-family-row"/);
+  // The Dot-Placer keeps the target letter's term plain until Check, and never names a wrong shape as the target.
+  const dots = readFileSync("src/components/lesson/exercises/DotPlacer.tsx", "utf8");
+  assert.match(dots, /!ex\.checked && targetTerms\.length > 0 \? <CopyScopeProvider/);
+  assert.match(dots, /const glyph = ex\.checked \? step\.letter : family\.base;/);
+  // Root Spotter: the lesson's own feedback replaces "Root found" / "The root of this word is".
+  assert.match(readFileSync("src/components/lesson/exercises/RootSpotter.tsx", "utf8"), /checked && isGuidedFeedback\(feedback\?\.\(correct\)\)/);
+  // A bare noun before a word with الـ stays with it on a phrase card; stories keep their own groups.
+  const chunks = phraseChunks(phraseWords(WORDS.madkhal.phraseVoweled));
+  assert.deepEqual(chunkLineGroups(chunks, { joinedLeads: true, nounPairs: true }).map((g) => g.length), [1, 3], "الدَّارِس · فِي مَدْخَل المَكْتَبَة");
+  assert.deepEqual(chunkLineGroups(chunks).map((g) => g.length), [1, 2, 1], "without nounPairs, as before");
+  assert.deepEqual(chunkLineGroups(phraseChunks(phraseWords(WORDS.dakhala.phraseVoweled)), { joinedLeads: true, nounPairs: true }).map((g) => g.length).reduce((a, b) => a + b), phraseWords(WORDS.dakhala.phraseVoweled).length);
+  // فِي: its lookup follows the phrase's English.
+  assert.equal(glueGloss("fi", WORDS.madkhal.phraseEnglish), "at");
+  assert.equal(glueGloss("fi", "The writer is in the office"), "in");
+  assert.equal(glueGloss("fi"), "in");
+  // Arabic tokens separated only by spaces read as one right-to-left run.
+  assert.match(readFileSync("src/components/ui/GlossaryText.tsx", "utf8"), /dir="rtl" className="\[unicode-bidi:isolate\]" data-qa="arabic-run"/);
 });
 
 /* ---------- Report ---------- */

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { isValidElement, type ReactNode } from "react";
 import { GlossaryText } from "@/components/ui/GlossaryText";
 import type { CopyLine } from "@/data/copy";
 import type { StepCopy } from "@/engine/lessonPlan";
@@ -40,6 +40,11 @@ export function guidedFeedback(copy: StepCopy | undefined, correct: boolean): Re
   const why = copy?.onCorrect && !isPunchyLine(copy.onCorrect) ? copy.onCorrect : undefined;
   const lines = [correct ? why : copy?.wrongHint, copy?.reveal].filter((l): l is CopyLine => Boolean(l));
   if (lines.length === 0) return undefined;
+  return <GuidedLines lines={lines} />;
+}
+
+/** The step's own feedback lines (`guidedFeedback`). */
+function GuidedLines({ lines }: { lines: readonly CopyLine[] }) {
   return (
     <span className="flex flex-col gap-1" data-qa="guided-feedback">
       {lines.map((line) => (
@@ -48,3 +53,6 @@ export function guidedFeedback(copy: StepCopy | undefined, correct: boolean): Re
     </span>
   );
 }
+
+/** True when `node` is a step's own feedback (`guidedFeedback`), which then replaces the generic right / wrong line. */
+export const isGuidedFeedback = (node: ReactNode): boolean => isValidElement(node) && node.type === GuidedLines;

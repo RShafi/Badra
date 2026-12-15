@@ -84,6 +84,11 @@ export interface GlueWord {
    * story word written in a variant form plays its own clip. A variant without one has no clip.
    */
   variantClips?: readonly string[];
+  /**
+   * The English senses a phrase may use (فِي: in, at). A phrase's lookup shows the first one its English uses as a
+   * whole word, else `english`.
+   */
+  senses?: readonly string[];
 }
 
 /**

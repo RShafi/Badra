@@ -164,6 +164,8 @@ export type StepSpec = StepText &
         cards?: Partial<Record<LetterId, CopyLine>>;
         joins?: readonly LetterId[];
         isolatedOnly?: boolean;
+        /** With `dots`: the whole dot family side by side (each member with where its dots go) instead of the bare base shape. */
+        familyRow?: boolean;
       }
     /** A letter that changes shape when it joins: its own shape next to its start shape, then tap it in the word. */
     /**

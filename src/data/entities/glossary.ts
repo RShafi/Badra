@@ -323,7 +323,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     displayName: GLUE_WORDS.fi.text,
     englishName: "fi",
     arabicSymbol: GLUE_WORDS.fi.text,
-    shortDef: "A common glue word meaning 'in'.",
+    shortDef: "A common glue word meaning 'in' or 'at'.",
     // فِي المَكْتَب is the end of كَاتِب's vetted phrase.
     example: { arabic: [phraseSlice("katib", 1, 2)], caption: "in the office" },
     audioKey: glueAudioKey("fi"),
