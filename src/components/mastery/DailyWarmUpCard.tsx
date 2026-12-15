@@ -104,6 +104,7 @@ export function DailyWarmUpCard({
   entry,
   now,
   next = null,
+  compact = false,
   onStart,
   className,
 }: {
@@ -111,6 +112,8 @@ export function DailyWarmUpCard({
   now: number;
   /** The lesson up next, for the boost state's `Continue Lesson X →`. */
   next?: LessonId | null;
+  /** The phone's compact strip: tighter padding, a smaller icon and ring, no card segments. */
+  compact?: boolean;
   onStart: () => void;
   className?: string;
 }) {
@@ -120,19 +123,19 @@ export function DailyWarmUpCard({
       // The locked card is a placeholder, so the warm-up's QA hook only marks a card that can be used.
       data-qa={entry.kind === "locked" ? "warmup-locked" : "warmup-card"}
       data-state={entry.kind}
-      className={cn("glass flex flex-col gap-4 rounded-2xl p-4 sm:p-5", className)}
+      className={cn("glass flex flex-col rounded-2xl", compact ? "gap-3 p-3.5" : "gap-4 p-4 sm:p-5", className)}
     >
       {children}
     </section>
   );
   const head = (glyph: GlyphName, title: string, body: string | null, muted = false) => (
     <div className="flex items-start gap-3">
-      <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-well", muted ? "text-mut" : "text-ink")}>
-        <CustomGlyph name={glyph} size={20} />
+      <span className={cn("flex shrink-0 items-center justify-center rounded-full bg-well", compact ? "h-8 w-8" : "h-10 w-10", muted ? "text-mut" : "text-ink")}>
+        <CustomGlyph name={glyph} size={compact ? 16 : 20} />
       </span>
       <div className="min-w-0 flex-1">
-        <h2 className="text-[16.5px] leading-snug font-bold text-ink">{title}</h2>
-        {body ? <p className="mt-0.5 text-[13.5px] leading-relaxed text-mut">{body}</p> : null}
+        <h2 className={cn("leading-snug font-bold text-ink", compact ? "text-[15px]" : "text-[16.5px]")}>{title}</h2>
+        {body ? <p className={cn("mt-0.5 text-mut", compact ? "text-[13px] leading-snug" : "text-[13.5px] leading-relaxed")}>{body}</p> : null}
       </div>
     </div>
   );
@@ -144,7 +147,7 @@ export function DailyWarmUpCard({
       return shell(
         <>
           {head("bolt", fillTemplate(MASTERY_UI.readyTitle, { ...cardCount(entry.cards), minutes: minutesFor(entry.cards) }), MASTERY_UI.readyBody)}
-          <CardSegments count={entry.cards} />
+          {compact ? null : <CardSegments count={entry.cards} />}
           <CeramicButton variant="learn" size="md" onClick={onStart} data-qa="warmup-start" className="w-full sm:w-auto sm:self-start">
             {MASTERY_UI.start}
             <CustomGlyph name="arrowRight" size={18} />
@@ -155,13 +158,13 @@ export function DailyWarmUpCard({
       return shell(
         <>
           <div className="flex items-center gap-3.5">
-            <BoostRing fallbackMs={entry.remainingMs} />
+            <BoostRing fallbackMs={entry.remainingMs} size={compact ? 56 : 72} />
             <div className="min-w-0">
               <h2 className="text-[16.5px] leading-snug font-bold text-ink">{MASTERY_UI.boostTitle}</h2>
               <BoostClock fallbackMs={entry.remainingMs} />
             </div>
           </div>
-          <p className="text-[13.5px] leading-relaxed text-mut">{MASTERY_UI.boostBody}</p>
+          <p className={cn("text-mut", compact ? "text-[13px] leading-snug" : "text-[13.5px] leading-relaxed")}>{MASTERY_UI.boostBody}</p>
           {next ? (
             // On a phone the Up Next card right below carries this button, so the boost card does not repeat it.
             <CeramicButton href={`/learn/${next}`} variant="learn" size="md" className="max-lg:hidden w-full sm:w-auto sm:self-start" data-qa="warmup-continue">

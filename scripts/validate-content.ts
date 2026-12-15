@@ -26,6 +26,8 @@
  *    manifest copy (`كَاتِب (writer)`: use a `{wordref:id}` popover; letter-sound glosses like `(k)` or
  *    `('ma-')` are fine).
  *  - Transliteration (SPEC §12N): no quotation mark touches ʿ, ḥ or ẓ in any copy line, entity note or label (`transliterationQuoteErrors`), no lone ʿ as a sound label (card headers, glossary names / captions, ear-contrast captions: `soundLabelErrors`), and no component wraps a `latin` symbol in quotes.
+ *  - Journey labels (`src/data/journeyLabels.ts`): every lesson has a star label and every chapter a name; no
+ *    Arabic, quotes or stray spaces; no two stars of one chapter share a label.
  *  - Code: no lesson ID literal in LessonRunner or the lesson step components / compiler.
  */
 import assert from "node:assert/strict";
@@ -50,6 +52,7 @@ import { PATTERN_ENTITIES, PATTERN_IDS } from "../src/data/entities/patterns";
 import { ROOT_ENTITIES, ROOT_ENTITY_IDS } from "../src/data/entities/roots";
 import { STORIES, lexAudioKey, lexId, lexText } from "../src/data/entities/lexicon";
 import { VOWEL_PAIRS, VOWEL_PAIR_IDS, VOWEL_SIGN_NOTES, exampleAudioKey, sliceText, vowelPairExamples } from "../src/data/entities/vowels";
+import { CHAPTER_TITLES, NODE_LABELS } from "../src/data/journeyLabels";
 import { LESSON_MANIFESTS, type StepSpec } from "../src/data/lessons";
 import { DOT_FAMILIES, LESSON_IDS, LESSONS_BY_ID } from "../src/data/mvpCurriculum";
 import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_IDS, GLUE_WORDS, ROOTS, WORD_IDS, WORDS } from "../src/data/mvpLexicon";
@@ -324,6 +327,26 @@ for (const [k, t] of Object.entries(MASTERY_UI)) {
 for (const [k, t] of [...Object.entries(WORKSPACE_UI), ...Object.entries(CODEX_UI)]) {
   checkTemplate(`workspace ${k}`, t);
   lintLine(`workspace ${k}`, t);
+}
+// The Journey's star labels and chapter names (`src/data/journeyLabels.ts`): names like lesson titles (so Title
+// Case is fine), but plain English, quote-free, trimmed, and distinct between the stars of one chapter.
+{
+  const label = (where: string, text: string | undefined) => {
+    if (!text) return fail(where, "missing label");
+    check(!ARABIC.test(text), where, `no Arabic in a Journey label: "${text}"`);
+    check(text.trim() === text && !/\s{2,}/.test(text), where, `stray spaces: "${text}"`);
+    check(!/[“”"‘’'{}]/.test(text), where, `no quotes or tokens in a Journey label: "${text}"`);
+    for (const msg of [...transliterationQuoteErrors(text), ...gameTermErrors(text)]) fail(where, `${msg}: "${text}"`);
+  };
+  const chapters = [...new Set(LESSON_IDS.map((id) => LESSONS_BY_ID[id].chapter))];
+  for (const ch of chapters) {
+    label(`journey chapter ${ch} title`, CHAPTER_TITLES[ch]);
+    const names = LESSON_IDS.filter((id) => LESSONS_BY_ID[id].chapter === ch).map((id) => NODE_LABELS[id]);
+    check(new Set(names).size === names.length, `journey chapter ${ch}`, `two stars share a label: ${names.join(", ")}`);
+  }
+  for (const id of LESSON_IDS) label(`journey ${id} label`, NODE_LABELS[id]);
+  for (const id of Object.keys(NODE_LABELS)) check((LESSON_IDS as readonly string[]).includes(id), `journey ${id}`, "a label for an unknown lesson");
+  for (const ch of Object.keys(CHAPTER_TITLES)) check((chapters as readonly number[]).includes(Number(ch)), `journey chapter ${ch}`, "a title for an unknown chapter");
 }
 for (const id of LETTER_IDS) {
   // A card header reads "name · sound label" (`ʿayn · deep throat`): quote-free, never a lone ʿ.

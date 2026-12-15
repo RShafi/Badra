@@ -260,15 +260,9 @@ export const WORKSPACE_UI = {
   journeyTitle: "Your journey",
   lessonsFinished: "{{done}} of {{total}} lessons finished",
   chapter: "Chapter {{n}}",
-  chapterComplete: "Complete",
-  chapterProgress: "In progress · {{done}} of {{total}} finished",
   chapterLocked: "Opens after Chapter {{prev}}",
   chapterDoneNote: "Every lesson and story in this chapter is finished.",
-  showLessons: "Show lessons",
-  hideLessons: "Hide lessons",
-  lessonDone: "Finished · tap to replay",
   lessonLocked: "Unlocks after Lesson {{prev}}",
-  lessonDev: "Open for preview while testing",
   focusMeta: "Lesson {{lesson}} · about {{min}} to {{max}} minutes",
   startLesson: "Start Lesson {{lesson}}",
   newLetter: "New letter",
@@ -281,26 +275,14 @@ export const WORKSPACE_UI = {
   readStory: "Read the story",
   readAgain: "Read again",
   preview: "Preview",
-  chapterNextTitle: "Chapter {{n}}",
-  chapterNextTag: "Coming soon",
-  chapterNextBody: "Chapter {{n}} is still being written. Finish Chapter {{prev}} and you'll be ready the day it opens.",
-  rootMastery: "Root mastery",
-  openCodex: "Open Root Codex",
-  newestRoot: "See your newest root",
   noRootsYet: "Finish Lesson 1-1 to grow your first root.",
-  /** Under a short Root mastery list (fewer than four roots). */
+  /** Under a short Focus roots list (fewer than four roots). */
   rootsAppearHint: "New roots appear here as you finish lessons.",
   allDone: "Every lesson is finished. Replay any lesson, or keep your roots sharp with the daily warm-up.",
-  /** The Constellation readout's quick-start cue (`{{lesson}}` = `2-4`). */
-  cueWarmUp: "Warm up first to switch on 2× Root Mastery, then continue Lesson {{lesson}}.",
-  cueBoost: "2× Root Mastery is on, so Lesson {{lesson}} grows your roots twice as fast.",
-  viewLessons: "View {{count}} lessons",
+  /** The next star's second line on the Constellation. */
   upNext: "Up next",
-  upNextMeta: "Up next · Lesson {{lesson}} · {{title}} · {{min}} to {{max}} min",
   newLetters: "New letters",
   lessonFinished: "Finished",
-  storyOpens: "Opens after Lesson {{prev}}",
-  chapterStillWriting: "Still being written",
   /** The mini-passage node's tooltip and label (`2-P · Chapter 2 Reading`). */
   nodeLabel: "{{lesson}} · {{title}}",
   /** A journey node's accessible name, e.g. "Lesson 2-3, The Guardian, finished". */
@@ -308,6 +290,35 @@ export const WORKSPACE_UI = {
   nodeNext: "Lesson {{lesson}}, {{title}}, up next",
   nodeLocked: "Lesson {{lesson}}, {{title}}, unlocks after Lesson {{prev}}",
   nodePreview: "Lesson {{lesson}}, {{title}}, open for preview",
+  /** The chapter switcher (one pill per chapter) and the subtitle above the arc. */
+  chaptersLabel: "Chapters",
+  chapterPill: "Ch {{n}}",
+  chapterPillProgress: "{{done}} of {{total}}",
+  chapterSoon: "Soon",
+  chapterPillDoneAria: "Chapter {{n}}, complete",
+  chapterPillProgressAria: "Chapter {{n}}, {{done}} of {{total}} finished",
+  chapterPillLockedAria: "Chapter {{n}}, opens after Chapter {{prev}}",
+  chapterSoonAria: "Chapter {{n}}, coming soon",
+  chapterSubtitle: "Chapter {{n}} · {{title}}",
+  chapterFinishedCount: "{{done}} of {{total}} finished",
+  chapterDoneCount: "Complete · {{total}} of {{total}}",
+  /** A star label's second line when the lesson has no new letters. */
+  story: "Story",
+  nodeLockedShort: "Locked",
+  /** The lesson dock. */
+  reviewLesson: "Review Lesson {{lesson}}",
+  previewLesson: "Preview Lesson {{lesson}}",
+  previewStory: "Preview the story",
+  capstoneLines: "Capstone story · {{count}} lines",
+  chapterDoneEyebrow: "Chapter {{n}} · Complete",
+  replayHint: "Tap any star to replay a lesson.",
+  rootsGrown: "Roots grown",
+  moreRoots: "+{{count}} more",
+  /** The Focus roots card (at most four roots) and its footer link to the full library. */
+  focusRoots: "Focus roots",
+  rootDue: "{{count}} {{words}} to review",
+  allRootsCodex: "All {{count}} roots in Root Codex",
+  oneRootCodex: "Your root in Root Codex",
 } as const;
 
 export const CODEX_UI = {

@@ -10,7 +10,7 @@ import { useNavTakeover } from "@/components/nav/NavShell";
 import { AudioWave } from "@/components/ui/AudioWave";
 import { RoleKey } from "@/components/ui/RoleKey";
 import { useRipple } from "@/components/observatory/Celestial";
-import { MuscleMemoryPill } from "@/components/workspace/RootMasteryRail";
+import { MuscleMemoryPill } from "@/components/workspace/FocusRootsCard";
 import { GLOSSARY } from "@/data/entities/glossary";
 import { wordAudioKey } from "@/data/audioManifest";
 import { fillTemplate } from "@/data/copy";

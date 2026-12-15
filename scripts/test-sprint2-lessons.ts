@@ -39,6 +39,8 @@ import { LETTERS, LETTER_IDS, letterByGlyph, letterCardLabel } from "../src/data
 import { PATTERN_ENTITIES, familyPatternRows, phraseTokenRoles, phraseTokenWord, wordClusterRoles, wordLetterRoles, wordTemplate } from "../src/data/entities/patterns";
 import { definiteTransliteration, wordRefInfo, wordTransliteration } from "../src/data/entities/wordRef";
 import { ROLE_TONE } from "../src/components/ceramic/ArabicText";
+import { NODE_R, layoutProblems, skyLayout } from "../src/components/workspace/constellationLayout";
+import { NODE_LABELS } from "../src/data/journeyLabels";
 import { VOWEL_PAIRS, exampleAudioKey, exampleText, sliceText, vowelPairExamples, vowelSyllables } from "../src/data/entities/vowels";
 import { LESSON_MANIFESTS } from "../src/data/lessons";
 import { LESSON_UI, PROMPT_TEMPLATES } from "../src/data/promptTemplates";
@@ -3566,6 +3568,43 @@ test("Mini-passage review fixes: no spoiler before a check, sentence-true feedba
   // Preview roots and family headings mark the popover under the whole line (no underline through the letters).
   assert.equal((guided.match(/<RootRef [^>]*\bheading\b/g) ?? []).length, 3, "preview roots, grid headings, stack plates");
   assert.match(read("src/components/ui/RootRef.tsx"), /heading && "inline-block border-b-\[1\.5px\] border-dotted border-ink-muted pb-0\.5 no-underline! hover:border-learn"/);
+});
+
+/* ---------- Journey ---------- */
+
+test("Journey sky: every chapter lays out on one arc with zero label collisions, from 600 to 1100 px wide, at every stage of progress", () => {
+  const chapters = [...new Set(LESSONS.map((l) => l.chapter))];
+  let checked = 0;
+  for (const ch of chapters) {
+    const lessons = LESSONS.filter((l) => l.chapter === ch);
+    // nextIdx = lessons.length: the whole chapter finished; -1: Dev Mode, every star open.
+    for (let nextIdx = -1; nextIdx <= lessons.length; nextIdx += 1) {
+      for (const [width, height] of [[600, 380], [700, 430], [838, 464], [948, 560], [1100, 620]]) {
+        const nodes = lessons.map((l, i) => {
+          const s = nextIdx < 0 ? "done" : i < nextIdx ? "done" : i === nextIdx ? "next" : "locked";
+          const r = l.kind === "passage" ? NODE_R.cap : s === "done" ? NODE_R.done : s === "next" ? NODE_R.next : NODE_R.quiet;
+          // A generous width estimate for "3-6 · Morning at the Library" at 13px bold, two lines tall.
+          const text = `${l.id.slice(1)} · ${NODE_LABELS[l.id]}`;
+          return { r, label: { w: Math.ceil(text.length * 7.2) + 2, h: 38 } };
+        });
+        const input = { width, height, top: 30, nodes };
+        const lay = skyLayout(input);
+        assert.equal(lay.points.length, lessons.length, `chapter ${ch}: one star per lesson`);
+        assert.deepEqual(layoutProblems(lay, input), [], `chapter ${ch}, next ${nextIdx}, ${width}×${height}`);
+        checked += 1;
+      }
+    }
+  }
+  assert.ok(checked > 60);
+  // The unboxed sky and the scalable switcher: no chapter clusters or "View lessons" drawers, no root pills on the
+  // sky, one layoutId indicator for the selected chapter, and a crossfading stage.
+  const timeline = readFileSync("src/components/workspace/JourneyTimeline.tsx", "utf8");
+  const workspace = readFileSync("src/components/workspace/Workspace.tsx", "utf8");
+  for (const src of [timeline, workspace]) assert.ok(!/ChapterCluster|chapter-toggle|viewLessons|hideLessons/.test(src), "the old chapter widgets are gone");
+  assert.ok(!/<RootChip\b/.test(timeline) && !/<RootChip\b/.test(workspace), "no root pills on the Constellation");
+  assert.match(timeline, /layoutId="chapter-pill-indicator"/);
+  assert.match(workspace, /<AnimatePresence initial=\{false\}>/);
+  assert.ok(!/autoPlay|useEffect\(\(\) => \{\s*void play/.test(readFileSync("src/components/workspace/LessonDock.tsx", "utf8")), "dock letters are tap-to-hear only");
 });
 
 /* ---------- Report ---------- */

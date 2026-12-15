@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { IdleRewardCard } from "@/components/home/IdleRewardCard";
@@ -11,48 +11,72 @@ import { DailyWarmUpModal } from "@/components/lesson/DailyWarmUpModal";
 import { PlacementGate } from "@/components/lesson/PlacementGate";
 import { DailyWarmUpCard } from "@/components/mastery/DailyWarmUpCard";
 import { fillTemplate } from "@/data/copy";
-import { isLessonId, LESSONS, LESSONS_BY_ID, lessonLabel } from "@/data/mvpCurriculum";
+import { isLessonId, LESSONS, LESSONS_BY_ID } from "@/data/mvpCurriculum";
 import { WORKSPACE_UI } from "@/data/promptTemplates";
+import type { LessonId } from "@/data/types";
 import { lessonAccess } from "@/engine/devAccess";
 import type { GameState } from "@/engine/gameTypes";
 import { nextLessonId, unlockedWordIds } from "@/engine/gameState";
 import { resolveHeroState } from "@/engine/heroState";
 import { isFeatureUnlocked, TAB_MILESTONE } from "@/engine/milestones";
 import { resolveWarmUpEntry } from "@/engine/warmUp";
+import { PC_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { useNow } from "@/hooks/useNow";
 import { cn } from "@/lib/cn";
 import { VAULTS_PARKED } from "@/lib/featureFlags";
-import { prefersReducedMotion, ROUTE_MS, SPRING, STAGGER_S } from "@/lib/motion";
+import { prefersReducedMotion, ROUTE_MS } from "@/lib/motion";
 import { leanIn, pullBackIn, releaseExitBeats, settle } from "@/lib/routeTransitions";
 import { useTransitionStore } from "@/lib/transitionStore";
 import { useDevModeOn } from "@/store/devMode";
 import { useBadraStore } from "@/store/useBadraStore";
-import { CHAPTER_IDS, ChapterArc, ChapterCluster, chapterLessons, ChapterStage, currentChapter, FocalCard, UpNextCard, type Status } from "./JourneyTimeline";
-import { RootMasteryRail } from "./RootMasteryRail";
+import { FocusRootsCard } from "./FocusRootsCard";
+import { ChapterArc, ChapterSky, chapterLessons, ChapterSwitcher, ChapterTitle, currentChapter, type Status } from "./JourneyTimeline";
+import { LessonDock, type DockModel } from "./LessonDock";
+
+/** The chapter crossfade on the stage (an optical fade, ~220ms). */
+const STAGE_FADE = { duration: 0.22, ease: "easeOut" } as const;
 
 /**
- * The Journey workspace at both `/` and `/learn`: the Constellation. Desktop (≥1024px): a stage (~64%) and a
- * deck (~36%). The stage holds the readout with finished chapters as compact gold clusters beside it, then the
- * current chapter's sweeping star chart across the full width with the focal card docked at the bottom left;
- * the deck holds the Daily Warm-Up module and root mastery. Phone: the warm-up card, the up-next quick-start above the fold, then each chapter as a card, then
- * root mastery.
+ * The Journey workspace at both `/` and `/learn`: the Constellation, one chapter at a time.
+ *
+ * Desktop (≥1024px), sized to the screen with no page scroll: the stage (left) holds the title with lessons
+ * finished, the chapter switcher, the chapter on stage across the open sky, and the wide lesson dock under it;
+ * the deck (right) holds the Daily Warm-Up and Focus roots (at most four, then "All X roots in Root Codex").
+ * Phone: the title and switcher, the warm-up, the chapter as a vertical bow, the lesson card, Focus roots.
+ *
+ * The stage opens on the chapter in progress, or on the chapter of a lesson just finished so its ignition
+ * plays in view; it returns there whenever the Journey is shown again.
  */
 export function Workspace() {
   const store = useBadraStore();
   const devMode = useDevModeOn();
   const now = useNow();
+  const wide = useMediaQuery(PC_QUERY);
   const [overlay, setOverlay] = useState<"placement" | "review" | null>(null);
+  /** The chapter the learner picked in the switcher (null: the default chapter). */
+  const [view, setView] = useState<number | null>(null);
+  /** The chapter of the lesson just finished, kept after its ignition so the stage stays where it played. */
+  const [pinned, setPinned] = useState<number | null>(null);
+  /** The star picked on the chart (null: the chapter's default). */
+  const [picked, setPicked] = useState<LessonId | null>(null);
   const ready = store.hasHydrated && now !== null;
   const root = useRef<HTMLDivElement>(null);
+  const dock = useRef<HTMLElement>(null);
   const onLessonLink = useLessonLinkTransition(root);
   const armed = useTransitionStore((s) => s.justCompletedLessonId);
+  const igniting = useTransitionStore((s) => s.igniting);
 
   // Next keeps a visited route alive, so a Journey that leaned in before a lesson is shown again as it was left:
-  // return it to rest before paint, every time it is shown.
+  // return it to rest before paint, every time it is shown, and put the stage back on its default chapter.
   useLayoutEffect(() => {
     if (!ready) return;
     releaseExitBeats();
     settle(root.current);
+    /* eslint-disable react-hooks/set-state-in-effect -- a returning visit starts from the default chapter */
+    setView(null);
+    setPicked(null);
+    setPinned(null);
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, [ready]);
 
   // Post-Lesson Constellation Ignition: consumed once, on arrival, and cleared at once (a refresh never replays it).
@@ -60,13 +84,19 @@ export function Workspace() {
   useEffect(() => {
     if (!ready || !armed) return;
     const animate = !prefersReducedMotion();
+    // Keep the stage on the chapter just finished (over any chapter or star picked before), so the ignition plays in view.
+    /* eslint-disable react-hooks/set-state-in-effect -- the arrival of an ignition moves the stage */
+    setView(null);
+    setPicked(null);
+    setPinned(LESSONS_BY_ID[armed].chapter);
+    /* eslint-enable react-hooks/set-state-in-effect */
     if (useTransitionStore.getState().consumeIgnition(animate) && animate) pullBackIn(root.current);
   }, [ready, armed]);
 
   if (!ready) {
     return (
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_clamp(340px,33%,460px)] lg:gap-6" aria-busy="true">
-        <div className="min-h-[420px] rounded-2xl glass lg:min-h-[calc(100dvh-108px)]">
+      <div className="grid gap-4 lg:h-[calc(100dvh-108px)] lg:grid-cols-[minmax(0,1fr)_clamp(320px,30%,420px)] lg:gap-6" aria-busy="true">
+        <div className="min-h-[420px] rounded-2xl glass lg:min-h-0">
           <span className="sr-only">Loading your journey</span>
         </div>
         <div className="hidden min-h-48 rounded-2xl glass lg:block" />
@@ -88,80 +118,97 @@ export function Workspace() {
   const showBoss = !VAULTS_PARKED && m >= 1;
 
   const status: Status = (id) => lessonAccess(state, id, devMode);
-  const chapter = currentChapter(status);
-  const finished = CHAPTER_IDS.filter((c) => c < chapter);
+  const current = currentChapter(status);
+  const justFinished = armed ?? igniting?.lessonId ?? null;
+  const chapter = view ?? pinned ?? (justFinished ? LESSONS_BY_ID[justFinished].chapter : current);
   const total = LESSONS.length;
   const done = LESSONS.filter((l) => state.completedLessonIds.includes(l.id)).length;
-  const quiet = warmUp.kind === "ready";
   const fresh = state.completedLessonIds.length === 0;
   const firstWord = hero.kind === "start_first_word";
-  const cue =
-    next && !firstWord
-      ? warmUp.kind === "ready"
-        ? fillTemplate(WORKSPACE_UI.cueWarmUp, { lesson: lessonLabel(next) })
-        : warmUp.kind === "boost_active"
-          ? fillTemplate(WORKSPACE_UI.cueBoost, { lesson: lessonLabel(next) })
-          : null
-      : null;
-  const focal = { next, fresh, firstWord, quiet, onPlacement: () => setOverlay("placement") };
-  const chapterHead = (
-    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-      <h2 className="text-[15px] font-bold text-ink">{fillTemplate(WORKSPACE_UI.chapter, { n: String(chapter) })}</h2>
-      <span className="text-[13px] font-semibold text-mut">
-        {chapterLessons(chapter).every((l) => status(l.id) === "done")
-          ? WORKSPACE_UI.chapterComplete
-          : fillTemplate(WORKSPACE_UI.chapterProgress, {
-              done: String(chapterLessons(chapter).filter((l) => status(l.id) === "done").length),
-              total: String(chapterLessons(chapter).length),
-            })}
-      </span>
-    </div>
-  );
+
+  // The dock: the star picked on this chapter, else its lesson up next, else (a finished chapter) the chapter
+  // itself, else (a chapter not open yet) its first lesson.
+  const lessons = chapterLessons(chapter);
+  const selectedId = picked && lessons.some((l) => l.id === picked) ? picked : (lessons.find((l) => status(l.id) === "next")?.id ?? null);
+  const chapterDone = lessons.every((l) => status(l.id) === "done");
+  const model: DockModel = selectedId
+    ? { kind: "lesson", lesson: LESSONS_BY_ID[selectedId], s: status(selectedId) }
+    : chapterDone
+      ? { kind: next ? "chapter" : "allDone", chapter }
+      : { kind: "lesson", lesson: lessons[0], s: status(lessons[0].id) };
+  const shownId = model.kind === "lesson" ? model.lesson.id : null;
+
+  const onView = (c: number) => {
+    setView(c);
+    setPicked(null);
+  };
+  const onSelect = (id: LessonId) => {
+    setPicked(id);
+    // On a phone the card sits under the chart: bring it into view so the pick is seen.
+    if (!wide) dock.current?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  };
+
+  const warmUpCard = <DailyWarmUpCard entry={warmUp} now={now} next={next} compact={!wide} onStart={() => setOverlay("review")} />;
 
   return (
     <div
       ref={root}
       onClickCapture={onLessonLink}
-      className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_clamp(340px,33%,460px)] lg:gap-6"
+      className={cn(
+        "flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_clamp(320px,30%,420px)] lg:gap-6",
+        // One screen tall on a desktop: the header band and bottom padding (108px), plus the Dev Mode strip
+        // (62px with its margin) while that testing mode is on.
+        devMode ? "lg:h-[calc(100dvh-170px)]" : "lg:h-[calc(100dvh-108px)]",
+      )}
       data-milestone={m}
       data-qa="workspace"
     >
-      {/* ---------- Desktop stage ---------- */}
-      <section aria-label={WORKSPACE_UI.journeyTitle} className="hidden min-w-0 lg:flex lg:min-h-[calc(100dvh-108px)] lg:flex-col lg:gap-4 lg-short:gap-2" data-qa="journey">
-        <div className="flex flex-wrap items-start gap-x-12 gap-y-5 lg-short:gap-y-2.5">
-          <Readout done={done} total={total} cue={cue} />
-          {finished.map((c) => (
-            <ChapterCluster key={c} chapter={c} status={status} className="w-[min(100%,340px)]" />
-          ))}
+      {/* ---------- Stage ---------- */}
+      <section aria-label={WORKSPACE_UI.journeyTitle} className="flex min-w-0 flex-col gap-4 lg:min-h-0 lg-short:gap-3" data-qa="journey">
+        <header className="flex min-w-0 flex-col gap-3 lg-short:gap-2.5">
+          <div className="flex items-baseline justify-between gap-3 lg:justify-start">
+            <h1 className="text-[20px] leading-tight font-extrabold tracking-[-0.02em] text-ink lg:text-[22px]">{WORKSPACE_UI.journeyTitle}</h1>
+            <p className="text-[13px] text-mut tabular-nums lg:text-[13.5px]" data-qa="journey-count">
+              {fillTemplate(WORKSPACE_UI.lessonsFinished, { done: String(done), total: String(total) })}
+            </p>
+          </div>
+          <ChapterSwitcher view={chapter} current={current} status={status} onView={onView} />
+        </header>
+
+        {wide ? null : warmUpCard}
+
+        <div id="journey-chapter-panel" role="tabpanel" aria-label={fillTemplate(WORKSPACE_UI.chapter, { n: String(chapter) })} className="relative min-w-0 lg:min-h-0 lg:flex-1" data-qa="chapter-stage" data-chapter={chapter}>
+          {wide ? (
+            <AnimatePresence initial={false}>
+              <motion.div
+                key={chapter}
+                className="absolute inset-0 flex flex-col gap-2"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={STAGE_FADE}
+              >
+                <ChapterTitle chapter={chapter} status={status} current={current} />
+                <div className="min-h-0 flex-1">
+                  <ChapterSky chapter={chapter} status={status} selected={shownId} onSelect={onSelect} />
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          ) : (
+            <motion.div key={chapter} className="flex flex-col gap-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={STAGE_FADE}>
+              <ChapterTitle chapter={chapter} status={status} current={current} />
+              <ChapterArc chapter={chapter} status={status} selected={shownId} onSelect={onSelect} />
+            </motion.div>
+          )}
         </div>
-        <ChapterStage chapter={chapter} status={status} head={chapterHead} card={<FocalCard {...focal} />} />
+
+        <LessonDock ref={dock} model={model} next={next} fresh={fresh} firstWord={firstWord} quiet={warmUp.kind === "ready"} onPlacement={() => setOverlay("placement")} />
       </section>
 
-      {/* ---------- Deck (desktop) / momentum card (phone) ---------- */}
-      {/* Desktop: the deck fills the screen height and never grows past it (a long root list scrolls inside). */}
-      <aside className="flex min-w-0 flex-col gap-4 lg:h-[calc(100dvh-108px)] lg:min-h-[calc(100dvh-108px)]" aria-label="Today">
-        <DailyWarmUpCard entry={warmUp} now={now} next={next} onStart={() => setOverlay("review")} />
-        <div className="lg:hidden">
-          <UpNextCard {...focal} />
-        </div>
-        <section aria-label={WORKSPACE_UI.journeyTitle} className="flex flex-col gap-3.5 lg:hidden" data-qa="journey-mobile">
-          <div className="mt-2 flex items-baseline justify-between gap-3 px-0.5">
-            <h1 className="text-[18px] font-extrabold tracking-[-0.02em] text-ink">{WORKSPACE_UI.journeyTitle}</h1>
-            <span className="text-[13px] text-mut tabular-nums" data-qa="journey-count-mobile">
-              {fillTemplate(WORKSPACE_UI.lessonsFinished, { done: String(done), total: String(total) })}
-            </span>
-          </div>
-          {finished.map((c) => (
-            <div key={c} className="glass rounded-2xl p-4">
-              <ChapterCluster chapter={c} status={status} />
-            </div>
-          ))}
-          <div className="glass rounded-2xl p-4">
-            <div className="mb-1.5">{chapterHead}</div>
-            <ChapterArc chapter={chapter} status={status} />
-          </div>
-        </section>
-        <RootMasteryRail state={state} now={now} devMode={devMode} className="lg:flex-1" />
+      {/* ---------- Deck ---------- */}
+      <aside className="flex min-w-0 flex-col gap-4 lg:min-h-0" aria-label="Today">
+        {wide ? warmUpCard : null}
+        <FocusRootsCard state={state} now={now} chapter={chapter} devMode={devMode} className="lg:min-h-0 lg:flex-1" />
         {showWorkbench ? <WorkbenchStrip state={state} /> : null}
         {showIdle ? <IdleRewardCard state={state} now={now} /> : null}
         {showBoss ? <NextBossCard state={state} /> : null}
@@ -182,10 +229,10 @@ function nodeCenter(lessonId: string, link: HTMLElement): { x: number; y: number
 }
 
 /**
- * Optical Aperture Focus / Eclipse Reveal, the Journey's half: a plain tap on any lesson link here (a chart node,
- * the focal card, the phone quick-start, a finished chapter's drawer) leans the Journey in and dims it for
- * 100ms (140ms for a capstone, whose gold ring starts spreading from its node), then opens the lesson. Modified
- * clicks (new tab, etc.), links inside a dialog and reduced motion keep the link's own instant navigation.
+ * Optical Aperture Focus / Eclipse Reveal, the Journey's half: a plain tap on any lesson link here (the dock's
+ * button) leans the Journey in and dims it for 100ms (140ms for a capstone, whose gold ring starts spreading
+ * from its node), then opens the lesson. Modified clicks (new tab, etc.), links inside a dialog and reduced
+ * motion keep the link's own instant navigation.
  */
 function useLessonLinkTransition(root: RefObject<HTMLDivElement | null>) {
   const router = useRouter();
@@ -216,26 +263,3 @@ function useLessonLinkTransition(root: RefObject<HTMLDivElement | null>) {
   };
 }
 
-/** The stage's readout: the title, lessons finished, one pill per lesson, and the adaptive quick-start cue. */
-function Readout({ done, total, cue }: { done: number; total: number; cue: string | null }) {
-  return (
-    <header className="flex flex-col gap-1">
-      <h1 className="text-[22px] leading-tight font-extrabold tracking-[-0.02em] text-ink">{WORKSPACE_UI.journeyTitle}</h1>
-      <p className="text-[13.5px] text-mut tabular-nums" data-qa="journey-count">
-        {fillTemplate(WORKSPACE_UI.lessonsFinished, { done: String(done), total: String(total) })}
-      </p>
-      <span className="mt-1.5 flex gap-[5px]" aria-hidden>
-        {Array.from({ length: total }, (_, i) => (
-          <motion.i
-            key={i}
-            className={cn("block h-1 w-[22px] rounded-full", i < done ? "bg-gold" : "bg-line")}
-            initial={{ opacity: 0, scaleX: 0.4 }}
-            animate={{ opacity: 1, scaleX: 1 }}
-            transition={{ ...SPRING, delay: i * STAGGER_S }}
-          />
-        ))}
-      </span>
-      {cue ? <p className="mt-2 max-w-[360px] text-[13.5px] leading-relaxed text-mut" data-qa="journey-cue">{cue}</p> : null}
-    </header>
-  );
-}

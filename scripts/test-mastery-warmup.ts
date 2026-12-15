@@ -47,6 +47,8 @@ import {
   type RootMastery,
 } from "../src/engine/rootMastery";
 import { createStepQueue, queueComplete } from "../src/engine/stepQueue";
+import { FOCUS_ROOTS_MAX, focusRoots, rootChapterOf, type FocusRoot } from "../src/engine/focusRoots";
+import { LESSON_IDS } from "../src/data/mvpCurriculum";
 import { WARM_UP_MAX_CARDS, buildWarmUpQueue, nextReviewCue, resolveWarmUpEntry, warmUpFormats, warmUpGrade } from "../src/engine/warmUp";
 import { normalizeState } from "../src/store/storage";
 import { vagueCopyErrors, transliterationQuoteErrors, gameTermErrors } from "../src/data/copyLint";
@@ -366,6 +368,53 @@ test("Dev hooks: 12 overdue cards (cap check), reset today's boost lock, a 15s b
   const rootId = Object.keys(away.mastery.roots)[0] as RootId;
   assert.ok(muscleMemoryActive(away.mastery.roots[rootId]!, T0));
   assert.ok(effectiveRoot(away.mastery.roots[rootId]!, T0).currentTier < away.mastery.roots[rootId]!.peakTier, "drifted below its 2★ peak");
+});
+
+/* ======================= Focus roots (the Journey rail) ======================= */
+
+test("Focus roots: at most four, due first, then fading, then the chapter on stage, then the most recently practiced", () => {
+  assert.deepEqual(focusRoots(createInitialState(), T0, 1), [], "no roots yet: an empty list");
+  // Chapters 1–2 plus L3-1 and L3-2, one lesson a minute: no card is due and nothing has faded yet.
+  let s = createInitialState();
+  const path = LESSON_IDS.slice(0, LESSON_IDS.indexOf("L3-3"));
+  path.forEach((id, i) => {
+    s = must(completeLesson(s, id, T0 + i * MINUTE_MS));
+  });
+  const now = T0 + 60 * MINUTE_MS;
+  const ids = (list: readonly FocusRoot[]) => list.map((f) => f.rootId);
+  const ch1 = focusRoots(s, now, 1);
+  assert.equal(ch1.length, FOCUS_ROOTS_MAX);
+  assert.deepEqual(ids(ch1).slice(0, 2), ["ktb", "fth"], "the chapter on stage leads when nothing needs attention");
+  assert.deepEqual(ch1.slice(0, 2).map((f) => f.reason), ["chapter", "chapter"]);
+  assert.ok(ch1.slice(2).every((f) => f.reason === "recent"), "the rest is filled by the most recent practice");
+  assert.ok(lessonPracticeRoots("L3-2").includes(ch1[2].rootId), `the newest practice fills first: ${ids(ch1).join(", ")}`);
+  assert.deepEqual(ids(focusRoots(s, now, 2)).slice(0, 3).sort(), ["alm", "hfz", "nzr"].sort(), "chapter 2 on stage: its three roots first");
+  // A root with words due jumps to the top, the most due first; a fading root comes next.
+  const dueWords = unlockedWordIds(s).filter((w) => WORDS[w].rootId === "alm");
+  const oneDue = unlockedWordIds(s).find((w) => WORDS[w].rootId === "nzr")!;
+  const withDue: GameState = {
+    ...s,
+    unlockedWords: {
+      ...s.unlockedWords,
+      ...Object.fromEntries([...dueWords, oneDue].map((w) => [w, { ...s.unlockedWords[w]!, fsrsCard: { ...s.unlockedWords[w]!.fsrsCard, due: now - DAY_MS } }])),
+    },
+    mastery: { ...s.mastery, roots: { ...s.mastery.roots, hfz: root(260, 260, now - 30 * DAY_MS) } },
+  };
+  const urgent = focusRoots(withDue, now, 1);
+  assert.deepEqual(ids(urgent), ["alm", "nzr", "hfz", "ktb"], "due (most first), fading, then the chapter on stage");
+  assert.deepEqual(urgent.map((f) => f.reason), ["due", "due", "fading", "chapter"]);
+  assert.equal(urgent[0].dueWords, dueWords.length);
+  assert.ok(urgent[2].fadedPoints > 0);
+  // Never more than the cap, never a root twice, never a locked root.
+  for (const ch of [1, 2, 3]) {
+    const list = focusRoots(withDue, now, ch);
+    assert.ok(list.length <= FOCUS_ROOTS_MAX && new Set(ids(list)).size === list.length, `chapter ${ch}`);
+    assert.ok(ids(list).every((r) => s.mastery.roots[r] !== undefined || unlockedWordIds(s).some((w) => WORDS[w].rootId === r)), `chapter ${ch}: unlocked roots only`);
+  }
+  assert.equal(focusRoots(withDue, now, 1, 2).length, 2, "a smaller cap is honoured");
+  assert.equal(rootChapterOf("ktb"), 1);
+  assert.equal(rootChapterOf("nzr"), 2);
+  assert.equal(rootChapterOf("jls"), 3);
 });
 
 /* ======================= Copy ======================= */
