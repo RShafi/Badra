@@ -41,13 +41,15 @@ const ROOT_LIST_MAX = 3;
 
 /**
  * The Observatory dock: one wide frosted panel under the sky. Desktop reads left to right: what the lesson is
- * (eyebrow, title, one summary line), what it brings (new letters to tap and hear, its root; a capstone's story
- * length and the roots it reviews), and one right-aligned pill button. Phone: the same three parts stacked. A
- * locked lesson shows a calm "Unlocks after Lesson …" in place of the button.
+ * (eyebrow and title), what it brings (new letters to tap and hear, its root; a capstone's story length and the
+ * roots it reviews), and one right-aligned pill button; the whole summary runs on a second row under the first two
+ * zones, so it is never cut. Phone: the same parts stacked. A locked lesson shows a calm "Unlocks after Lesson …" in
+ * place of the button.
  */
 export const LessonDock = forwardRef<HTMLElement, DockProps>(function LessonDock({ model, next, fresh, firstWord, quiet, onPlacement }, ref) {
-  // A fixed height on a desktop, so picking another star never resizes the sky (and never moves the stars).
-  const frame = "glass grid gap-3.5 rounded-2xl px-5 py-4 lg:h-[120px] lg:shrink-0 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-center lg:gap-6 lg:py-3";
+  // 134px on a desktop for every lesson (so picking another star never resizes the sky); a minimum, so it grows
+  // rather than cut anything. Row 1: title | letters & root | button; row 2: the summary under the first two zones.
+  const frame = "glass grid gap-3.5 rounded-2xl px-5 py-4 lg:min-h-[134px] lg:shrink-0 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-center lg:gap-x-6 lg:gap-y-1 lg:py-3";
 
   if (model.kind !== "lesson") {
     const { chapter } = model;
@@ -132,7 +134,8 @@ export const LessonDock = forwardRef<HTMLElement, DockProps>(function LessonDock
 
 function Lead({ eyebrow, title, summary, badge }: { eyebrow: string; title: string; summary: string; badge?: ReactNode }) {
   return (
-    <div className="flex min-w-0 items-start gap-3">
+    <>
+    <div className="flex min-w-0 items-start gap-3 lg:col-start-1 lg:row-start-1">
       <div className="min-w-0 flex-1">
         <p className="text-[12.5px] font-semibold text-mut lg:truncate" title={eyebrow} data-qa="dock-eyebrow">
           {eyebrow}
@@ -140,25 +143,27 @@ function Lead({ eyebrow, title, summary, badge }: { eyebrow: string; title: stri
         <h2 className="mt-0.5 text-[19px] leading-tight font-extrabold tracking-[-0.02em] text-ink lg:line-clamp-2" data-qa="dock-title">
           {title}
         </h2>
-        <p className="mt-1 text-[13.5px] leading-snug text-mut lg:truncate" title={summary} data-qa="dock-summary">
-          {summary}
-        </p>
       </div>
       {badge}
     </div>
+    {/* The whole summary, never cut: it wraps under the title and the letters zone (two lines at most at 1280px). */}
+    <p className="-mt-2.5 text-[13.5px] leading-snug text-pretty text-mut lg:col-span-2 lg:col-start-1 lg:row-start-2 lg:mt-0" data-qa="dock-summary">
+      {summary}
+    </p>
+    </>
   );
 }
 
 function Meta({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-wrap items-start gap-x-4 gap-y-2 max-lg:empty:hidden lg:max-w-[320px] lg:border-l lg:border-line lg:pl-6" data-qa="dock-meta">
+    <div className="flex min-w-0 flex-wrap items-start gap-x-4 gap-y-2 max-lg:empty:hidden lg:col-start-2 lg:row-start-1 lg:max-w-[320px] lg:border-l lg:border-line lg:pl-6" data-qa="dock-meta">
       {children}
     </div>
   );
 }
 
 function Action({ children }: { children: ReactNode }) {
-  return <div className="flex min-w-0 flex-col items-stretch gap-1 lg:items-end">{children}</div>;
+  return <div className="flex min-w-0 flex-col items-stretch gap-1 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:items-end">{children}</div>;
 }
 
 /** The right-aligned pill: primary, or quiet while today's warm-up waits. */

@@ -308,15 +308,15 @@ const WORD_LIST: readonly WordEntity[] = [
     voweled: "جَالِس", partial: "جالِس", unvoweled: "جالس", english: "Someone sitting",
     ttsOverride: "جَالِس",
     phraseVoweled: "الكَاتِب جَالِس فِي المَجْلِس", phrasePartial: "الكاتب جالِس في المجلس", phraseTargetIndex: 1,
-    phraseEnglish: "The writer is seated in the hall",
+    phraseEnglish: "The writer is seated in the lounge",
     craftInkCost: null, lessonId: "L3-3",
   }),
   defineWord({
     id: "majlis", rootId: "jls", role: "place", pattern: "mafal",
-    voweled: "مَجْلِس", partial: "مَجلِس", unvoweled: "مجلس", english: "Hall",
+    voweled: "مَجْلِس", partial: "مَجلِس", unvoweled: "مجلس", english: "Lounge",
     ttsOverride: "مَجْلِس",
     phraseVoweled: "العَالِمَة فِي المَجْلِس مَعَ الكَاتِب", phrasePartial: "العالمة في المَجلِس مع الكاتب", phraseTargetIndex: 2,
-    phraseEnglish: "The scholar is in the hall with the writer",
+    phraseEnglish: "The scholar is in the lounge with the writer",
     craftInkCost: null, lessonId: "L3-3",
   }),
   defineWord({

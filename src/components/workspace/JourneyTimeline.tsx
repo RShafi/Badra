@@ -327,7 +327,7 @@ function LabelDetail({ lesson, s }: { lesson: LessonNode; s: LessonAccess }) {
   );
 }
 
-/** A star's floating two-line label (no box): `3-3 · Gathering Hall`, then its letters or status. */
+/** A star's floating two-line label (no box): `3-3 · Lounge`, then its letters or status. */
 function NodeLabel({ lesson, s, box, measureRef }: { lesson: LessonNode; s: LessonAccess; box: LabelBox | null; measureRef?: (el: HTMLDivElement | null) => void }) {
   const align = box?.align ?? "center";
   return (

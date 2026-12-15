@@ -379,8 +379,8 @@ export const LESSONS: readonly LessonNode[] = [
   },
   {
     id: "L3-3", order: 12, chapter: 3, kind: "guided",
-    title: "The Gathering Hall",
-    summary: "One new letter, jīm, and a root about sitting: he sat, someone sitting, and a hall.",
+    title: "The Lounge",
+    summary: "One new letter, jīm, and a root about sitting: he sat, someone sitting, and a lounge.",
     approxMinutes: [4, 6],
     focusLetters: ["ج"], rootFocus: "jls",
     wordIds: ["jalasa", "jalis", "majlis"],
@@ -424,7 +424,7 @@ export const LESSONS: readonly LessonNode[] = [
     story: {
       sentences: [
         { text: "دَخَلَ الدَّارِس المَكْتَبَة", english: "The learner entered the library." },
-        { text: "العَالِمَة فِي المَجْلِس مَعَ الكَاتِب", english: "The scholar is in the hall with the writer." },
+        { text: "العَالِمَة فِي المَجْلِس مَعَ الكَاتِب", english: "The scholar is in the lounge with the writer." },
         { text: "جَلَسَ الدَّارِس وَ دَرَسَ الكِتَاب", english: "The learner sat and studied the book." },
         { text: "خَرَجَ الدَّارِس مِنَ المَكْتَبَة مَعَ العَالِمَة", english: "The learner left the library with the scholar." },
       ],

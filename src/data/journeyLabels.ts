@@ -26,7 +26,7 @@ export const NODE_LABELS: Readonly<Record<LessonId, string>> = {
   "L2-P": "Courtyard Reading",
   "L3-1": "Study",
   "L3-2": "Quiet Ending",
-  "L3-3": "Gathering Hall",
+  "L3-3": "Lounge",
   "L3-4": "Inside",
   "L3-5": "Exit",
   "L3-P": "Morning at the Library",

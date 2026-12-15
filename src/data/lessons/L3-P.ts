@@ -8,7 +8,7 @@ import type { LessonManifest } from "./types";
  * ("Hear the whole story", the Root lens, Show / Hide English); and the four Chapter 3 families as one stack.
  * The scene is `LessonNode.story` in `mvpCurriculum.ts` (the owner's text):
  *   1. دَخَلَ الدَّارِس المَكْتَبَة — The learner entered the library.
- *   2. العَالِمَة فِي المَجْلِس مَعَ الكَاتِب — The scholar is in the hall with the writer.
+ *   2. العَالِمَة فِي المَجْلِس مَعَ الكَاتِب — The scholar is in the lounge with the writer.
  *   3. جَلَسَ الدَّارِس وَ دَرَسَ الكِتَاب — The learner sat and studied the book (وَدَرَسَ shown joined, one tile).
  *   4. خَرَجَ الدَّارِس مِنَ المَكْتَبَة مَعَ العَالِمَة — The learner left the library with the scholar.
  * Every word is unlocked by L3-5 and plays its own clip. The questions and choices are the brief's; the rest of the
@@ -35,16 +35,16 @@ export const L3_P: LessonManifest = {
         onCorrect: "The learner entered the library: {wordref:dakhala} {definiteref:daris} {definiteref:maktaba}.",
       },
     },
-    // 3. Sentence 2 (sentence 1 dimmed above) + a light story check (who is in the hall).
+    // 3. Sentence 2 (sentence 1 dimmed above) + a light story check (who is in the lounge).
     {
       kind: "sentence_read",
       sentence: 1,
       note: "Read the next line to see who else is here. Tap any word to hear it.",
       check: {
-        prompt: "Who is in the hall with the writer?",
+        prompt: "Who is in the lounge with the writer?",
         choices: ["The scholar", "The guardian"],
         hint: "Turn on the Root lens and tap the first word to see its {root}.",
-        onCorrect: "The scholar is in the hall with the writer: {definiteref:alima_f} {fi} {definiteref:majlis}.",
+        onCorrect: "The scholar is in the lounge with the writer: {definiteref:alima_f} {fi} {definiteref:majlis}.",
       },
     },
     // 4. Sentence 3 (sentences 1–2 dimmed above) + a light story check (what the learner did); وَدَرَسَ is one tile.
@@ -101,7 +101,7 @@ export const L3_P: LessonManifest = {
           madrasa: { role: "Place pattern", gloss: "A school" },
           jalasa: { role: "Action", gloss: "He sat" },
           jalis: { role: "Person", gloss: "Someone sitting" },
-          majlis: { role: "Place pattern", gloss: "A hall" },
+          majlis: { role: "Place pattern", gloss: "A lounge" },
           dakhala: { role: "Action", gloss: "He entered" },
           dakhil: { role: "Person", gloss: "Entering / inside" },
           madkhal: { role: "Place pattern", gloss: "An entrance" },
