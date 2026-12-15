@@ -6,8 +6,9 @@ import type { LessonManifest } from "./types";
  * جَلَسَ against جَالِس, sees ج join the letter after it, deduces مَجْلِس (place; its second vowel is a short i, but
  * the ma- place pattern holds) and finds its root, then a blind payoff, the phrase جَلَسَ الدَّارِس وَ دَرَسَ الكِتَاب
  * (وَدَرَسَ joined, as the L3-P story writes it) and the ج-ل-س family. ج's dot family card waits for L3-4, so no
- * screen here shows خ. Copy written for the 2026-12-13 brief, awaiting the owner's review (TASKS QA-55); tightened in the Chapter 3 sweep (QA-64):
- * مَجْلِس's short i is named before its deduction, never only after it.
+ * screen here shows خ (the wrap-up names kha in plain text, no glyph). Copy written for the 2026-12-13 brief (TASKS QA-55), tightened
+ * in the Chapter 3 sweep (QA-64) and in the QA-72 review: both deduction prompts are the bare question, the comparison
+ * words above carry the comparison.
  */
 export const L3_3: LessonManifest = {
   id: "L3-3",
@@ -17,7 +18,7 @@ export const L3_3: LessonManifest = {
       kind: "preview",
       words: ["jalasa", "jalis", "majlis"],
       introducesRoot: "jls",
-      note: "Time for a new {root}: {root:jls}, built around sitting and gathering. Tap each word to hear it.",
+      note: "Meet the {root:jls} {root}: sitting and gathering. Tap each word to hear it.",
     },
     // 2. Meet ج: one card, the isolated letter plus its start shape (its copy names it).
     {
@@ -48,7 +49,7 @@ export const L3_3: LessonManifest = {
       hideTarget: true,
       meaning: "He sat",
       note: "Listen, then fill the slots from right to left.",
-      hint: "Start on the right with {jim}, then {lam}, and finish on the left with {sin}.",
+      hint: "Start on the right with {jim}, then {lam}, then {sin}.",
       onCorrect: "Together, {jim}, {lam} and {sin} carry the core idea of sitting in {wordref:jalasa}.",
     },
     // 5. Deduction: كَاتِب and دَارِس above جَالِس (person pattern, new root); the new word stays ink until Check.
@@ -60,7 +61,7 @@ export const L3_3: LessonManifest = {
       choices: ["A hall", "Seated", "He sat"],
       answer: "Seated",
       fixedOrder: true,
-      note: "What does {word:jalis} mean? Compare {wordref:katib} and {wordref:daris}: same {pattern}, new {root}.",
+      note: "What does {word:jalis} mean?",
       hint: "Look at the {alif} right after the first {root} letter: that {pattern} names the one doing the action.",
       onCorrect: "{wordref:jalis} names the one who sits: someone seated.",
     },
@@ -84,8 +85,8 @@ export const L3_3: LessonManifest = {
       hint: "{jim|Jim} is a connecting letter: it reaches forward into the next letter. Only {alif} leaves the gap after itself.",
       onCorrect: "{jim|Jim} joins the {alif} after it, and then {alif} leaves its usual gap.",
     },
-    // 8. Deduction: مَكْتَب and مَعْلَم above مَجْلِس (place pattern); the new word stays ink until Check. Its short i
-    //    under ل is named in the prompt, before the learner answers (QA-64).
+    // 8. Deduction: مَكْتَب and مَعْلَم above مَجْلِس (place pattern); the new word stays ink until Check. The prompt is the
+    //    bare question; the ma- comparison lives in the hint (QA-72 review: replaces QA-64's kasra line in the prompt).
     {
       kind: "decode_word",
       wordId: "majlis",
@@ -95,9 +96,9 @@ export const L3_3: LessonManifest = {
       choices: ["Seated", "He sat", "A hall"],
       answer: "A hall",
       fixedOrder: true,
-      note: "What does {word:majlis} mean? Compare {wordref:maktab} and {wordref:malam}: same ma- in front, though {lam} takes a {kasra}.",
+      note: "What does {word:majlis} mean?",
       hint: "Look at the {cluster:majlis:0} at the front. Just like {wordref:maktab} and {wordref:malam}, it points to a place: here, a place for sitting together.",
-      onCorrect: "{wordref:majlis} is a hall, a place where people sit together. The {kasra} under {lam} does not change the place {pattern}.",
+      onCorrect: "{wordref:majlis} is a hall, where people sit together.",
     },
     // 9. Root spotter on مَجْلِس: مَـ pattern (green), ج ل س the root (gold).
     {
@@ -139,7 +140,7 @@ export const L3_3: LessonManifest = {
           majlis: { role: "Place pattern", gloss: "A hall" },
         },
       },
-      note: "You just grew the {root:jls} family. Next up, the last letter of the {hha} family and a {root} about entering.",
+      note: "You added {root:jls} to your {root|roots}. Next up: kha and a {root} for entering.",
     },
   ],
 };
