@@ -31,7 +31,7 @@ export const L3_4: LessonManifest = {
       forms: { kha: ["start", "middle"] },
       note: "Tap {letter:kha} to hear {kha}. It belongs to the same family as {letter:hha} and {letter:jim}.",
       cards: {
-        kha: "Start with {letter:hha}. Raise the back of your tongue slightly and breathe out to make a rough kh sound.",
+        kha: "A raspy “kh” made right where you say “k”. Leave a tiny gap at the back of your tongue and breathe steadily through.",
       },
     },
     // 3. Spot the middle ـخـ in دَخَلَ (no popover before Check: دَخَلَ is spelled by ear next).
@@ -70,14 +70,14 @@ export const L3_4: LessonManifest = {
       wordId: "dakhil",
       compareWith: ["daris", "jalis"],
       plainUntilCheck: true,
-      choices: ["An entrance", "Someone going in", "He entered"],
-      answer: "Someone going in",
+      choices: ["An entrance", "Someone inside", "He entered"],
+      answer: "Someone inside",
       fixedOrder: true,
       note: "What does {word:dakhil} mean?",
       hint: "Like {wordref:daris} and {wordref:jalis}, the {alif} after the first {root} letter marks the person {pattern}: someone doing the action.",
-      onCorrect: "{wordref:dakhil} describes someone going in.",
+      onCorrect: "{wordref:dakhil} follows the person {pattern}: someone who is inside.",
       // QA-55 lightbulb: the person word is also how Arabic says inside (shown after Check, right or wrong).
-      reveal: "The same word can also mean inside.",
+      reveal: "In everyday Arabic, the same word also just means “inside.”",
     },
     // 7. Sound and sight: دَخَلَ against دَاخِل (the long ā), Arabic only until Check.
     {
@@ -97,7 +97,7 @@ export const L3_4: LessonManifest = {
       compareWith: ["maktab", "majlis"],
       plainUntilCheck: true,
       compareGloss: { maktab: "Office" },
-      choices: ["Someone going in", "He entered", "An entrance"],
+      choices: ["Someone inside", "He entered", "An entrance"],
       answer: "An entrance",
       fixedOrder: true,
       note: "What does {word:madkhal} mean?",
@@ -131,7 +131,7 @@ export const L3_4: LessonManifest = {
     {
       kind: "phrase_read",
       wordId: "madkhal",
-      prompt: "Tap each word to hear it, starting on the right.",
+      prompt: "Tap any word to hear it, right to left.",
       note: "Arabic puts entrance first in {wordref:madkhal} {definiteref:maktaba}. Only library gets {al}.",
     },
     // 12. Wrap-up: the د-خ-ل family as a root-to-family stack.
@@ -142,7 +142,7 @@ export const L3_4: LessonManifest = {
         subtitle: "Entering · Inside",
         rows: {
           dakhala: { role: "Action", gloss: "He entered" },
-          dakhil: { role: "Person pattern", gloss: "Going in · also: inside" },
+          dakhil: { role: "Person pattern", gloss: "Someone inside · also: inside" },
           madkhal: { role: "Place pattern", gloss: "An entrance" },
         },
       },

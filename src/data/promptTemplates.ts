@@ -60,7 +60,7 @@ export const TEACH_TEMPLATES = {
   letters_many: { eyebrow: "New letters", title: "Meet {{count}} new letters", body: "Arabic is written right to left. Tap each letter to hear it." },
   dots: {
     eyebrow: "Dots (nuqta)",
-    title: "One shape, different dots",
+    title: "Letters that share one shape",
     body: "These letters share one base shape. Only the dots tell them apart: how many, and above or below.",
   },
   joins: {
@@ -88,7 +88,7 @@ export const TEACH_TEMPLATES = {
   },
   cousins: {
     eyebrow: "True cousins",
-    title: "Same root, same family",
+    title: "Words that share a whole root",
     body: "A true cousin has all three root letters, in order. A look-alike may share a letter or a pattern, but not the whole root.",
   },
   glue: {
@@ -172,7 +172,7 @@ export const LESSON_UI = {
   formEnd: "End",
   atWordEnd: "At the end of a word",
   /** A dot family shown side by side on a letter card (`familyRow`). */
-  dotFamilyRow: "One shape, different dots",
+  dotFamilyRow: "Dot family",
   /** A spelling-by-ear build: the word's meaning, shown instead of its spelling. */
   meaning: "Meaning",
   correct: "Yes, that's the right answer.",

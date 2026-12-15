@@ -361,7 +361,18 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
       </header>
 
       {/* `relative`: a step gliding out is lifted out of the flow (popLayout) and positioned against the stage. */}
-      <main className="relative mx-auto flex w-full max-w-[780px] flex-1 flex-col justify-center px-4 py-6 lg:max-w-[900px] lg:px-5 lg:py-10" data-lesson={lessonId}>
+      {/* `my-auto` (not `justify-center`): a short step sits centered, a tall one starts at the top under the header,
+          so a step taller than a phone screen never pushes its eyebrow up under the progress bar. */}
+      {/* In a Dev Mode preview the floating QA pill sits over the stage's bottom-right corner on a phone, so the
+          stage keeps room under the step to scroll clear of it. */}
+      <main
+        className={cn(
+          "relative mx-auto flex min-h-0 w-full max-w-[780px] flex-1 flex-col px-4 pt-5 lg:max-w-[900px] lg:px-5 lg:py-10",
+          devPreview ? "pb-16" : "pb-6",
+        )}
+        data-lesson={lessonId}
+      >
+        <div className="relative my-auto w-full" data-qa="lesson-stage">
         <AnimatePresence mode="popLayout" initial={false} custom={nav.dir}>
           {summary ? (
             <StepFrame key="summary" dir={nav.dir}>
@@ -382,6 +393,7 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
             </StepFrame>
           ) : null}
         </AnimatePresence>
+        </div>
         <div ref={spacer} aria-hidden className="shrink-0" data-qa="feedback-room" />
       </main>
 

@@ -585,7 +585,7 @@ test("Glossary: 32 entries (marks, the shadda, long-vowel letters, the taught co
     sin: ["س", "Sounds like the s in sun: three small teeth on a curved base. It joins the letter after it.", "دَرْس"],
     tamarbuta: ["ة", "A small loop with two dots on top that only ever ends a word. You say it as a soft a.", "عَالِمَة"],
     jim: ["ج", "Sounds like the j in jam. The same shape as ح, with one dot underneath.", "جَلَسَ"],
-    kha: ["خ", "A rough kh: start from ح and lift the back of your tongue so the air scrapes through. One dot on top.", "خَال"],
+    kha: ["خ", "A raspy “kh” made right where you say “k”. Leave a tiny gap at the back of your tongue and breathe steadily through. One dot on top.", "خَال"],
     root: ["ك - ت - ب", "The three core consonants that carry a word family's shared meaning.", "كَتَبَ"],
     pattern: ["فَاعِل", "The vowels and extra letters wrapped around a root to shape its meaning (like person, place, or result).", "كَاتِب"],
     al: ["الـ", "Attached to the front of a noun to mean 'the'.", "البَاب"],
@@ -3620,27 +3620,35 @@ test("Journey sky: every chapter lays out on one arc with zero label collisions,
   assert.ok(!/autoPlay|useEffect\(\(\) => \{\s*void play/.test(readFileSync("src/components/workspace/LessonDock.tsx", "utf8")), "dock letters are tap-to-hear only");
 });
 
+const KHA_CUE = "A raspy “kh” made right where you say “k”. Leave a tiny gap at the back of your tongue and breathe steadily through.";
+
 test("QA-79 L3-4 audit: dot-family card, plain dot prompt, authored feedback replaces the generic line, noun pairs stay together, فِي in / at", () => {
   const steps = LESSON_MANIFESTS["L3-4"].steps;
   const teach = steps[1];
   assert.ok(teach.kind === "teach_letter" && teach.familyRow && teach.forms?.kha?.join() === "start,middle", "Step 2: the family row and the joined Start / Middle shapes");
-  assert.equal(teach.kind === "teach_letter" ? teach.cards?.kha : "", "Start with {letter:hha}. Raise the back of your tongue slightly and breathe out to make a rough kh sound.");
+  assert.equal(teach.kind === "teach_letter" ? teach.cards?.kha : "", KHA_CUE, "Step 2: the khāʼ cue");
+  assert.equal(LETTERS.kha.sound, KHA_CUE, "the letter card says the same");
+  assert.ok(GLOSSARY.kha.shortDef.startsWith(KHA_CUE), "the glossary popover says the same");
   const decode = steps[5];
-  assert.ok(decode.kind === "decode_word" && decode.answer === "Someone going in" && !/inside/i.test(decode.hint ?? ""), "Step 6: the person meaning, a hint about the pattern only");
-  assert.equal(decode.kind === "decode_word" ? decode.reveal : "", "The same word can also mean inside.");
-  assert.equal(WORDS.dakhil.english, "Someone going in / inside");
+  assert.ok(decode.kind === "decode_word" && decode.answer === "Someone inside" && !/inside/i.test(decode.hint ?? ""), "Step 6: the person meaning, a hint about the pattern only");
+  assert.equal(decode.kind === "decode_word" ? decode.reveal : "", "In everyday Arabic, the same word also just means “inside.”");
+  assert.equal(decode.kind === "decode_word" ? decode.onCorrect : "", "{wordref:dakhil} follows the person {pattern}: someone who is inside.");
+  assert.deepEqual(decode.kind === "decode_word" ? decode.choices : [], ["An entrance", "Someone inside", "He entered"]);
+  assert.equal(decode.kind === "decode_word" ? decode.compareGloss : undefined, undefined, "the compared cards keep their lexicon glosses: Learner, Someone sitting (as in L3-3)");
+  assert.equal(WORDS.dakhil.english, "Someone inside");
   // A letter card with its own copy in a dot family is the full card (with where its dots go); the row shows every member.
   const teachSrc = readFileSync("src/components/lesson/TeachBeat.tsx", "utf8");
   assert.match(teachSrc, /data-qa="dot-family-row"/);
   // The Dot-Placer keeps the target letter's term plain until Check, and never names a wrong shape as the target.
   const dots = readFileSync("src/components/lesson/exercises/DotPlacer.tsx", "utf8");
   assert.match(dots, /!ex\.checked && targetTerms\.length > 0 \? <CopyScopeProvider/);
-  assert.match(dots, /const glyph = ex\.checked \? step\.letter : family\.base;/);
+  assert.match(dots, /const glyph = ex\.checked \? step\.letter : \(placedMember\?\.letter \?\? family\.base\);/, "after Check: the right letter; before: the live preview");
+  assert.match(dots, /const drawn = !ex\.checked && current && !placedMember \? current : null;/, "dots that make no letter are drawn on the base");
   // Root Spotter: the lesson's own feedback replaces "Root found" / "The root of this word is".
   assert.match(readFileSync("src/components/lesson/exercises/RootSpotter.tsx", "utf8"), /checked && isGuidedFeedback\(feedback\?\.\(correct\)\)/);
   // A bare noun before a word with الـ stays with it on a phrase card; stories keep their own groups.
   const chunks = phraseChunks(phraseWords(WORDS.madkhal.phraseVoweled));
-  assert.deepEqual(chunkLineGroups(chunks, { joinedLeads: true, nounPairs: true }).map((g) => g.length), [1, 3], "الدَّارِس · فِي مَدْخَل المَكْتَبَة");
+  assert.deepEqual(chunkLineGroups(chunks, { joinedLeads: true, nounPairs: true }).map((g) => g.length), [1, 1, 2], "الدَّارِس · فِي · مَدْخَل المَكْتَبَة: two rows on a phone, the noun pair together");
   assert.deepEqual(chunkLineGroups(chunks).map((g) => g.length), [1, 2, 1], "without nounPairs, as before");
   assert.deepEqual(chunkLineGroups(phraseChunks(phraseWords(WORDS.dakhala.phraseVoweled)), { joinedLeads: true, nounPairs: true }).map((g) => g.length).reduce((a, b) => a + b), phraseWords(WORDS.dakhala.phraseVoweled).length);
   // فِي: its lookup follows the phrase's English.

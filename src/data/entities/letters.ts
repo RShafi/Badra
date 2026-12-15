@@ -177,7 +177,7 @@ const LETTER_LIST: readonly LetterEntity[] = [
   }),
   defineLetter({
     id: "kha", glyph: "خ", tts: "خَ", name: "khāʼ", latin: "kh", soundLabel: "rough kh", isShapeShifter: false, dotCount: 1, dotPosition: "above",
-    sound: "A rough “kh”, like the end of Scottish “loch”.",
+    sound: "A raspy “kh” made right where you say “k”. Leave a tiny gap at the back of your tongue and breathe steadily through.",
     shapeNote: "The same shape as ح, with one dot above.",
   }),
   defineLetter({

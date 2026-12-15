@@ -75,7 +75,7 @@ export const L3_1: LessonManifest = {
       choices: ["A lesson", "A learner", "He studied"],
       answer: "A learner",
       fixedOrder: true,
-      note: "What does {word:daris} mean? Compare {wordref:katib} and {wordref:alim}: same {pattern}, new {root}.",
+      note: "What does {word:daris} mean? Compare {wordref:katib} and {wordref:alim}, which use the same {pattern}.",
       hint: "Look at the {alif} right after the first {root} letter and the short i after the second. That {pattern} names the person doing the action.",
       onCorrect: "{wordref:daris} has the same {pattern} as {wordref:katib} and {wordref:alim}, so it names the person who studies: a learner.",
     },

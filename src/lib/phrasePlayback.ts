@@ -49,7 +49,8 @@ const LEADING_GLUE: ReadonlySet<string> = new Set(
  * line as the chunk after it (`فِي` + `المَعْلَم`), every other chunk is its own group. Display only: each chunk
  * keeps its own button and clip. `joinedLeads` (phrase cards): a word joined to its `وَ` opens a clause and stays on
  * the same line as the chunk after it too (`وَدَرَسَ` + `الكِتَاب`). `nounPairs` (phrase cards): a bare vetted noun
- * right before a word with `الـ` reads as one unit with it (`مَدْخَل المَكْتَبَة`, the library entrance) and stays with it.
+ * right before a word with `الـ` reads as one unit with it (`مَدْخَل المَكْتَبَة`, the library entrance) and stays with it;
+ * a glue word right before such a pair is then its own group, so the pair can wrap together.
  */
 export function chunkLineGroups(
   chunks: readonly PhraseChunk[],
@@ -62,7 +63,10 @@ export function chunkLineGroups(
     const leadsWithWa = joinedLeads && chunk.words.length > 1 && ATTACHED_GLUE.has(chunk.words[0].token);
     const glue = (chunk.words.length === 1 && LEADING_GLUE.has(chunk.words[0].token)) || leadsWithWa;
     const pair = nounPairs && bareNounBeforeDefinite(chunk, chunks[i + 1]);
-    if ((glue || pair) && i < chunks.length - 1) return;
+    // On a phrase card a noun pair outranks the glue rule: فِي ends the first row so مَدْخَل المَكْتَبَة can share
+    // the second (two balanced rows on a phone, never المَكْتَبَة alone on a third).
+    const beforePair = nounPairs && glue && bareNounBeforeDefinite(chunks[i + 1], chunks[i + 2]);
+    if (((glue && !beforePair) || pair) && i < chunks.length - 1) return;
     groups.push(pending);
     pending = [];
   });

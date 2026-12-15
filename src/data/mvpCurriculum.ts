@@ -62,6 +62,11 @@ export interface DotFamily {
   /** The bare base shape the Dot-Placer renders. */
   base: string;
   members: ReadonlyArray<{ letter: string } & DotConfig>;
+  /**
+   * Other letters on the same base that the family's lessons don't quiz (ن on the ب base): the Dot-Placer's live
+   * preview shows them when the learner's dots happen to make one. Never a quiz answer or a family-row member.
+   */
+  relatives?: ReadonlyArray<{ letter: string } & DotConfig>;
 }
 
 /**
@@ -76,6 +81,10 @@ export const DOT_FAMILIES: readonly DotFamily[] = [
       { letter: "ب", zone: "below", count: 1 },
       { letter: "ت", zone: "above", count: 2 },
       { letter: "ث", zone: "above", count: 3 },
+    ],
+    relatives: [
+      { letter: "ن", zone: "above", count: 1 },
+      { letter: "ي", zone: "below", count: 2 },
     ],
   },
   {

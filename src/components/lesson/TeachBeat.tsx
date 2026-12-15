@@ -32,6 +32,7 @@ export function TeachFrame({
   body,
   onContinue,
   continueLabel = "Continue",
+  compact = false,
   children,
 }: {
   eyebrow: string;
@@ -39,6 +40,8 @@ export function TeachFrame({
   body?: ReactNode;
   onContinue: () => void;
   continueLabel?: string;
+  /** A tighter heading on a phone (17px), for steps whose own card needs the room (a phrase card). */
+  compact?: boolean;
   children: ReactNode;
 }) {
   useLessonKeys({ onEnter: onContinue });
@@ -46,8 +49,8 @@ export function TeachFrame({
     <div className="flex flex-col gap-5" data-qa="teach">
       <div className="flex flex-col gap-1 text-center">
         <p className="text-sm font-semibold text-ink-muted">{eyebrow}</p>
-        <h2 className="text-xl leading-snug font-extrabold text-ink lg:text-2xl">{title}</h2>
-        {body ? <div className="mt-1 text-[15px] text-ink-muted">{body}</div> : null}
+        <h2 className={cn("leading-snug font-extrabold text-ink lg:text-2xl", compact ? "text-[17px] sm:text-xl" : "text-xl")}>{title}</h2>
+        {body ? <div className={cn("text-ink-muted", compact ? "text-[13px] lg:text-[15px]" : "mt-1 text-[15px]")}>{body}</div> : null}
       </div>
       {children}
       <FooterAction>

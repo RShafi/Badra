@@ -65,9 +65,12 @@ const STORY_TITLE = "block text-[17px] leading-relaxed font-bold text-ink lg:tex
  * Arabic is read from the data files; nothing plays until the learner taps.
  */
 export function StoryCard({ step, onContinue }: { step: Step<"story">; onContinue: () => void }) {
-  const copy = <CopyText line={step.copy} className={step.title ? "block text-[15px] leading-relaxed text-ink" : STORY_TITLE} />;
+  // A phrase card under a heading: the heading stays one line on a phone and the note under it is a compact muted line.
+  const compact = Boolean(step.title) && step.display.type === "phrase";
+  const noteClass = compact ? "block leading-snug text-mut" : "block text-[15px] leading-relaxed text-ink";
+  const copy = <CopyText line={step.copy} className={step.title ? noteClass : STORY_TITLE} />;
   return (
-    <TeachFrame eyebrow={step.eyebrow} title={step.title ? <CopyText line={step.title} /> : copy} body={step.title ? copy : undefined} onContinue={onContinue}>
+    <TeachFrame eyebrow={step.eyebrow} title={step.title ? <CopyText line={step.title} /> : copy} body={step.title ? copy : undefined} onContinue={onContinue} compact={compact}>
       <div data-qa={`story-${step.display.type}`} className="flex flex-col items-center gap-4">
         <StoryBody display={step.display} />
       </div>
@@ -393,7 +396,7 @@ function RootPlate({ rootId }: { rootId: RootId }) {
 
 /**
  * A vetted phrase: tap any word to hear it, hear the whole phrase word by word, toggle its English.
- * "Hear the whole phrase" plays each word's clip in logical reading order (index 0 first, shown
+ * "Hear phrase" (in the card's control row, beside Show English) plays each word's clip in logical reading order (index 0 first, shown
  * rightmost) and marks the word that is playing; tapping a word, stepping back or leaving cancels it.
  */
 /** A phrase tile's lookup label: the word's English as the lexicon writes it, with “the” for a definite token (the book). */
@@ -421,9 +424,9 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
             as its words (centered); a phrase too long for one row wraps like Arabic text, continuation rows right-aligned. */}
         <div dir="rtl" className="flex w-fit max-w-full flex-wrap items-start justify-start gap-1.5 lg:gap-2" role="group" aria-label="Words in this phrase">
           {/* Line groups: a glue word, or a word joined to its وَ, never ends a line (وَدَرَسَ stays with الكِتَاب), and a bare
-              noun stays with the الـ word it belongs to (مَدْخَل المَكْتَبَة). A group wider than the row wraps inside itself. */}
+              noun stays with the الـ word it belongs to (مَدْخَل المَكْتَبَة). A group never splits (flex-nowrap). */}
           {chunkLineGroups(chunks, { joinedLeads: true, nounPairs: true }).map((group) => (
-          <span key={group[0]} className="flex max-w-full flex-wrap items-start gap-1.5 lg:gap-2" data-qa="phrase-line-group">
+          <span key={group[0]} className="flex max-w-full flex-nowrap items-start gap-1.5 lg:gap-2" data-qa="phrase-line-group">
           {group.map((c) => {
             const chunk = chunks[c];
             const on = active !== null && chunk.words.some((w) => w.index === active);
@@ -454,7 +457,7 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
                 data-qa="phrase-word"
                 data-index={chunk.words[0].index}
                 data-active={on ? "1" : undefined}
-                className={cn("px-2.5 lg:px-3", on && PLAYING)}
+                className={cn("px-2 min-[420px]:px-2.5 lg:px-3", on && PLAYING)}
               >
                 <ArabicText className="text-[26px] text-ink lg:text-[32px]">{chunk.text}</ArabicText>
               </CeramicButton>
@@ -482,15 +485,31 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
           </span>
           ))}
         </div>
-        <EnglishToggle shown={english} onToggle={() => setEnglish((v) => !v)} text={word.phraseEnglish} />
+        {english ? (
+          <p className="text-center text-[15px] text-ink" data-qa="english-meaning">
+            {word.phraseEnglish}
+          </p>
+        ) : null}
+        {/* One control row inside the card: nothing floats under it to crowd the dock. */}
+        <div className="flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-line pt-3" data-qa="phrase-controls">
+          <CeramicButton variant="neutral" size="sm" onClick={playAll} data-qa="phrase-play">
+            <CustomGlyph name="speaker" size={18} />
+            Hear phrase
+            <span aria-hidden className="hidden text-xs text-ink-muted lg:inline">
+              Space
+            </span>
+          </CeramicButton>
+          <button
+            type="button"
+            onClick={() => setEnglish((v) => !v)}
+            aria-pressed={english}
+            className="min-h-10 text-sm font-semibold text-ink-muted underline underline-offset-4 hover:text-ink"
+            data-qa="english-toggle"
+          >
+            {english ? LESSON_UI.hideEnglish : LESSON_UI.showEnglish}
+          </button>
+        </div>
       </SurfacePlate>
-      <CeramicButton variant="neutral" size="md" onClick={playAll} data-qa="phrase-play">
-        <CustomGlyph name="speaker" size={20} />
-        Hear the whole phrase
-        <span aria-hidden className="hidden text-xs text-ink-muted lg:inline">
-          Space
-        </span>
-      </CeramicButton>
     </>
   );
 }

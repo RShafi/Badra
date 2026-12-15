@@ -2,7 +2,7 @@
 
 import { ArabicSegments, ArabicText, SurfacePlate } from "@/components/ceramic";
 import { letterAudioKey, wordAudioKey } from "@/data/audioManifest";
-import { DOT_FAMILIES, LETTER_NOTES, type DotConfig } from "@/data/mvpCurriculum";
+import { DOT_FAMILIES, LETTER_NOTES, type DotConfig, type DotFamilyId } from "@/data/mvpCurriculum";
 import { WORDS } from "@/data/mvpLexicon";
 import { segmentLetters } from "@/engine/arabicUtils";
 import { sameDots, type LessonStep } from "@/engine/lessonPlan";
@@ -49,10 +49,45 @@ function DotDiagram({ config, tone }: { config: DotConfig; tone: string }) {
 }
 
 /**
+ * Where drawn dots sit on a base glyph (the bottom edge of dots above, the top edge of dots below) that has no real letter for the picked dots (two dots above ح): a share of
+ * the glyph box's height, set so they sit where a real letter of the family carries its dot (خ's above, ج's below).
+ */
+const DRAWN_DOT_SPOT: Record<DotFamilyId, { above: string; below: string }> = {
+  beh: { above: "44%", below: "80%" },
+  hah: { above: "47%", below: "74%" },
+  ain: { above: "38%", below: "86%" },
+};
+
+/** Ink dots drawn over the base glyph (one, two side by side, or three as a small triangle, as Arabic writes them). */
+function DrawnDots({ config, familyId }: { config: DotConfig; familyId: DotFamilyId }) {
+  if (config.zone === "none" || config.count === 0) return null;
+  const dot = <span className="h-2 w-2 rounded-full bg-ink" />;
+  return (
+    <span
+      className={cn("pointer-events-none absolute inset-x-0 flex flex-col items-center gap-0.5", config.zone === "above" && "-translate-y-full")}
+      style={{ top: DRAWN_DOT_SPOT[familyId][config.zone] }}
+      aria-hidden
+      data-qa="dot-preview-dots"
+    >
+      {config.count === 3 ? <span className="flex">{dot}</span> : null}
+      <span className="flex gap-0.5">
+        {Array.from({ length: config.count === 3 ? 2 : config.count }, (_, i) => (
+          <span key={i} className="flex">
+            {dot}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+/**
  * Dot-Placer (SPEC §10A, the `sound_dot_match` upgrade): hear the letter (its own clip; the word's clip
  * only for a letter without one), look at the bare base shape,
  * then pick where its dots go. Every choice is its own button — no dots, 1 / 2 / 3 dots above, or
- * 1 dot below — so “two dots above” (ت) is one direct tap. Check reveals the real letter.
+ * 1 dot below — so “two dots above” (ت) is one direct tap. Each pick previews live on the glyph, in ink and unnamed:
+ * the letter those dots make on this base (ح → خ, ٮ → ن), or the base with the dots drawn on it when they make no
+ * letter. Check then shows the right letter, named.
  * Keys: `1`–`5` pick, `Space` replay, `Enter` check / continue.
  */
 export function DotPlacer({ step, onComplete }: ExerciseProps<Step>) {
@@ -70,11 +105,13 @@ export function DotPlacer({ step, onComplete }: ExerciseProps<Step>) {
   });
 
   const current = ex.selected === null ? null : step.options[ex.selected];
-  // After Check the base turns into the right letter, named; a wrong pick also says which letter its dots made
-  // (when that pattern is a letter of this family), so a caption never names the wrong shape.
-  const placedMember = current ? family.members.find((m) => sameDots(m, current)) : undefined;
+  // Before Check the glyph previews the pick: the letter its dots make on this base (a family member or a relative,
+  // ٮ + one dot above = ن), else the base with the dots drawn on. After Check it is the right letter, named; a wrong
+  // pick also says which letter its dots made, so a caption never names the wrong shape.
+  const placedMember = current ? [...family.members, ...(family.relatives ?? [])].find((m) => sameDots(m, current)) : undefined;
   const placed = ex.checked && !ex.correct && placedMember && placedMember.letter !== step.letter ? letterByGlyph(placedMember.letter) : undefined;
-  const glyph = ex.checked ? step.letter : family.base;
+  const glyph = ex.checked ? step.letter : (placedMember?.letter ?? family.base);
+  const drawn = !ex.checked && current && !placedMember ? current : null;
   const clusters = segmentLetters(word.voweled);
   // The letter's own glossary term stays plain until Check, so its popover can't show the answer.
   const scope = useCopyScope();
@@ -82,7 +119,7 @@ export function DotPlacer({ step, onComplete }: ExerciseProps<Step>) {
   const targetTerms = target ? letterGlossaryIds(target.id) : [];
   const prompt = (
     <ExercisePrompt eyebrow="Place the dots" title={promptTitle(step.copy, `Where do the dots go for the ${note?.name ?? step.letter} you hear?`)}>
-      {step.copy?.prompt ? null : "Same base shape, different dots. Pick the number of dots and where they sit."}
+      {step.copy?.prompt ? null : "Pick how many dots the letter has and where they sit."}
     </ExercisePrompt>
   );
 
@@ -93,14 +130,22 @@ export function DotPlacer({ step, onComplete }: ExerciseProps<Step>) {
 
       <div className="flex flex-col items-center gap-2">
         {/* A tall glyph box: the 1.9 line box holds a deep letter's tail (ح) clear of the caption under it. */}
-        <SurfacePlate tone="elevated" padding="sm" className="flex w-44 flex-col items-center gap-1" aria-label={ex.checked ? "The right letter" : "Base shape"}>
-          <span className="flex h-36 items-center justify-center" data-glyph={glyph}>
+        {/* The live preview stays ink and unnamed until Check (its name would give the answer away). */}
+        <SurfacePlate
+          tone="elevated"
+          padding="sm"
+          className="flex w-44 flex-col items-center gap-1"
+          aria-label={ex.checked ? "The right letter" : current ? "Your dots on the base shape" : "Base shape"}
+          aria-live="polite"
+        >
+          <span className="relative flex h-36 w-full items-center justify-center" data-glyph={glyph} data-qa="dot-glyph" data-preview={!ex.checked && current ? "1" : undefined}>
             <ArabicText variant="calligraphy" className="text-[72px] text-ink">
               {glyph}
             </ArabicText>
+            {drawn ? <DrawnDots config={drawn} familyId={family.id} /> : null}
           </span>
           <span className="text-xs font-semibold text-ink-muted" data-qa="dot-caption">
-            {ex.checked ? `the letter ${note?.name ?? ""}` : "base shape"}
+            {ex.checked ? `the letter ${note?.name ?? ""}` : current ? "your dots" : "base shape"}
           </span>
         </SurfacePlate>
         {placed ? (
@@ -108,6 +153,10 @@ export function DotPlacer({ step, onComplete }: ExerciseProps<Step>) {
             Your dots made
             <ArabicText className="text-2xl text-error">{placed.glyph}</ArabicText>
             {placed.name}
+          </p>
+        ) : ex.checked && !ex.correct && current ? (
+          <p className="text-center text-sm text-ink-muted" data-qa="dot-placed">
+            {describeDots(current).replace(/^./, (c) => c.toUpperCase())} on this shape don&apos;t make an Arabic letter.
           </p>
         ) : null}
       </div>
