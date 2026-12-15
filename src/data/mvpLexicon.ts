@@ -305,7 +305,7 @@ const WORD_LIST: readonly WordEntity[] = [
   }),
   defineWord({
     id: "jalis", rootId: "jls", role: "unit", pattern: "faail",
-    voweled: "جَالِس", partial: "جالِس", unvoweled: "جالس", english: "Seated",
+    voweled: "جَالِس", partial: "جالِس", unvoweled: "جالس", english: "Someone sitting",
     ttsOverride: "جَالِس",
     phraseVoweled: "الكَاتِب جَالِس فِي المَجْلِس", phrasePartial: "الكاتب جالِس في المجلس", phraseTargetIndex: 1,
     phraseEnglish: "The writer is seated in the hall",

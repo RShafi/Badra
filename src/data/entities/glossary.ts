@@ -67,6 +67,8 @@ const cluster = (word: string, i: number) => letterClusters(word)[i]?.text ?? ""
 const KTB = ROOTS.ktb.letters;
 /** Whitespace tokens `from`–`to` (inclusive) of a word's vetted 1★ phrase (a pure split). */
 const phraseSlice = (wordId: WordId, from: number, to: number) => splitArabicTokens(WORDS[wordId].phraseVoweled).slice(from, to + 1).join(" ");
+/** The same slice with its proclitic وَ written joined to the next word, as a phrase card shows it (وَالكَاتِب). */
+const joinedSlice = (wordId: WordId, from: number, to: number) => splitArabicTokens(WORDS[wordId].phraseVoweled).slice(from, to + 1).join("");
 /** Whitespace tokens `from`–`to` (inclusive) of sentence `n` of the L1-P story (a pure split of owner-vetted text). */
 const storySlice = (n: number, from: number, to: number) => splitArabicTokens(LESSONS_BY_ID["L1-P"].story?.sentences[n]?.text ?? "").slice(from, to + 1).join(" ");
 
@@ -115,7 +117,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
   },
   {
     id: "alif",
-    displayName: "alif",
+    displayName: LETTERS.alif.name,
     arabicSymbol: LETTERS.alif.glyph,
     shortDef: "A straight vertical letter with no consonant sound of its own; after a fatha, it stretches 'a' into a long 'ā'.",
     example: { arabic: [WORDS.bab.voweled], caption: "bāb" },
@@ -123,7 +125,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
   },
   {
     id: "waw",
-    displayName: "waw",
+    displayName: LETTERS.waw.name,
     arabicSymbol: LETTERS.waw.glyph,
     shortDef: "Makes a 'w' sound on its own; after a damma, it stretches 'u' into a long 'ū'.",
     example: { arabic: [WORDS.maktub.voweled], caption: "maktūb" },
@@ -131,7 +133,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
   },
   {
     id: "ya",
-    displayName: "ya",
+    displayName: LETTERS.ya.name,
     arabicSymbol: LETTERS.ya.glyph,
     shortDef: "Makes a 'y' sound on its own; after a kasra, it stretches 'i' into a long 'ī'.",
     example: { arabic: [GLUE_WORDS.fi.text], caption: "fī" },
@@ -139,7 +141,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
   },
   {
     id: "ba",
-    displayName: "ba",
+    displayName: LETTERS.ba.name,
     arabicSymbol: LETTERS.ba.glyph,
     shortDef: "Makes a 'b' sound. One dot underneath.",
     example: { arabic: [WORDS.bab.voweled], caption: "bāb" },
@@ -148,7 +150,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
   },
   {
     id: "ta",
-    displayName: "ta",
+    displayName: LETTERS.ta.name,
     arabicSymbol: LETTERS.ta.glyph,
     shortDef: "Makes a 't' sound. Two dots on top.",
     example: { arabic: [WORDS.kataba.voweled], caption: "kataba" },
@@ -157,7 +159,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
   },
   {
     id: "kaf",
-    displayName: "kaf",
+    displayName: LETTERS.kaf.name,
     arabicSymbol: LETTERS.kaf.glyph,
     shortDef: "Makes a 'k' sound. Flattens into {start:kaf} when connecting to the next letter.",
     example: { arabic: [WORDS.kitab.voweled], caption: "kitāb" },
@@ -166,7 +168,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
   },
   {
     id: "mim",
-    displayName: "mim",
+    displayName: LETTERS.mim.name,
     arabicSymbol: LETTERS.mim.glyph,
     shortDef: "Makes an 'm' sound. Tucks into a small circle ({start:mim}) at the start or middle of a word.",
     example: { arabic: [WORDS.maktab.voweled], caption: "maktab" },
@@ -175,7 +177,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
   },
   {
     id: "fa",
-    displayName: "fa",
+    displayName: LETTERS.fa.name,
     arabicSymbol: LETTERS.fa.glyph,
     shortDef: "Makes an 'f' sound. A small loop with one dot on top.",
     example: { arabic: [WORDS.fataha.voweled], caption: "fataḥa" },
@@ -184,7 +186,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
   },
   {
     id: "hha",
-    displayName: "ḥa",
+    displayName: LETTERS.hha.name,
     arabicSymbol: LETTERS.hha.glyph,
     shortDef: "Makes a crisp, breathy 'h' from deep in your throat. No dots.",
     example: { arabic: [WORDS.fataha.voweled], caption: "fataḥa" },
@@ -193,7 +195,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
   },
   {
     id: "ayn",
-    displayName: "ʿayn",
+    displayName: LETTERS.ayn.name,
     arabicSymbol: LETTERS.ayn.glyph,
     shortDef: "Made in the same deep throat spot as {letter:hha}—like saying 'aah' while gently squeezing the back of your throat.",
     // The ear-contrast word عَلَم (flag), never a lesson's quiz word (عَالِم is L2-1's deduction).
@@ -203,7 +205,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
   },
   {
     id: "lam",
-    displayName: "lam",
+    displayName: LETTERS.lam.name,
     arabicSymbol: LETTERS.lam.glyph,
     shortDef: "Makes a clear 'l' sound. Looks tall like {letter:alif}, but connects forward into the next letter with no gap.",
     example: { arabic: [WORDS.alima.voweled], caption: "ʿalima (he knew)", wordIds: ["alima"] },
@@ -212,7 +214,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
   },
   {
     id: "dha",
-    displayName: "ẓa",
+    displayName: LETTERS.dha.name,
     arabicSymbol: LETTERS.dha.glyph,
     shortDef: "Start with the th in this. Keep your tongue tip at your teeth and draw the back of your tongue slightly back. Written ẓ in guides.",
     // The ear-contrast word ظَلَّ (stayed), never a lesson's quiz word (حَافِظ / مَحْفُوظ are L2-3's deductions).
@@ -222,7 +224,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
   },
   {
     id: "nun",
-    displayName: "nun",
+    displayName: LETTERS.nun.name,
     arabicSymbol: LETTERS.nun.glyph,
     shortDef: "Sounds just like the n in noon. At the start or middle of a word, it shrinks to a small tooth with one dot above: {start:nun} / {middle:nun}.",
     // نَظَرَ (he looked) is spelled in plain view in L2-4 before any drill; نَاظِر / مَنْظَر are its deductions, never examples.
@@ -232,7 +234,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
   },
   {
     id: "ra",
-    displayName: "ra",
+    displayName: LETTERS.ra.name,
     arabicSymbol: LETTERS.ra.glyph,
     shortDef: "A light, quick tap of the tip of your tongue, like the tt in butter. This letter never joins the letter after it.",
     example: { arabic: [WORDS.nazara.voweled], caption: "naẓara (he looked)", wordIds: ["nazara"] },
@@ -243,7 +245,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
   // deduce or spell by ear) and uses only letters taught by then.
   {
     id: "dal",
-    displayName: "dal",
+    displayName: LETTERS.dal.name,
     arabicSymbol: LETTERS.dal.glyph,
     shortDef: "Sounds like the d in desk. Like {letter:alif}, it never joins the letter after it.",
     example: { arabic: [WORDS.dars.voweled], caption: "dars (a lesson)", wordIds: ["dars"] },
@@ -252,7 +254,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
   },
   {
     id: "sin",
-    displayName: "sin",
+    displayName: LETTERS.sin.name,
     arabicSymbol: LETTERS.sin.glyph,
     shortDef: "Sounds like the s in sun: three small teeth on a curved base. It joins the letter after it.",
     example: { arabic: [WORDS.dars.voweled], caption: "dars (a lesson)", wordIds: ["dars"] },
@@ -261,7 +263,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
   },
   {
     id: "tamarbuta",
-    displayName: "tāʼ marbūṭa",
+    displayName: LETTERS.ta_marbuta.name,
     arabicSymbol: LETTERS.ta_marbuta.glyph,
     shortDef: "A small loop with two dots on top that only ever ends a word. You say it as a soft a.",
     // مَكْتَبَة is L3-2's first deduction, so the example is عَالِمَة, which L3-2 builds in plain view.
@@ -271,7 +273,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
   },
   {
     id: "jim",
-    displayName: "jim",
+    displayName: LETTERS.jim.name,
     arabicSymbol: LETTERS.jim.glyph,
     shortDef: "Sounds like the j in jam. The same shape as {letter:hha}, with one dot underneath.",
     // جَلَسَ is met and spelled in plain view in L3-3; جَالِس / مَجْلِس are its deductions, never examples.
@@ -281,7 +283,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
   },
   {
     id: "kha",
-    displayName: "kha",
+    displayName: LETTERS.kha.name,
     arabicSymbol: LETTERS.kha.glyph,
     shortDef: "A rough kh: start from {letter:hha} and lift the back of your tongue so the air scrapes through. One dot on top.",
     // The ear-contrast word خَال (uncle), never a lesson's quiz word (دَخَلَ is spelled by ear in L3-4 Beat 5).
@@ -344,8 +346,8 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     englishName: "wa",
     arabicSymbol: GLUE_WORDS.wa.text,
     shortDef: "A common glue word meaning 'and'.",
-    // وَ الكَاتِب is the end of عَلِمَ's vetted phrase.
-    example: { arabic: [phraseSlice("alima", 2, 3)], caption: "and the writer" },
+    // وَالكَاتِب (written joined, as the lessons teach) is the end of عَلِمَ's vetted phrase.
+    example: { arabic: [joinedSlice("alima", 2, 3)], caption: "and the writer" },
     audioKey: glueAudioKey("wa"),
     audioOf: "letter",
   },

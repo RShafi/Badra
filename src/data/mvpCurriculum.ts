@@ -380,7 +380,7 @@ export const LESSONS: readonly LessonNode[] = [
   {
     id: "L3-3", order: 12, chapter: 3, kind: "guided",
     title: "The Gathering Hall",
-    summary: "One new letter, jīm, and a root about sitting: he sat, seated, and a hall.",
+    summary: "One new letter, jīm, and a root about sitting: he sat, someone sitting, and a hall.",
     approxMinutes: [4, 6],
     focusLetters: ["ج"], rootFocus: "jls",
     wordIds: ["jalasa", "jalis", "majlis"],

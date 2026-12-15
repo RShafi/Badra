@@ -42,8 +42,8 @@ export const L3_1: LessonManifest = {
       wordId: "darasa",
       position: 0,
       note: "Look at {word:darasa}. Does {dal} join the {ra} after it?",
-      hint: "{dal|Dal} is a non-connecting letter, just like {ra}: it never connects to the letter after it.",
-      onCorrect: "{dal|Dal} and {ra} are both non-connecting letters, so every letter in {wordref:darasa} stands on its own.",
+      hint: "{dal|Dāl} is a non-connecting letter, just like {ra}: it never connects to the letter after it.",
+      onCorrect: "{dal|Dāl} and {ra} are both non-connecting letters, so every letter in {wordref:darasa} stands on its own.",
     },
     // 4. Spot س at the end of دَرَسَ (tiles in their joined shapes; no popover: دَرَسَ is spelled by ear next).
     {
@@ -53,7 +53,7 @@ export const L3_1: LessonManifest = {
       joinedTiles: true,
       note: "Tap the {sin} inside {word:darasa}.",
       hint: "Look on the left end of the word for the three small teeth on a curved base.",
-      onCorrect: "{sin|Sin} ends {wordref:darasa} with its three teeth and its full curved tail.",
+      onCorrect: "{sin|Sīn} ends {wordref:darasa} with its three teeth and its full curved tail.",
     },
     // 5. Build دَرَسَ by ear from its bare letters: sound + meaning only, the spelling shows after the last tile.
     {

@@ -370,13 +370,13 @@ test("L1-1: every line of copy is the human brief, verbatim", () => {
   const [preview, letters, dotB, dotT, connect, , pair, buildBab, spot, contrast, buildKataba, payoff, reveal, guess] = steps;
   const lines: Array<[string, string]> = [
     [preview.kind === "story" ? text(preview.copy) : "", "Welcome to Badra. In the next few minutes, you'll learn four letters and read your first three Arabic words. Tap any word to hear it, then let's jump in."],
-    [letters.kind === "teach" ? text(letters.text.body) : "", "These two letters have the exact same shape. Ba (ب) has one dot underneath and makes a 'b' sound. Ta (ت) has two dots on top and makes a 't' sound. Tap each letter to hear it."],
-    [dotB.kind === "dot_placer" ? text(dotB.copy?.prompt) : "", "Put the dot in the right spot to make ba (ب)."],
-    [dotT.kind === "dot_placer" ? text(dotT.copy?.prompt) : "", "Now place the dots to make ta (ت)."],
+    [letters.kind === "teach" ? text(letters.text.body) : "", "These two letters have the exact same shape. Bāʼ (ب) has one dot underneath and makes a 'b' sound. Tāʼ (ت) has two dots on top and makes a 't' sound. Tap each letter to hear it."],
+    [dotB.kind === "dot_placer" ? text(dotB.copy?.prompt) : "", "Put the dot in the right spot to make bāʼ (ب)."],
+    [dotT.kind === "dot_placer" ? text(dotT.copy?.prompt) : "", "Now place the dots to make tāʼ (ت)."],
     [connect.kind === "teach" ? text(connect.text.body) : "", "Arabic reads from right to left. This straight line is alif (ا)—it connects to the letter before it, but never to the letter after it, which is why you'll see a small gap."],
     [pair.kind === "teach" ? text(pair.text.body) : "", "A fatha (ـَ) is a short 'a'. Put an alif (ا) right after it, and they team up to stretch it into a long 'ā'. Tap each card to hear the difference."],
     [buildBab.kind === "word_build" ? text(buildBab.copy?.prompt) : "", "You already know every letter in your first word. Tap them from right to left to spell بَاب."],
-    [spot.kind === "letter_spot" ? text(spot.copy?.prompt) : "", "This letter is kaf (ك), and it makes a 'k' sound. When it connects to the next letter, it flattens out into كـ. Tap the kaf (كـ) at the start of كَتَبَ."],
+    [spot.kind === "letter_spot" ? text(spot.copy?.prompt) : "", "This letter is kāf (ك), and it makes a 'k' sound. When it connects to the next letter, it flattens out into كـ. Tap the kāf (كـ) at the start of كَتَبَ."],
     [spot.kind === "letter_spot" ? String(spot.copy?.intro ?? "") : "x", ""],
     [contrast.kind === "listen_contrast" ? text(contrast.copy?.prompt) : "", "Listen closely—one of these starts with a kasra (ـِ) and has an alif (ا) in the middle. Which word did you hear?"],
     [contrast.kind === "listen_contrast" ? text(contrast.callout?.text) : "", "A kasra (ـِ) underneath makes a short 'i'."],
@@ -394,11 +394,11 @@ test("L1-1: every line of copy is the human brief, verbatim", () => {
   const terms = (line: string | undefined) => glossaryTerms(line ?? "").map((t) => `${t.termId}:${t.label}`);
   assert.deepEqual(pair.kind === "teach" ? terms(pair.text.body) : [], ["fatha:fatha", "alif:alif"]);
   // Letters by their real names.
-  assert.deepEqual(letters.kind === "teach" ? terms(letters.text.body) : [], ["ba:Ba", "ta:Ta"]);
-  assert.deepEqual(dotB.kind === "dot_placer" ? terms(dotB.copy?.prompt) : [], ["ba:ba"]);
-  assert.deepEqual(dotT.kind === "dot_placer" ? terms(dotT.copy?.prompt) : [], ["ta:ta"]);
+  assert.deepEqual(letters.kind === "teach" ? terms(letters.text.body) : [], ["ba:Bāʼ", "ta:Tāʼ"]);
+  assert.deepEqual(dotB.kind === "dot_placer" ? terms(dotB.copy?.prompt) : [], ["ba:bāʼ"]);
+  assert.deepEqual(dotT.kind === "dot_placer" ? terms(dotT.copy?.prompt) : [], ["ta:tāʼ"]);
   assert.deepEqual(connect.kind === "teach" ? terms(connect.text.body) : [], ["alif:alif"]);
-  assert.deepEqual(spot.kind === "letter_spot" ? terms(spot.copy?.prompt) : [], ["kaf:kaf", "kaf:kaf"]);
+  assert.deepEqual(spot.kind === "letter_spot" ? terms(spot.copy?.prompt) : [], ["kaf:kāf", "kaf:kāf"]);
   assert.deepEqual(contrast.kind === "listen_contrast" ? terms(contrast.copy?.prompt) : [], ["kasra:kasra", "alif:alif"]);
   assert.deepEqual(contrast.kind === "listen_contrast" ? terms(contrast.callout?.text) : [], ["kasra:kasra"]);
   assert.deepEqual(reveal.kind === "root_reveal" ? terms(reveal.text.body) : [], ["root:roots"]);
@@ -480,7 +480,7 @@ test("L1-2: every line of copy is the human brief, verbatim", () => {
   const text = (line: string | undefined) => copyText(line ?? "").replaceAll("\u200D", "ـ");
   const [preview, analogy, contrast, spot, buildMaktab, pair, rootSpot, meaning, buildKatib, payoff, phrase, family, deduce] = steps;
   const lines: Array<[string, string]> = [
-    [preview.kind === "story" ? text(preview.copy) : "", "In this lesson, you'll add one new letter—mim (م)—and use the ك-ت-ب root you already know to read three new words. Tap each word to hear it."],
+    [preview.kind === "story" ? text(preview.copy) : "", "In this lesson, you'll add one new letter—mīm (م)—and use the ك-ت-ب root you already know to read three new words. Tap each word to hear it."],
     [
       analogy.kind === "analogy" ? text(analogy.copy?.intro) : "",
       "Notice the alif added right after the first letter? That turns كَتَبَ into كَاتِب—just like adding '-er' turns 'write' into 'writer'.",
@@ -488,19 +488,19 @@ test("L1-2: every line of copy is the human brief, verbatim", () => {
     [analogy.kind === "analogy" ? text(analogy.copy?.prompt) : "", "Place the alif (ا) in كَتَبَ to turn 'wrote' into 'writer'."],
     [contrast.kind === "listen_contrast" ? text(contrast.copy?.prompt) : "", "These two look very close. Tap play and pick the one that means writer."],
     [contrast.kind === "listen_contrast" ? text(contrast.copy?.wrongHint) : "", "In كَاتِب, the alif comes right after the first letter, not in the middle."],
-    [spot.kind === "letter_spot" ? text(spot.copy?.prompt) : "", "This letter is mim (م), and it makes an 'm' sound. By itself it hangs down with a tail, but at the start or middle of a word it tucks into a small circle (مـ). Tap the mim (مـ) at the start of مَكْتَب."],
+    [spot.kind === "letter_spot" ? text(spot.copy?.prompt) : "", "This letter is mīm (م), and it makes an 'm' sound. By itself it hangs down with a tail, but at the start or middle of a word it tucks into a small circle (مـ). Tap the mīm (مـ) at the start of مَكْتَب."],
     [
       buildMaktab.kind === "word_build" ? text(buildMaktab.copy?.intro) : "",
       "Adding مَـ ('ma-') to the front of a root often names a place. With ك-ت-ب, that gives you مَكْتَب—a desk or office.",
     ],
     [buildMaktab.kind === "word_build" ? text(buildMaktab.copy?.prompt) : "", "Tap the letters from right to left to spell مَكْتَب."],
-    [pair.kind === "teach" ? text(pair.text.body) : "", "A damma (ـُ) is a short 'u'. Put a waw (و) right after it, and they team up to stretch it into a long 'ū'. Tap each card to hear the difference."],
+    [pair.kind === "teach" ? text(pair.text.body) : "", "A damma (ـُ) is a short 'u'. Put a wāw (و) right after it, and they team up to stretch it into a long 'ū'. Tap each card to hear the difference."],
     [
       rootSpot.kind === "root_spotter" ? text(rootSpot.copy?.intro) : "",
-      "Adding مَـ ('ma-') at the front and waw near the end describes something that has already been done—like a written book (مَكْتُوب).",
+      "Adding مَـ ('ma-') at the front and wāw near the end describes something that has already been done—like a written book (مَكْتُوب).",
     ],
-    [rootSpot.kind === "root_spotter" ? text(rootSpot.copy?.prompt) : "", "Tap the three root letters (kaf, ta, ba) inside مَكْتُوب."],
-    [rootSpot.kind === "root_spotter" ? text(rootSpot.copy?.reveal) : "", "The mim at the front and waw near the end are the pattern. The kaf, ta, and ba carry the meaning."],
+    [rootSpot.kind === "root_spotter" ? text(rootSpot.copy?.prompt) : "", "Tap the three root letters (kāf, tāʼ, bāʼ) inside مَكْتُوب."],
+    [rootSpot.kind === "root_spotter" ? text(rootSpot.copy?.reveal) : "", "The mīm at the front and wāw near the end are the pattern. The kāf, tāʼ, and bāʼ carry the meaning."],
     [meaning.kind === "meaning_pick" ? text(meaning.copy?.prompt) : "", "Which of these words means desk or office?"],
     [buildKatib.kind === "word_build" ? text(buildKatib.copy?.prompt) : "", "Spell كَاتِب from right to left."],
     [payoff.kind === "payoff_run" ? text(payoff.copy?.prompt) : "", "No hints this time. Tap play and pick the word you hear."],
@@ -523,17 +523,17 @@ test("L1-2: every line of copy is the human brief, verbatim", () => {
   assert.equal(joinedCluster(WORDS.katib.voweled, 2), `تِ\u200D`, "تِـ is cluster 2 of كَاتِب, joined");
   // Its vowel, root and pattern words are glossary terms.
   const terms = (line: string | undefined) => glossaryTerms(line ?? "").map((t) => `${t.termId}:${t.label}`);
-  assert.deepEqual(preview.kind === "story" ? terms(preview.copy) : [], ["mim:mim", "root:root"]);
+  assert.deepEqual(preview.kind === "story" ? terms(preview.copy) : [], ["mim:mīm", "root:root"]);
   assert.deepEqual(analogy.kind === "analogy" ? terms(analogy.copy?.intro) : [], ["alif:alif"]);
   assert.deepEqual(analogy.kind === "analogy" ? terms(analogy.copy?.prompt) : [], ["alif:alif"]);
-  assert.deepEqual(spot.kind === "letter_spot" ? terms(spot.copy?.prompt) : [], ["mim:mim", "mim:mim"]);
-  assert.deepEqual(rootSpot.kind === "root_spotter" ? terms(rootSpot.copy?.prompt) : [], ["root:root", "kaf:kaf", "ta:ta", "ba:ba"]);
-  assert.deepEqual(rootSpot.kind === "root_spotter" ? terms(rootSpot.copy?.reveal) : [], ["mim:mim", "waw:waw", "pattern:pattern", "kaf:kaf", "ta:ta", "ba:ba"]);
+  assert.deepEqual(spot.kind === "letter_spot" ? terms(spot.copy?.prompt) : [], ["mim:mīm", "mim:mīm"]);
+  assert.deepEqual(rootSpot.kind === "root_spotter" ? terms(rootSpot.copy?.prompt) : [], ["root:root", "kaf:kāf", "ta:tāʼ", "ba:bāʼ"]);
+  assert.deepEqual(rootSpot.kind === "root_spotter" ? terms(rootSpot.copy?.reveal) : [], ["mim:mīm", "waw:wāw", "pattern:pattern", "kaf:kāf", "ta:tāʼ", "ba:bāʼ"]);
   assert.deepEqual(deduce.kind === "guess" ? [...terms(deduce.copy?.prompt), ...terms(deduce.copy?.onCorrect)] : [], ["root:root", "pattern:pattern", "root:root", "pattern:pattern"]);
   assert.deepEqual(contrast.kind === "listen_contrast" ? terms(contrast.copy?.wrongHint) : [], ["alif:alif"]);
   assert.deepEqual(buildMaktab.kind === "word_build" ? terms(buildMaktab.copy?.intro) : [], ["root:root"]);
-  assert.deepEqual(pair.kind === "teach" ? terms(pair.text.body) : [], ["damma:damma", "waw:waw"]);
-  assert.deepEqual(rootSpot.kind === "root_spotter" ? terms(rootSpot.copy?.intro) : [], ["waw:waw"]);
+  assert.deepEqual(pair.kind === "teach" ? terms(pair.text.body) : [], ["damma:damma", "waw:wāw"]);
+  assert.deepEqual(rootSpot.kind === "root_spotter" ? terms(rootSpot.copy?.intro) : [], ["waw:wāw"]);
   assert.deepEqual(family.kind === "root_reveal" ? terms(family.text.body) : [], ["root:root", "pattern:patterns"]);
   // Roots by their letters ({root:ktb} → a root popover), never by meaning (“the writing root”).
   assert.deepEqual(rootTokens(LESSON_MANIFESTS["L1-2"].steps[4].note ?? ""), ["ktb"]);
@@ -591,13 +591,15 @@ test("Glossary: 32 entries (marks, the shadda, long-vowel letters, the taught co
     al: ["الـ", "Attached to the front of a noun to mean 'the'.", "البَاب"],
     fi: ["فِي", "A common glue word meaning 'in'.", "فِي المَكْتَب"],
     hatha: ["هٰذَا", "A common sight word meaning 'this'.", "هٰذَا البَاب"],
-    wa: ["وَ", "A common glue word meaning 'and'.", "وَ الكَاتِب"],
+    wa: ["وَ", "A common glue word meaning 'and'.", "وَالكَاتِب"], // written joined, as the lessons teach (QA-73)
     maa: ["مَعَ", "A common glue word meaning 'with'.", "مَعَ الكَاتِب"],
     min: ["مِنْ", "A common glue word meaning 'from'. Before the article it links in with a light a.", "مِنْ مَخْرَج"],
   };
   // Arabic-named terms: the name is the vetted text itself (= the symbol), with an English name for screen readers.
+  // Letters show their full names (jīm, sīn, lām: the owner's 2026-12-15 call, so "jim" is never read as the English name).
+  const LETTER_NAMES: Record<string, string> = { alif: "alif", waw: "wāw", ya: "yāʼ", ba: "bāʼ", ta: "tāʼ", kaf: "kāf", mim: "mīm", fa: "fāʼ", hha: "ḥāʼ", ayn: "ʿayn", lam: "lām", dha: "ẓāʼ", nun: "nūn", ra: "rāʼ", dal: "dāl", sin: "sīn", tamarbuta: "tāʼ marbūṭa", jim: "jīm", kha: "khāʼ" };
   const displayName = (id: string) =>
-    id === "hha" ? "ḥa" : id === "ayn" ? "ʿayn" : id === "dha" ? "ẓa" : id === "tamarbuta" ? "tāʼ marbūṭa" : id === "al" ? DEFINITE_PREFIX.text : id === "fi" || id === "hatha" || id === "wa" || id === "maa" || id === "min" ? GLUE_WORDS[id].text : id;
+    LETTER_NAMES[id] ?? (id === "al" ? DEFINITE_PREFIX.text : id === "fi" || id === "hatha" || id === "wa" || id === "maa" || id === "min" ? GLUE_WORDS[id].text : id);
   for (const id of GLOSSARY_IDS) {
     const e = GLOSSARY[id];
     assert.equal(e.id, id);
@@ -616,7 +618,7 @@ test("Glossary: 32 entries (marks, the shadda, long-vowel letters, the taught co
   assert.deepEqual([GLOSSARY.al.englishName, GLOSSARY.fi.englishName, GLOSSARY.hatha.englishName, GLOSSARY.wa.englishName, GLOSSARY.maa.englishName, GLOSSARY.min.englishName], ["al-", "fi", "hatha", "wa", "maʿa", "min"]);
   assert.deepEqual([GLOSSARY.maa.audioKey, GLOSSARY.min.audioKey], ["glue_maa", "glue_min"], "مَعَ and مِنْ play their own glue-word clips");
   assert.deepEqual([GLOSSARY.wa.audioKey, GLOSSARY.wa.audioOf], ["glue_wa", "letter"], "وَ uses its existing glue-word clip");
-  assert.equal(GLOSSARY.wa.example.arabic[0], splitArabicTokens(WORDS.alima.phraseVoweled).slice(2, 4).join(" "), "a pure split of عَلِمَ's phrase");
+  assert.equal(GLOSSARY.wa.example.arabic[0], splitArabicTokens(WORDS.alima.phraseVoweled).slice(2, 4).join(""), "a pure split of عَلِمَ's phrase, وَ written joined");
   assert.deepEqual([GLOSSARY.hatha.audioKey, GLOSSARY.hatha.audioOf], ["glue_hatha", "letter"], "هٰذَا uses its existing glue-word clip");
   assert.equal(GLOSSARY.hatha.example.arabic[0], splitArabicTokens(STORIES["L1-P"]!.sentences[1].text).slice(0, 2).join(" "), "a pure split of the story's second sentence");
   assert.deepEqual([GLOSSARY.al.audioKey, GLOSSARY.al.audioOf], ["al", "letter"], "الـ plays its own clip (v7)");
@@ -995,25 +997,25 @@ test("L1-3: every line of copy is the human brief, verbatim; word popovers only 
   const text = (line: string | undefined) => copyText(line ?? "").replaceAll("\u200D", "ـ");
   const [preview, letters, spot, buildFataha, decode, analogy, rootSpot, buildMiftah, contrast, payoff, phrase, families] = steps;
   const lines: Array<[string, string]> = [
-    [preview.kind === "story" ? text(preview.copy) : "", "You already know most of the patterns in this lesson from Lesson 2. Now add two new letters—fa (ف) and ḥa (ح)—to unlock a whole new word family built around opening. Tap any word to hear it."],
-    [letters.kind === "teach" ? text(letters.text.body) : "", "Fa (ف) is a small loop with one dot on top, and it makes an 'f' sound. Ḥa (ح) has no dots and makes a crisp, breathy 'h' from deep in your throat. Tap each letter to hear it."],
-    [spot.kind === "letter_spot" ? text(spot.copy?.prompt) : "", "When fa (ف) connects to the next letter, it drops its tail and stays a small loop with one dot on top (فـ). Tap the fa at the start of فَتَحَ."],
-    [buildFataha.kind === "word_build" ? text(buildFataha.copy?.prompt) : "", "You already know ta (ت) from Lesson 1. Tap the three root letters from right to left to spell فَتَحَ."],
+    [preview.kind === "story" ? text(preview.copy) : "", "You already know most of the patterns in this lesson from Lesson 2. Now add two new letters—fāʼ (ف) and ḥāʼ (ح)—to unlock a whole new word family built around opening. Tap any word to hear it."],
+    [letters.kind === "teach" ? text(letters.text.body) : "", "Fāʼ (ف) is a small loop with one dot on top, and it makes an 'f' sound. Ḥāʼ (ح) has no dots and makes a crisp, breathy 'h' from deep in your throat. Tap each letter to hear it."],
+    [spot.kind === "letter_spot" ? text(spot.copy?.prompt) : "", "When fāʼ (ف) connects to the next letter, it drops its tail and stays a small loop with one dot on top (فـ). Tap the fāʼ at the start of فَتَحَ."],
+    [buildFataha.kind === "word_build" ? text(buildFataha.copy?.prompt) : "", "You already know tāʼ (ت) from Lesson 1. Tap the three root letters from right to left to spell فَتَحَ."],
     [decode.kind === "decode" ? text(decode.copy?.prompt) : "", "Look at كَاتِب from Lesson 2, then look at فَاتِح. Same pattern, new root—what does فَاتِح mean?"],
     [decode.kind === "decode" ? text(decode.copy?.onCorrect) : "", "Right—an opener. Just like adding '-er' in English turned 'write' into 'writer', it turns 'open' into 'opener'."],
     [decode.kind === "decode" ? (decode.choices ?? []).map(text).join(" | ") : "", "Opener | Opened | Key"],
-    [analogy.kind === "analogy" ? text(analogy.copy?.prompt) : "", "Place an alif (ا) after fa in فَتَحَ to turn 'he opened' into فَاتِح."],
+    [analogy.kind === "analogy" ? text(analogy.copy?.prompt) : "", "Place an alif (ا) after fāʼ in فَتَحَ to turn 'he opened' into فَاتِح."],
     [
       rootSpot.kind === "root_spotter" ? text(rootSpot.copy?.prompt) : "",
-      "Remember مَفْتُوح from the end of Lesson 2? It uses the same مَـ and waw pattern as مَكْتُوب. Tap the three root letters (fa, ta, ḥa) inside مَفْتُوح.",
+      "Remember مَفْتُوح from the end of Lesson 2? It uses the same مَـ and wāw pattern as مَكْتُوب. Tap the three root letters (fāʼ, tāʼ, ḥāʼ) inside مَفْتُوح.",
     ],
-    [rootSpot.kind === "root_spotter" ? text(rootSpot.copy?.reveal) : "", "The mim at the front and waw near the end are the pattern. The fa, ta, and ḥa carry the meaning of opening."],
+    [rootSpot.kind === "root_spotter" ? text(rootSpot.copy?.reveal) : "", "The mīm at the front and wāw near the end are the pattern. The fāʼ, tāʼ, and ḥāʼ carry the meaning of opening."],
     [
       buildMiftah.kind === "word_build" ? `${text(buildMiftah.copy?.intro)} ${text(buildMiftah.copy?.prompt)}` : "",
       "Adding مِـ ('mi-') at the front and alif near the end names a tool. With ف-ت-ح, the tool for opening is مِفْتَاح—a key. Tap the letters from right to left to spell مِفْتَاح.",
     ],
-    [contrast.kind === "listen_contrast" ? text(contrast.copy?.prompt) : "", "These two both start with mim, but one is a tool and one describes something already opened. Tap play and pick the word you hear."],
-    [contrast.kind === "listen_contrast" ? text(contrast.copy?.wrongHint) : "", "Listen for the alif near the end in مِفْتَاح versus the waw in مَفْتُوح."],
+    [contrast.kind === "listen_contrast" ? text(contrast.copy?.prompt) : "", "These two both start with mīm, but one is a tool and one describes something already opened. Tap play and pick the word you hear."],
+    [contrast.kind === "listen_contrast" ? text(contrast.copy?.wrongHint) : "", "Listen for the alif near the end in مِفْتَاح versus the wāw in مَفْتُوح."],
     [payoff.kind === "payoff_run" ? text(payoff.copy?.prompt) : "", "No hints this time. Tap play and pick the word you hear."],
     [phrase.kind === "story" ? text(phrase.copy) : "", "Now put Lesson 1 and Lesson 3 together. Remember الـ means 'the'—and in Arabic, you don't need a separate word for 'is'. Tap any word or hear the whole phrase."],
     [families.kind === "story" ? text(families.copy) : "", "Look at both families side by side. Across two different roots, the exact same patterns keep repeating. Next up, you'll read your first full Arabic mini-passage in Lesson 1-P."],
@@ -1021,9 +1023,9 @@ test("L1-3: every line of copy is the human brief, verbatim; word popovers only 
   for (const [actual, brief] of lines) assert.equal(actual, brief);
   // The new letters are glossary terms, with the brief's custom labels where it capitalizes them.
   const terms = (line: string | undefined) => glossaryTerms(line ?? "").map((t) => `${t.termId}:${t.label}`);
-  assert.deepEqual(preview.kind === "story" ? terms(preview.copy) : [], ["pattern:patterns", "fa:fa", "hha:ḥa"]);
-  assert.deepEqual(letters.kind === "teach" ? terms(letters.text.body) : [], ["fa:Fa", "hha:Ḥa"]);
-  assert.deepEqual(rootSpot.kind === "root_spotter" ? terms(rootSpot.copy?.prompt) : [], ["waw:waw", "pattern:pattern", "root:root", "fa:fa", "ta:ta", "hha:ḥa"]);
+  assert.deepEqual(preview.kind === "story" ? terms(preview.copy) : [], ["pattern:patterns", "fa:fāʼ", "hha:ḥāʼ"]);
+  assert.deepEqual(letters.kind === "teach" ? terms(letters.text.body) : [], ["fa:Fāʼ", "hha:Ḥāʼ"]);
+  assert.deepEqual(rootSpot.kind === "root_spotter" ? terms(rootSpot.copy?.prompt) : [], ["waw:wāw", "pattern:pattern", "root:root", "fa:fāʼ", "ta:tāʼ", "hha:ḥāʼ"]);
   // Beat 11 names الـ with the glossary term {al} (a popover); الـ and فِي stay plain in L1-2 Beat 11.
   assert.deepEqual(phrase.kind === "story" ? terms(phrase.copy) : [], ["al:الـ"]);
   // Word popovers on every non-spoiler word: فَتَحَ in the ف spotlight, كَاتِب (beat 5), فَتَحَ and فَاتِح in the
@@ -1059,7 +1061,7 @@ test("L1-P: four teaching beats, then the 6-beat progressive story (SPEC §12T),
   assert.deepEqual([text(copyOf(listen)?.prompt), text(copyOf(listen)?.wrongHint), text(copyOf(listen)?.onCorrect)], [
     "Listen and choose the word you hear.",
     "Listen for the long 'ī' in فِي versus the long 'ā' in فَاتِح.",
-    "Exactly—kasra plus ya stretches the vowel into 'fī'.",
+    "Exactly—kasra plus yāʼ stretches the vowel into 'fī'.",
   ]);
   assert.ok(isGradedStep(listen));
   // 3. Pattern transfer.
@@ -1400,7 +1402,7 @@ test("Dot-Placer ت: “two dots above” is an explicit option and the correct 
   assert.ok(step && step.kind === "dot_placer");
   if (step?.kind !== "dot_placer") return;
   assert.deepEqual(step.options[step.correctIndex], { zone: "above", count: 2 });
-  assert.equal(copyText(step.copy?.prompt ?? ""), "Now place the dots to make ta (ت).");
+  assert.equal(copyText(step.copy?.prompt ?? ""), "Now place the dots to make tāʼ (ت).");
   assert.equal(step.options.filter((o) => o.zone === "above" && o.count === 2).length, 1, "exactly one “2 above” tile");
   // Every family member is reachable as its own option.
   for (const f of DOT_FAMILIES) for (const m of f.members) assert.ok(DOT_OPTIONS.some((o) => o.zone === m.zone && o.count === m.count), m.letter);
@@ -1950,12 +1952,12 @@ test("L2-1: every line of copy is the human brief, verbatim (Arabic as tokens); 
   const brief = (line: string) => line.replace(/[‍ـ]/g, "");
   const steps = LESSON_MANIFESTS["L2-1"].steps;
   const want: Array<Partial<Record<"note" | "prompt" | "hint" | "onCorrect" | "callout" | "footnote", string>> & { choices?: string[] }> = [
-    { note: "Welcome to Chapter 2. You'll add two new letters—ʿayn (ع) and lam (ل)—and combine them with mim to unlock a brand-new root: ع-ل-م. Tap each word to hear it." },
-    { note: "Meet two new letters: ʿayn (ع) and lam (ل). Tap each letter to hear it." },
+    { note: "Welcome to Chapter 2. You'll add two new letters—ʿayn (ع) and lām (ل)—and combine them with mīm to unlock a brand-new root: ع-ل-م. Tap each word to hear it." },
+    { note: "Meet two new letters: ʿayn (ع) and lām (ل). Tap each letter to hear it." },
     {
-      prompt: "Easy trap to avoid: lam looks tall just like alif, except lam connects to the letter after it—no gap. Tap the lam inside عَلِمَ.",
+      prompt: "Easy trap to avoid: lām looks tall just like alif, except lām connects to the letter after it—no gap. Tap the lām inside عَلِمَ.",
       hint: "Look for the tall vertical stroke in the middle that stays connected on both sides—alif would leave a gap after it.",
-      onCorrect: "Nice! When a tall stroke connects straight into the next letter, it's lam, not alif.",
+      onCorrect: "Nice! When a tall stroke connects straight into the next letter, it's lām, not alif.",
     },
     {
       prompt: "When ʿayn starts a word, it drops its lower curve and sits on the line as عـ. Tap the ʿayn inside عَلِمَ.",
@@ -1963,9 +1965,9 @@ test("L2-1: every line of copy is the human brief, verbatim (Arabic as tokens); 
       onCorrect: "Got it!",
     },
     {
-      note: "You already know mim from Chapter 1. Tap the three root letters to spell عَلِمَ—he knew. The first slot is on the right.",
+      note: "You already know mīm from Chapter 1. Tap the three root letters to spell عَلِمَ—he knew. The first slot is on the right.",
       callout: "Notice the kasra under لِ instead of a fatha? That gives عَلِمَ its ʿalima sound—where ʿ marks the deep throat squeeze of ʿayn so you never skip it like a plain a.",
-      hint: "Start on the right with ʿayn, then lam, and finish with mim on the left.",
+      hint: "Start on the right with ʿayn, then lām, and finish with mīm on the left.",
       onCorrect: "Got it!",
     },
     {
@@ -1985,8 +1987,8 @@ test("L2-1: every line of copy is the human brief, verbatim (Arabic as tokens); 
       onCorrect: "Right—that stretched 'ā' comes from the alif turning the action into a person.",
     },
     {
-      prompt: "This word puts alif and lam standing right next to each other. Tap the three root letters inside عَالِم.",
-      hint: "Remember: alif leaves a gap after it and belongs to the pattern, while lam connects straight into mim.",
+      prompt: "This word puts alif and lām standing right next to each other. Tap the three root letters inside عَالِم.",
+      hint: "Remember: alif leaves a gap after it and belongs to the pattern, while lām connects straight into mīm.",
       onCorrect: "Nice! alif is the pattern letter, and the other three letters are the ع-ل-م root.",
     },
     {
@@ -1999,7 +2001,7 @@ test("L2-1: every line of copy is the human brief, verbatim (Arabic as tokens); 
       note: "One quick sneak peek before Lesson 2-2. Look at مَكْتُوب and مَفْتُوح, then look at مَعْلُوم—same pattern, now with ع-ل-م. What does مَعْلُوم mean?",
       footnote: "Notice how ʿayn closes into a small triangle (ـعـ) in the middle of a word—you'll practice that shape next in Lesson 2-2.",
       choices: ["Known", "Scholar", "A place for knowing"],
-      hint: "Look at the green مَـ at the front and waw near the end—that's the 'already done' pattern from Chapter 1.",
+      hint: "Look at the green مَـ at the front and wāw near the end—that's the 'already done' pattern from Chapter 1.",
       onCorrect: "Exactly—something already known. You'll unlock مَعْلُوم and the rest of the ع-ل-م family in Lesson 2-2.",
     },
   ];
@@ -2018,7 +2020,7 @@ test("L2-1: every line of copy is the human brief, verbatim (Arabic as tokens); 
   const beat2 = steps[1];
   assert.ok(beat2.kind === "teach_letter");
   assert.deepEqual(beat2.kind === "teach_letter" ? Object.fromEntries(Object.entries(beat2.cards ?? {}).map(([k, v]) => [k, copyText(v!)])) : {}, {
-    ayn: "Say 'aah' while gently squeezing the back of your throat—same spot as ḥa, just spoken out loud instead of whispered.",
+    ayn: "Say 'aah' while gently squeezing the back of your throat—same spot as ḥāʼ, just spoken out loud instead of whispered.",
     lam: "Clear 'l' sound. Tall like alif, but connects forward with no gap.",
   });
   // Roots by their letters, the drill words never as popovers before Check.
@@ -2091,7 +2093,7 @@ test("L2-1 highlights: semantic roles by base-letter cluster on عَلِمَ, ع
   assert.equal(wordLetterRoles("alim").find((r) => r.base === "ل")?.role, "root");
 });
 
-test("ʿayn standard: ʿ in transliterations and one-character strip labels; glossary ʿayn / lam cards with their letter clips", () => {
+test("ʿayn standard: ʿ in transliterations and one-character strip labels; glossary ʿayn / lām cards with their letter clips", () => {
   assert.equal(LETTERS.ayn.latin, "ʿ");
   assert.equal([...LETTERS.ayn.latin].length, 1, "one character, so a 390px strip never wraps");
   assert.deepEqual((["alima", "alim", "malum", "malam"] as const).map(wordTransliteration), ["ʿalima", "ʿālim", "maʿlūm", "maʿlam"]);
@@ -2101,7 +2103,7 @@ test("ʿayn standard: ʿ in transliterations and one-character strip labels; glo
   for (const id of WORD_IDS) assert.ok(!/[0-9]/.test(wordTransliteration(id)) && !/^a?alim/.test(wordTransliteration(id)), `${id}: no chat numerals, no plain-a ʿayn`);
   assert.equal(ROOT_ENTITIES.alm.latin, "ʿ-L-M");
   assert.deepEqual([GLOSSARY.ayn.displayName, GLOSSARY.ayn.arabicSymbol, GLOSSARY.ayn.audioKey], ["ʿayn", "ع", "letter_ayn"]);
-  assert.deepEqual([GLOSSARY.lam.displayName, GLOSSARY.lam.arabicSymbol, GLOSSARY.lam.audioKey], ["lam", "ل", "letter_lam"]);
+  assert.deepEqual([GLOSSARY.lam.displayName, GLOSSARY.lam.arabicSymbol, GLOSSARY.lam.audioKey], ["lām", "ل", "letter_lam"]);
   assert.doesNotMatch(LETTERS.ayn.sound, /say “ah”|plain “a” sound/, "ʿayn is never taught as an 'a' sound");
 });
 
@@ -2253,8 +2255,8 @@ test("L2-2: every line of copy is the human brief, verbatim (Arabic as tokens); 
     { note: "When ʿayn connects on both sides, its open curve closes into a small flat loop: ـعـ. Tap to hear it inside a word." },
     {
       note: "Tap the ʿayn inside مَعْلَم.",
-      hint: "Look between mim and lam for the small closed loop ـعـ.",
-      onCorrect: "Nice—that small closed loop is ʿayn connecting to mim before it and lam after it.",
+      hint: "Look between mīm and lām for the small closed loop ـعـ.",
+      onCorrect: "Nice—that small closed loop is ʿayn connecting to mīm before it and lām after it.",
     },
     {
       note: "Compare مَكْتَب with مَعْلَم. Same pattern, now with ع-ل-م—what does مَعْلَم mean?",
@@ -2264,30 +2266,30 @@ test("L2-2: every line of copy is the human brief, verbatim (Arabic as tokens); 
     },
     {
       note: "Tap the letters to build the Arabic word for landmark. Remember, the first slot is on the right.",
-      hint: "Start on the right with the pattern letter mim, then add the three ع-ل-م letters (ʿayn, lam, mim).",
-      onCorrect: "Exactly—the whole pattern makes a place, and ʿayn, lam, and the final mim carry the ع-ل-م meaning.",
+      hint: "Start on the right with the pattern letter mīm, then add the three ع-ل-م letters (ʿayn, lām, mīm).",
+      onCorrect: "Exactly—the whole pattern makes a place, and ʿayn, lām, and the final mīm carry the ع-ل-م meaning.",
       footnote: "A landmark marks a spot so you know where you are—literally a place of knowing from ع-ل-م.",
     },
     {
       note: "Compare مَكْتُوب and مَفْتُوح with مَعْلُوم. What does مَعْلُوم mean?",
       choices: ["Known", "A landmark", "A scholar"],
-      hint: "Look for مَـ at the start and waw near the end—that pattern describes something already done.",
+      hint: "Look for مَـ at the start and wāw near the end—that pattern describes something already done.",
       onCorrect: "Right—something already known, using the exact same pattern as مَكْتُوب and مَفْتُوح.",
     },
     {
-      note: "Turn مَعْلَم into the word for known by adding one pattern letter. Its lam now has a damma—tap the gap where waw makes the long ū.",
-      hint: "Drop waw right before the final mim to shift from a place to something already done.",
-      onCorrect: "Nice—adding waw before the final mim shifts the pattern from a place (مَعْلَم) to a state (مَعْلُوم).",
+      note: "Turn مَعْلَم into the word for known by adding one pattern letter. Its lām now has a damma—tap the gap where wāw makes the long ū.",
+      hint: "Drop wāw right before the final mīm to shift from a place to something already done.",
+      onCorrect: "Nice—adding wāw before the final mīm shifts the pattern from a place (مَعْلَم) to a state (مَعْلُوم).",
     },
     {
       note: "Which word did you hear?",
-      hint: "Listen for the long ū from waw near the end of مَعْلُوم, compared to the short vowels in مَعْلَم.",
-      onCorrect: "Right—that stretched ū from waw is part of the whole pattern that shifts مَعْلَم into مَعْلُوم.",
+      hint: "Listen for the long ū from wāw near the end of مَعْلُوم, compared to the short vowels in مَعْلَم.",
+      onCorrect: "Right—that stretched ū from wāw is part of the whole pattern that shifts مَعْلَم into مَعْلُوم.",
     },
     {
       note: "Tap the three root letters inside مَعْلُوم.",
-      hint: "Watch the two mim letters—the first مَـ belongs to the pattern, while the last mim belongs to ع-ل-م. Skip waw too.",
-      onCorrect: "Sharp eye—the first mim and waw belong to the pattern, while the final mim is part of the ع-ل-م root.",
+      hint: "Watch the two mīm letters—the first مَـ belongs to the pattern, while the last mīm belongs to ع-ل-م. Skip wāw too.",
+      onCorrect: "Sharp eye—the first mīm and wāw belong to the pattern, while the final mīm is part of the ع-ل-م root.",
     },
     {
       note: "Which word did you hear?",
@@ -2507,21 +2509,21 @@ test("L2-3: every line of copy is the human brief, verbatim (Arabic as tokens); 
   const steps = LESSON_MANIFESTS["L2-3"].steps;
   const want: Array<Partial<Record<"note" | "hint" | "onCorrect" | "footnote", string>> & { choices?: string[] }> = [
     { note: "Time for a new root: ح-ف-ظ, built around guarding and keeping things safe. Tap each word to hear it." },
-    { note: "Meet one new letter—ẓa (ظ)—and see how ḥa (ح) changes when it starts a word. Tap each letter to hear it." },
+    { note: "Meet one new letter—ẓāʼ (ظ)—and see how ḥāʼ (ح) changes when it starts a word. Tap each letter to hear it." },
     {
-      note: "Tap the ẓa inside حَفِظَ.",
+      note: "Tap the ẓāʼ inside حَفِظَ.",
       hint: "Look on the left end of the word for the loop with a tall vertical stick and one dot above it.",
-      onCorrect: "Nice—ẓa keeps its tall stick and single dot no matter where it sits in a word.",
+      onCorrect: "Nice—ẓāʼ keeps its tall stick and single dot no matter where it sits in a word.",
     },
     {
-      note: "Tap the ḥa inside حَفِظَ.",
-      hint: "Look on the right side of the word—at the start, ḥa drops its lower curve and sits flat as حـ with no dots.",
-      onCorrect: "Right—without its tail, ḥa sits flat on the line as حـ, still with zero dots.",
+      note: "Tap the ḥāʼ inside حَفِظَ.",
+      hint: "Look on the right side of the word—at the start, ḥāʼ drops its lower curve and sits flat as حـ with no dots.",
+      onCorrect: "Right—without its tail, ḥāʼ sits flat on the line as حـ, still with zero dots.",
     },
     {
       note: "Listen, then tap the letters. Start on the right.",
       footnote: "In pronunciation guides, a dot underneath like ẓ or ḥ marks a deep sound. Even though it's written ẓ, it sounds like a heavy th in standard Arabic—and shifts to a heavy z in many everyday dialects.",
-      hint: "Start on the right with ḥa, then fa (from فَتَحَ), and finish on the left with ẓa.",
+      hint: "Start on the right with ḥāʼ, then fāʼ (from فَتَحَ), and finish on the left with ẓāʼ.",
       onCorrect: "Nice—حَفِظَ means to guard or keep safe, including keeping words safe in your memory.",
     },
     {
@@ -2532,27 +2534,27 @@ test("L2-3: every line of copy is the human brief, verbatim (Arabic as tokens); 
     },
     {
       note: "Turn حَفِظَ into the word for guardian by adding one pattern letter.",
-      hint: "Drop alif right after ḥa to shift from the action to the person doing it.",
+      hint: "Drop alif right after ḥāʼ to shift from the action to the person doing it.",
       onCorrect: "Right—adding alif turns the action (حَفِظَ) into the person (حَافِظ).",
     },
     {
       note: "Compare مَكْتُوب and مَعْلُوم with مَحْفُوظ. What does مَحْفُوظ mean?",
       choices: ["A guardian", "He guarded", "Protected"],
-      hint: "Look for مَـ at the start and waw near the end—that pattern describes something already done.",
-      onCorrect: "Spot on—something already guarded or kept safe, with ḥa sitting flat in the middle as ـحـ.",
+      hint: "Look for مَـ at the start and wāw near the end—that pattern describes something already done.",
+      onCorrect: "Spot on—something already guarded or kept safe, with ḥāʼ sitting flat in the middle as ـحـ.",
     },
     {
       note: "Tap the three root letters inside مَحْفُوظ.",
-      hint: "Skip the pattern letters مَـ at the front and waw near the end—look for ḥa, fa, and ẓa.",
-      onCorrect: "Sharp eye—مَـ and waw belong to the pattern, and the ح-ف-ظ root sits right between them.",
+      hint: "Skip the pattern letters مَـ at the front and wāw near the end—look for ḥāʼ, fāʼ, and ẓāʼ.",
+      onCorrect: "Sharp eye—مَـ and wāw belong to the pattern, and the ح-ف-ظ root sits right between them.",
     },
     {
       note: "Which word did you hear?",
-      hint: "Listen for breathy ḥa and heavy ẓa, then check whether you hear short vowels, a long ā, or a long ū.",
+      hint: "Listen for breathy ḥāʼ and heavy ẓāʼ, then check whether you hear short vowels, a long ā, or a long ū.",
       onCorrect: "Got it!",
     },
     { note: "Read this phrase from right to left. Tap any word or hear the whole phrase, then check the English." },
-    { note: "Tap each word to hear how the same three root letters sound in all three. Next, heavy ẓa comes right back in Lesson 2-4 with one new letter." },
+    { note: "Tap each word to hear how the same three root letters sound in all three. Next, heavy ẓāʼ comes right back in Lesson 2-4 with one new letter." },
   ];
   assert.equal(steps.length, want.length);
   steps.forEach((spec, i) => {
@@ -2564,7 +2566,7 @@ test("L2-3: every line of copy is the human brief, verbatim (Arabic as tokens); 
   // Beat 2's card copy, verbatim (its Arabic as tokens).
   const cards = (steps[1] as Extract<(typeof steps)[number], { kind: "teach_letter" }>).cards!;
   assert.equal(copyText(cards.dha!), "Start with the th in this. Keep your tongue tip at your teeth and draw the back of your tongue slightly back.");
-  assert.equal(norm(cards.hha!), brief("You met ḥa at the end of فَتَحَ. At the start or middle of a word, it drops its tail and stays flat: حـ / ـحـ."));
+  assert.equal(norm(cards.hha!), brief("You met ḥāʼ at the end of فَتَحَ. At the start or middle of a word, it drops its tail and stays flat: حـ / ـحـ."));
   // Beat 5's footnote spells nothing (no spelling leak before Check).
   assert.ok(!/\p{Script=Arabic}/u.test(copyText(steps[4].footnote!)), "Beat 5 footnote spells nothing");
   // Supporting words are popovers; the drill words never are before Check.
@@ -2602,7 +2604,7 @@ test("L2-3 spoilers: Beats 1 / 6 / 8 never give a meaning away (New word tiles a
   assert.deepEqual(at(7), ["hafiza", "hafiz"], "Beat 8");
   // The ظ glossary card shows the ear-contrast word ظَلَّ, never حَافِظ or مَحْفُوظ.
   const dha = GLOSSARY.dha;
-  assert.deepEqual([dha.displayName, dha.arabicSymbol, dha.example.arabic, dha.example.caption, dha.audioKey], ["ẓa", "ظ", ["ظَلَّ"], "ẓalla (stayed)", "letter_dha"]);
+  assert.deepEqual([dha.displayName, dha.arabicSymbol, dha.example.arabic, dha.example.caption, dha.audioKey], ["ẓāʼ", "ظ", ["ظَلَّ"], "ẓalla (stayed)", "letter_dha"]);
   for (const id of ["hafiza", "hafiz", "mahfuz"] as const) assert.ok(!JSON.stringify(dha).includes(WORDS[id].voweled), `no ${id} in the ظ card`);
   assert.doesNotMatch(dha.shortDef, /voiced|fricative|emphatic|dental/i, "plain English, no textbook jargon");
 });
@@ -2878,7 +2880,10 @@ test("L2-4 Beats 1 / 5 / 8: no deduction spoiler in preview labels, aria-labels,
   // Beats 5 / 8: the new word is captioned (and so aria-labelled) "New word"; it stays ink until Check.
   const decodeSrc = readFileSync("src/components/lesson/GuidedSteps.tsx", "utf8");
   assert.match(decodeSrc, /<PatternWord wordId=\{step\.wordId\} caption=\{LESSON_UI\.newWord\} showRoot plain=\{plain\} \/>/);
-  assert.match(readFileSync("src/components/lesson/PatternWord.tsx", "utf8"), /aria-label=\{caption \?\? WORDS\[wordId\]\.english\}/);
+  // The new word's card is labelled by its caption ("New word"); only known comparison words (lookup) get a popover.
+  const patternWordSrc = readFileSync("src/components/lesson/PatternWord.tsx", "utf8");
+  assert.match(patternWordSrc, /const label = caption \?\? WORDS\[wordId\]\.english;/);
+  assert.match(patternWordSrc, /aria-label=\{lookup \? undefined : label\}/);
   const answers: Record<string, RegExp> = { nazir: /observer|watcher|onlooker/i, manzar: /view|scene|sight/i };
   for (const [step, wordId, compare, answer] of [
     [decodeNazir, "nazir", ["katib", "hafiz"], "An observer"],

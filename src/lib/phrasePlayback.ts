@@ -47,14 +47,16 @@ const LEADING_GLUE: ReadonlySet<string> = new Set(
 /**
  * Line-break groups for a sentence's chunks (chunk indices, in reading order): a glue word stays on the same
  * line as the chunk after it (`فِي` + `المَعْلَم`), every other chunk is its own group. Display only: each chunk
- * keeps its own button and clip.
+ * keeps its own button and clip. `joinedLeads` (phrase cards): a word joined to its `وَ` opens a clause and stays on
+ * the same line as the chunk after it too (`وَدَرَسَ` + `الكِتَاب`).
  */
-export function chunkLineGroups(chunks: readonly PhraseChunk[]): number[][] {
+export function chunkLineGroups(chunks: readonly PhraseChunk[], { joinedLeads = false }: { joinedLeads?: boolean } = {}): number[][] {
   const groups: number[][] = [];
   let pending: number[] = [];
   chunks.forEach((chunk, i) => {
     pending.push(i);
-    const glue = chunk.words.length === 1 && LEADING_GLUE.has(chunk.words[0].token);
+    const leadsWithWa = joinedLeads && chunk.words.length > 1 && ATTACHED_GLUE.has(chunk.words[0].token);
+    const glue = (chunk.words.length === 1 && LEADING_GLUE.has(chunk.words[0].token)) || leadsWithWa;
     if (glue && i < chunks.length - 1) return;
     groups.push(pending);
     pending = [];

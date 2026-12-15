@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArabicText, SurfacePlate } from "@/components/ceramic";
 import { LESSON_UI } from "@/data/promptTemplates";
 import { firstGloss } from "../PatternWord";
+import { WordRef } from "@/components/ui/WordRef";
 import { CursiveMorphStage } from "@/components/morph/CursiveMorphStage";
 import { wordAudioKey } from "@/data/audioManifest";
 import { wordTemplate } from "@/data/entities/patterns";
@@ -87,9 +88,10 @@ export function WordBuilder({ step, onComplete }: ExerciseProps<Step>) {
         <BuildDone mistakes={seq.mistakes} hints={seq.hints} onContinue={seq.proceed} headline={clean && step.copy?.onCorrect ? <CopyText line={step.copy.onCorrect} /> : undefined}>
           {feedback ? <div className="text-center text-[15px] text-ink-muted">{feedback}</div> : null}
           <p className="text-center text-[15px] text-ink-muted">
-            <ArabicText variant="calligraphy" className="text-2xl text-ink">
-              {word.voweled}
-            </ArabicText>{" "}
+            {/* The spelled word as a word popover (meaning, clip, letters): it is answered now, so no spoiler. */}
+            <span className="text-lg">
+              <WordRef wordId={step.wordId} text={word.voweled} />
+            </span>{" "}
             = {word.english}
           </p>
         </BuildDone>

@@ -21,7 +21,7 @@ export const L1_3: LessonManifest = {
     {
       kind: "teach_letter",
       letters: ["fa", "hha"],
-      note: "{fa|Fa} ({letter:fa}) is a small loop with one dot on top, and it makes an 'f' sound. {hha|Ḥa} ({letter:hha}) has no dots and makes a crisp, breathy 'h' from deep in your throat. Tap each letter to hear it.",
+      note: "{fa|Fāʼ} ({letter:fa}) is a small loop with one dot on top, and it makes an 'f' sound. {hha|Ḥāʼ} ({letter:hha}) has no dots and makes a crisp, breathy 'h' from deep in your throat. Tap each letter to hear it.",
     },
     // 3. Spot ف: ف next to فـ, then tap it at the start of فَتَحَ.
     {

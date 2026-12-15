@@ -6,9 +6,8 @@ import type { LessonManifest } from "./types";
  * جَلَسَ against جَالِس, sees ج join the letter after it, deduces مَجْلِس (place; its second vowel is a short i, but
  * the ma- place pattern holds) and finds its root, then a blind payoff, the phrase جَلَسَ الدَّارِس وَ دَرَسَ الكِتَاب
  * (وَدَرَسَ joined, as the L3-P story writes it) and the ج-ل-س family. ج's dot family card waits for L3-4, so no
- * screen here shows خ (the wrap-up names kha in plain text, no glyph). Copy written for the 2026-12-13 brief (TASKS QA-55), tightened
- * in the Chapter 3 sweep (QA-64) and in the QA-72 review: both deduction prompts are the bare question, the comparison
- * words above carry the comparison.
+ * screen here shows خ (or names it). Copy written for the 2026-12-13 brief (TASKS QA-55), tightened in the Chapter 3
+ * sweep (QA-64) and the QA-72 / QA-73 reviews: bare deduction prompts, the place pattern's kasra taught before Beat 8.
  */
 export const L3_3: LessonManifest = {
   id: "L3-3",
@@ -26,9 +25,9 @@ export const L3_3: LessonManifest = {
       letters: ["jim"],
       isolatedOnly: true,
       forms: { jim: ["start", "middle"] },
-      note: "Meet {jim} ({letter:jim}). Tap the letter to hear it.",
+      note: "Tap {letter:jim} to hear {jim}.",
       cards: {
-        jim: "Sounds like the j in jam. It has the same shape as {hha}, with one dot underneath. At the start or middle of a word it drops its tail: {start:jim} / {middle:jim}.",
+        jim: "Sounds like the j in jam. It has the same shape as {hha}, with one dot underneath. At the start or middle of a word it drops its tail.",
       },
     },
     // 3. Spot the start-of-word جـ in جَلَسَ (no popover: جَلَسَ is spelled by ear next).
@@ -39,7 +38,7 @@ export const L3_3: LessonManifest = {
       joinedTiles: true,
       note: "Tap the {jim} inside {word:jalasa}.",
       hint: "Look on the right side of the word for the {hha} shape with one dot underneath.",
-      onCorrect: "{jim|Jim} starts {wordref:jalasa} flat on the line, with its one dot underneath.",
+      onCorrect: "Look for the dot beneath {letter:jim} at the start of {wordref:jalasa}.",
     },
     // 4. Build جَلَسَ by ear from its bare letters: sound + meaning only, the spelling shows after the last tile.
     {
@@ -50,7 +49,7 @@ export const L3_3: LessonManifest = {
       meaning: "He sat",
       note: "Listen, then fill the slots from right to left.",
       hint: "Start on the right with {jim}, then {lam}, then {sin}.",
-      onCorrect: "Together, {jim}, {lam} and {sin} carry the core idea of sitting in {wordref:jalasa}.",
+      onCorrect: "{wordref:jalasa} means he sat. Its {root} letters are {jim}, {lam} and {sin}.",
     },
     // 5. Deduction: كَاتِب and دَارِس above جَالِس (person pattern, new root); the new word stays ink until Check.
     {
@@ -58,12 +57,12 @@ export const L3_3: LessonManifest = {
       wordId: "jalis",
       compareWith: ["katib", "daris"],
       plainUntilCheck: true,
-      choices: ["A hall", "Seated", "He sat"],
-      answer: "Seated",
+      choices: ["A hall", "Someone sitting", "He sat"],
+      answer: "Someone sitting",
       fixedOrder: true,
       note: "What does {word:jalis} mean?",
-      hint: "Look at the {alif} right after the first {root} letter: that {pattern} names the one doing the action.",
-      onCorrect: "{wordref:jalis} names the one who sits: someone seated.",
+      hint: "Compare {wordref:katib} and {wordref:daris}: the {alif} after the first {root} letter and the {kasra} under the second name the one doing the action.",
+      onCorrect: "{wordref:jalis} is someone sitting: the {alif} and the {kasra} make the person {pattern}, as in {wordref:katib} and {wordref:daris}.",
     },
     // 6. Sound and sight: جَلَسَ against جَالِس (the long ā), Arabic only until Check.
     {
@@ -74,7 +73,7 @@ export const L3_3: LessonManifest = {
       tapToPlayOnly: true,
       note: "Which word did you hear? Listen to the first vowel.",
       hint: "Listen for the stretched ā right after {jim} in {wordref:jalis} versus the quick a in {wordref:jalasa}.",
-      onCorrect: "The stretched ā after {jim} comes from {alif}: {wordref:jalis} is the one who sits.",
+      onCorrect: "The stretched ā after {jim} comes from {alif}: {wordref:jalis} is someone sitting.",
     },
     // 7. Connect or break: ج joins the ا after it in جَالِس (only ا then leaves a gap).
     {
@@ -82,22 +81,23 @@ export const L3_3: LessonManifest = {
       wordId: "jalis",
       position: 0,
       note: "Look at {wordref:jalis}. Does {jim} join the {alif} after it?",
-      hint: "{jim|Jim} is a connecting letter: it reaches forward into the next letter. Only {alif} leaves the gap after itself.",
-      onCorrect: "{jim|Jim} joins the {alif} after it, and then {alif} leaves its usual gap.",
+      hint: "{letter:jim} joins {letter:alif}. The gap comes after {letter:alif}.",
+      onCorrect: "{jim|Jīm} joins the {alif} after it, and then {alif} leaves its usual gap.",
     },
-    // 8. Deduction: مَكْتَب and مَعْلَم above مَجْلِس (place pattern); the new word stays ink until Check. The prompt is the
-    //    bare question; the ma- comparison lives in the hint (QA-72 review: replaces QA-64's kasra line in the prompt).
+    // 8. Deduction: مَكْتَب and مَعْلَم above مَجْلِس (place pattern); the new word stays ink until Check. An ungraded intro
+    //    first teaches that the place pattern can take a kasra on its second root letter (no mark ambush, QA-73).
     {
       kind: "decode_word",
       wordId: "majlis",
       compareWith: ["maktab", "malam"],
       plainUntilCheck: true,
       compareGloss: { maktab: "Office" },
-      choices: ["Seated", "He sat", "A hall"],
+      choices: ["Someone sitting", "He sat", "A hall"],
       answer: "A hall",
       fixedOrder: true,
-      note: "What does {word:majlis} mean?",
-      hint: "Look at the {cluster:majlis:0} at the front. Just like {wordref:maktab} and {wordref:malam}, it points to a place: here, a place for sitting together.",
+      note: "The place {pattern} usually puts a {fatha} on the second {root} letter, as in {wordref:maktab}. It can also take a {kasra} there instead, and the {pattern} stays the same.",
+      prompt: "What does {word:majlis} mean?",
+      hint: "Look for the same {cluster:majlis:0} at the start of all three words.",
       onCorrect: "{wordref:majlis} is a hall, where people sit together.",
     },
     // 9. Root spotter on مَجْلِس: مَـ pattern (green), ج ل س the root (gold).
@@ -116,9 +116,9 @@ export const L3_3: LessonManifest = {
       tapToPlayOnly: true,
       note: "Which word did you hear?",
       roundHints: {
-        jalasa: "Listen for three quick short a sounds after the j: jalasa.",
-        jalis: "Listen for the long ā right after the j: jālis.",
-        majlis: "Listen for ma- at the start, then j: majlis.",
+        jalasa: "Listen for three beats, ja-la-sa.",
+        jalis: "Listen for the long ā after the j, as in {wordref:katib}: jā-lis.",
+        majlis: "Listen for ma- at the start, as in {wordref:maktab}: maj-lis.",
       },
       onCorrect: "Got it.",
     },
@@ -136,11 +136,11 @@ export const L3_3: LessonManifest = {
         subtitle: "Sitting · Gathering",
         rows: {
           jalasa: { role: "Action", gloss: "He sat" },
-          jalis: { role: "Person", gloss: "Seated" },
+          jalis: { role: "Person", gloss: "Someone sitting" },
           majlis: { role: "Place pattern", gloss: "A hall" },
         },
       },
-      note: "You added {root:jls} to your {root|roots}. Next up: kha and a {root} for entering.",
+      note: "You can now read three words from {root:jls}.",
     },
   ],
 };

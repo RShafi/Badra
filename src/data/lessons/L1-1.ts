@@ -20,7 +20,7 @@ export const L1_1: LessonManifest = {
       kind: "teach_letter",
       letters: ["ba", "ta"],
       dots: "beh",
-      note: "These two letters have the exact same shape. {ba|Ba} ({letter:ba}) has one dot underneath and makes a 'b' sound. {ta|Ta} ({letter:ta}) has two dots on top and makes a 't' sound. Tap each letter to hear it.",
+      note: "These two letters have the exact same shape. {ba|Bāʼ} ({letter:ba}) has one dot underneath and makes a 'b' sound. {ta|Tāʼ} ({letter:ta}) has two dots on top and makes a 't' sound. Tap each letter to hear it.",
     },
     // 3. Dot check, two rounds.
     {

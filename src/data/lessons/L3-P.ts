@@ -100,7 +100,7 @@ export const L3_P: LessonManifest = {
           dars: { role: "Thing", gloss: "A lesson" },
           madrasa: { role: "Place pattern", gloss: "A school" },
           jalasa: { role: "Action", gloss: "He sat" },
-          jalis: { role: "Person", gloss: "Seated" },
+          jalis: { role: "Person", gloss: "Someone sitting" },
           majlis: { role: "Place pattern", gloss: "A hall" },
           dakhala: { role: "Action", gloss: "He entered" },
           dakhil: { role: "Person", gloss: "Entering / inside" },

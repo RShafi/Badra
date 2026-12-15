@@ -6,6 +6,7 @@ import { WORDS } from "@/data/mvpLexicon";
 import { NON_CONNECTORS } from "@/engine/arabicUtils";
 import type { LessonStep } from "@/engine/lessonPlan";
 import { cn } from "@/lib/cn";
+import { WordRef } from "@/components/ui/WordRef";
 import { ExerciseFooter, ExercisePrompt } from "./ExerciseParts";
 import { CopyText, guidedFeedback, guidedHeadline, promptTitle } from "../CopyText";
 import { PROMPT_TEMPLATES } from "@/data/promptTemplates";
@@ -110,7 +111,10 @@ export function JoinOrBreak({ step, onComplete }: ExerciseProps<Step>) {
         {ex.checked ? (
           <p className="flex items-center justify-center gap-2 text-sm text-ink-muted">
             In the word
-            <ArabicText className="text-3xl text-ink">{WORDS[step.wordId].voweled}</ArabicText>
+            {/* A word popover (meaning, clip, letters) once the drill is answered; the word itself stays ink. */}
+            <span className="text-[22px]">
+              <WordRef wordId={step.wordId} text={WORDS[step.wordId].voweled} />
+            </span>
           </p>
         ) : null}
       </ExerciseFooter>

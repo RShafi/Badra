@@ -3,7 +3,8 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ArabicRoles, ArabicSegments, ArabicText, CeramicButton, CustomGlyph, ROLE_TONE, SurfacePlate, WordTile } from "@/components/ceramic";
 import { ARTICLE_AUDIO_KEY, definiteAudioKey, glueAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
-import { definiteForm } from "@/data/entities/lexicon";
+import { definiteForm, joinedWaForm } from "@/data/entities/lexicon";
+import { wordRefInfo } from "@/data/entities/wordRef";
 import { PATTERN_ENTITIES, familyPatternRows, type FamilyRowKey } from "@/data/entities/patterns";
 import { letterByGlyph } from "@/data/entities/letters";
 import { LESSONS, LESSONS_BY_ID, lessonLabel } from "@/data/mvpCurriculum";
@@ -22,7 +23,7 @@ import type { FamilyStack } from "@/data/lessons";
 import { passageSentences, type LessonStep, type LookAlikePair, type StoryDisplay } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
-import { chunkPlayback, phraseChunks, phraseWords } from "@/lib/phrasePlayback";
+import { chunkLineGroups, chunkPlayback, phraseChunks, phraseWords } from "@/lib/phrasePlayback";
 import { cn } from "@/lib/cn";
 import { CopyText, guidedFeedback, guidedHeadline, promptTitle } from "./CopyText";
 import { ExerciseFooter, ExercisePrompt, ListenButton, OptionButton, OptionGrid, TextTileOption, WordOption } from "./exercises/ExerciseParts";
@@ -323,14 +324,19 @@ function EverydayWords({ extras }: { extras: NonNullable<Extract<StoryDisplay, {
  * first word played is the rightmost tile. A `hideGloss` word shows "New word" instead of its meaning (a later
  * step asks for it). Nothing plays on its own.
  */
+/** Preview tiles: three words fit one row on a 390px phone (narrower tiles there), in reading order; four go two by two. */
+const PREVIEW_TILE = "min-w-[9.5rem] lg:min-w-40";
+const PREVIEW_TILE_3 = "w-[6.75rem] min-w-0! px-1! sm:w-auto sm:min-w-[9.5rem]! sm:px-3! lg:min-w-40!";
+
 export function WordRow({ wordIds, rootLetters, hideGloss }: { wordIds: readonly WordId[]; rootLetters?: readonly string[]; hideGloss?: readonly WordId[] }) {
   const alive = useAlive();
   const keys = wordIds.map(wordAudioKey);
   const playAll = () => void playInOrder(keys, alive);
   useLessonKeys({ onSpace: playAll });
+  const tileClass = wordIds.length === 3 ? PREVIEW_TILE_3 : PREVIEW_TILE;
   return (
     <>
-      <div dir="rtl" className="flex flex-wrap justify-center gap-3" data-qa="story-words">
+      <div dir="rtl" className={cn("flex flex-wrap justify-center", wordIds.length === 3 ? "gap-2 sm:gap-3" : "gap-3")} data-qa="story-words">
         {wordIds.map((id) => {
           const w = WORDS[id];
           const english = hideGloss?.includes(id) ? LESSON_UI.newWord : w.english;
@@ -343,7 +349,7 @@ export function WordRow({ wordIds, rootLetters, hideGloss }: { wordIds: readonly
               rootLetters={rootLetters}
               showStars={false}
               size="lg"
-              className="min-w-[9.5rem] lg:min-w-40"
+              className={tileClass}
               onClick={() => void playAudio(wordAudioKey(id))}
               aria-label={`Hear ${english}`}
             />
@@ -391,7 +397,9 @@ function RootPlate({ rootId }: { rootId: RootId }) {
  * rightmost) and marks the word that is playing; tapping a word, stepping back or leaving cancels it.
  */
 /** A phrase tile's lookup label: the word's English as the lexicon writes it, with “the” for a definite token (the book). */
-function phraseLookupLabel(wordId: WordId, form: "bare" | "definite"): string {
+function phraseLookupLabel(wordId: WordId, form: "bare" | "definite" | "wa"): string {
+  // A word joined to its وَ: the popover's own meaning (and he studied), from the same vetted data.
+  if (form === "wa") return wordRefInfo(wordId, undefined, "wa").meaning;
   const english = WORDS[wordId].english.toLowerCase();
   return form === "definite" ? `the ${english.replace(/^(?:a|an|the)\s+/, "")}` : english;
 }
@@ -412,7 +420,11 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
         {/* A proclitic وَ is joined to the next word; tapping it plays the joined word's own clip. The row is as wide
             as its words (centered); a phrase too long for one row wraps like Arabic text, continuation rows right-aligned. */}
         <div dir="rtl" className="flex w-fit max-w-full flex-wrap items-start justify-start gap-1.5 lg:gap-2" role="group" aria-label="Words in this phrase">
-          {chunks.map((chunk, c) => {
+          {/* Line groups: a glue word, or a word joined to its وَ, never ends a line (وَدَرَسَ stays with الكِتَاب). */}
+          {chunkLineGroups(chunks, { joinedLeads: true }).map((group) => (
+          <span key={group[0]} className="flex flex-nowrap items-start gap-1.5 lg:gap-2" data-qa="phrase-line-group">
+          {group.map((c) => {
+            const chunk = chunks[c];
             const on = active !== null && chunk.words.some((w) => w.index === active);
             const playable = chunk.key ? [{ key: chunk.key }] : chunk.words.filter((w) => w.key);
             // A glue word with a glossary entry (هٰذَا) gets a lookup under its tile; the tile itself still plays it.
@@ -423,8 +435,12 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
             // clip, transliteration and meaning (the learner, the book).
             const { article, stem } = splitDefiniteArticle(stripPunctuation(chunk.text));
             const bareStem = stem.replace(/\u0651/gu, "");
-            const lookup = !term && chunk.words.length === 1 ? WORD_IDS.find((id) => WORDS[id].voweled.replace(/\u0651/gu, "") === bareStem) : undefined;
-            const form = lookup && article && definiteForm(lookup) === stripPunctuation(chunk.text) && definiteAudioKey(lookup) ? "definite" : "bare";
+            const single = !term && chunk.words.length === 1 ? WORD_IDS.find((id) => WORDS[id].voweled.replace(/\u0651/gu, "") === bareStem) : undefined;
+            // A word joined to its وَ (وَدَرَسَ) gets the joined form's lookup: its own clip, wa-darasa, "and he studied".
+            const joinedText = stripPunctuation(chunk.text);
+            const waLookup = !term && !single && chunk.words.length === 2 && chunk.words[0].token === GLUE_WORDS.wa.text ? WORD_IDS.find((id) => joinedWaForm(id) === joinedText) : undefined;
+            const lookup = single ?? waLookup;
+            const form = waLookup ? "wa" : lookup && article && definiteForm(lookup) === stripPunctuation(chunk.text) && definiteAudioKey(lookup) ? "definite" : "bare";
             const tile = (
               <CeramicButton
                 key={`${c}-${chunk.text}`}
@@ -462,6 +478,8 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
               </span>
             );
           })}
+          </span>
+          ))}
         </div>
         <EnglishToggle shown={english} onToggle={() => setEnglish((v) => !v)} text={word.phraseEnglish} />
       </SurfacePlate>
@@ -821,7 +839,7 @@ export function Decode({ step, onComplete }: ExerciseProps<Step<"decode"> | Step
         <div className="flex flex-col items-center gap-2" data-qa="pattern-compare">
           <div dir="rtl" className="flex flex-wrap justify-center gap-2.5">
             {compareWith.map((id) => (
-              <PatternWord key={id} wordId={id} caption={(step.kind === "decode" ? step.compareGloss?.[id] : undefined) ?? firstGloss(id)} showRoot size={compareWith.length > 1 ? "text-[40px]" : undefined} />
+              <PatternWord key={id} wordId={id} caption={(step.kind === "decode" ? step.compareGloss?.[id] : undefined) ?? firstGloss(id)} showRoot lookup size={compareWith.length > 1 ? "text-[40px]" : undefined} />
             ))}
           </div>
           {/* The key labels the colored words above it, right under them. */}
