@@ -212,8 +212,13 @@ export type StepSpec = StepText &
         fromBare?: true;
         points?: readonly SoundPoint[];
       }
-    /** A word pattern: its template, example words with the root marked, the plain rule + English bridge. */
-    | { kind: "pattern_intro"; pattern: PatternId; wordIds: readonly WordId[] }
+    /**
+     * A word pattern: its template, example words with the root marked, the plain rule + English bridge.
+     * `compare` (a pattern note): no template plate and no "The … pattern" heading; the words sit side by side as
+     * tap-to-hear cards, root letters gold and pattern letters green, with the key, and the `note` is the heading.
+     * `eyebrow` replaces "Word pattern" (e.g. "Pattern note").
+     */
+    | { kind: "pattern_intro"; pattern: PatternId; wordIds: readonly WordId[]; compare?: true; eyebrow?: string }
     /** Words side by side with the 3 root letters highlighted (`tone: "gold"` for the gold highlight). */
     | { kind: "root_reveal"; rootId: RootId; wordIds: readonly WordId[]; tone?: "gold" }
     /** A vetted phrase to read aloud; tap any word. `introduces` glue words / الـ met here for the first time. */

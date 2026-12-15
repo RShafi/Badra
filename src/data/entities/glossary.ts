@@ -285,7 +285,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     id: "kha",
     displayName: LETTERS.kha.name,
     arabicSymbol: LETTERS.kha.glyph,
-    shortDef: "A raspy “kh” made right where you say “k”. Leave a tiny gap at the back of your tongue and breathe steadily through. One dot on top.",
+    shortDef: "A raspy “kh” made right where you say “k.” Leave a tiny gap at the back of your tongue and breathe steadily through. One dot on top.",
     // The ear-contrast word خَال (uncle), never a lesson's quiz word (دَخَلَ is spelled by ear in L3-4 Beat 5).
     example: { arabic: [EAR_CONTRASTS.kha.hard.text], caption: `${EAR_CONTRASTS.kha.hard.translit} (${EAR_CONTRASTS.kha.hard.meaning})` },
     audioKey: letterIdAudioKey("kha"),

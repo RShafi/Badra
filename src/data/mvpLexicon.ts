@@ -329,7 +329,7 @@ const WORD_LIST: readonly WordEntity[] = [
   }),
   defineWord({
     id: "dakhil", rootId: "dkhl", role: "unit", pattern: "faail",
-    voweled: "دَاخِل", partial: "داخِل", unvoweled: "داخل", english: "Someone inside",
+    voweled: "دَاخِل", partial: "داخِل", unvoweled: "داخل", english: "Inside",
     ttsOverride: "دَاخِل",
     phraseVoweled: "الكِتَاب دَاخِل المَكْتَب", phrasePartial: "الكتاب داخِل المكتب", phraseTargetIndex: 1,
     phraseEnglish: "The book is inside the office",

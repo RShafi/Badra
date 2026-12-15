@@ -115,7 +115,21 @@ export interface WordRefInfo {
   letters: StripLetter[];
   /** `Pattern: Place` for a patterned word; none for a sight word like `bab` or a plain root word. */
   patternTag?: string;
+  /** A short pattern note that replaces the tag where the tag's label would mislead (دَاخِل is not a person). */
+  patternNote?: PatternNote;
 }
+
+/** "Uses the same pattern as {word} …": plain English around one vetted word (rendered through `ArabicText`). */
+export interface PatternNote {
+  before: string;
+  wordId: WordId;
+  after: string;
+}
+
+/** Words whose pattern does a different job than its label says: the popover explains it instead of `Pattern: Person`. */
+export const WORD_PATTERN_NOTES: Partial<Record<WordId, PatternNote>> = {
+  dakhil: { before: "Uses the same pattern as", wordId: "jalis", after: "to describe where someone is: inside." },
+};
 
 /**
  * Everything a word popover shows. `form`: a definite or وَ-joined token keeps its own text, sound,
@@ -133,7 +147,11 @@ export function wordRefInfo(wordId: WordId, gloss?: string, form: WordRefForm = 
     meaning,
     audioKey: wordAudioKey(wordId),
     letters: wordLetterStrip(wordId),
-    ...(word.pattern ? { patternTag: `Pattern: ${PATTERN_ENTITIES[word.pattern].tagLabel}` } : {}),
+    ...(WORD_PATTERN_NOTES[wordId]
+      ? { patternNote: WORD_PATTERN_NOTES[wordId] }
+      : word.pattern
+        ? { patternTag: `Pattern: ${PATTERN_ENTITIES[word.pattern].tagLabel}` }
+        : {}),
   };
   // Only a definite form with its own clip: sound and text always match (الحَافِظ has none yet, so it stays bare).
   const definite = definiteForm(wordId);

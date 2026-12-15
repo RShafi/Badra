@@ -266,7 +266,8 @@ function checkLine(where: string, line: CopyLine | undefined, opts: LineOptions 
   if (!opts.lowerStartOk && first && /[a-z]/.test(first) && !text.startsWith("ARABIC")) fail(where, `should start with a capital: "${line}"`);
   // No Title Case: after a sentence's first word, a capitalized word must be a proper noun or a K-T-B spelling.
   // A ` · ` joins short labels (`Guarding · Keeping safe`), so each side starts fresh.
-  const sentences = text.split(/(?<=[.!?])\s+|\s+·\s+/);
+  // A closing quote after the stop still ends the sentence (say “k.” Leave …).
+  const sentences = text.split(/(?<=[.!?]|[.!?][”"’])\s+|\s+·\s+/);
   for (const sentence of sentences) {
     // Dashes split words too, so “{word:x}—a key” reads as Arabic, then “a”.
     const words = sentence.replace(/[“”"‘’()[\],;:!?.—–]/g, " ").split(/\s+/).filter(Boolean);

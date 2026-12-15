@@ -585,7 +585,7 @@ test("Glossary: 32 entries (marks, the shadda, long-vowel letters, the taught co
     sin: ["س", "Sounds like the s in sun: three small teeth on a curved base. It joins the letter after it.", "دَرْس"],
     tamarbuta: ["ة", "A small loop with two dots on top that only ever ends a word. You say it as a soft a.", "عَالِمَة"],
     jim: ["ج", "Sounds like the j in jam. The same shape as ح, with one dot underneath.", "جَلَسَ"],
-    kha: ["خ", "A raspy “kh” made right where you say “k”. Leave a tiny gap at the back of your tongue and breathe steadily through. One dot on top.", "خَال"],
+    kha: ["خ", "A raspy “kh” made right where you say “k.” Leave a tiny gap at the back of your tongue and breathe steadily through. One dot on top.", "خَال"],
     root: ["ك - ت - ب", "The three core consonants that carry a word family's shared meaning.", "كَتَبَ"],
     pattern: ["فَاعِل", "The vowels and extra letters wrapped around a root to shape its meaning (like person, place, or result).", "كَاتِب"],
     al: ["الـ", "Attached to the front of a noun to mean 'the'.", "البَاب"],
@@ -3620,7 +3620,7 @@ test("Journey sky: every chapter lays out on one arc with zero label collisions,
   assert.ok(!/autoPlay|useEffect\(\(\) => \{\s*void play/.test(readFileSync("src/components/workspace/LessonDock.tsx", "utf8")), "dock letters are tap-to-hear only");
 });
 
-const KHA_CUE = "A raspy “kh” made right where you say “k”. Leave a tiny gap at the back of your tongue and breathe steadily through.";
+const KHA_CUE = "A raspy “kh” made right where you say “k.” Leave a tiny gap at the back of your tongue and breathe steadily through.";
 
 test("QA-79 L3-4 audit: dot-family card, plain dot prompt, authored feedback replaces the generic line, noun pairs stay together, فِي in / at", () => {
   const steps = LESSON_MANIFESTS["L3-4"].steps;
@@ -3629,13 +3629,23 @@ test("QA-79 L3-4 audit: dot-family card, plain dot prompt, authored feedback rep
   assert.equal(teach.kind === "teach_letter" ? teach.cards?.kha : "", KHA_CUE, "Step 2: the khāʼ cue");
   assert.equal(LETTERS.kha.sound, KHA_CUE, "the letter card says the same");
   assert.ok(GLOSSARY.kha.shortDef.startsWith(KHA_CUE), "the glossary popover says the same");
-  const decode = steps[5];
-  assert.ok(decode.kind === "decode_word" && decode.answer === "Someone inside" && !/inside/i.test(decode.hint ?? ""), "Step 6: the person meaning, a hint about the pattern only");
-  assert.equal(decode.kind === "decode_word" ? decode.reveal : "", "In everyday Arabic, the same word also just means “inside.”");
-  assert.equal(decode.kind === "decode_word" ? decode.onCorrect : "", "{wordref:dakhil} follows the person {pattern}: someone who is inside.");
-  assert.deepEqual(decode.kind === "decode_word" ? decode.choices : [], ["An entrance", "Someone inside", "He entered"]);
-  assert.equal(decode.kind === "decode_word" ? decode.compareGloss : undefined, undefined, "the compared cards keep their lexicon glosses: Learner, Someone sitting (as in L3-3)");
-  assert.equal(WORDS.dakhil.english, "Someone inside");
+  // Step 6 teaches دَاخِل directly (a pattern note next to جَالِس); Steps 7 and 10 check it.
+  const note = steps[5];
+  assert.ok(note.kind === "pattern_intro" && note.compare && note.eyebrow === "Pattern note" && note.wordIds.join() === "jalis,dakhil", "Step 6: the pattern note");
+  assert.equal(note.note, "The same {pattern} that makes {wordref:jalis} also describes where someone is. From {root:dkhl}, that gives {wordref:dakhil}: inside.");
+  assert.ok(!steps.some((s) => s.kind === "decode_word" && s.wordId === "dakhil"), "no quiz asks for دَاخِل's meaning");
+  assert.ok(steps.some((s) => s.kind === "vowel_contrast" && s.wordId === "dakhil") && steps.some((s) => s.kind === "payoff" && (s.words ?? []).includes("dakhil")), "Steps 7 and 10 still check it");
+  const compiled = compileLesson("L3-4").steps.find((s) => s.kind === "story" && s.display.type === "pattern");
+  assert.ok(compiled && compiled.kind === "story" && compiled.eyebrow === "Pattern note" && !compiled.title && compiled.display.type === "pattern" && compiled.display.compare, "compiled: no person heading, the note is the heading");
+  assert.equal(WORDS.dakhil.english, "Inside");
+  const wrap = steps[11];
+  assert.deepEqual(wrap.kind === "family_compare" ? wrap.stack?.rows?.dakhil : undefined, { role: "State", gloss: "Inside" }, "Step 12: State · Inside");
+  const decodeMadkhal = steps[7];
+  assert.deepEqual(decodeMadkhal.kind === "decode_word" ? decodeMadkhal.choices : [], ["Inside", "He entered", "An entrance"]);
+  // The popover explains the pattern instead of labeling inside a person.
+  const info = wordRefInfo("dakhil");
+  assert.ok(!info.patternTag && info.patternNote?.wordId === "jalis" && info.patternNote.after === "to describe where someone is: inside.", "دَاخِل's popover note");
+  assert.equal(wordRefInfo("jalis").patternTag, "Pattern: Person", "other person words keep their tag");
   // A letter card with its own copy in a dot family is the full card (with where its dots go); the row shows every member.
   const teachSrc = readFileSync("src/components/lesson/TeachBeat.tsx", "utf8");
   assert.match(teachSrc, /data-qa="dot-family-row"/);

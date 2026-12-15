@@ -171,7 +171,7 @@ export type StoryDisplay =
   | { type: "words"; wordIds: readonly WordId[]; hideGloss?: readonly WordId[] }
   | { type: "root"; rootId: RootId }
   | { type: "phrase"; wordId: WordId }
-  | { type: "pattern"; pattern: PatternId; wordIds: readonly WordId[]; rootId: RootId | null }
+  | { type: "pattern"; pattern: PatternId; wordIds: readonly WordId[]; rootId: RootId | null; compare?: true }
   /** Word families side by side: one column per root, words in matching rows (tap to hear); `extras` below. */
   /** `stack`: one root as a top anchor and one full-width row per word (`FamilyStack`), instead of the grid. */
   | { type: "families"; families: ReadonlyArray<{ rootId: RootId; wordIds: readonly WordId[] }>; extras?: FamilyExtras; stack?: FamilyStack }
@@ -1238,15 +1238,17 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
     case "pattern_intro": {
       const p = PATTERN_ENTITIES[spec.pattern];
       const rootId = spec.wordIds.map((id) => WORDS[id].rootId).find((r): r is RootId => Boolean(r)) ?? null;
+      // A pattern note compares words from several roots: it needs each of them, and its note is the heading.
+      const roots = spec.compare ? [...new Set(spec.wordIds.map((id) => WORDS[id].rootId).filter((r): r is RootId => Boolean(r)))] : rootId ? [rootId] : [];
       return t.add({
         kind: "story",
-        id: `${seed}:pattern:${spec.pattern}`,
-        eyebrow: T.pattern.eyebrow,
-        title: fillTemplate(T.pattern.title, { category: p.categoryLabel.toLowerCase() }),
+        id: `${seed}:pattern:${spec.pattern}${spec.compare ? `:${spec.wordIds.join("-")}` : ""}`,
+        eyebrow: spec.eyebrow ?? T.pattern.eyebrow,
+        ...(spec.compare ? {} : { title: fillTemplate(T.pattern.title, { category: p.categoryLabel.toLowerCase() }) }),
         copy: spec.note ?? `${p.plainRule} ${p.englishBridge}`,
-        display: { type: "pattern", pattern: spec.pattern, wordIds: spec.wordIds, rootId },
+        display: { type: "pattern", pattern: spec.pattern, wordIds: spec.wordIds, rootId, ...(spec.compare ? { compare: true as const } : {}) },
         teaches: [`pattern:${spec.pattern}`, ...spec.wordIds.filter((id) => WORDS[id].pattern === spec.pattern).map((id) => `word:${id}`)],
-        requires: rootId ? [`root:${rootId}`] : [],
+        requires: roots.map((r) => `root:${r}`),
       });
     }
     case "root_reveal":
