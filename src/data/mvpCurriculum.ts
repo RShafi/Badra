@@ -219,7 +219,7 @@ export const LESSONS: readonly LessonNode[] = [
   {
     id: "L1-1", order: 1, chapter: 1, kind: "guided",
     title: "Your First Three Words",
-    summary: "Four letters, their dots, two short vowels, and three real words: door, he wrote, and book.",
+    summary: "Read your first three Arabic words, including door and book.",
     approxMinutes: [4, 6],
     focusLetters: ["ب", "ت", "ا", "ك"], focusHarakat: ["fatha", "kasra"],
     wordIds: ["bab", "kataba", "kitab"],
@@ -230,7 +230,7 @@ export const LESSONS: readonly LessonNode[] = [
   {
     id: "L1-2", order: 2, chapter: 1, kind: "guided",
     title: "One New Letter, Three New Words",
-    summary: "Add the letter m and three word patterns to turn K-T-B into writer, desk and written.",
+    summary: "Use word patterns to build writer, office, and written.",
     approxMinutes: [4, 6],
     focusLetters: ["م", "و"], focusHarakat: ["damma"], focusPatterns: ["faail", "mafal", "mafool"], rootFocus: "ktb",
     wordIds: ["katib", "maktab", "maktub"],
@@ -241,7 +241,7 @@ export const LESSONS: readonly LessonNode[] = [
   {
     id: "L1-3", order: 3, chapter: 1, kind: "guided",
     title: "Opening Doors",
-    summary: "Two new letters and a new root about opening. Figure out four words from patterns you already know.",
+    summary: "Build words for opening, including an opener and a key.",
     approxMinutes: [4, 6],
     focusLetters: ["ف", "ح"], focusPatterns: ["mifaal"], rootFocus: "fth",
     wordIds: ["fataha", "fatih", "maftuh", "miftah"],
@@ -253,7 +253,7 @@ export const LESSONS: readonly LessonNode[] = [
   {
     id: "L1-P", order: 4, chapter: 1, kind: "passage",
     title: "Chapter 1 Reading",
-    summary: "No new letters. Read a few short lines using the words from Chapter 1.",
+    summary: "Read a four-line story using everything from Chapter 1.",
     approxMinutes: [2, 3],
     wordIds: [],
     gluesIntroduced: ["hatha", "ala"],
@@ -278,7 +278,7 @@ export const LESSONS: readonly LessonNode[] = [
   {
     id: "L2-1", order: 5, chapter: 2, kind: "guided",
     title: "Sound of ʿAyn & Scholars",
-    summary: "A deep throat sound, a root about knowing, and the word for “and”.",
+    summary: "Build words for knowing and a scholar, plus the word for “and”.",
     approxMinutes: [4, 6],
     focusLetters: ["ع", "ل"], rootFocus: "alm",
     wordIds: ["alima", "alim"],
@@ -289,7 +289,7 @@ export const LESSONS: readonly LessonNode[] = [
   {
     id: "L2-2", order: 6, chapter: 2, kind: "guided",
     title: "Landmarks & Knowledge",
-    summary: "ʿAyn in the middle of a word, and the place and already-done word patterns on the root about knowing.",
+    summary: "Use word patterns to build a landmark and something known.",
     approxMinutes: [4, 6],
     focusPatterns: ["mafal", "mafool"], rootFocus: "alm",
     wordIds: ["malam", "malum"],
@@ -302,7 +302,7 @@ export const LESSONS: readonly LessonNode[] = [
   {
     id: "L2-3", order: 7, chapter: 2, kind: "guided",
     title: "Guardians",
-    summary: "One new letter, ẓāʼ, and a root about guarding: he guarded, a guardian, and protected.",
+    summary: "Build words for guarding, a guardian, and something protected.",
     approxMinutes: [4, 6],
     focusLetters: ["ظ"], rootFocus: "hfz",
     wordIds: ["hafiza", "hafiz", "mahfuz"],
@@ -313,7 +313,7 @@ export const LESSONS: readonly LessonNode[] = [
   {
     id: "L2-4", order: 8, chapter: 2, kind: "guided",
     title: "The Lookout",
-    summary: "Two new letters, nūn and rāʼ, and a root about looking: he looked, an observer, and a view.",
+    summary: "Build words for looking, a watcher, and a view.",
     approxMinutes: [4, 6],
     focusLetters: ["ن", "ر"], rootFocus: "nzr",
     // L2-4 brief (2026-12-06): three words; old L2-4's مِنْظَار and glue مِنْ are dropped (L2-P needs neither).
@@ -325,7 +325,7 @@ export const LESSONS: readonly LessonNode[] = [
   {
     id: "L2-P", order: 9, chapter: 2, kind: "passage",
     title: "Courtyard Reading II",
-    summary: "A short three-sentence scene that brings Chapter 2 together.",
+    summary: "Read a three-line story using everything from Chapter 2.",
     approxMinutes: [3, 4],
     wordIds: [],
     gluesIntroduced: [],
@@ -358,7 +358,7 @@ export const LESSONS: readonly LessonNode[] = [
   {
     id: "L3-1", order: 10, chapter: 3, kind: "guided",
     title: "The Study Root",
-    summary: "Two new letters, dāl and sīn, and a root about studying: he studied, a learner, and a lesson.",
+    summary: "Build words for studying, a learner, and a lesson.",
     approxMinutes: [4, 6],
     focusLetters: ["د", "س"], rootFocus: "drs",
     wordIds: ["darasa", "daris", "dars"],
@@ -369,7 +369,7 @@ export const LESSONS: readonly LessonNode[] = [
   {
     id: "L3-2", order: 11, chapter: 3, kind: "guided",
     title: "The Quiet Ending",
-    summary: "A soft a ending seen on some place words and words for women, four new words, and the glue word for “with”.",
+    summary: "Learn the -a ending for places and women, plus the word for “with”.",
     approxMinutes: [4, 6],
     focusLetters: ["ة"], focusPatterns: ["mafal", "faail"], rootFocus: "drs",
     wordIds: ["madrasa", "maktaba", "katiba", "alima_f"],
@@ -380,7 +380,7 @@ export const LESSONS: readonly LessonNode[] = [
   {
     id: "L3-3", order: 12, chapter: 3, kind: "guided",
     title: "The Lounge",
-    summary: "One new letter, jīm, and a root about sitting: he sat, someone sitting, and a lounge.",
+    summary: "Build words for sitting and gathering, including a lounge.",
     approxMinutes: [4, 6],
     focusLetters: ["ج"], rootFocus: "jls",
     wordIds: ["jalasa", "jalis", "majlis"],
@@ -391,7 +391,7 @@ export const LESSONS: readonly LessonNode[] = [
   {
     id: "L3-4", order: 13, chapter: 3, kind: "guided",
     title: "Inside the Door",
-    summary: "One new letter, khāʼ, and a root about entering: he entered, inside, and an entrance.",
+    summary: "Build words for entering, inside, and an entrance.",
     approxMinutes: [4, 6],
     focusLetters: ["خ"], rootFocus: "dkhl",
     wordIds: ["dakhala", "dakhil", "madkhal"],
@@ -402,7 +402,7 @@ export const LESSONS: readonly LessonNode[] = [
   {
     id: "L3-5", order: 14, chapter: 3, kind: "guided",
     title: "Out Through the Exit",
-    summary: "No new letters: a root about leaving, and the glue word for “from”. He left, outside, and an exit.",
+    summary: "Build words for leaving and an exit, plus how to say “from”.",
     approxMinutes: [4, 6],
     rootFocus: "khrj",
     wordIds: ["kharaja", "kharij", "makhraj"],
@@ -413,7 +413,7 @@ export const LESSONS: readonly LessonNode[] = [
   {
     id: "L3-P", order: 15, chapter: 3, kind: "passage",
     title: "Morning at the Library",
-    summary: "A short four-sentence scene that brings Chapter 3 together.",
+    summary: "Read a four-line story using everything from Chapter 3.",
     approxMinutes: [3, 4],
     wordIds: [],
     gluesIntroduced: [],

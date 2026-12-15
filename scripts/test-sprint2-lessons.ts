@@ -1672,7 +1672,7 @@ test("/learn summaries: plain teaching copy, no game terms; L2-3 names ẓāʼ a
     assert.ok(!/\b(wards?|charms?|streaks?|glaze)\b/i.test(l.summary), `${l.id}: ${l.summary}`);
   }
   const l23 = LESSONS.find((l) => l.id === "L2-3")!;
-  assert.equal(l23.summary, "One new letter, ẓāʼ, and a root about guarding: he guarded, a guardian, and protected.");
+  assert.equal(l23.summary, "Build words for guarding, a guardian, and something protected.");
   assert.deepEqual([l23.focusLetters, l23.rootFocus, l23.wordIds], [["ظ"], "hfz", ["hafiza", "hafiz", "mahfuz"]]);
 });
 

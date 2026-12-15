@@ -80,12 +80,8 @@ export const LessonDock = forwardRef<HTMLElement, DockProps>(function LessonDock
   const eyebrow = passage
     ? fillTemplate(WORKSPACE_UI.storyEyebrow, { n: String(lesson.chapter) })
     : fillTemplate(WORKSPACE_UI.focusMeta, { lesson: lessonLabel(lesson.id), min: String(lesson.approxMinutes[0]), max: String(lesson.approxMinutes[1]) });
-  const summary = passage
-    ? fillTemplate(s === "done" ? WORKSPACE_UI.storyDone : s === "locked" ? WORKSPACE_UI.storyLocked : WORKSPACE_UI.storyReady, {
-        count,
-        prev: lessonLabel(previousLesson(lesson.id)?.id ?? lesson.id),
-      })
-    : lesson.summary;
+  // Every lesson, story or not, shows its own one-line description; its status is the button (or the lock note).
+  const summary = lesson.summary;
   const href = `/learn/${lesson.id}`;
   const label =
     s === "next"
