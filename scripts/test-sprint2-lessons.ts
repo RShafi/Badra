@@ -3374,10 +3374,16 @@ test("Chapter 3 copy rules (QA-64): no mark ambush, task-first prompts, a calm h
 
 test("L3-1 / L3-2 review (QA-66): gold Root Spotter picks, per-card letter shapes, the الدَّارِس pair card, top key, compact callout, trusted vowel terms", () => {
   const src = (f: string) => readFileSync(f, "utf8");
-  // A Root Spotter pick shows at once in gold chrome (edge, tint, ring); the letter itself stays ink until Check.
+  // A Root Spotter pick shows at once in gold chrome (edge, tint, ring) and, live (QA-71), in gold inside the word above.
   const spotter = src("src/components/lesson/exercises/RootSpotter.tsx");
   assert.match(spotter, /state === "selected" && "-translate-y-0\.5 border-2 border-gold! bg-gold-tint! ring-4 ring-gold\/25 shadow-\[var\(--raise-sh\)\]"/);
-  assert.match(spotter, /const tone = checked \? ROLE_TONE\[s\.role\] : hinted\.includes\(i\) \? ROLE_TONE\.root : undefined;/);
+  assert.match(spotter, /const tone = checked \? ROLE_TONE\[s\.role\] : selected\.includes\(i\) \? ROLE_TONE\.root : undefined;/);
+  // letter_spot mirrors picks live: gold only for a root-letter hunt, otherwise the pick stays ink and the rest quiets.
+  const letterSpot = src("src/components/lesson/GuidedSteps.tsx");
+  assert.match(letterSpot, /const rootHunt = !spot && step\.targets\.every\(\(t\) => roles\[t\]\?\.role === "root"\);/);
+  assert.match(letterSpot, /picked\.includes\(i\) \? \(rootHunt \? "gold" : "ink"\) : picked\.length > 0 && !rootHunt \? "muted" : undefined/);
+  const spotL32 = compileLesson("L3-2").steps[3];
+  assert.ok(spotL32.kind === "letter_spot" && spotL32.targets.every((t) => wordLetterRoles(spotL32.wordId)[t].role !== "root"), "L3-2 Beat 4 (ة) is not a root hunt, so its live pick is never gold");
   // L3-1 Beat 2: each letter's joined shapes under its own card; ة's card reads "At the end of a word".
   const l31 = compileLesson("L3-1").steps;
   const letters = l31.find((s) => s.kind === "teach" && s.card.topic === "letters");
@@ -3525,9 +3531,9 @@ test("Mini-passage review fixes: no spoiler before a check, sentence-true feedba
   const phraseSrc = readFileSync(new URL("../src/components/lesson/GuidedSteps.tsx", import.meta.url), "utf8");
   assert.match(phraseSrc, /bareStem = stem\.replace\(\/\\u0651\/gu, ""\)/, "phrase lookups ignore a sun letter's shadda");
   assert.match(phraseSrc, /<WordRef wordId=\{lookup\} form=\{form\}/, "a definite phrase token opens its definite popover");
-  // Color rules (QA-60): a standalone vowel mark is ink, Root Spotter picks are outlined (never gold before Check).
+  // Color rules (QA-60): a standalone vowel mark is ink; Root Spotter picks turn gold in the word as they are tapped (QA-71 replaces "never gold before Check").
   assert.doesNotMatch(readFileSync(new URL("../src/components/lesson/VowelCallout.tsx", import.meta.url), "utf8"), /text-learn/);
-  assert.match(readFileSync(new URL("../src/components/lesson/exercises/RootSpotter.tsx", import.meta.url), "utf8"), /checked \? ROLE_TONE\[s\.role\] : hinted\.includes\(i\) \? ROLE_TONE\.root : undefined/);
+  assert.match(readFileSync(new URL("../src/components/lesson/exercises/RootSpotter.tsx", import.meta.url), "utf8"), /checked \? ROLE_TONE\[s\.role\] : selected\.includes\(i\) \? ROLE_TONE\.root : undefined/);
   assert.doesNotMatch(readFileSync(new URL("../src/components/lesson/exercises/JoinOrBreak.tsx", import.meta.url), "utf8"), /ArabicSegments/, "the joining drill's example word is plain ink");
   // Root lens: بَاب and the glue words are words the learner met whole; the nudge never claims they have no root.
   assert.equal(LESSON_UI.rootLensNoRoot, "You learned this as a whole word.");

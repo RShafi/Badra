@@ -509,6 +509,13 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
   useLessonKeys({ onNumber: (n) => toggle(n - 1), onEnter: () => (checked ? proceed() : check()), onSpace: () => void playAudio(wordAudioKey(step.wordId)) });
 
   const spot = step.spotlight;
+  // The word above mirrors the picks live. Gold is for root letters only, so it marks a pick only when the step
+  // hunts root letters; any other hunt (a pattern letter like ة, a shape spotlight) keeps the pick ink and quiets
+  // the rest of the word. Color only (ArabicSegments), so the cursive joins hold.
+  const roles = wordLetterRoles(step.wordId);
+  const rootHunt = !spot && step.targets.every((t) => roles[t]?.role === "root");
+  const liveTone = (i: number): "gold" | "ink" | "muted" | undefined =>
+    picked.includes(i) ? (rootHunt ? "gold" : "ink") : picked.length > 0 && !rootHunt ? "muted" : undefined;
   // Spoiler rule: before Check, the prompt names the target letter plainly (its glossary card would show its
   // shape); a shape spotlight teaches the letter, so it keeps its card. After Check the card is back.
   const scope = useCopyScope();
@@ -541,19 +548,22 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
 
       <div className="flex justify-center">
         {step.joined ? (
-          // A shape drill: the word stays neutral ink while the learner looks (the tiles show the picks); after
-          // Check the spotted letter takes its own role color in the word (gold for a root letter).
+          // Live picks before Check (liveTone); after Check the spotted letter takes its own role color in the word
+          // (gold for a root letter, green for a pattern letter such as ة).
           <ArabicSegments
             className="text-[64px] text-ink"
-            segments={wordLetterRoles(step.wordId).map((c, i) => {
-              const tone = checked && step.targets.includes(i) ? ROLE_TONE[c.role] : undefined;
+            segments={roles.map((c, i) => {
+              const tone = checked ? (step.targets.includes(i) ? ROLE_TONE[c.role] : undefined) : liveTone(i);
               return { text: c.text, marked: Boolean(tone), tone };
             })}
           />
         ) : (
           <ArabicSegments
             className="text-[64px] text-ink"
-            segments={clusters.map((c, i) => ({ text: c.text, marked: checked ? step.targets.includes(i) : picked.includes(i) }))}
+            segments={clusters.map((c, i) => {
+              const tone = checked ? undefined : liveTone(i);
+              return checked ? { text: c.text, marked: step.targets.includes(i) } : { text: c.text, marked: Boolean(tone), tone };
+            })}
           />
         )}
       </div>

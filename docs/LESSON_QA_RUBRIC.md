@@ -39,7 +39,7 @@ Human-written lesson copy is used verbatim (CLAUDE.md). A finding on owner copy 
 - **Extras go full width underneath.** An ear-contrast strip, a "Hear it in" button or a word strip sits full width below the cards, never cramped inside one of them.
 - **Letter forms under their own letter.** A teach card's Start / Middle / End forms sit centered at the foot of that letter's own card (`د` → `ـد` under `د`; `سـ ـسـ ـس` under `س`), never in a shared strip below both cards.
 - **Task first, callout second.** The action prompt is the primary line. A vowel or sukun callout under it is a compact, muted secondary card (13–14px text), never a second headline.
-- **Selections are unmistakable.** A tapped Root Spotter tile shows at once, in both themes: a crisp gold border, a soft gold tint and a ring with a slight lift. Tapping it again clears it. The letter itself stays ink until Check.
+- **Selections are unmistakable.** A tapped Root Spotter tile shows at once, in both themes: a crisp gold border, a soft gold tint and a ring with a slight lift. The same letter turns gold inside the word above at once (a `letter_spot` pick of a non-root letter stays ink while the rest of the word quiets). Tapping it again clears both. The cursive joins never break.
 - **No horizontal overflow** at 390x844 or 1440x900. The crawl checks this.
 - **Centered columns.** The header (× Exit, progress, pill) and the sticky footer (Back left, primary button right) share the card's centered column. The footer clears the safe area. Nothing hides behind it.
 - **No clipped Arabic.** Harakat above and below are fully visible, with nothing cut by a card edge or line box. All Arabic renders in Scheherazade New through `ArabicText`.
