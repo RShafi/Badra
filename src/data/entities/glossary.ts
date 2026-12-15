@@ -20,10 +20,10 @@ import { DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_WORDS, ROOTS, WORDS } from "../mvp
 import type { WordId } from "../types";
 import { LETTERS, type LetterId } from "./letters";
 import { PATTERN_ENTITIES } from "./patterns";
-import { MARK_DISPLAY, SUKUN_DISPLAY, VOWEL_PAIRS, exampleAudioKey, exampleText } from "./vowels";
+import { MARK_DISPLAY, SHADDA_DISPLAY, SUKUN_DISPLAY, VOWEL_PAIRS, exampleAudioKey, exampleText } from "./vowels";
 
 export const GLOSSARY_IDS = [
-  "fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "fa", "hha", "ayn", "lam", "dha", "nun", "ra",
+  "fatha", "kasra", "damma", "sukun", "shadda", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "fa", "hha", "ayn", "lam", "dha", "nun", "ra",
   "dal", "sin", "tamarbuta", "jim", "kha",
   "root", "pattern", "al", "fi", "hatha", "wa", "maa", "min",
 ] as const;
@@ -103,6 +103,15 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     // كْ is cluster 1 of مَكْتَب.
     example: { arabic: [cluster(WORDS.maktab.voweled, 1)], inWord: WORDS.maktab.voweled, caption: "mak-tab" },
     audioKey: wordAudioKey("maktab"),
+  },
+  {
+    id: "shadda",
+    displayName: "shadda",
+    arabicSymbol: SHADDA_DISPLAY,
+    shortDef: "A small w-shaped mark above a letter: hold that letter's sound a beat longer.",
+    // نَّ is cluster 2 of النَّاظِر, the first word of نَاظِر's vetted phrase (L2-4); its clip is al_nazir.
+    example: { arabic: [cluster(phraseSlice("nazir", 0, 0), 2)], inWord: phraseSlice("nazir", 0, 0), caption: "an-nā-ẓir" },
+    audioKey: "al_nazir",
   },
   {
     id: "alif",

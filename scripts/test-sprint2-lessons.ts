@@ -557,13 +557,14 @@ test("L1-2: every line of copy is the human brief, verbatim", () => {
   for (const step of steps) assert.deepEqual(wordRefSpoilers(step), [], step.id);
 });
 
-test("Glossary: 31 entries (marks, long-vowel letters, the taught consonants incl. ʿayn, lam, ẓa, nun, ra and Chapter 3's dal, sin, tāʼ marbūṭa, jim, kha, root, pattern, الـ, فِي, هٰذَا, وَ, مَعَ, مِنْ) with the brief's definitions, vetted Arabic and existing clips only", () => {
-  assert.deepEqual([...GLOSSARY_IDS], ["fatha", "kasra", "damma", "sukun", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "fa", "hha", "ayn", "lam", "dha", "nun", "ra", "dal", "sin", "tamarbuta", "jim", "kha", "root", "pattern", "al", "fi", "hatha", "wa", "maa", "min"]);
+test("Glossary: 32 entries (marks, the shadda, long-vowel letters, the taught consonants incl. ʿayn, lam, ẓa, nun, ra and Chapter 3's dal, sin, tāʼ marbūṭa, jim, kha, root, pattern, الـ, فِي, هٰذَا, وَ, مَعَ, مِنْ) with the brief's definitions, vetted Arabic and existing clips only", () => {
+  assert.deepEqual([...GLOSSARY_IDS], ["fatha", "kasra", "damma", "sukun", "shadda", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "fa", "hha", "ayn", "lam", "dha", "nun", "ra", "dal", "sin", "tamarbuta", "jim", "kha", "root", "pattern", "al", "fi", "hatha", "wa", "maa", "min"]);
   const want: Record<string, [string, string, string]> = {
     fatha: ["ـَ", "A small dash above a letter that makes a short 'a' sound.", "تَ"],
     kasra: ["ـِ", "A small dash underneath a letter that makes a short 'i' sound.", "كِ"],
     damma: ["ـُ", "A small loop above a letter that makes a short 'u' sound.", "تُ"],
     sukun: ["ـْ", "A small circle above a letter meaning no vowel follows it—just stop on the consonant.", "كْ"],
+    shadda: ["ـّ", "A small w-shaped mark above a letter: hold that letter's sound a beat longer.", "نَّ"],
     alif: ["ا", "A straight vertical letter with no consonant sound of its own; after a fatha, it stretches 'a' into a long 'ā'.", "بَاب"],
     waw: ["و", "Makes a 'w' sound on its own; after a damma, it stretches 'u' into a long 'ū'.", "مَكْتُوب"],
     ya: ["ي", "Makes a 'y' sound on its own; after a kasra, it stretches 'i' into a long 'ī'.", "فِي"],
@@ -609,7 +610,7 @@ test("Glossary: 31 entries (marks, long-vowel letters, the taught consonants inc
   }
   assert.deepEqual(GLOSSARY.root.example.arabic, [WORDS.kataba.voweled, WORDS.kitab.voweled, WORDS.katib.voweled]);
   assert.equal(GLOSSARY.sukun.example.inWord, WORDS.maktab.voweled, "كْ in مَكْتَب");
-  assert.deepEqual(GLOSSARY_IDS.map((id) => GLOSSARY[id].example.caption ?? ""), ["ta", "ki", "tu", "mak-tab", "bāb", "maktūb", "fī", "bāb", "kataba", "kitāb", "maktab", "fataḥa", "fataḥa", "ʿalam (flag)", "ʿalima (he knew)", "ẓalla (stayed)", "naẓara (he looked)", "naẓara (he looked)", "dars (a lesson)", "dars (a lesson)", "ʿālima (a female scholar)", "jalasa (he sat)", "khāl (uncle)", "", "writer", "the door", "in the office", "this door", "and the writer", "with the writer", "from an exit"]);
+  assert.deepEqual(GLOSSARY_IDS.map((id) => GLOSSARY[id].example.caption ?? ""), ["ta", "ki", "tu", "mak-tab", "an-nā-ẓir", "bāb", "maktūb", "fī", "bāb", "kataba", "kitāb", "maktab", "fataḥa", "fataḥa", "ʿalam (flag)", "ʿalima (he knew)", "ẓalla (stayed)", "naẓara (he looked)", "naẓara (he looked)", "dars (a lesson)", "dars (a lesson)", "ʿālima (a female scholar)", "jalasa (he sat)", "khāl (uncle)", "", "writer", "the door", "in the office", "this door", "and the writer", "with the writer", "from an exit"]);
   assert.deepEqual([GLOSSARY.al.englishName, GLOSSARY.fi.englishName, GLOSSARY.hatha.englishName, GLOSSARY.wa.englishName, GLOSSARY.maa.englishName, GLOSSARY.min.englishName], ["al-", "fi", "hatha", "wa", "maʿa", "min"]);
   assert.deepEqual([GLOSSARY.maa.audioKey, GLOSSARY.min.audioKey], ["glue_maa", "glue_min"], "مَعَ and مِنْ play their own glue-word clips");
   assert.deepEqual([GLOSSARY.wa.audioKey, GLOSSARY.wa.audioOf], ["glue_wa", "letter"], "وَ uses its existing glue-word clip");
@@ -2989,12 +2990,13 @@ test("L2-4 QA review: spoiler-safe build hint, one sound per blend label, one sh
   assert.deepEqual(GLOSSARY.nun.example.wordIds, ["nazara"]);
   const glossSrc = readFileSync("src/components/ui/GlossaryTerm.tsx", "utf8");
   assert.match(glossSrc, /const spoils = \(entry\.example\.wordIds \?\? \[\]\)\.some\(\(id\) => hidden\?\.has\(id\)\);/);
-  // Beat 2: the ن card copy no longer repeats its shapes inline; they sit in one full-width strip under both cards.
+  // Beat 2: the ن card copy no longer repeats its shapes inline; since QA-66 each card carries its own picked shapes at its foot.
   const beat2 = m[1];
   assert.ok(beat2.kind === "teach_letter" && !/\{(start|middle):nun\}/.test(beat2.cards?.nun ?? ""));
   const teachSrc = readFileSync("src/components/lesson/TeachBeat.tsx", "utf8");
-  assert.match(teachSrc, /<\/div>\s*\{cardForms \? <LetterShapesStrip forms=\{cardForms\} \/> : null\}/);
-  assert.doesNotMatch(teachSrc, /<FormsStrip letter=\{letter\} only=\{forms\} \/>\s*<\/div>\s*\) : entity/, "no shapes inside a letter card");
+  assert.match(teachSrc, /<LetterPlate key=\{l\} letter=\{l\} note=\{cardNotes\?\.\[l\]\} isolatedOnly=\{isolatedOnly\} forms=\{cardForms\?\.\[l\]\} \/>/);
+  assert.doesNotMatch(teachSrc, /LetterShapesStrip/, "no full-width strip under both cards");
+  assert.match(teachSrc, /className="mt-auto flex flex-col items-center gap-1\.5 border-t border-line pt-2\.5" data-qa="letter-shapes"/, "centered at the card's foot");
   // Beats 6-7: the l is not heard, only the n is held; one note, no footnote.
   const blend = m[5];
   assert.ok(blend.kind === "teach_sun_letter" && blend.footnote === undefined);
@@ -3359,12 +3361,51 @@ test("Chapter 3 copy rules (QA-64): no mark ambush, task-first prompts, a calm h
   const dars = l31.find((s) => s.kind === "word_build" && s.wordId === "dars");
   assert.ok(dars?.kind === "word_build" && dars.callout && dars.callout.text.split(/(?<=[.?!])\s+/).length === 1);
   const blend = l31.find((s) => s.kind === "teach_sun_letter");
-  assert.ok(blend?.kind === "teach_sun_letter" && blend.wordId === "daris" && blend.note?.includes("{vowel:shadda}"));
+  assert.ok(blend?.kind === "teach_sun_letter" && blend.wordId === "daris" && blend.fromBare && blend.points?.some((p) => p.label.includes("{vowel:shadda}") && p.text.includes("{shadda}")));
   assert.equal(copyText("{vowel:shadda}"), "ـّ");
   assert.doesNotMatch(JSON.stringify(blend), /assimilat|sun letter|geminat/i, "no grammar jargon");
   for (const lesson of ["L3-1", "L3-5"] as const) {
     const mirror = LESSON_MANIFESTS[lesson].steps.find((s) => s.kind === "analogy_mirror")!;
     for (const line of [mirror.note!, mirror.hint!, mirror.onCorrect!]) assert.match(line, /long ā[\s\S]*\{kasra\}/, `${lesson} analogy names the long ā and the kasra`);
+  }
+});
+
+test("L3-1 / L3-2 review (QA-66): gold Root Spotter picks, per-card letter shapes, the الدَّارِس pair card, top key, compact callout, trusted vowel terms", () => {
+  const src = (f: string) => readFileSync(f, "utf8");
+  // A Root Spotter pick shows at once in gold chrome (edge, tint, ring); the letter itself stays ink until Check.
+  const spotter = src("src/components/lesson/exercises/RootSpotter.tsx");
+  assert.match(spotter, /state === "selected" && "-translate-y-0\.5 border-2 border-gold! bg-gold-tint! ring-4 ring-gold\/25 shadow-\[var\(--raise-sh\)\]"/);
+  assert.match(spotter, /const tone = checked \? ROLE_TONE\[s\.role\] : hinted\.includes\(i\) \? ROLE_TONE\.root : undefined;/);
+  // L3-1 Beat 2: each letter's joined shapes under its own card; ة's card reads "At the end of a word".
+  const l31 = compileLesson("L3-1").steps;
+  const letters = l31.find((s) => s.kind === "teach" && s.card.topic === "letters");
+  assert.ok(letters?.kind === "teach" && letters.card.topic === "letters");
+  assert.deepEqual(letters.card.cardForms, { [LETTERS.dal.glyph]: ["end"], [LETTERS.sin.glyph]: ["start", "middle", "end"] });
+  assert.doesNotMatch(LESSON_MANIFESTS["L3-1"].steps[1].kind === "teach_letter" ? JSON.stringify(LESSON_MANIFESTS["L3-1"].steps[1].cards) : "", /clean break/);
+  assert.ok(LETTERS.ta_marbuta.finalOnly && LESSON_UI.atWordEnd === "At the end of a word");
+  // L3-1 Beat 10: the pair on top (دَارِس → الدَّارِس), its own eyebrow and title, two labeled lines; L2-4 keeps the template.
+  const blend = l31.find((s) => s.kind === "teach" && s.card.topic === "sun_letter");
+  assert.ok(blend?.kind === "teach" && blend.card.topic === "sun_letter" && blend.card.fromBare);
+  assert.equal(blend.text.eyebrow, "Sound & mark note");
+  assert.equal(copyText(blend.text.title), `How ${DEFINITE_PREFIX.text} sounds before ${LETTERS.dal.glyph}`);
+  assert.deepEqual(blend.card.points?.map((p) => copyText(p.label)), [`Silent ${LETTERS.lam.glyph}`, `Shadda (ـّ)`]);
+  assert.equal(blend.text.body, undefined, "the labeled points replace the template body (no an-nāẓir line, no lone “l”)");
+  const l24 = buildLessonPlan("L2-4").steps.find((s) => s.kind === "teach" && s.card.topic === "sun_letter");
+  assert.ok(l24?.kind === "teach" && l24.card.topic === "sun_letter" && l24.text.eyebrow === "Sound note" && !l24.card.fromBare, "L2-4 keeps the shared template");
+  // L3-2 Beat 1: every preview tile reads "New word".
+  const preview = compileLesson("L3-2").steps[0];
+  assert.ok(preview.kind === "story" && preview.display.type === "words");
+  assert.deepEqual(preview.display.hideGloss, ["madrasa", "maktaba", "katiba", "alima_f"]);
+  // L3-2 Beat 2: the example word is named by its sound, never its meaning (it is deduced in Beat 3).
+  assert.match(src("src/components/lesson/TeachBeat.tsx"), /<HearWord wordId=\{wordId\} ariaLabel=\{`Hear \$\{wordTransliteration\(wordId\)\}`\} \/>/);
+  // The wrap-up key sits once at the top of the stack; the vowel callout is a compact, muted card.
+  const callout = src("src/components/lesson/VowelCallout.tsx");
+  assert.match(callout, /text-\[13px\] leading-snug font-medium text-ink-muted lg:text-sm/);
+  // Chapter 3: no "Nice ear!" and no inline re-explanation next to an underlined vowel term.
+  for (const l of LESSONS.filter((x) => x.chapter >= 3)) {
+    const json = JSON.stringify(LESSON_MANIFESTS[l.id]);
+    assert.doesNotMatch(json, /Nice ear|soft a/, l.id);
+    assert.doesNotMatch(json, /\{(kasra|fatha|damma)\}, a short [aiu]/, `${l.id}: trust the glossary term`);
   }
 });
 
@@ -3379,7 +3420,7 @@ test("L3-2 owner review (QA-65): ة taught with its joined shape, no letter-spot
   const teach = LESSON_MANIFESTS["L3-2"].steps[1];
   assert.ok(teach.kind === "teach_letter" && teach.forms?.ta_marbuta?.includes("end"));
   assert.doesNotMatch(JSON.stringify(LESSON_MANIFESTS["L3-2"]), /quiet ending|\(female\)|makes that person female/);
-  assert.equal(LETTERS.ta_marbuta.soundLabel, "soft a");
+  assert.equal(LETTERS.ta_marbuta.soundLabel, '"-a" ending');
   assert.deepEqual([WORDS.katiba.english, WORDS.alima_f.english], ["Female writer", "Female scholar"]);
   // Deduction prompts leave the work to the comparison cards.
   for (const i of [2, 4, 6]) assert.equal(LESSON_MANIFESTS["L3-2"].steps[i].note?.replace(/\{word:\w+\}/, "X"), "What does X mean? Compare the two words.");
@@ -3508,18 +3549,19 @@ test("Mini-passage review fixes: no spoiler before a check, sentence-true feedba
   // L1-P step 1: three stacked rows on a phone, three columns from sm up.
   assert.match(read("src/components/lesson/VowelPairCard.tsx"), /grid grid-cols-1 gap-2 sm:grid-cols-3/);
   assert.equal(copyText(l1[0].note!), "You've already seen فِي in phrases—here's how its long 'ī' works. Tap each speaker to hear the difference.");
-  // Family stacks: the key sits right under the first two-color row; each root plate opens the root popover.
+  // Family stacks: one key, once, at the top of the stack (QA-66), only when some row shows both colors; each root plate opens the root popover.
   const stackView = guided.slice(guided.indexOf("function FamilyStackView"), guided.indexOf("function EverydayWords"));
-  assert.match(stackView, /const keyAfter = families\.flatMap\(\(f\) => stackRowIds\(f\.wordIds\)\)\.find\(twoColors\);/);
-  assert.match(stackView, /if \(id !== keyAfter\) return tile;/);
+  assert.match(stackView, /const showKey = families\.some\(\(f\) => stackRowIds\(f\.wordIds\)\.some\(twoColors\)\);/);
+  assert.ok(stackView.indexOf('data-qa="family-key"') < stackView.indexOf("{families.map((f) => ("), "the key comes before the first family");
+  assert.doesNotMatch(stackView, /keyAfter/);
   assert.match(stackView, /<RootRef rootId=\{rootId\} heading trigger=\{<RootLetterRow rootId=\{rootId\} \/>\} \/>/);
-  // In both summaries the first two-color row is the second row (the person pattern), right under the first.
+  // Both summaries have two-color rows, so both show the key (the person pattern is row 2 of the first family).
   for (const id of ["L1-P", "L2-P"] as const) {
     const fam = LESSON_MANIFESTS[id].steps.at(-1)!;
     assert.ok(fam.kind === "family_compare");
     const first = familyPatternRows([{ wordIds: fam.families[0].wordIds }]).flatMap((r) => r.cells.filter((w): w is WordId => w !== null));
     const both = (w: WordId) => new Set(wordLetterRoles(w).map((c) => c.role)).has("pattern");
-    assert.equal(first.findIndex(both), 1, `${id}: the key follows row 2`);
+    assert.equal(first.findIndex(both), 1, `${id}: row 2 shows both colors`);
   }
   // Preview roots and family headings mark the popover under the whole line (no underline through the letters).
   assert.equal((guided.match(/<RootRef [^>]*\bheading\b/g) ?? []).length, 3, "preview roots, grid headings, stack plates");

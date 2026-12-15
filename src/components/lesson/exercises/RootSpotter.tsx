@@ -127,7 +127,9 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
                 className={cn(
                   "h-[72px] px-0",
                   tight ? "w-[52px] lg:w-16" : "w-16",
-                  state === "selected" && "border-ink! bg-surface-hover! outline-2 outline-offset-2 outline-ink",
+                  // A pick shows at once: a gold edge, a warm gold tint and a soft gold ring (the tile chrome only;
+                  // the letter itself stays ink until Check, when only real root letters turn gold).
+                  state === "selected" && "-translate-y-0.5 border-2 border-gold! bg-gold-tint! ring-4 ring-gold/25 shadow-[var(--raise-sh)]",
                   state === "correct" && "border-ink! bg-surface-hover",
                   state === "wrong" && "bg-[color-mix(in_srgb,var(--error)_14%,var(--surface-elevated))]",
                   state === "dim" && "opacity-55",

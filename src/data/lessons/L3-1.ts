@@ -8,7 +8,7 @@ import type { LessonManifest } from "./types";
  * three letters with a sukun on a tile), tells دَرَسَ (da-ra-sa) from دَرْس (one beat) by ear, meets الدَّارِس on its own
  * no-test beat (the silent ل and the shadda, next to الكَاتِب), finds the root inside it, then a blind payoff, the phrase
  * دَرَسَ الدَّارِس الكِتَاب and the د-ر-س family. The copy follows the Chapter 2 style; it was written for the 2026-12-13
- * brief and revised after the owner's L3-1 reviews (TASKS QA-60, QA-64). Arabic only as `{kind:id}` tokens; `{wordref:id}` popovers only on
+ * brief and revised after the owner's L3-1 reviews (TASKS QA-60, QA-64, QA-66). Arabic only as `{kind:id}` tokens; `{wordref:id}` popovers only on
  * supporting words, never on a drill's target or a word still to be deduced. دَرَسَ and دَرْس share their bare
  * letters, so they only ever appear side by side fully voweled, in Beat 9's ear check (`sameLetters`).
  */
@@ -22,17 +22,18 @@ export const L3_1: LessonManifest = {
       introducesRoot: "drs",
       note: "Welcome to Chapter 3. Your first new {root} is {root:drs}, built around studying and learning. Tap each word to hear it.",
     },
-    // 2. Meet د and س: two balanced cards. د states its joining rule; س shows its start / middle shapes.
+    // 2. Meet د and س: two balanced cards, each with its own joined shapes centered at its foot (ـد under د;
+    //    سـ ـسـ ـس under س). د states its joining rule.
     {
       kind: "teach_letter",
       letters: ["dal", "sin"],
       isolatedOnly: true,
-      forms: { sin: ["start", "middle"] },
+      forms: { dal: ["end"], sin: ["start", "middle", "end"] },
       joins: ["dal"],
       note: "Meet two new letters: {dal} ({letter:dal}) and {sin} ({letter:sin}). Tap each letter to hear it.",
       cards: {
-        dal: "Sounds like the d in desk. Like {alif}, {waw} and {ra}, {dal} connects on the right but always leaves a clean break after it.",
-        sin: "Sounds like the s in sun: three small teeth on a curved base. Unlike {dal}, {sin} joins the letter after it and drops its tail: {start:sin} / {middle:sin}.",
+        dal: "Sounds like the d in desk. It connects to the letter before it, never the letter after it, just like {alif}, {waw} and {ra}.",
+        sin: "Sounds like the s in sun: three small teeth on a curved base. Unlike {dal}, {sin} joins the letter after it and drops its tail.",
       },
     },
     // 3. Two non-connecting letters in a row: د never joins the ر after it, so دَرَسَ stays in pieces.
@@ -41,7 +42,7 @@ export const L3_1: LessonManifest = {
       wordId: "darasa",
       position: 0,
       note: "Look at {word:darasa}. Does {dal} join the {ra} after it?",
-      hint: "{dal|Dal} is a non-connecting letter, just like {ra}: it always leaves a clean break after it.",
+      hint: "{dal|Dal} is a non-connecting letter, just like {ra}: it never connects to the letter after it.",
       onCorrect: "{dal|Dal} and {ra} are both non-connecting letters, so every letter in {wordref:darasa} stands on its own.",
     },
     // 4. Spot س at the end of دَرَسَ (tiles in their joined shapes; no popover: دَرَسَ is spelled by ear next).
@@ -86,9 +87,9 @@ export const L3_1: LessonManifest = {
       wordId: "daris",
       insert: "alif",
       tapToPlayOnly: true,
-      note: "Place one letter to turn {wordref:darasa} into learner. The new letter makes a long ā, and {ra} takes a {kasra}, a short i.",
-      hint: "Drop {alif} right after {dal}: that makes the long ā, and the {kasra} under {ra} gives the short i, dā-ris.",
-      onCorrect: "{alif|Alif} after {dal} makes the long ā and the {kasra} under {ra} makes the short i, so the action {wordref:darasa} becomes the person {wordref:daris}.",
+      note: "Place one letter to turn {wordref:darasa} into learner. The new letter makes a long ā, and {ra} takes a {kasra}.",
+      hint: "Drop {alif} right after {dal} for the long ā; the {kasra} goes under {ra}: dā-ris.",
+      onCorrect: "With {alif} after {dal} for the long ā and a {kasra} under {ra}, the action {wordref:darasa} becomes the person {wordref:daris}.",
     },
     // 8. Spell دَرْس by ear from its voweled clusters (دَ رْ س: the sukun sits on a tile), from its sound and meaning
     //    only; the word shows after the last tile. Unlike Beat 5's bare letters, the vowels are part of the answer. A
@@ -120,13 +121,17 @@ export const L3_1: LessonManifest = {
       onCorrect: "That was {wordref:dars}: the {sukun} on {ra} makes it one beat, while {wordref:darasa} has three.",
     },
     // 10. No-test beat: meet الدَّارِس before spotting its root (QA-64: the silent ل and the shadda never first appear
-    //     inside a quiz). الكَاتِب (clear l) next to الدَّارِس (held d), both tap-to-hear in neutral ink.
+    //     inside a quiz). QA-66: the pair itself on top, دَارِس → الدَّارِس (both tap-to-hear), then two labeled lines.
     {
       kind: "teach_sun_letter",
       wordId: "daris",
-      contrastWith: "katib",
-      contrastLabels: { plain: "Hear the l", hard: "Hold the d" },
-      note: "Before {dal}, the {lam} in {al} goes silent—you hear ad-dāris, not al-dāris. The tiny w mark ({vowel:shadda}) above {dal} means hold that sound a beat longer.",
+      fromBare: true,
+      eyebrow: "Sound & mark note",
+      title: "How {al} sounds before {letter:dal}",
+      points: [
+        { label: "Silent {letter:lam}", text: "In {definite:daris}, the {lam} in {al} goes silent before {dal}, so you hear ad-dāris, not al-dāris." },
+        { label: "Shadda ({vowel:shadda})", text: "The small w-shaped mark above {dal} is a {shadda}. Whenever you see it on a letter, hold that sound a beat longer (d-d in ad-dāris)." },
+      ],
     },
     // 11. Root spotter on الدَّارِس: الـ plain ink, the root gold, the ا green.
     {
@@ -149,7 +154,7 @@ export const L3_1: LessonManifest = {
         daris: "Listen for the long ā right after the d: dāris.",
         dars: "Listen for one quick beat with no vowel after the r: dars.",
       },
-      onCorrect: "Nice ear!",
+      onCorrect: "Got it.",
     },
     // 13. Phrase payoff: دَرَسَ الدَّارِس الكِتَاب (every word has its own clip).
     {

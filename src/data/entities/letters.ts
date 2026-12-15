@@ -43,6 +43,8 @@ export interface LetterEntity {
   dotPosition: DotPosition;
   /** Joins the letter after it (false for the six non-connecting letters `ا د ذ ر ز و`). */
   connectsLeft: boolean;
+  /** Only ever ends a word (ة): its card's joined-shape strip reads "At the end of a word". */
+  finalOnly?: boolean;
   /** Its shape changes a lot inside a word, so its card shows a Start / Middle / End strip. */
   isShapeShifter: boolean;
   shapeNote: string;
@@ -159,7 +161,7 @@ const LETTER_LIST: readonly LetterEntity[] = [
   }),
   // Always the last letter of a word (it never starts or sits inside one), so it is never asked to join forward.
   defineLetter({
-    id: "ta_marbuta", glyph: "ة", tts: "ةَ", name: "tāʼ marbūṭa", latin: "a", soundLabel: "soft a", isShapeShifter: false, dotCount: 2, dotPosition: "above",
+    id: "ta_marbuta", glyph: "ة", tts: "ةَ", name: "tāʼ marbūṭa", latin: "a", soundLabel: "\"-a\" ending", finalOnly: true, isShapeShifter: false, dotCount: 2, dotPosition: "above",
     sound: "A quiet “a” at the very end of a word.",
     shapeNote: "A small round loop with two dots above. It only ever comes at the very end of a word.",
   }),

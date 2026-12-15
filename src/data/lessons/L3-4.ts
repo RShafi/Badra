@@ -121,7 +121,7 @@ export const L3_4: LessonManifest = {
         dakhil: "Listen for the long ā right after the d: dākhil.",
         madkhal: "Listen for ma- at the start, then d and the rough kh: madkhal.",
       },
-      onCorrect: "Nice ear!",
+      onCorrect: "Got it.",
     },
     // 11. Phrase payoff: الدَّارِس فِي مَدْخَل المَكْتَبَة (every word has its own clip).
     {

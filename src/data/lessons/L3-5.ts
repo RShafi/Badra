@@ -61,9 +61,9 @@ export const L3_5: LessonManifest = {
       wordId: "kharij",
       insert: "alif",
       tapToPlayOnly: true,
-      note: "Place one letter to turn {wordref:kharaja} into outside. The new letter makes a long ā, and {ra} takes a {kasra}, a short i.",
-      hint: "Drop {alif} right after {kha}: that makes the long ā, and the {kasra} under {ra} gives the short i, khā-rij.",
-      onCorrect: "{alif|Alif} after {kha} makes the long ā and the {kasra} under {ra} makes the short i, so the action {wordref:kharaja} becomes {wordref:kharij}.",
+      note: "Place one letter to turn {wordref:kharaja} into outside. The new letter makes a long ā, and {ra} takes a {kasra}.",
+      hint: "Drop {alif} right after {kha} for the long ā; the {kasra} goes under {ra}: khā-rij.",
+      onCorrect: "With {alif} after {kha} for the long ā and a {kasra} under {ra}, the action {wordref:kharaja} becomes {wordref:kharij}.",
     },
     // 6. Deduction: مَدْخَل and مَجْلِس above مَخْرَج (place pattern); the new word stays ink until Check.
     {
@@ -98,7 +98,7 @@ export const L3_5: LessonManifest = {
         kharij: "Listen for the long ā right after the kh: khārij.",
         makhraj: "Listen for ma- at the start, then the rough kh: makhraj.",
       },
-      onCorrect: "Nice ear!",
+      onCorrect: "Got it.",
     },
     // 9. Phrase payoff: خَرَجَ الدَّارِس مِنْ مَخْرَج المَكْتَبَة. It introduces مِنْ.
     {

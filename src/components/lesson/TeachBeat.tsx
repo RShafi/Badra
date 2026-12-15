@@ -6,7 +6,7 @@ import type { CopyLine } from "@/data/copy";
 import { ARTICLE_AUDIO_KEY, contrastAudioKey, definiteAudioKey, duelAudioKey, glueAudioKey, letterAudioKey, phraseAudioKey, wordAudioKey } from "@/data/audioManifest";
 import { letterByGlyph, letterCardLabel } from "@/data/entities/letters";
 import { definiteForm } from "@/data/entities/lexicon";
-import { definiteTransliteration } from "@/data/entities/wordRef";
+import { definiteTransliteration, wordRefInfo, wordTransliteration } from "@/data/entities/wordRef";
 import { wordLetterRoles } from "@/data/entities/patterns";
 import { VOWEL_SIGN_NOTES } from "@/data/entities/vowels";
 import { DOT_FAMILIES, type DotFamilyId } from "@/data/mvpCurriculum";
@@ -14,7 +14,7 @@ import { ACOUSTIC_DUELS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_WORDS, PATTERNS, R
 import { LESSON_UI } from "@/data/promptTemplates";
 import type { EarContrastLetter, GlueId, PatternId, RootId, WordId } from "@/data/types";
 import { NON_CONNECTORS, letterClusters, letterForms, segmentLetters, splitArabicTokens, splitDefiniteArticle, vowelSign, type VowelSign } from "@/engine/arabicUtils";
-import type { EarContrastLabels, LetterFormId } from "@/data/lessons";
+import type { EarContrastLabels, LetterFormId, SoundPoint } from "@/data/lessons";
 import type { TeachCard, TeachText } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
@@ -129,24 +129,6 @@ function FormsStrip({ letter, only }: { letter: string; only?: readonly LetterFo
   );
 }
 
-/**
- * A `teach_letter` step's picked joined shapes (`forms`) as one full-width strip under all the letter cards
- * (never inside one card, so side-by-side cards keep balanced heights): per letter, its name, then the
- * labeled shapes in neutral ink.
- */
-function LetterShapesStrip({ forms }: { forms: Readonly<Record<string, readonly LetterFormId[]>> }) {
-  return (
-    <SurfacePlate padding="sm" className="flex flex-col gap-2 px-3" data-qa="letter-shapes">
-      {Object.entries(forms).map(([letter, only]) => (
-        <div key={letter} className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5" data-letter={letter}>
-          <p className="text-sm font-bold text-ink">{`${letterByGlyph(letter)?.name ?? ""} inside a word`}</p>
-          <FormsStrip letter={letter} only={only} />
-        </div>
-      ))}
-    </SurfacePlate>
-  );
-}
-
 const FORM_LABEL: Readonly<Record<LetterFormId, string>> = {
   alone: LESSON_UI.formAlone,
   start: LESSON_UI.formStart,
@@ -242,17 +224,17 @@ function LettersCard({
       ) : null}
       <div className={cn("grid gap-3", letters.length > 1 && (family ? "grid-cols-2" : "sm:grid-cols-2"))} aria-label="Letters">
         {letters.map((l) =>
-          family ? <DotLetterCard key={l} letter={l} /> : <LetterPlate key={l} letter={l} note={cardNotes?.[l]} isolatedOnly={isolatedOnly} />,
+          family ? <DotLetterCard key={l} letter={l} /> : <LetterPlate key={l} letter={l} note={cardNotes?.[l]} isolatedOnly={isolatedOnly} forms={cardForms?.[l]} />,
         )}
       </div>
-      {cardForms ? <LetterShapesStrip forms={cardForms} /> : null}
       {contrast ? <EarContrast contrast={contrast} note={contrastNote} labels={contrastLabels} /> : null}
       {wordId ? (
         <>
           <div className="flex justify-center">
             <MarkedWord wordId={wordId} mark={(base) => letters.includes(base)} />
           </div>
-          <HearWord wordId={wordId} />
+          {/* Named by its sound, never its meaning: the word may still be deduced later in the lesson. */}
+          <HearWord wordId={wordId} ariaLabel={`Hear ${wordTransliteration(wordId)}`} />
         </>
       ) : null}
     </CardFrame>
@@ -304,9 +286,10 @@ function DotLetterCard({ letter }: { letter: string }) {
 /**
  * A letter with its name and sound label (quote-free: `ʿayn · deep throat`, `lām · l`), then either its own
  * card copy (`note`, from the manifest) or its default sound and shape notes, and its start / middle / end
- * forms if it changes shape (unless `isolatedOnly`).
+ * forms if it changes shape (unless `isolatedOnly`). `forms`: the step's picked joined shapes, centered at
+ * the foot of this letter's own card (side-by-side cards stretch to one height, so both strips line up).
  */
-function LetterPlate({ letter, note, isolatedOnly }: { letter: string; note?: CopyLine; isolatedOnly?: boolean }) {
+function LetterPlate({ letter, note, isolatedOnly, forms }: { letter: string; note?: CopyLine; isolatedOnly?: boolean; forms?: readonly LetterFormId[] }) {
   const entity = letterByGlyph(letter);
   return (
     <SurfacePlate tone="elevated" padding="sm" className="flex flex-col gap-2 px-4" data-letter={letter} data-qa="letter-card">
@@ -328,7 +311,12 @@ function LetterPlate({ letter, note, isolatedOnly }: { letter: string; note?: Co
           )}
         </div>
       </div>
-      {entity?.isShapeShifter && !isolatedOnly ? (
+      {forms ? (
+        <div className="mt-auto flex flex-col items-center gap-1.5 border-t border-line pt-2.5" data-qa="letter-shapes" data-letter={letter}>
+          {entity?.finalOnly ? <p className="text-xs font-bold text-ink-muted">{LESSON_UI.atWordEnd}</p> : null}
+          <FormsStrip letter={letter} only={forms} />
+        </div>
+      ) : entity?.isShapeShifter && !isolatedOnly ? (
         <FormsStrip letter={letter} />
       ) : null}
     </SurfacePlate>
@@ -699,6 +687,14 @@ function ArticleBlendStrip({ clear, blended, labels }: { clear: WordId; blended:
 }
 
 function SunLetterCard({ card, text, onContinue }: { card: Extract<TeachCard, { topic: "sun_letter" }>; text: TeachText; onContinue: () => void }) {
+  if (card.fromBare) {
+    return (
+      <CardFrame text={text} onContinue={onContinue} qa="sun-letter">
+        <BareToDefinite wordId={card.wordId} />
+        {card.points ? <SoundPoints points={card.points} /> : null}
+      </CardFrame>
+    );
+  }
   if (card.contrastWith) {
     return (
       <CardFrame text={text} onContinue={onContinue} qa="sun-letter">
@@ -707,6 +703,59 @@ function SunLetterCard({ card, text, onContinue }: { card: Extract<TeachCard, { 
     );
   }
   return <SunLetterPhraseCard card={card} text={text} onContinue={onContinue} />;
+}
+
+/**
+ * The word, then the same word with `الـ` (دَارِس → الدَّارِس), right to left as Arabic reads: two tap-to-hear
+ * buttons in neutral ink, each with its transliteration (the definite side adds its meaning). Nothing plays
+ * until tapped.
+ */
+function BareToDefinite({ wordId }: { wordId: WordId }) {
+  const bare = wordRefInfo(wordId);
+  const definite = wordRefInfo(wordId, undefined, "definite");
+  const side = (info: typeof bare, which: "bare" | "definite", caption: string) => (
+    <CeramicButton
+      variant="neutral"
+      onClick={() => void playAudio(info.audioKey)}
+      aria-label={`Hear ${caption}`}
+      data-qa="blend-play"
+      data-side={which}
+      className="h-auto min-w-0 flex-1 flex-col gap-0 px-2 py-1.5"
+    >
+      <span className="flex items-center gap-1.5">
+        <CustomGlyph name="speaker" size={16} className="text-ink-muted" />
+        <ArabicText className="text-[36px] text-ink">{info.voweled}</ArabicText>
+      </span>
+      <span dir="ltr" className="text-center text-xs font-semibold text-ink-muted" data-qa="blend-label">
+        {caption}
+      </span>
+    </CeramicButton>
+  );
+  return (
+    <SurfacePlate padding="sm" className="px-3" data-qa="bare-to-definite">
+      <div dir="rtl" className="flex items-center gap-2">
+        {side(bare, "bare", bare.transliteration)}
+        <CustomGlyph name="arrowRight" size={20} className="shrink-0 rotate-180 text-ink-muted" />
+        {side(definite, "definite", `${definite.transliteration}, ${definite.meaning.toLowerCase()}`)}
+      </div>
+    </SurfacePlate>
+  );
+}
+
+/** A sound note's labeled lines, one per row on one flat plate: the label bold, then the line. */
+function SoundPoints({ points }: { points: readonly SoundPoint[] }) {
+  return (
+    <SurfacePlate padding="sm" className="flex flex-col divide-y divide-line px-4" data-qa="sound-points">
+      {points.map((p, i) => (
+        <p key={i} className="py-2 text-[15px] leading-relaxed text-ink">
+          <span className="font-extrabold">
+            <CopyText line={p.label} />:
+          </span>{" "}
+          <CopyText line={p.text} />
+        </p>
+      ))}
+    </SurfacePlate>
+  );
 }
 
 /** The sun-letter card without an ear contrast: the phrase token with الـ marked, tap-to-hear in its phrase. */

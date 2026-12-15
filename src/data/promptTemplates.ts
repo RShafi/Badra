@@ -170,6 +170,7 @@ export const LESSON_UI = {
   formStart: "Start",
   formMiddle: "Middle",
   formEnd: "End",
+  atWordEnd: "At the end of a word",
   /** A spelling-by-ear build: the word's meaning, shown instead of its spelling. */
   meaning: "Meaning",
   correct: "Yes, that's the right answer.",

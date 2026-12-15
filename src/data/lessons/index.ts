@@ -17,7 +17,7 @@ import { L3_5 } from "./L3-5";
 import { L3_P } from "./L3-P";
 import type { LessonManifest } from "./types";
 
-export type { CompareWith, EarContrastLabels, FamilyExtras, FamilyStack, LessonManifest, LetterFormId, LexRef, StepSpec, StepSpecKind, StepText, StoryCheckSpec, VowelCalloutSpec } from "./types";
+export type { CompareWith, EarContrastLabels, FamilyExtras, FamilyStack, LessonManifest, LetterFormId, LexRef, SoundPoint, StepSpec, StepSpecKind, StepText, StoryCheckSpec, VowelCalloutSpec } from "./types";
 
 export const LESSON_MANIFESTS: Readonly<Record<LessonId, LessonManifest>> = {
   "L1-1": L1_1,

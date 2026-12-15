@@ -95,9 +95,9 @@ export const L3_3: LessonManifest = {
       choices: ["Seated", "He sat", "A hall"],
       answer: "A hall",
       fixedOrder: true,
-      note: "What does {word:majlis} mean? Compare {wordref:maktab} and {wordref:malam}: same ma- in front, though {lam} takes a {kasra}, a short i.",
+      note: "What does {word:majlis} mean? Compare {wordref:maktab} and {wordref:malam}: same ma- in front, though {lam} takes a {kasra}.",
       hint: "Look at the {cluster:majlis:0} at the front. Just like {wordref:maktab} and {wordref:malam}, it points to a place: here, a place for sitting together.",
-      onCorrect: "{wordref:majlis} is a hall, a place where people sit together. The short i under {lam} does not change the place {pattern}.",
+      onCorrect: "{wordref:majlis} is a hall, a place where people sit together. The {kasra} under {lam} does not change the place {pattern}.",
     },
     // 9. Root spotter on مَجْلِس: مَـ pattern (green), ج ل س the root (gold).
     {
@@ -119,7 +119,7 @@ export const L3_3: LessonManifest = {
         jalis: "Listen for the long ā right after the j: jālis.",
         majlis: "Listen for ma- at the start, then j: majlis.",
       },
-      onCorrect: "Nice ear!",
+      onCorrect: "Got it.",
     },
     // 11. Phrase payoff: جَلَسَ الدَّارِس وَ دَرَسَ الكِتَاب, with وَدَرَسَ shown joined (its own clip).
     {

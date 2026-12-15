@@ -209,9 +209,15 @@ function FamilyStackView({
     const roles = new Set(wordLetterRoles(id, rowText(id)).map((c) => c.role));
     return roles.has("root") && roles.has("pattern");
   };
-  const keyAfter = families.flatMap((f) => stackRowIds(f.wordIds)).find(twoColors);
+  // One Root / Pattern key, once, at the top of the stack: only when some row shows both colors.
+  const showKey = families.some((f) => stackRowIds(f.wordIds).some(twoColors));
   return (
     <div className={cn("flex w-full max-w-xl min-w-0 flex-col items-stretch", families.length > 1 ? "gap-6" : "gap-3")} data-qa="family-stack">
+      {showKey ? (
+        <div className="-mb-2 flex justify-center" data-qa="family-key">
+          <RoleKey />
+        </div>
+      ) : null}
       {families.map((f) => (
         <FamilyStackFamily
           key={f.rootId}
@@ -219,7 +225,6 @@ function FamilyStackView({
           wordIds={f.wordIds}
           subtitle={typeof stack.subtitle === "string" ? stack.subtitle : (stack.subtitle[f.rootId] ?? "")}
           rows={stack.rows}
-          keyAfter={keyAfter}
         />
       ))}
       {extras ? <EverydayWords extras={extras} /> : null}
@@ -230,8 +235,8 @@ function FamilyStackView({
 /** A stack family's rows in the shared pattern order (verb, then each pattern), like every family wrap-up. */
 const stackRowIds = (wordIds: readonly WordId[]): WordId[] => familyPatternRows([{ wordIds }]).flatMap((r) => r.cells.filter((id): id is WordId => id !== null));
 
-/** One family of a stack: its root plate (a root popover), then its rows; `keyAfter`: the row the Root / Pattern key follows. */
-function FamilyStackFamily({ rootId, wordIds, subtitle, rows, keyAfter }: { rootId: RootId; wordIds: readonly WordId[]; subtitle: CopyLine; rows: FamilyStack["rows"]; keyAfter?: WordId }) {
+/** One family of a stack: its root plate (a root popover), then its rows. */
+function FamilyStackFamily({ rootId, wordIds, subtitle, rows }: { rootId: RootId; wordIds: readonly WordId[]; subtitle: CopyLine; rows: FamilyStack["rows"] }) {
   const stack = { subtitle, rows };
   return (
     <section className="flex min-w-0 flex-col items-stretch gap-3" data-qa="family-stack-family" data-root={rootId}>
@@ -247,7 +252,7 @@ function FamilyStackFamily({ rootId, wordIds, subtitle, rows, keyAfter }: { root
         const definite = row?.definite ? definiteForm(id) : null;
         const text = definite ?? WORDS[id].voweled;
         const key = (definite ? definiteAudioKey(id) : null) ?? wordAudioKey(id);
-        const tile = (
+        return (
           <CeramicButton
             key={id}
             variant="neutral"
@@ -272,13 +277,6 @@ function FamilyStackFamily({ rootId, wordIds, subtitle, rows, keyAfter }: { root
               <ArabicRoles className="text-[36px] text-ink lg:text-[44px]" roles={wordLetterRoles(id, text)} show={["root", "pattern"]} />
             </span>
           </CeramicButton>
-        );
-        if (id !== keyAfter) return tile;
-        return (
-          <Fragment key={id}>
-            {tile}
-            <RoleKey />
-          </Fragment>
         );
       })}
     </section>

@@ -47,6 +47,12 @@ export interface VowelCalloutSpec {
   text: CopyLine;
 }
 
+/** One labeled line on a sound note (`teach_sun_letter` `points`): a short bold label, then the line. */
+export interface SoundPoint {
+  label: CopyLine;
+  text: CopyLine;
+}
+
 /** Options shown in the order listed (instead of shuffled) on a fixed-option pick. */
 interface FixedOrder {
   fixedOrder?: boolean;
@@ -127,7 +133,8 @@ export type StepSpec = StepText &
      * One sentence naming what the lesson builds: its words, or its root. `introducesRoot`: the words preview's
      * own copy names a brand-new root (a `{root:id}` popover with its letters), so the step teaches that root.
      */
-    | { kind: "preview"; words: readonly WordId[]; introducesRoot?: RootId }
+    /** `allNew`: every tile reads "New word" (no meaning), not only the words a later step deduces. */
+    | { kind: "preview"; words: readonly WordId[]; introducesRoot?: RootId; allNew?: true }
     | { kind: "preview"; rootId: RootId }
     /** A calm opener naming several root families (letters in neutral ink, each its own root popover); teaches nothing. */
     | { kind: "preview"; rootIds: readonly RootId[] }
@@ -188,7 +195,21 @@ export type StepSpec = StepText &
      * tap-to-hear definite forms in neutral ink, the clear-l word on the right, each labeled `translit · label`
      * (`contrastLabels`: plain = the clear word, hard = the blended one). `footnote` sits under the card.
      */
-    | { kind: "teach_sun_letter"; wordId: WordId; contrastWith?: WordId; contrastLabels?: EarContrastLabels }
+    /**
+     * The card's own `eyebrow` / `title` replace the shared template's; `fromBare` puts the bare word and its
+     * definite form side by side at the top (دَارِس → الدَّارِس), each tap-to-hear with its transliteration and
+     * meaning; `points` are short labeled lines under it (e.g. "Silent ل", "Shadda").
+     */
+    | {
+        kind: "teach_sun_letter";
+        wordId: WordId;
+        contrastWith?: WordId;
+        contrastLabels?: EarContrastLabels;
+        eyebrow?: string;
+        title?: CopyLine;
+        fromBare?: true;
+        points?: readonly SoundPoint[];
+      }
     /** A word pattern: its template, example words with the root marked, the plain rule + English bridge. */
     | { kind: "pattern_intro"; pattern: PatternId; wordIds: readonly WordId[] }
     /** Words side by side with the 3 root letters highlighted (`tone: "gold"` for the gold highlight). */

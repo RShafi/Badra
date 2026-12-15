@@ -16,7 +16,9 @@ Human-written lesson copy is used verbatim (CLAUDE.md). A finding on owner copy 
 - **Everyday English, no textbook jargon.** Never "voiced", "voiceless", "pharyngeal", "fricative", "glottal", or "voice turned on". Describe what the mouth or throat does ("gently squeeze the back of your throat") and anchor to a sound already taught.
 - **Short intros.** At most 1–2 short sentences, about 25–30 words, above the exercise or the cards.
 - **Task-first scannability.** An interactive step leads with one clear action line of at most 12 words ("Tap the 3 root letters in الدَّارِس."). Any supporting note after it stays at most 20 words, and a callout is one sentence. The learner sees what to do before any explanation.
-- **Human voice filter.** No cheerleader openers ("Sharp ear—", "Spot on—", "Exactly—", "Nice—") and no em-dash praise-plus-lecture formulas in feedback. Say the concrete thing calmly ("That was دَرْس: the sukun on ra makes it one beat"). No metaphor bloat ("squeezes", "does real work", "quietly reshapes"). A lone punchy line on a mechanical drill ("Nice ear!") is still fine.
+- **Human voice filter.** No cheerleader openers ("Sharp ear—", "Spot on—", "Exactly—", "Nice—") and no em-dash praise-plus-lecture formulas in feedback. Say the concrete thing calmly ("That was دَرْس: the sukun on ra makes it one beat"). No metaphor bloat ("squeezes", "does real work", "quietly reshapes"). A lone calm line on a mechanical drill ("Got it.") is still fine; "Nice ear!", "Sharp ear—" and "Spot on—" are not. Back-to-back right-answer lines vary: two neighbouring steps never share the same line.
+- **Trust the glossary after Chapter 1.** From Chapter 3 on, `{kasra}`, `{fatha}`, `{damma}` (and every other glossary term) stand alone: never re-explain one inline ("{kasra}, a short i", "a soft a"). The dotted-underline popover already defines it. Name the result instead ("the -a ending").
+- **Anchor every sound note to a visible word.** No ambiguous single-letter English in a title or card header (a lone "l", "n" or "t" in quotes reads as a typo). Say which letter by its glossary term and glyph ("Silent {letter:lam}"), and tie the sound to an Arabic word on screen ("ad-dāris, not al-dāris").
 - **Say each thing once.** The intro never repeats what a card, callout or footnote explains. The intro names what is new and says what to tap. The cards explain.
 - **One idea per line.** Feedback is one line.
 - **Self-contained, natural sentences.** Every prompt, hint, footnote and feedback line must sound like natural everyday English and make complete sense on its own. Never use robotic one-word status fragments ("Built.", "Matched."), ambiguous pronouns ("It" without clearly naming the word, letter or root), or vague meta-filler ("It comes back once more at the end"). Reinforce the actual Arabic concept or meaning instead.
@@ -35,6 +37,9 @@ Human-written lesson copy is used verbatim (CLAUDE.md). A finding on owner copy 
 
 - **Balanced cards.** Side-by-side cards have the same visual height on desktop and stack cleanly on mobile. No card carries extra widgets that make it taller than its neighbour.
 - **Extras go full width underneath.** An ear-contrast strip, a "Hear it in" button or a word strip sits full width below the cards, never cramped inside one of them.
+- **Letter forms under their own letter.** A teach card's Start / Middle / End forms sit centered at the foot of that letter's own card (`د` → `ـد` under `د`; `سـ ـسـ ـس` under `س`), never in a shared strip below both cards.
+- **Task first, callout second.** The action prompt is the primary line. A vowel or sukun callout under it is a compact, muted secondary card (13–14px text), never a second headline.
+- **Selections are unmistakable.** A tapped Root Spotter tile shows at once, in both themes: a crisp gold border, a soft gold tint and a ring with a slight lift. Tapping it again clears it. The letter itself stays ink until Check.
 - **No horizontal overflow** at 390x844 or 1440x900. The crawl checks this.
 - **Centered columns.** The header (× Exit, progress, pill) and the sticky footer (Back left, primary button right) share the card's centered column. The footer clears the safe area. Nothing hides behind it.
 - **No clipped Arabic.** Harakat above and below are fully visible, with nothing cut by a card edge or line box. All Arabic renders in Scheherazade New through `ArabicText`.
@@ -52,6 +57,7 @@ Human-written lesson copy is used verbatim (CLAUDE.md). A finding on owner copy 
 - **No raw `Arabic (English)` glosses.** The meaning lives in the popover or the word's own tile.
 - **Colors carry roles.** Gold = root letter, green = pattern letter.
   - The `● Root ● Pattern` micro-key appears only where both colors show.
+  - On a wrap-up or word-families list the key sits once at the top of the list, never between rows, and only when some word in it shows both colors.
   - In-word highlights change color only, so cursive joins survive.
 
 ## 4. Pedagogy and flow
@@ -80,7 +86,7 @@ Human-written lesson copy is used verbatim (CLAUDE.md). A finding on owner copy 
      - **No full-sentence English before Beat 5.** A sentence beat has no Show English toggle, and no check choice is the sentence's own English translation.
      - A light check asks one plain-English question about what just happened. Its wrong-answer hint gives **one clue**: turn on the Root lens and tap a named word, never the root letters, the word's meaning or the answer, so the learner infers it. Its right-answer line is natural English with every Arabic word a popover **written exactly as the sentence writes it** (`{definiteref:id}` for الكَاتِب / المَعْلَم, `{waref:id}` for a joined وَالكَاتِب; never a bare stem or a lone وَ), and it describes this sentence rather than stating a general grammar rule.
   5. **The victory read.** All sentences as one roomy passage (no clipped harakat or shadda), "Hear the whole story" (every sentence in reading order), the Root lens and Show / Hide English (both off at first). No question.
-  6. **Chapter complete.** The chapter's root families as one spacious single-column root-to-family stack (like the L2-3 / L2-4 wrap-ups), every word tap-to-hear, no grid, no horizontal overflow, with any everyday words under it. The “● Root ● Pattern” key sits right under the first two-color row, and each root plate opens the same root popover as the framing card.
+  6. **Chapter complete.** The chapter's root families as one spacious single-column root-to-family stack (like the L2-3 / L2-4 wrap-ups), every word tap-to-hear, no grid, no horizontal overflow, with any everyday words under it. The “● Root ● Pattern” key sits once at the top of the stack (only when some word shows both colors), and each root plate opens the same root popover as the framing card.
 - **No spoiler before a check.** A listening prompt never points at the one option with the sound to listen for; a tile's accessible name never carries the meaning the check asks for (pair tiles are named by their Arabic); and a word taught on sight is shown, then hidden before its own check.
 - **The Root lens.** Off at first on every story screen: plain neutral-ink Arabic, no colors, no key. Turned on: root letters gold and pattern letters green across every visible sentence, the `● Root ● Pattern` key (only while the lens is on and both colors show), and a nudge. A tapped word still plays; under the lens it also shows only that word's root letters and core idea (`ن · ظ · ر` · Core idea: watch), never the word's English or the sentence's.
 

@@ -9,25 +9,30 @@ import type { LessonManifest } from "./types";
  * Copy written for the 2026-12-13 brief, tightened in the Chapter 3 sweep (QA-64) and revised after the owner's L3-2
  * review (QA-65): ة's card says what it does (a soft a; some words for places and for women) and shows its joined
  * end shape, deduction prompts leave the work to the comparison cards, and each wrong-answer hint gives one clue.
+ * QA-66: every preview tile reads "New word", ة is an "-a" ending whose t stays silent (and the letter's own clip
+ * plays that hidden t), and the right-answer lines vary.
  */
 export const L3_2: LessonManifest = {
   id: "L3-2",
   steps: [
-    // 1. Preview: tap-to-hear tiles; the words deduced later read "New word".
+    // 1. Preview: tap-to-hear tiles, every one "New word" (no meaning before its step).
     {
       kind: "preview",
       words: ["madrasa", "maktaba", "katiba", "alima_f"],
-      note: "Tap each word and listen for the same soft ending.",
+      allNew: true,
+      note: "Tap each word and listen for the same -a ending.",
     },
-    // 2. Meet ة: one card, the letter on its own and its joined end shape ـة, before any recognition drill.
+    // 2. Meet ة: one card, the letter on its own and its joined end shape ـة ("At the end of a word"), before any
+    //    recognition drill. The letter's clip says its hidden t; مَكْتَبَة (tap-to-hear) shows the "-a" ending.
     {
       kind: "teach_letter",
       letters: ["ta_marbuta"],
+      wordId: "maktaba",
       isolatedOnly: true,
       forms: { ta_marbuta: ["end"] },
-      note: "Meet {tamarbuta} ({letter:ta_marbuta}). Tap the letter to hear it.",
+      note: "Meet {tamarbuta} ({letter:ta_marbuta}). Tap it to hear its hidden t, then hear the -a ending in {word:maktaba}.",
       cards: {
-        ta_marbuta: "A small loop with the two dots of {ta} on top. You'll hear a soft a at the end of a word. You'll see this letter in some words for places and words for women.",
+        ta_marbuta: "This letter only sits at the end of a word. By itself, its \"t\" sound stays silent—you just hear an \"-a\" ending (as in {word:maktaba}, maktaba). Later, when another word attaches right after it, that hidden \"t\" comes back.",
       },
     },
     // 3. Deduction: مَكْتَب above مَكْتَبَة (the place pattern, plus ة); the new word stays ink until Check.
@@ -88,17 +93,17 @@ export const L3_2: LessonManifest = {
       hint: "Look at what {tamarbuta} adds to {wordref:katib}.",
       onCorrect: "Here, adding {tamarbuta} tells us the writer is a woman.",
     },
-    // 8. Analogy Mirror: place ة at the end of عَالِم to make عَالِمَة (silent Check; tap to hear it). The prompt names
-    //    the new ending first: the م takes a fatha (the row already shows مَ), then the soft a of ة.
+    // 8. Analogy Mirror: place ة at the end of عَالِم to make عَالِمَة (silent Check; tap to hear it). One action line
+    //    (QA-66); the right-answer line names the fatha the م takes (the row already shows مَ).
     {
       kind: "analogy_mirror",
       from: "alim",
       wordId: "alima_f",
       insert: "ta_marbuta",
       tapToPlayOnly: true,
-      note: "Place one letter to make the word for a female scholar. {mim|Mim} takes a {fatha} here, so the word ends in a soft a.",
+      note: "Place one letter to make the word for a female scholar.",
       hint: "Try the gap on the far left.",
-      onCorrect: "Here, adding {tamarbuta} tells us the scholar is a woman: {wordref:alim} becomes {wordref:alima_f}.",
+      onCorrect: "With {tamarbuta} on the end and a {fatha} on {mim}, {wordref:alim} becomes {wordref:alima_f}, a female scholar.",
     },
     // 9. Sound and sight: عَالِم against عَالِمَة, the quiet a at the end (Arabic only until Check).
     {
@@ -109,7 +114,7 @@ export const L3_2: LessonManifest = {
       tapToPlayOnly: true,
       note: "Which word did you hear? Listen to the very end.",
       hint: "Listen for the extra a after the m.",
-      onCorrect: "That soft a at the end of {wordref:alima_f} is {tamarbuta}.",
+      onCorrect: "That -a ending on {wordref:alima_f} is {tamarbuta}.",
     },
     // 10. Blind payoff: the four new words against their Chapter 1 and 2 partners without ة.
     {
@@ -120,11 +125,11 @@ export const L3_2: LessonManifest = {
       note: "Which word did you hear?",
       roundHints: {
         madrasa: "Listen for the dr in madrasa.",
-        maktaba: "Listen for maktab with a soft a added to the end of the word: maktaba.",
-        katiba: "Listen for the long ā after the k and a soft a at the end of the word: kātiba.",
-        alima_f: "Listen for the deep throat sound at the start and a soft a at the end of the word: ʿālima.",
+        maktaba: "Listen for maktab with an -a ending: maktaba.",
+        katiba: "Listen for the long ā after the k and an -a ending: kātiba.",
+        alima_f: "Listen for the deep throat sound at the start and an -a ending: ʿālima.",
       },
-      onCorrect: "Nice ear!",
+      onCorrect: "Got it.",
     },
     // 11. Phrase payoff: العَالِمَة مَعَ الكَاتِب. It introduces مَعَ, which the L3-P story reads.
     {

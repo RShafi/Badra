@@ -19,7 +19,7 @@ import { ROOT_ENTITIES } from "@/data/entities/roots";
 import { MARK_DISPLAY, SUKUN_DISPLAY, VOWEL_PAIRS, vowelPairConcepts, type ShortMarkId, type VowelPairId } from "@/data/entities/vowels";
 import { definiteForm, lexId, type LexRef } from "@/data/entities/lexicon";
 import { definiteAudioKey } from "@/data/audioManifest";
-import { LESSON_MANIFESTS, type CompareWith, type EarContrastLabels, type FamilyExtras, type FamilyStack, type LessonManifest, type LetterFormId, type StepSpec, type StepText, type VowelCalloutSpec } from "@/data/lessons";
+import { LESSON_MANIFESTS, type CompareWith, type EarContrastLabels, type FamilyExtras, type FamilyStack, type LessonManifest, type LetterFormId, type SoundPoint, type StepSpec, type StepText, type VowelCalloutSpec } from "@/data/lessons";
 import { LESSONS, LESSONS_BY_ID, PLACEMENT_GATE, dotFamilyOf, type DotConfig, type DotFamilyId, type LessonNode } from "@/data/mvpCurriculum";
 import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_IDS, GLUE_WORDS, PATTERNS, ROOTS, WORD_IDS, WORDS, isPatternRole } from "@/data/mvpLexicon";
 import { MASTERY_UI, PROMPT_TEMPLATES as P, TEACH_TEMPLATES as T } from "@/data/promptTemplates";
@@ -90,7 +90,17 @@ export type TeachCard =
    * The sun-letter `الـ` blend in `wordId`'s phrase token. `contrastWith`: instead of the phrase, a strip of two
    * tap-to-hear definite forms (the clear-l word, then this one), labeled `translit · label` (`contrastLabels`).
    */
-  | { topic: "sun_letter"; wordId: WordId; tokenIndex: number; contrastWith?: WordId; contrastLabels?: EarContrastLabels };
+  | {
+      topic: "sun_letter";
+      wordId: WordId;
+      tokenIndex: number;
+      contrastWith?: WordId;
+      contrastLabels?: EarContrastLabels;
+      eyebrow?: string;
+      title?: CopyLine;
+      fromBare?: true;
+      points?: readonly SoundPoint[];
+    };
 
 /** A teach card's resolved copy (templates, or the manifest's `note` as the body). */
 export interface TeachText {
@@ -572,7 +582,9 @@ export function teachText(card: TeachCard, note?: CopyLine, footnote?: CopyLine)
     case "article":
       return text({ ...T.article, title: fillTemplate(T.article.title, { article: "{article}" }), body: fillTemplate(T.article.body, { article: "{article}" }) });
     case "sun_letter":
-      return text(T.sun_letter);
+      // Labeled sound points replace the template body, which would repeat them with another word as its example.
+      if (card.points) return { eyebrow: card.eyebrow ?? T.sun_letter.eyebrow, title: card.title ?? T.sun_letter.title, ...(note ? { body: note } : {}), ...(footnote ? { footnote } : {}) };
+      return text({ ...T.sun_letter, ...(card.eyebrow ? { eyebrow: card.eyebrow } : {}), ...(card.title ? { title: card.title } : {}) });
   }
 }
 
@@ -1107,7 +1119,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         id: `${seed}:story:preview`,
         eyebrow: T.preview.eyebrow,
         copy: spec.note ?? fillTemplate(P.preview_words, { words }),
-        display: { type: "words", wordIds: spec.words },
+        display: { type: "words", wordIds: spec.words, ...(spec.allNew ? { hideGloss: spec.words } : {}) },
         teaches: [...spec.words.map((id) => `word:${id}`), ...(spec.introducesRoot ? [`root:${spec.introducesRoot}`] : [])],
       });
     }
@@ -1202,6 +1214,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         need(!isSunLetterArticle(definiteForm(spec.contrastWith)!) ? true : null, `teach_sun_letter: ${spec.contrastWith}'s definite form is a blend too`);
       }
       if (spec.contrastLabels) need(spec.contrastWith ? true : null, "teach_sun_letter: contrastLabels need contrastWith");
+      if (spec.fromBare) need(!spec.contrastWith && definiteAudioKey(spec.wordId) ? true : null, "teach_sun_letter: fromBare needs a definite clip and no contrastWith");
       return t.teach(
         {
           topic: "sun_letter",
@@ -1209,6 +1222,10 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
           tokenIndex,
           ...(spec.contrastWith ? { contrastWith: spec.contrastWith } : {}),
           ...(spec.contrastLabels ? { contrastLabels: spec.contrastLabels } : {}),
+          ...(spec.eyebrow ? { eyebrow: spec.eyebrow } : {}),
+          ...(spec.title ? { title: spec.title } : {}),
+          ...(spec.fromBare ? { fromBare: true as const } : {}),
+          ...(spec.points ? { points: spec.points } : {}),
         },
         spec.note,
         spec.footnote,
@@ -1543,7 +1560,7 @@ function withoutPreviewSpoilers(steps: LessonStep[]): LessonStep[] {
   return steps.map((step, i) => {
     if (step.kind !== "story" || step.display.type !== "words") return step;
     const later = wordsDeducedAfter(steps, i);
-    const hideGloss = step.display.wordIds.filter((id) => later.has(id));
+    const hideGloss = step.display.wordIds.filter((id) => later.has(id) || step.display.type === "words" && step.display.hideGloss?.includes(id));
     return hideGloss.length > 0 ? { ...step, display: { ...step.display, hideGloss } } : step;
   });
 }
