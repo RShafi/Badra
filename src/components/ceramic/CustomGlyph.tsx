@@ -4,7 +4,7 @@ export type GlyphName =
   | "home"
   | "learn"
   | "roots"
-  | "battle"
+  | "vault"
   | "ink"
   | "seed"
   | "speaker"
@@ -13,6 +13,7 @@ export type GlyphName =
   | "check"
   | "bolt"
   | "arrowRight"
+  | "close"
   | "settings";
 
 /** Single-color 24×24 line glyphs. Every path is stroked with currentColor at 1.75px. */
@@ -31,13 +32,11 @@ const PATHS: Record<GlyphName, string[]> = {
     "M12 14.5l-3.25 3.75",
     "M12 14.5l3.25 3.75",
   ],
-  battle: [
-    "M5 5l10 10",
-    "M13 17l4-4",
-    "M15 15l3.5 3.5",
-    "M19 5 9 15",
-    "M7 13l4 4",
-    "M9 15l-3.5 3.5",
+  vault: [
+    "M6 20.5V10a6 6 0 0 1 12 0v10.5",
+    "M3.75 20.5h16.5",
+    "M12 12.25a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z",
+    "M12 15.25v2.5",
   ],
   ink: ["M12 3.5c3.1 4.1 5.5 7.15 5.5 10.25a5.5 5.5 0 0 1-11 0C6.5 10.65 8.9 7.6 12 3.5Z", "M9.5 14.25a2.5 2.5 0 0 0 2.5 2.5"],
   seed: [
@@ -54,6 +53,7 @@ const PATHS: Record<GlyphName, string[]> = {
   check: ["M5 12.5l4.5 4.5L19 7.5"],
   bolt: ["M13.25 3 5.5 13.5H12l-1.25 7.5 7.75-10.5H12Z"],
   arrowRight: ["M4.5 12h15", "M13.5 6l6 6-6 6"],
+  close: ["M6.5 6.5l11 11", "M17.5 6.5l-11 11"],
   settings: [
     "M4 7h9",
     "M17 7h3",

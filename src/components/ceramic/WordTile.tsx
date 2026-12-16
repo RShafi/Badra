@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
-import { markRootLetters } from "@/engine/arabicUtils";
+import { wordClusterRoles } from "@/data/entities/patterns";
 import { cn } from "@/lib/cn";
-import { ArabicText } from "./ArabicText";
+import { ArabicRoles, ArabicText } from "./ArabicText";
 import { ceramicPressClasses } from "./CeramicButton";
 import { CustomGlyph } from "./CustomGlyph";
 
@@ -26,6 +26,8 @@ type OneStarProps = BaseProps & {
   voweled: string;
   rootLetters?: readonly string[];
   english: string;
+  /** Hide the English gloss (audio-first checks, where English would give the answer away). */
+  showGloss?: boolean;
 };
 
 /** 2★ Glazed: partial vowels, zero English. */
@@ -45,9 +47,9 @@ type ThreeStarProps = BaseProps & {
 export type WordTileProps = OneStarProps | TwoStarProps | ThreeStarProps;
 
 const STATE_BG: Record<TileState, string> = {
-  idle: "bg-surface-elevated",
-  correct: "bg-[color-mix(in_srgb,var(--learn)_14%,var(--surface-elevated))]",
-  wrong: "bg-[color-mix(in_srgb,var(--error)_14%,var(--surface-elevated))]",
+  idle: "border-line2 bg-sec shadow-[var(--sec-sh)] hover:bg-surface-hover",
+  correct: "border-ink bg-surface-hover",
+  wrong: "border-error bg-[color-mix(in_srgb,var(--error)_12%,transparent)]",
 };
 
 const WORD_SIZE = { md: "text-[30px]", lg: "text-[40px]" } as const;
@@ -65,16 +67,13 @@ function StarBadge({ stars }: { stars: 1 | 2 | 3 }) {
 function TileWord(props: WordTileProps) {
   const size = WORD_SIZE[props.size ?? "md"];
   if (props.stars === 1) {
-    const letters = props.rootLetters ? markRootLetters(props.voweled, props.rootLetters) : null;
+    if (props.rootLetters) {
+      // Root letters in gold via the shared role rule; color only, so the word stays one cursive run in WebKit.
+      return <ArabicRoles roles={wordClusterRoles(props.voweled, props.rootLetters)} className={cn(size, "text-ink")} />;
+    }
     return (
       <ArabicText variant="calligraphy" className={cn(size, "text-ink")}>
-        {letters
-          ? letters.map((letter, i) => (
-              <span key={i} className={letter.isRoot ? "text-learn" : undefined}>
-                {letter.text}
-              </span>
-            ))
-          : props.voweled}
+        {props.voweled}
       </ArabicText>
     );
   }
@@ -93,7 +92,7 @@ function TileWord(props: WordTileProps) {
 }
 
 /**
- * Interactive ceramic Arabic word tile. One of only two components allowed the ink press-lip.
+ * Interactive Arabic word tile on the flat satin press (no bottom lip, a scale(0.98) spring).
  * Root highlighting is color-only so cursive joining is never broken.
  */
 export function WordTile(props: WordTileProps) {
@@ -111,7 +110,7 @@ export function WordTile(props: WordTileProps) {
 
   // Strip tile-specific props so they never reach the DOM.
   const domProps = { ...rest } as Record<string, unknown>;
-  for (const key of ["voweled", "partial", "unvoweled", "english", "rootLetters", "contextPhrase", "size"]) {
+  for (const key of ["voweled", "partial", "unvoweled", "english", "rootLetters", "contextPhrase", "size", "showGloss"]) {
     delete domProps[key];
   }
 
@@ -123,19 +122,19 @@ export function WordTile(props: WordTileProps) {
       disabled={disabled}
       aria-pressed={selected}
       className={cn(
-        "relative flex min-h-24 min-w-28 flex-col items-center justify-center gap-0.5 rounded-2xl px-4 pb-3 text-ink",
-        hasBadges ? "pt-7" : "pt-3",
+        "relative flex min-h-24 min-w-28 flex-col items-center justify-center gap-0.5 rounded-2xl px-3 pt-2 pb-3 text-ink",
         ceramicPressClasses,
         STATE_BG[state],
-        selected && "translate-y-[2px] bg-surface shadow-[0_1px_0_var(--ink)]",
-        "disabled:cursor-not-allowed disabled:opacity-55 disabled:active:translate-y-0 disabled:active:shadow-[0_3px_0_var(--ink)]",
+        selected && "border-ink bg-surface-hover",
+        "disabled:cursor-not-allowed disabled:opacity-55 disabled:active:scale-100",
         className,
       )}
       {...(domProps as Omit<ComponentProps<"button">, "type">)}
     >
       {hasBadges ? (
-        <span className="absolute inset-x-2.5 top-2 flex items-center justify-between gap-2 text-[11px] font-semibold text-ink-muted">
-          <span className="flex items-center gap-1.5">
+        // In normal flow (not absolute) so a long role label can never overlap the word or its harakat.
+        <span className="flex w-full items-center justify-between gap-3 text-[11px] font-semibold text-ink-muted">
+          <span className="flex items-center gap-1.5 whitespace-nowrap">
             {roleLabel ? <span>{roleLabel}</span> : null}
             {level !== undefined ? <span className="text-ink">Lv {level}</span> : null}
           </span>
@@ -145,7 +144,7 @@ export function WordTile(props: WordTileProps) {
 
       <TileWord {...props} />
 
-      {props.stars === 1 ? (
+      {props.stars === 1 && props.showGloss !== false ? (
         <span className="text-sm font-semibold text-ink-muted">{props.english}</span>
       ) : null}
       {props.stars === 3 ? (
