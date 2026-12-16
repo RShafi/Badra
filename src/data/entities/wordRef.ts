@@ -16,6 +16,7 @@ import { WORDS } from "../mvpLexicon";
 import type { WordId } from "../types";
 import { letterByGlyph } from "./letters";
 import { PATTERN_ENTITIES, wordLetterRoles } from "./patterns";
+import { UI_COPY } from "../uiCopy";
 
 const FATHA = "َ";
 const DAMMA = "ُ";
@@ -96,9 +97,26 @@ export function wordLetterStrip(wordId: WordId): StripLetter[] {
 }
 
 /**
+ * The letters a definite or وَ-joined form writes in front of the word (a pure split of that vetted form), in
+ * neutral ink (`prefix`), so the strip spells what the popover says: ا ل before المَكْتَبَة (al-maktaba), the same
+ * ا ل with a silent ل before الدَّارِس (ad-dāris), and و ا ل before الكَاتِب in وَالكَاتِب (wa-l-kātib, a silent ا).
+ */
+export function prefixLetterStrip(form: string, wordId: WordId): StripLetter[] {
+  const clusters = letterClusters(form);
+  const head = clusters.slice(0, clusters.length - letterClusters(WORDS[wordId].voweled).length);
+  const joinedToWa = head[0]?.base === "و";
+  const sun = isSunLetterArticle(clusters.slice(joinedToWa ? 1 : 0).map((c) => c.text).join(""));
+  return head.map((c) => {
+    const silent = (c.base === "ل" && sun) || (c.base === "ا" && joinedToWa);
+    return { glyph: c.base, label: silent ? UI_COPY.common.silentLetter : c.base === "ا" ? "a" : latinOf(c.base), role: "prefix" };
+  });
+}
+
+/**
  * Which written form a word popover stands for: the bare word (`{wordref:id}`), its definite form (`{definiteref:id}`,
  * الدَّارِس) or its form joined to a proclitic وَ (`{waref:id}`, وَالكَاتِب). The popover keeps that form's sound,
- * transliteration and meaning (`ad-dāris`, "the learner"); its letter strip is the word's own letters.
+ * transliteration and meaning (`ad-dāris`, "the learner"); its letter strip is the word's own letters, after the
+ * letters the form adds in front (`prefixLetterStrip`).
  */
 export type WordRefForm = "bare" | "definite" | "wa";
 
@@ -159,7 +177,13 @@ export function wordRefInfo(wordId: WordId, gloss?: string, form: WordRefForm = 
   const definiteKey = definiteAudioKey(wordId);
   const definiteInfo =
     definite && definiteKey
-      ? { voweled: definite, transliteration: definiteTransliteration(wordId) ?? base.transliteration, meaning: `the ${bareMeaning(meaning)}`, audioKey: definiteKey }
+      ? {
+          voweled: definite,
+          transliteration: definiteTransliteration(wordId) ?? base.transliteration,
+          meaning: `the ${bareMeaning(meaning)}`,
+          audioKey: definiteKey,
+          letters: [...prefixLetterStrip(definite, wordId), ...base.letters],
+        }
       : null;
   if (form === "definite") return definiteInfo ? { ...base, ...definiteInfo } : base;
   if (form === "wa") {
@@ -174,6 +198,7 @@ export function wordRefInfo(wordId: WordId, gloss?: string, form: WordRefForm = 
       transliteration: withArticle ? `wa-${inner.transliteration.slice(1)}` : `wa-${inner.transliteration}`,
       meaning: `and ${inner.meaning}`,
       audioKey: joinedAudioKey(joined) ?? inner.audioKey,
+      letters: [...prefixLetterStrip(joined, wordId), ...base.letters],
     };
   }
   return base;

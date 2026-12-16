@@ -867,6 +867,8 @@ export function Decode({ step, onComplete }: ExerciseProps<Step<"decode"> | Step
   const rootLetters = guess && !compareWith && word.rootId ? ROOTS[word.rootId].letters : null;
   // `plainUntilCheck`: the new word stays ink until Check, then shows its root and pattern colors.
   const plain = step.kind === "decode" && step.plainUntilCheck === true && !ex.checked;
+  // The new word reads "New word" until Check, then its real meaning: the right choice, or its own first gloss.
+  const answered = choices ? copyText(choices[step.correctIndex]) : firstGloss(step.wordId);
   return (
     <div className="flex flex-col gap-5" data-qa={step.kind}>
       <ExercisePrompt eyebrow={guess ? LESSON_UI.justAGuess : UI_COPY.decode.figureItOut} title={promptTitle(step.copy, UI_COPY.decode.whatMeans)} />
@@ -880,7 +882,7 @@ export function Decode({ step, onComplete }: ExerciseProps<Step<"decode"> | Step
           {/* The key labels the colored words above it, right under them. */}
           <PatternLegend showRoot />
           <CustomGlyph name="arrowRight" size={20} className="rotate-90 text-ink-muted" />
-          <PatternWord wordId={step.wordId} caption={LESSON_UI.newWord} showRoot plain={plain} />
+          <PatternWord wordId={step.wordId} caption={ex.checked ? answered : LESSON_UI.newWord} showRoot plain={plain} />
         </div>
       ) : (
         <div className="flex justify-center">

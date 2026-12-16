@@ -50,7 +50,7 @@ export const L3_5: LessonManifest = {
       answer: "Outside",
       fixedOrder: true,
       note: "What does {word:kharij} mean? Compare {wordref:dakhil} and {wordref:jalis}, which use the same {pattern}.",
-      hint: "Look at the {alif} right after the first {root} letter. {wordref:dakhil} is the one who has gone in; this word is its opposite.",
+      hint: "Look at the {alif} right after the first {root} letter. {wordref:dakhil} means inside. This word means the opposite.",
       onCorrect: "{wordref:kharij} names the one who has gone out, so it means outside: the opposite of {wordref:dakhil}.",
     },
     // 5. Analogy Mirror: place the ا in خَرَجَ to make خَارِج (silent Check; tap to hear it). The copy names both

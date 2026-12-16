@@ -111,6 +111,8 @@ export const UI_COPY = {
     wordPattern: "Word pattern",
     patternCaption: "{{category}} pattern",
     root: "root",
+    /** A word popover's letter strip: the sound label under a letter that is written but not said (the ل of الدَّارِس). */
+    silentLetter: "silent",
   },
   /** The lesson frame: header, dock, exit sheet, Dev step jumper and the completion screen. */
   runner: {
@@ -184,10 +186,13 @@ export const UI_COPY = {
     body: "Pick how many dots the letter has and where they sit.",
     choices: "Dot choices",
     glyphBefore: "Base shape",
-    glyphPicked: "Your dots on the base shape",
+    glyphPicked: "The picked dots on the base shape",
     glyphAfter: "The right letter",
     theLetter: "the letter {{name}}",
-    madeLetter: "Your dots made",
+    /** A wrong pick that makes another letter of the family: what those dots make, by the letter's name. */
+    madeNone: "With no dots, you get {{name}}.",
+    madeOne: "{{dots}} makes {{name}}.",
+    madeMany: "{{dots}} make {{name}}.",
     noLetter: "{{dots}} on this shape don't make an Arabic letter.",
     inWord: "In",
     /** Each dot choice, by zone and count. */

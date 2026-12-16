@@ -1238,13 +1238,15 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
     case "pattern_intro": {
       const p = PATTERN_ENTITIES[spec.pattern];
       const rootId = spec.wordIds.map((id) => WORDS[id].rootId).find((r): r is RootId => Boolean(r)) ?? null;
-      // A pattern note compares words from several roots: it needs each of them, and its note is the heading.
+      // A pattern note compares words from several roots: it needs each of them. Its `prompt` (tap to hear) is the
+      // heading and its note the supporting line under it; without a prompt the note is the heading. The words on the
+      // cards already show the pattern, so a compare card has no eyebrow unless the manifest gives one.
       const roots = spec.compare ? [...new Set(spec.wordIds.map((id) => WORDS[id].rootId).filter((r): r is RootId => Boolean(r)))] : rootId ? [rootId] : [];
       return t.add({
         kind: "story",
         id: `${seed}:pattern:${spec.pattern}${spec.compare ? `:${spec.wordIds.join("-")}` : ""}`,
-        eyebrow: spec.eyebrow ?? T.pattern.eyebrow,
-        ...(spec.compare ? {} : { title: fillTemplate(T.pattern.title, { category: p.categoryLabel.toLowerCase() }) }),
+        eyebrow: spec.eyebrow ?? (spec.compare ? "" : T.pattern.eyebrow),
+        ...(spec.compare ? (spec.prompt ? { title: spec.prompt } : {}) : { title: fillTemplate(T.pattern.title, { category: p.categoryLabel.toLowerCase() }) }),
         copy: spec.note ?? `${p.plainRule} ${p.englishBridge}`,
         display: { type: "pattern", pattern: spec.pattern, wordIds: spec.wordIds, rootId, ...(spec.compare ? { compare: true as const } : {}), ...(spec.compareGloss ? { compareGloss: spec.compareGloss } : {}) },
         teaches: [`pattern:${spec.pattern}`, ...spec.wordIds.filter((id) => WORDS[id].pattern === spec.pattern).map((id) => `word:${id}`)],

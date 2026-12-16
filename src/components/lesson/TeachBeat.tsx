@@ -34,6 +34,7 @@ export function TeachFrame({
   onContinue,
   continueLabel = UI_COPY.common.continue,
   compact = false,
+  tight = false,
   children,
 }: {
   eyebrow: string;
@@ -43,13 +44,15 @@ export function TeachFrame({
   continueLabel?: string;
   /** A tighter heading on a phone (17px), for steps whose own card needs the room (a phrase card). */
   compact?: boolean;
+  /** Tighter gaps, for a tall teach card that must fit above the dock (a hard letter with its ear contrast). */
+  tight?: boolean;
   children: ReactNode;
 }) {
   useLessonKeys({ onEnter: onContinue });
   return (
-    <div className="flex flex-col gap-5" data-qa="teach">
+    <div className={cn("flex flex-col", tight ? "gap-3" : "gap-5")} data-qa="teach">
       <div className="flex flex-col gap-1 text-center">
-        <p className="text-sm font-semibold text-ink-muted">{eyebrow}</p>
+        {eyebrow ? <p className="text-sm font-semibold text-ink-muted">{eyebrow}</p> : null}
         <h2 className={cn("leading-snug font-extrabold text-ink lg:text-2xl", compact ? "text-[17px] sm:text-xl" : "text-xl")}>{title}</h2>
         {body ? <div className={cn("text-ink-muted", compact ? "text-[13px] lg:text-[15px]" : "mt-1 text-[15px]")}>{body}</div> : null}
       </div>
@@ -67,10 +70,10 @@ export function TeachFrame({
 }
 
 /** A teach card's frame, with its resolved copy (templates or the manifest note). */
-function CardFrame({ text, onContinue, children, qa }: { text: TeachText; onContinue: () => void; children: ReactNode; qa?: string }) {
+function CardFrame({ text, onContinue, children, qa, tight = false }: { text: TeachText; onContinue: () => void; children: ReactNode; qa?: string; tight?: boolean }) {
   return (
-    <TeachFrame eyebrow={text.eyebrow} title={<CopyText line={text.title} />} body={text.body ? <CopyText line={text.body} className="block leading-relaxed text-ink" /> : undefined} onContinue={onContinue}>
-      <div className="flex flex-col gap-4" data-qa={qa}>
+    <TeachFrame eyebrow={text.eyebrow} title={<CopyText line={text.title} />} body={text.body ? <CopyText line={text.body} className="block leading-relaxed text-ink" /> : undefined} onContinue={onContinue} tight={tight}>
+      <div className={cn("flex flex-col", tight ? "gap-2.5" : "gap-4")} data-qa={qa}>
         {children}
       </div>
     </TeachFrame>
@@ -108,7 +111,7 @@ function MarkedWord({ wordId, mark, className }: { wordId: WordId; mark: (base: 
 /* ---------- Topics ---------- */
 
 /** Start / Middle / End strip for a letter whose shape changes in a word (ZWJ-built, no added letters). */
-function FormsStrip({ letter, only }: { letter: string; only?: readonly LetterFormId[] }) {
+function FormsStrip({ letter, only, compact = false }: { letter: string; only?: readonly LetterFormId[]; compact?: boolean }) {
   const forms = letterForms(letter);
   const all: Array<[LetterFormId, string, string]> = [
     ["start", LESSON_UI.formStart, forms.start],
@@ -120,8 +123,9 @@ function FormsStrip({ letter, only }: { letter: string; only?: readonly LetterFo
     <div dir="rtl" className={cn("flex", only ? "gap-2" : "gap-1.5")} aria-label={uiText(UI_COPY.teach.formsList, { forms: cells.map(([label]) => label).join(", ") })} data-qa="forms-strip">
       {cells.map(([label, form]) => (
         // A card's own picked shapes (`only`) are its teaching point, so they get larger cells.
-        <span key={label} className={cn("flex flex-col items-center rounded-lg border border-divider bg-surface", only ? "w-20 py-1.5" : "w-12 py-1")}>
-          <ArabicText variant="calligraphy" className={cn("text-ink", only ? "text-[40px]" : "text-[26px]")}>
+        // `compact`: a little smaller on a phone, in a tall card that must fit above the dock.
+        <span key={label} className={cn("flex flex-col items-center rounded-lg border border-divider bg-surface", only ? (compact ? "w-20 py-1 sm:py-1.5" : "w-20 py-1.5") : "w-12 py-1")}>
+          <ArabicText variant="calligraphy" className={cn("text-ink", only ? (compact ? "text-[32px] sm:text-[40px]" : "text-[40px]") : "text-[26px]")}>
             {form}
           </ArabicText>
           <span className={cn("font-semibold text-ink-muted", only ? "text-xs" : "text-[10px]")} dir="ltr">
@@ -217,7 +221,8 @@ function LettersCard({
 }) {
   const family = dots ? DOT_FAMILIES.find((f) => f.id === dots) : undefined;
   return (
-    <CardFrame text={text} onContinue={onContinue} qa="letters-card">
+    // With an ear contrast the card is tall: it tightens on a phone so both contrast buttons sit above the dock.
+    <CardFrame text={text} onContinue={onContinue} qa="letters-card" tight={Boolean(contrast)}>
       {family && familyRow ? (
         // The whole family on one shape, first member on the right as Arabic reads: each letter and where its dots go.
         // No header (the heading above names the family). Equal columns keep the middle letter dead center, and every
@@ -256,7 +261,8 @@ function LettersCard({
           family && !cardNotes?.[l] ? (
             <DotLetterCard key={l} letter={l} />
           ) : (
-            <LetterPlate key={l} letter={l} note={cardNotes?.[l]} isolatedOnly={isolatedOnly} forms={cardForms?.[l]} showDots={Boolean(family)} />
+            // The family row above already says where each letter's dots go, so the card doesn't repeat it.
+            <LetterPlate key={l} letter={l} note={cardNotes?.[l]} isolatedOnly={isolatedOnly} forms={cardForms?.[l]} showDots={Boolean(family) && !familyRow} compact={Boolean(contrast)} />
           ),
         )}
       </div>
@@ -275,12 +281,12 @@ function LettersCard({
 }
 
 /** The letter itself as a ceramic tap-to-hear button (its isolated clip), or plain when it has no clip. */
-function LetterButton({ letter, className }: { letter: string; className?: string }) {
+function LetterButton({ letter, className, compact = false }: { letter: string; className?: string; compact?: boolean }) {
   const entity = letterByGlyph(letter);
   const key = letterAudioKey(letter);
   const glyph = (
     // Neutral ink: a letter on its own carries no root or pattern role (green means pattern).
-    <ArabicText variant="calligraphy" className="text-[48px] text-ink">
+    <ArabicText variant="calligraphy" className={cn("text-ink", compact ? "text-[42px] sm:text-[48px]" : "text-[48px]")}>
       {letter}
     </ArabicText>
   );
@@ -328,11 +334,14 @@ function LetterPlate({
   isolatedOnly,
   forms,
   showDots,
+  compact = false,
 }: {
   letter: string;
   note?: CopyLine;
   isolatedOnly?: boolean;
   forms?: readonly LetterFormId[];
+  /** Slightly smaller letter and shapes on a phone, in a tall card that must fit above the dock. */
+  compact?: boolean;
   /** A dot-family card: a muted line under the header says where this letter's dots go. */
   showDots?: boolean;
 }) {
@@ -340,7 +349,7 @@ function LetterPlate({
   return (
     <SurfacePlate tone="elevated" padding="sm" className="flex flex-col gap-2 px-4" data-letter={letter} data-qa="letter-card">
       <div className="flex items-center gap-4">
-        <LetterButton letter={letter} className="w-20 shrink-0" />
+        <LetterButton letter={letter} className="w-20 shrink-0" compact={compact} />
         <div className="min-w-0 flex-1 text-[15px]">
           <p className="font-extrabold text-ink" data-qa="letter-card-label">
             {entity ? `${entity.name} · ${letterCardLabel(entity)}` : null}
@@ -365,7 +374,7 @@ function LetterPlate({
       {forms ? (
         <div className="mt-auto flex flex-col items-center gap-1.5 border-t border-line pt-2.5" data-qa="letter-shapes" data-letter={letter}>
           {entity?.finalOnly ? <p className="text-xs font-bold text-ink-muted">{LESSON_UI.atWordEnd}</p> : null}
-          <FormsStrip letter={letter} only={forms} />
+          <FormsStrip letter={letter} only={forms} compact={compact} />
         </div>
       ) : entity?.isShapeShifter && !isolatedOnly ? (
         <FormsStrip letter={letter} />
@@ -408,7 +417,7 @@ function EarContrast({ contrast, note, labels }: { contrast: EarContrastLetter; 
           >
             <span className="flex items-center gap-1.5">
               <CustomGlyph name="speaker" size={16} className="text-ink-muted" />
-              <ArabicText className="text-[34px] text-ink">{side.text}</ArabicText>
+              <ArabicText className="text-[30px] text-ink sm:text-[34px]">{side.text}</ArabicText>
             </span>
             {label ? (
               <span dir="ltr" className="flex items-baseline justify-center gap-x-1 text-center text-xs font-semibold whitespace-nowrap text-ink-muted" data-qa="contrast-label">

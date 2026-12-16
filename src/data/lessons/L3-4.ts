@@ -29,12 +29,13 @@ export const L3_4: LessonManifest = {
       familyRow: true,
       isolatedOnly: true,
       forms: { kha: ["start", "middle"] },
-      note: "Tap {letter:kha} to hear {kha}. It belongs to the same family as {letter:hha} and {letter:jim}.",
+      note: "Tap {letter:kha} to hear {kha}.",
       cards: {
-        kha: "A raspy “kh” made right where you say “k.” Leave a tiny gap at the back of your tongue and breathe steadily through.",
+        kha: "Start to say k, but leave a tiny gap at the back of your tongue. Breathe out through it.",
       },
     },
-    // 3. Spot the middle ـخـ in دَخَلَ (no popover before Check: دَخَلَ is spelled by ear next).
+    // 3. Spot خ in دَخَلَ: د leaves a gap, so خ takes its start shape and joins the ل (no popover before Check: دَخَلَ
+    //    is spelled by ear next).
     {
       kind: "letter_spot",
       wordId: "dakhala",
@@ -42,7 +43,7 @@ export const L3_4: LessonManifest = {
       joinedTiles: true,
       note: "Tap {kha} in {word:dakhala}.",
       hint: "Look in the middle of the word for the {hha} shape with one dot on top.",
-      onCorrect: "In {wordref:dakhala}, {kha} sits in the middle, joined to the {lam} after it, with its dot on top.",
+      onCorrect: "{dal|Dāl} leaves a gap, so {kha} uses its starting shape and joins the {lam} after it.",
     },
     // 4. Place خ's dot: one dot above (ح has none, ج one below).
     {
@@ -50,7 +51,7 @@ export const L3_4: LessonManifest = {
       wordId: "dakhala",
       letter: "kha",
       note: "Where does the dot go on {kha}?",
-      hint: "{jim|Jīm} has a dot below. {kha|Khāʼ} has a dot above.",
+      hint: "{kha|Khāʼ} has one dot above.",
       onCorrect: "One dot on top makes {kha}.",
     },
     // 5. Build دَخَلَ by ear from its bare letters: sound + meaning only, the spelling shows after the last tile.
@@ -64,15 +65,16 @@ export const L3_4: LessonManifest = {
       hint: "Start on the right with {dal}, then {kha}, then {lam}.",
       onCorrect: "The {root} {root:dkhl} means going in.",
     },
-    // 6. Pattern note: دَاخِل taught directly as "inside", next to جَالِس (same pattern, root letters gold, pattern ا green,
-    //    tap to hear each). Step 7 (sound contrast) and Step 10 (payoff) are its checks.
+    // 6. دَاخِل taught directly as "inside", next to جَالِس (same pattern, root letters gold, pattern ا green, a speaker
+    //    on each card, tap to hear). No eyebrow: the heading says what to tap. Step 7 (sound contrast) and Step 10
+    //    (payoff) are its checks.
     {
       kind: "pattern_intro",
       pattern: "faail",
       wordIds: ["jalis", "dakhil"],
       compare: true,
-      eyebrow: "Pattern note",
-      note: "The same {pattern} that makes {wordref:jalis} also describes where someone is. From {root:dkhl}, that gives {wordref:dakhil}: inside.",
+      prompt: "Tap both words to hear them.",
+      note: "{wordref:dakhil} has the same {pattern} as {wordref:jalis}. Here, it means inside.",
     },
     // 7. Sound and sight: دَخَلَ against دَاخِل (the long ā), Arabic only until Check.
     {
@@ -83,9 +85,10 @@ export const L3_4: LessonManifest = {
       tapToPlayOnly: true,
       note: "Which word did you hear? Listen to the first vowel.",
       hint: "Compare the long ā in {wordref:dakhil} with the short a in {wordref:dakhala}.",
-      onCorrect: "The stretched ā after {dal} comes from {alif}: that was {wordref:dakhil}.",
+      onCorrect: "The {alif} in {wordref:dakhil} makes the first vowel longer.",
     },
-    // 8. Deduction: مَكْتَب and مَجْلِس above مَدْخَل (place pattern); the new word stays ink until Check.
+    // 8. Deduction: مَكْتَب and مَجْلِس above مَدْخَل (place pattern); the new word stays ink and reads "New word" until
+    //    Check, then shows its colors and "An entrance".
     {
       kind: "decode_word",
       wordId: "madkhal",
@@ -96,7 +99,7 @@ export const L3_4: LessonManifest = {
       answer: "An entrance",
       fixedOrder: true,
       note: "What does {word:madkhal} mean?",
-      hint: "Look at the {cluster:madkhal:0} at the front. Just like {wordref:maktab} and {wordref:majlis}, it points to a place: here, the place where you go in.",
+      hint: "Like {wordref:maktab} and {wordref:majlis}, {wordref:madkhal} starts with {cluster:madkhal:0} because it names a place.",
       onCorrect: "{wordref:madkhal} means an entrance.",
     },
     // 9. Root spotter on مَدْخَل: مَـ pattern (green), د خ ل the root (gold).
@@ -104,7 +107,7 @@ export const L3_4: LessonManifest = {
       kind: "root_spot",
       wordId: "madkhal",
       note: "Tap the three {root} letters inside {word:madkhal}.",
-      hint: "Skip the {cluster:madkhal:0} at the beginning. It marks the place {pattern}.",
+      hint: "Skip {cluster:madkhal:0}. It marks the place {pattern}.",
       onCorrect: "The three {root} letters are {root:dkhl}.",
     },
     // 10. Blind payoff: the د-خ-ل words against ج-ل-س and د-ر-س foils (the FSRS signal for all three).
@@ -115,7 +118,7 @@ export const L3_4: LessonManifest = {
       tapToPlayOnly: true,
       note: "Which word did you hear?",
       roundHints: {
-        dakhala: "Listen for three quick beats, da-kha-la.",
+        dakhala: "Listen for the rough kh in the middle of da-kha-la.",
         dakhil: "Listen for the rough kh after dā in dā-khil.",
         madkhal: "Listen for ma- at the start, then d and the rough kh: madkhal.",
       },
@@ -127,7 +130,7 @@ export const L3_4: LessonManifest = {
       kind: "phrase_read",
       wordId: "madkhal",
       prompt: "Tap any word to hear it, right to left.",
-      note: "Arabic puts entrance first in {wordref:madkhal} {definiteref:maktaba}. Only library gets {al}.",
+      note: "Arabic puts entrance first in {wordref:madkhal} {definiteref:maktaba}. In this pair, {al} goes on library.",
     },
     // 12. Wrap-up: the د-خ-ل family as a root-to-family stack.
     {
@@ -138,10 +141,10 @@ export const L3_4: LessonManifest = {
         rows: {
           dakhala: { role: "Action", gloss: "He entered" },
           dakhil: { role: "State", gloss: "Inside" },
-          madkhal: { role: "Place pattern", gloss: "An entrance" },
+          madkhal: { role: "Place", gloss: "An entrance" },
         },
       },
-      note: "You can now read three words from {root:dkhl}. Next, you'll see {letter:kha} and {letter:jim} together in one {root}.",
+      note: "Next, you'll see {letter:kha} and {letter:jim} in one {root}.",
     },
   ],
 };

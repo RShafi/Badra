@@ -25,6 +25,13 @@ export function describeDots(config: DotConfig): string {
   return UI_COPY.dots[`${config.zone}-${config.count}` as `${"above" | "below"}-${1 | 2 | 3}`];
 }
 
+/** What a wrong pick's dots make on this shape, by the letter's name ("With no dots, you get ḥāʼ."). */
+function madeLine(config: DotConfig, name: string): string {
+  if (config.zone === "none" || config.count === 0) return uiText(UI_COPY.dots.madeNone, { name });
+  const dots = describeDots(config).replace(/^./, (c) => c.toUpperCase());
+  return uiText(config.count === 1 ? UI_COPY.dots.madeOne : UI_COPY.dots.madeMany, { dots, name });
+}
+
 /** The dots themselves: small ink circles (UI marks only — the real letter glyph appears on Check). */
 function Dots({ count, tone }: { count: number; tone: string }) {
   return (
@@ -111,6 +118,7 @@ export function DotPlacer({ step, onComplete }: ExerciseProps<Step>) {
   const placed = ex.checked && !ex.correct && placedMember && placedMember.letter !== step.letter ? letterByGlyph(placedMember.letter) : undefined;
   const glyph = ex.checked ? step.letter : (placedMember?.letter ?? family.base);
   const drawn = !ex.checked && current && !placedMember ? current : null;
+  const made = placed && current ? madeLine(current, placed.name) : null;
   const clusters = segmentLetters(word.voweled);
   // The letter's own glossary term stays plain until Check, so its popover can't show the answer.
   const scope = useCopyScope();
@@ -150,11 +158,9 @@ export function DotPlacer({ step, onComplete }: ExerciseProps<Step>) {
             </span>
           ) : null}
         </SurfacePlate>
-        {placed ? (
-          <p className="flex items-center gap-1.5 text-sm text-ink-muted" data-qa="dot-placed">
-            {UI_COPY.dots.madeLetter}
-            <ArabicText className="text-2xl text-error">{placed.glyph}</ArabicText>
-            {placed.name}
+        {made ? (
+          <p className="text-center text-sm text-ink-muted" data-qa="dot-placed">
+            {made}
           </p>
         ) : ex.checked && !ex.correct && current ? (
           <p className="text-center text-sm text-ink-muted" data-qa="dot-placed">

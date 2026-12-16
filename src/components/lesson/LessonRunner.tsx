@@ -183,7 +183,9 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
   useEffect(() => () => stopAudio(), []);
 
   // The feedback sheet slides up over the stage instead of pushing it. When it would cover the end of the step,
-  // a spacer adds room under the step and the page scrolls just enough to show it; the Arabic never jumps.
+  // a spacer adds room under the step and the page scrolls just enough to show it; the Arabic never jumps. The
+  // scroll stops before the step's question (its first heading) would slide under the sticky header: on a phone a
+  // tall step keeps its question readable and lets the sheet cover the bottom of the step instead.
   useEffect(() => {
     if (!feedbackSlot) return;
     const observer = new ResizeObserver(() => {
@@ -200,8 +202,11 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
       if (overlap() <= 0) return;
       room.style.height = `${height}px`;
       requestAnimationFrame(() => {
-        const left = overlap();
-        if (left > 0) window.scrollBy({ top: left, behavior: "smooth" });
+        const headerBottom = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+        const question = stepEl.querySelector("[data-qa=exercise-prompt], h2, h1") ?? stepEl;
+        const room = question.getBoundingClientRect().top - headerBottom - 8;
+        const by = Math.min(overlap(), room);
+        if (by > 0) window.scrollBy({ top: by, behavior: "smooth" });
       });
     });
     observer.observe(feedbackSlot);

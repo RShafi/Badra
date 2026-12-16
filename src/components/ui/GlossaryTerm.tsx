@@ -63,6 +63,23 @@ function GlossaryCard({ termId }: { termId: GlossaryId }) {
   const symbolTone = termId === "root" ? "text-gold-lip" : termId === "pattern" ? "text-learn" : "text-ink";
   // Example words of the root / pattern cards show their letters in the same colors.
   const roleShow: readonly ("root" | "pattern")[] | null = termId === "root" ? ["root"] : termId === "pattern" ? ["root", "pattern"] : null;
+  // A clip of the term itself (a letter, الـ, a glue word) sits beside its heading, never beside an example word it
+  // doesn't say (خ's speaker plays خَ, not خَال). A clip of the example stays in the example row.
+  const ownClip = audioKey && entry.audioOf === "letter" ? audioKey : null;
+  const speaker = (key: string) => (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        void playAudio(key);
+      }}
+      aria-label={entry.audioOf === "letter" ? `Hear ${entry.englishName ?? entry.displayName}` : "Hear the example"}
+      data-qa="glossary-play"
+      className={cn("flex size-9 shrink-0 items-center justify-center rounded-full border border-divider text-ink hover:bg-surface", !ownClip && "ml-auto")}
+    >
+      <CustomGlyph name="speaker" size={18} />
+    </button>
+  );
   return (
     <SurfacePlate tone="elevated" padding="sm" className="flex flex-col gap-1.5 text-sm leading-snug font-normal text-ink normal-case">
       <span className="flex items-center justify-between gap-3">
@@ -71,11 +88,14 @@ function GlossaryCard({ termId }: { termId: GlossaryId }) {
         ) : (
           <span className="text-[15px] font-extrabold first-letter:uppercase">{entry.displayName}</span>
         )}
-        {entry.arabicSymbol ? (
-          <span data-qa="glossary-symbol" data-tone={symbolTone}>
-            <ArabicText className={cn("text-[30px]", symbolTone)}>{entry.arabicSymbol}</ArabicText>
-          </span>
-        ) : null}
+        <span className="flex items-center gap-2">
+          {entry.arabicSymbol ? (
+            <span data-qa="glossary-symbol" data-tone={symbolTone}>
+              <ArabicText className={cn("text-[30px]", symbolTone)}>{entry.arabicSymbol}</ArabicText>
+            </span>
+          ) : null}
+          {ownClip ? speaker(ownClip) : null}
+        </span>
       </span>
       <span data-qa="glossary-def">
         {resolveCopy(entry.shortDef).map((part, i) =>
@@ -88,7 +108,7 @@ function GlossaryCard({ termId }: { termId: GlossaryId }) {
           ),
         )}
       </span>
-      <span className={cn("flex flex-wrap items-center gap-x-2 border-t border-divider pt-1.5 text-ink-muted", example.arabic.length === 0 && !audioKey && "hidden")} data-qa="glossary-example">
+      <span className={cn("flex flex-wrap items-center gap-x-2 border-t border-divider pt-1.5 text-ink-muted", example.arabic.length === 0 && (!audioKey || ownClip) && "hidden")} data-qa="glossary-example">
         {example.arabic.length > 0 ? <span className="text-xs font-bold">Example</span> : null}
         {example.arabic.map((text, i) => {
           const wordId = example.wordIds?.[i];
@@ -114,20 +134,7 @@ function GlossaryCard({ termId }: { termId: GlossaryId }) {
             {example.caption}
           </span>
         ) : null}
-        {audioKey ? (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              void playAudio(audioKey);
-            }}
-            aria-label={entry.audioOf === "letter" ? `Hear ${entry.englishName ?? entry.displayName}` : "Hear the example"}
-            data-qa="glossary-play"
-            className="ml-auto flex size-9 items-center justify-center rounded-full border border-divider text-ink hover:bg-surface"
-          >
-            <CustomGlyph name="speaker" size={18} />
-          </button>
-        ) : null}
+        {audioKey && !ownClip ? speaker(audioKey) : null}
       </span>
       {termId === "pattern" ? <RoleKey className="justify-start" /> : null}
     </SurfacePlate>

@@ -15,7 +15,7 @@ import type { ChoiceExercise, OptionState } from "./useChoiceExercise";
 /** Prompt plate shared by every exercise. */
 export function ExercisePrompt({ eyebrow, title, children }: { eyebrow: string; title: ReactNode; children?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1 text-center">
+    <div className="flex flex-col gap-1 text-center" data-qa="exercise-prompt">
       <p className="text-sm font-semibold text-ink-muted">{eyebrow}</p>
       <h2 className="text-xl leading-snug font-extrabold text-ink lg:text-2xl">{title}</h2>
       {children ? <div className="mt-1 text-[15px] text-ink-muted">{children}</div> : null}

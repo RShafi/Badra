@@ -285,7 +285,8 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     id: "kha",
     displayName: LETTERS.kha.name,
     arabicSymbol: LETTERS.kha.glyph,
-    shortDef: "A raspy “kh” made right where you say “k.” Leave a tiny gap at the back of your tongue and breathe steadily through. One dot on top.",
+    // The same cue as its L3-4 teach card, then where its dot goes.
+    shortDef: "Start to say k, but leave a tiny gap at the back of your tongue. Breathe out through it. The same shape as {letter:hha}, with one dot above.",
     // The ear-contrast word خَال (uncle), never a lesson's quiz word (دَخَلَ is spelled by ear in L3-4 Beat 5).
     example: { arabic: [EAR_CONTRASTS.kha.hard.text], caption: `${EAR_CONTRASTS.kha.hard.translit} (${EAR_CONTRASTS.kha.hard.meaning})` },
     audioKey: letterIdAudioKey("kha"),
@@ -321,7 +322,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
   {
     id: "fi",
     displayName: GLUE_WORDS.fi.text,
-    englishName: "fi",
+    englishName: "fī",
     arabicSymbol: GLUE_WORDS.fi.text,
     shortDef: "A common glue word meaning 'in' or 'at'.",
     // فِي المَكْتَب is the end of كَاتِب's vetted phrase.

@@ -587,7 +587,7 @@ test("Glossary: 32 entries (marks, the shadda, long-vowel letters, the taught co
     sin: ["س", "Sounds like the s in sun: three small teeth on a curved base. It joins the letter after it.", "دَرْس"],
     tamarbuta: ["ة", "A small loop with two dots on top that only ever ends a word. You say it as a soft a.", "عَالِمَة"],
     jim: ["ج", "Sounds like the j in jam. The same shape as ح, with one dot underneath.", "جَلَسَ"],
-    kha: ["خ", "A raspy “kh” made right where you say “k.” Leave a tiny gap at the back of your tongue and breathe steadily through. One dot on top.", "خَال"],
+    kha: ["خ", "Start to say k, but leave a tiny gap at the back of your tongue. Breathe out through it. The same shape as ح, with one dot above.", "خَال"],
     root: ["ك - ت - ب", "The three core consonants that carry a word family's shared meaning.", "كَتَبَ"],
     pattern: ["فَاعِل", "The vowels and extra letters wrapped around a root to shape its meaning (like person, place, or result).", "كَاتِب"],
     al: ["الـ", "Attached to the front of a noun to mean 'the'.", "البَاب"],
@@ -617,7 +617,7 @@ test("Glossary: 32 entries (marks, the shadda, long-vowel letters, the taught co
   assert.deepEqual(GLOSSARY.root.example.arabic, [WORDS.kataba.voweled, WORDS.kitab.voweled, WORDS.katib.voweled]);
   assert.equal(GLOSSARY.sukun.example.inWord, WORDS.maktab.voweled, "كْ in مَكْتَب");
   assert.deepEqual(GLOSSARY_IDS.map((id) => GLOSSARY[id].example.caption ?? ""), ["ta", "ki", "tu", "mak-tab", "an-nā-ẓir", "bāb", "maktūb", "fī", "bāb", "kataba", "kitāb", "maktab", "fataḥa", "fataḥa", "ʿalam (flag)", "ʿalima (he knew)", "ẓalla (stayed)", "naẓara (he looked)", "naẓara (he looked)", "dars (a lesson)", "dars (a lesson)", "ʿālima (a female scholar)", "jalasa (he sat)", "khāl (uncle)", "", "writer", "the door", "in the office", "this door", "and the writer", "with the writer", "from an exit"]);
-  assert.deepEqual([GLOSSARY.al.englishName, GLOSSARY.fi.englishName, GLOSSARY.hatha.englishName, GLOSSARY.wa.englishName, GLOSSARY.maa.englishName, GLOSSARY.min.englishName], ["al-", "fi", "hatha", "wa", "maʿa", "min"]);
+  assert.deepEqual([GLOSSARY.al.englishName, GLOSSARY.fi.englishName, GLOSSARY.hatha.englishName, GLOSSARY.wa.englishName, GLOSSARY.maa.englishName, GLOSSARY.min.englishName], ["al-", "fī", "hatha", "wa", "maʿa", "min"]);
   assert.deepEqual([GLOSSARY.maa.audioKey, GLOSSARY.min.audioKey], ["glue_maa", "glue_min"], "مَعَ and مِنْ play their own glue-word clips");
   assert.deepEqual([GLOSSARY.wa.audioKey, GLOSSARY.wa.audioOf], ["glue_wa", "letter"], "وَ uses its existing glue-word clip");
   assert.equal(GLOSSARY.wa.example.arabic[0], splitArabicTokens(WORDS.alima.phraseVoweled).slice(2, 4).join(""), "a pure split of عَلِمَ's phrase, وَ written joined");
@@ -2883,7 +2883,8 @@ test("L2-4 Beats 1 / 5 / 8: no deduction spoiler in preview labels, aria-labels,
   assert.match(readFileSync("src/components/lesson/GuidedSteps.tsx", "utf8"), /const english = hideGloss\?\.includes\(id\) \? LESSON_UI\.newWord : w\.english;[\s\S]{0,400}aria-label=\{uiText\(UI_COPY\.common\.hear, \{ what: english \}\)\}/);
   // Beats 5 / 8: the new word is captioned (and so aria-labelled) "New word"; it stays ink until Check.
   const decodeSrc = readFileSync("src/components/lesson/GuidedSteps.tsx", "utf8");
-  assert.match(decodeSrc, /<PatternWord wordId=\{step\.wordId\} caption=\{LESSON_UI\.newWord\} showRoot plain=\{plain\} \/>/);
+  // After Check it shows its real meaning (the right choice), never before.
+  assert.match(decodeSrc, /<PatternWord wordId=\{step\.wordId\} caption=\{ex\.checked \? answered : LESSON_UI\.newWord\} showRoot plain=\{plain\} \/>/);
   // The new word's card is labelled by its caption ("New word"); only known comparison words (lookup) get a popover.
   const patternWordSrc = readFileSync("src/components/lesson/PatternWord.tsx", "utf8");
   assert.match(patternWordSrc, /const label = caption \?\? WORDS\[wordId\]\.english;/);
@@ -3005,7 +3006,7 @@ test("L2-4 QA review: spoiler-safe build hint, one sound per blend label, one sh
   const beat2 = m[1];
   assert.ok(beat2.kind === "teach_letter" && !/\{(start|middle):nun\}/.test(beat2.cards?.nun ?? ""));
   const teachSrc = readFileSync("src/components/lesson/TeachBeat.tsx", "utf8");
-  assert.match(teachSrc, /<LetterPlate key=\{l\} letter=\{l\} note=\{cardNotes\?\.\[l\]\} isolatedOnly=\{isolatedOnly\} forms=\{cardForms\?\.\[l\]\} showDots=\{Boolean\(family\)\} \/>/);
+  assert.match(teachSrc, /<LetterPlate key=\{l\} letter=\{l\} note=\{cardNotes\?\.\[l\]\} isolatedOnly=\{isolatedOnly\} forms=\{cardForms\?\.\[l\]\} showDots=\{Boolean\(family\) && !familyRow\} compact=\{Boolean\(contrast\)\} \/>/);
   assert.doesNotMatch(teachSrc, /LetterShapesStrip/, "no full-width strip under both cards");
   assert.match(teachSrc, /className="mt-auto flex flex-col items-center gap-1\.5 border-t border-line pt-2\.5" data-qa="letter-shapes"/, "centered at the card's foot");
   // Beats 6-7: the l is not heard, only the n is held; one note, no footnote.
@@ -3674,7 +3675,7 @@ test("UI copy: lesson components type no English inline; every label lives in sr
   assert.ok(!/dot-caption[\s\S]{0,200}current \?/.test(readFileSync("src/components/lesson/exercises/DotPlacer.tsx", "utf8")), "no caption under the live preview before Check");
 });
 
-const KHA_CUE = "A raspy “kh” made right where you say “k.” Leave a tiny gap at the back of your tongue and breathe steadily through.";
+const KHA_CUE = "Start to say k, but leave a tiny gap at the back of your tongue. Breathe out through it.";
 
 test("QA-79 L3-4 audit: dot-family card, plain dot prompt, authored feedback replaces the generic line, noun pairs stay together, فِي in / at", () => {
   const steps = LESSON_MANIFESTS["L3-4"].steps;
@@ -3685,7 +3686,7 @@ test("QA-79 L3-4 audit: dot-family card, plain dot prompt, authored feedback rep
   assert.ok(GLOSSARY.kha.shortDef.startsWith(KHA_CUE), "the glossary popover says the same");
   // Step 6 teaches دَاخِل directly (a pattern note next to جَالِس); Steps 7 and 10 check it.
   const note = steps[5];
-  assert.ok(note.kind === "pattern_intro" && note.compare && note.eyebrow === "Pattern note" && note.wordIds.join() === "jalis,dakhil", "Step 6: the pattern note");
+  assert.ok(note.kind === "pattern_intro" && note.compare && note.eyebrow === undefined && note.prompt === "Tap both words to hear them." && note.wordIds.join() === "jalis,dakhil", "Step 6: no eyebrow, a tap-to-hear heading");
   assert.equal(note.kind === "pattern_intro" ? note.compareGloss : undefined, undefined, "Step 6: جَالِس reads its own gloss, Seated");
   assert.equal(WORDS.jalis.english, "Seated");
   // One State arc: L3-3 seated, L3-4 inside (L3-5's outside comes with its audit).
@@ -3697,11 +3698,11 @@ test("QA-79 L3-4 audit: dot-family card, plain dot prompt, authored feedback rep
   assert.deepEqual(wrap33?.kind === "family_compare" ? wrap33.stack?.rows?.jalis : undefined, { role: "State", gloss: "Seated" });
   assert.equal(wordRefInfo("jalis").patternNote?.wordId, "katib");
   assert.equal(wordRefInfo("jalis").patternNote?.after, "to describe a state: seated.");
-  assert.equal(note.note, "The same {pattern} that makes {wordref:jalis} also describes where someone is. From {root:dkhl}, that gives {wordref:dakhil}: inside.");
+  assert.equal(note.note, "{wordref:dakhil} has the same {pattern} as {wordref:jalis}. Here, it means inside.");
   assert.ok(!steps.some((s) => s.kind === "decode_word" && s.wordId === "dakhil"), "no quiz asks for دَاخِل's meaning");
   assert.ok(steps.some((s) => s.kind === "vowel_contrast" && s.wordId === "dakhil") && steps.some((s) => s.kind === "payoff" && (s.words ?? []).includes("dakhil")), "Steps 7 and 10 still check it");
   const compiled = compileLesson("L3-4").steps.find((s) => s.kind === "story" && s.display.type === "pattern");
-  assert.ok(compiled && compiled.kind === "story" && compiled.eyebrow === "Pattern note" && !compiled.title && compiled.display.type === "pattern" && compiled.display.compare, "compiled: no person heading, the note is the heading");
+  assert.ok(compiled && compiled.kind === "story" && compiled.eyebrow === "" && compiled.title === "Tap both words to hear them." && compiled.display.type === "pattern" && compiled.display.compare, "compiled: no eyebrow, the prompt is the heading and the note sits under it");
   assert.equal(WORDS.dakhil.english, "Inside");
   const wrap = steps[11];
   assert.deepEqual(wrap.kind === "family_compare" ? wrap.stack?.rows?.dakhil : undefined, { role: "State", gloss: "Inside" }, "Step 12: State · Inside");
@@ -3732,6 +3733,38 @@ test("QA-79 L3-4 audit: dot-family card, plain dot prompt, authored feedback rep
   assert.equal(glueGloss("fi"), "in");
   // Arabic tokens separated only by spaces read as one right-to-left run.
   assert.match(readFileSync("src/components/ui/GlossaryText.tsx", "utf8"), /dir="rtl" className="\[unicode-bidi:isolate\]" data-qa="arabic-run"/);
+});
+
+test("L3-4 second re-audit: one-line letter heading, start-shape why, no eyebrow on the pattern note, answered decode gloss, article letters in popovers", () => {
+  const steps = LESSON_MANIFESTS["L3-4"].steps;
+  const copy = (i: number) => steps[i] as { note?: string; prompt?: string; hint?: string; onCorrect?: string };
+  assert.equal(copy(1).note, "Tap {letter:kha} to hear {kha}.", "Step 2: one-line heading");
+  assert.equal(copy(2).onCorrect, "{dal|Dāl} leaves a gap, so {kha} uses its starting shape and joins the {lam} after it.", "Step 3: start shape, no middle");
+  assert.equal(copy(3).hint, "{kha|Khāʼ} has one dot above.", "Step 4: no jīm comparison for a dot count no letter has");
+  assert.equal(copy(6).onCorrect, "The {alif} in {wordref:dakhil} makes the first vowel longer.");
+  assert.equal(copy(7).hint, "Like {wordref:maktab} and {wordref:majlis}, {wordref:madkhal} starts with {cluster:madkhal:0} because it names a place.");
+  assert.equal(copy(8).hint, "Skip {cluster:madkhal:0}. It marks the place {pattern}.");
+  const payoff = steps[9];
+  assert.equal(payoff.kind === "payoff" ? payoff.roundHints?.dakhala : "", "Listen for the rough kh in the middle of da-kha-la.");
+  assert.match(copy(10).note ?? "", /In this pair, \{al\} goes on library\.$/);
+  const wrap = steps[11];
+  assert.deepEqual(wrap.kind === "family_compare" ? Object.values(wrap.stack?.rows ?? {}).map((r) => r.role) : [], ["Action", "State", "Place"]);
+  assert.equal(copy(11).note, "Next, you'll see {letter:kha} and {letter:jim} in one {root}.");
+  assert.match(LESSON_MANIFESTS["L3-5"].steps.map((s) => (s as { hint?: string }).hint ?? "").join("\n"), /\{wordref:dakhil\} means inside\. This word means the opposite\./);
+  // Shared renderers: the dot line shows once (the family row), the dot-placer names what a wrong pick makes.
+  const all = [...Object.values(UI_COPY).flatMap((g) => Object.values(g)), ...Object.values(LESSON_UI)] as string[];
+  assert.ok(!all.some((s) => /your dots/i.test(s)), "no “Your dots” line anywhere");
+  assert.equal(UI_COPY.dots.madeNone.replace("{{name}}", LETTERS.hha.name), "With no dots, you get ḥāʼ.");
+  assert.equal(UI_COPY.dots.madeOne.replace("{{dots}}", "One dot below").replace("{{name}}", LETTERS.jim.name), "One dot below makes jīm.");
+  // The glossary card puts a letter's own clip beside its heading, never beside an example word it doesn't say.
+  assert.match(readFileSync("src/components/ui/GlossaryTerm.tsx", "utf8"), /const ownClip = audioKey && entry\.audioOf === "letter" \? audioKey : null;/);
+  assert.equal(GLOSSARY.fi.englishName, "fī");
+  // A definite or وَ-joined popover spells the letters it adds in front, in neutral ink.
+  const strip = (id: WordId, form: "definite" | "wa") => wordRefInfo(id, undefined, form).letters.map((l) => `${l.glyph}${l.label}:${l.role}`).join(" ");
+  assert.equal(strip("maktaba", "definite").split(" ").slice(0, 2).join(" "), "اa:prefix لl:prefix", "al-maktaba");
+  assert.equal(strip("daris", "definite").split(" ").slice(0, 3).join(" "), `اa:prefix ل${UI_COPY.common.silentLetter}:prefix دd:root`, "ad-dāris: a silent lām");
+  assert.equal(strip("katib", "wa").split(" ").slice(0, 3).join(" "), `وw:prefix ا${UI_COPY.common.silentLetter}:prefix لl:prefix`, "wa-l-kātib");
+  assert.equal(ROLE_TONE.prefix, undefined, "prefix letters stay ink");
 });
 
 /* ---------- Report ---------- */
