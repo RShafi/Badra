@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { wordClusterRoles } from "@/data/entities/patterns";
 import { cn } from "@/lib/cn";
 import { ArabicRoles, ArabicText } from "./ArabicText";
@@ -25,7 +25,8 @@ type OneStarProps = BaseProps & {
   stars: 1;
   voweled: string;
   rootLetters?: readonly string[];
-  english: string;
+  /** The gloss line: usually the word's English, or a small badge in its place (a preview's hidden word). */
+  english: ReactNode;
   /** Hide the English gloss (audio-first checks, where English would give the answer away). */
   showGloss?: boolean;
 };

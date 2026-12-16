@@ -14,7 +14,9 @@ import { WordRef } from "./WordRef";
  * `{root:id}` as a `RootRef` popover (root letters, core meaning, the root's words taught so far).
  * Arabic tokens separated only by spaces (`{wordref:dakhala} {definiteref:daris}`) form one right-to-left run, so a
  * quoted Arabic phrase reads in Arabic order (its first word rightmost) inside an English line. A glossary term named
- * by its own Arabic (`{mina} {definiteref:maktaba}`) joins the run like any Arabic token.
+ * by its own Arabic (`{mina} {definiteref:maktaba}`) joins the run like any Arabic token. Every Arabic run, and every
+ * lone Arabic token (a word or root popover, a letter, a mark), sits in its own `<bdi dir="rtl">`, so the English
+ * around it (a full stop, a comma, the next word) never reorders, whatever the line's own direction.
  */
 export function GlossaryText({ line, arClassName }: { line: CopyLine; arClassName?: string }) {
   const parts = resolveCopy(line);
@@ -26,11 +28,17 @@ export function GlossaryText({ line, arClassName }: { line: CopyLine; arClassNam
     if (end > i) {
       out.push(
         // A quoted phrase never breaks across lines (its words would read out of order on the next line).
-        <span key={i} dir="rtl" className="whitespace-nowrap [unicode-bidi:isolate]" data-qa="arabic-run">
+        <bdi key={i} dir="rtl" className="whitespace-nowrap [unicode-bidi:isolate]" data-qa="arabic-run">
           {parts.slice(i, end + 1).map((part, j) => renderPart(part, i + j, arClassName))}
-        </span>,
+        </bdi>,
       );
       i = end;
+    } else if (isArabic(parts[i])) {
+      out.push(
+        <bdi key={i} dir="rtl" className="[unicode-bidi:isolate]" data-qa="arabic-isolate">
+          {renderPart(parts[i], i, arClassName)}
+        </bdi>,
+      );
     } else out.push(renderPart(parts[i], i, arClassName));
   }
   return <>{out}</>;

@@ -167,10 +167,14 @@ type WithTapOnly = { tapOnly?: true };
  * `pattern` a word pattern's template + example words with the root letters marked.
  */
 export type StoryDisplay =
-  /** `hideGloss`: words a later step asks the learner to deduce (`decode` / `guess`): shown as "New word", no meaning. */
-  | { type: "words"; wordIds: readonly WordId[]; hideGloss?: readonly WordId[] }
+  /**
+   * `hideGloss`: words a later step asks the learner to deduce (`decode` / `guess`): shown as "New word", no meaning.
+   * `mystery`: those words show a small centered `?` badge instead of the "New word" caption.
+   */
+  | { type: "words"; wordIds: readonly WordId[]; hideGloss?: readonly WordId[]; mystery?: true }
   | { type: "root"; rootId: RootId }
-  | { type: "phrase"; wordId: WordId; wholeClip?: true }
+  /** `check`: an active comprehension check under the phrase (no English before Check; see `phrase_read`). */
+  | { type: "phrase"; wordId: WordId; wholeClip?: true; check?: StoryCheck }
   | { type: "pattern"; pattern: PatternId; wordIds: readonly WordId[]; rootId: RootId | null; compare?: true; compareGloss?: Partial<Record<WordId, string>> }
   /** Word families side by side: one column per root, words in matching rows (tap to hear); `extras` below. */
   /** `stack`: one root as a top anchor and one full-width row per word (`FamilyStack`), instead of the grid. */
@@ -1121,7 +1125,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         id: `${seed}:story:preview`,
         eyebrow: T.preview.eyebrow,
         copy: spec.note ?? fillTemplate(P.preview_words, { words }),
-        display: { type: "words", wordIds: spec.words, ...(spec.allNew ? { hideGloss: spec.words } : {}) },
+        display: { type: "words", wordIds: spec.words, ...(spec.allNew ? { hideGloss: spec.words } : {}), ...(spec.mystery ? { mystery: true as const } : {}) },
         teaches: [...spec.words.map((id) => `word:${id}`), ...(spec.introducesRoot ? [`root:${spec.introducesRoot}`] : [])],
       });
     }
@@ -1257,14 +1261,25 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
       return t.revealRoot(spec.rootId, spec.wordIds, spec.note, spec.tone);
     case "phrase_read": {
       const teaches = [...(spec.introduces?.glue ?? []).map((g) => `glue:${g}`), ...(spec.introduces?.article ? ["article"] : [])];
+      const id = `${seed}:phrase:${spec.wordId}`;
+      // Opt-in comprehension check: English choices, the answer among them, and both feedback lines.
+      let check: StoryCheck | undefined;
+      if (spec.choices) {
+        const answer = need(spec.answer, "phrase_read: choices need an answer");
+        need(spec.choices.length >= 2 && new Set(spec.choices).size === spec.choices.length && spec.choices.includes(answer) ? true : null, "phrase_read: choices must be distinct and include the answer");
+        const wrongHint = need(spec.hint, "phrase_read: a phrase check needs a hint");
+        const onCorrect = need(spec.onCorrect, "phrase_read: a phrase check needs an onCorrect line");
+        const choices = fixed ? [...spec.choices] : seededShuffle(spec.choices, `${id}:check:choices`);
+        check = { choices, correctIndex: choices.indexOf(answer), copy: { wrongHint, onCorrect } };
+      } else need(spec.answer === undefined ? true : null, "phrase_read: an answer needs choices");
       return t.add({
         kind: "story",
-        id: `${seed}:phrase:${spec.wordId}`,
+        id,
         eyebrow: T.phrase_read.eyebrow,
         // A `prompt` is the card's heading; the `note` then sits under it as a short supporting line.
         ...(spec.prompt ? { title: spec.prompt } : {}),
         copy: spec.note ?? P.phrase_read,
-        display: { type: "phrase", wordId: spec.wordId, ...(spec.wholeClip ? { wholeClip: true as const } : {}) },
+        display: { type: "phrase", wordId: spec.wordId, ...(spec.wholeClip ? { wholeClip: true as const } : {}), ...(check ? { check } : {}) },
         teaches,
         requires: phraseNeeds(spec.wordId).filter((x) => !teaches.includes(x)),
       });

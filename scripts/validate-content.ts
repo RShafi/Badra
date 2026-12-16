@@ -34,7 +34,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, CLIPS_AWAITING_VOICE, contrastAudioKey, passageTokenAudioKey, wordAudioKey } from "../src/data/audioManifest";
+import { AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, CLIPS_AWAITING_VOICE, contrastAudioKey, passageTokenAudioKey, phraseAudioKey, wordAudioKey } from "../src/data/audioManifest";
 import { copyText, glossaryTerms, glossaryTokenErrors, resolveCopy, rootTokenErrors, wordRefIds, wordTokenErrors, type CopyLine } from "../src/data/copy";
 import {
   bareArabicWordErrors,
@@ -659,6 +659,22 @@ function checkStep(where: string, step: LessonStep) {
     case "story": {
       if (step.display.type === "story") for (const x of storySentences(step.display.lessonId)) checkStoryAudio(where, x.text);
       if (step.display.type === "families") for (const g of step.display.extras?.glue ?? []) check(AUDIO_CLIPS_BY_KEY.has(lexAudioKey({ glue: g })), where, `no clip for glue ${g}`);
+      // An opt-in phrase check: a valid answer, distinct English choices, both feedback lines, no word popover
+      // before Check (the choices sit beside a phrase whose meaning they ask for), and its "Hear phrase" clip.
+      if (step.display.type === "phrase" && step.display.check) {
+        const q = step.display.check;
+        const at = `${where} check`;
+        check(q.choices.length >= 2 && q.correctIndex >= 0 && q.correctIndex < q.choices.length, at, "answer index out of range");
+        check(new Set(q.choices.map((l) => l.toLowerCase())).size === q.choices.length, at, "two choices say the same thing");
+        check(q.copy.wrongHint && q.copy.onCorrect, at, "needs a wrong-answer hint and a right-answer line");
+        for (const [k, v] of Object.entries(q.copy)) checkLine(`${at} copy.${k}`, v);
+        q.choices.forEach((line, c) => {
+          checkLine(`${at} choice ${c + 1}`, line);
+          check(wordRefIds(line).length === 0, at, `choice ${c + 1} has a word popover before Check`);
+        });
+        for (const line of [step.title, step.copy]) if (line) check(wordRefIds(line).length === 0, at, "a word popover before Check would gloss the phrase");
+        if (step.display.wholeClip) check(AUDIO_CLIPS_BY_KEY.has(phraseAudioKey(step.display.wordId)), at, `no clip for ${phraseAudioKey(step.display.wordId)}`);
+      }
       break;
     }
     case "story_sentence": {

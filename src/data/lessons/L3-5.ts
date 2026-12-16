@@ -4,21 +4,23 @@ import type { LessonManifest } from "./types";
  * Lesson 3-5: no new letters. The root خ-ر-ج (leaving) pairs خ and ج in one word, and the glue word مِنْ (from) joins
  * the path, with its light a link before الـ (مِنَ). The learner hears خَرَجَ, خَارِج and مَخْرَج, spots خ and ج inside
  * خَرَجَ, spells it by ear, deduces خَارِج (outside: the same pattern as جَالِس and دَاخِل, a state) and places its ا,
- * deduces مَخْرَج (place, the partner of مَدْخَل) and finds its root, then a blind payoff against د-خ-ل, the phrase
- * خَرَجَ الدَّارِس مِنْ مَخْرَج المَكْتَبَة (it introduces مِنْ), the phrase خَرَجَ الدَّارِس مِنَ المَكْتَبَة مَعَ العَالِمَة
- * (مِنَ before الـ, heard in the phrase's own connected recording) and the خ-ر-ج family (Action / State / Place).
- * Copy written for the 2026-12-13 brief (TASKS QA-55), tightened in the Chapter 3 sweep (QA-64) and rewritten from
- * the owner's L3-5 audit (2026-12-16).
+ * deduces مَخْرَج (place, the partner of مَدْخَل) and finds its root, then a blind payoff against د-خ-ل, a comprehension
+ * check on the phrase خَرَجَ الدَّارِس مِنْ مَخْرَج المَكْتَبَة (it introduces مِنْ; مِنَ before الـ lives in the مِنْ / مِنَ
+ * glossary card) and the خ-ر-ج family (Action / State / Place).
+ * Copy written for the 2026-12-13 brief (TASKS QA-55), tightened in the Chapter 3 sweep (QA-64), rewritten from
+ * the owner's L3-5 audit (2026-12-16) and reshaped by the owner's phrase-check brief the same day (the second phrase
+ * step, خَرَجَ الدَّارِس مِنَ المَكْتَبَة, was cut; its clip and the مِنَ card stay).
  */
 export const L3_5: LessonManifest = {
   id: "L3-5",
   steps: [
-    // 1. Preview: tap-to-hear tiles; خَارِج and مَخْرَج read "New word" (deduced later). It names the new root.
+    // 1. Preview: tap-to-hear tiles; خَارِج and مَخْرَج show a quiet `?` badge (deduced later). It names the new root.
     {
       kind: "preview",
       words: ["kharaja", "kharij", "makhraj"],
       introducesRoot: "khrj",
-      note: "Tap each word to hear it. All three share the {root:khrj} {root}.",
+      mystery: true,
+      note: "Tap each word to hear the {root:khrj} family. You'll work out the other two next.",
     },
     // 2. Spot خ and ج inside خَرَجَ: the same shape, dots on opposite sides (no popover: خَرَجَ is spelled next).
     {
@@ -101,24 +103,21 @@ export const L3_5: LessonManifest = {
       },
       onCorrect: "Got it.",
     },
-    // 9. Phrase payoff: خَرَجَ الدَّارِس مِنْ مَخْرَج المَكْتَبَة. It introduces مِنْ; "Hear phrase" plays the whole recording.
+    // 9. Phrase check: خَرَجَ الدَّارِس مِنْ مَخْرَج المَكْتَبَة. It introduces مِنْ; no English before Check, three English
+    //    choices under the card; "Hear phrase" plays the whole recording, every tile its own word.
     {
       kind: "phrase_read",
       wordId: "makhraj",
       introduces: { glue: ["min"] },
       wholeClip: true,
-      prompt: "Tap any word to hear it, right to left.",
-      note: "{min} means from. Here, it tells you where the learner left from.",
+      prompt: "What does this phrase mean?",
+      note: "New word: {min} means from. Tap any word to hear it.",
+      choices: ["The learner left through the library exit.", "The learner entered through the library entrance.", "The learner sat in the library lounge."],
+      answer: "The learner left through the library exit.",
+      hint: "Check the first word ({wordref:kharaja}) and the place word ({wordref:makhraj}). Both use the {root:khrj} {root} for leaving.",
+      onCorrect: "{wordref:kharaja} {definiteref:daris} {min} {wordref:makhraj} {definiteref:maktaba} means: the learner left through the library exit.",
     },
-    // 10. A second phrase: before الـ, مِنْ becomes مِنَ. The connected recording lets the learner hear مِنَ المَكْتَبَة link.
-    {
-      kind: "phrase_read",
-      wordId: "kharaja",
-      wholeClip: true,
-      prompt: "Listen to how {mina} joins the next word.",
-      note: "Before {al}, {min} becomes {mina}. Listen for the short a in {mina} {definiteref:maktaba}.",
-    },
-    // 11. Wrap-up: the خ-ر-ج family as a root-to-family stack (Action / State / Place, like L3-4's د-خ-ل).
+    // 10. Wrap-up: the خ-ر-ج family as a root-to-family stack (Action / State / Place, like L3-4's د-خ-ل).
     {
       kind: "family_compare",
       families: [{ rootId: "khrj", wordIds: ["kharaja", "kharij", "makhraj"] }],

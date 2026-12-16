@@ -73,7 +73,7 @@ const joinedSlice = (wordId: WordId, from: number, to: number) => splitArabicTok
 const storySlice = (n: number, from: number, to: number) => splitArabicTokens(LESSONS_BY_ID["L1-P"].story?.sentences[n]?.text ?? "").slice(from, to + 1).join(" ");
 
 /** مِنْ and its variant مِنَ share one definition. */
-const MIN_DEF = "{glue:min} means from. Before {article}, you say {glue:min:1} instead.";
+const MIN_DEF = "{glue:min} means from. {glue:min} becomes {glue:min:1} when the next word starts with {article}.";
 const MINA = GLUE_WORDS.min.variants?.[0] ?? "";
 
 const ENTRY_LIST: readonly GlossaryEntry[] = [

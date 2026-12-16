@@ -596,8 +596,8 @@ test("Glossary: 33 entries (marks, the shadda, long-vowel letters, the taught co
     wa: ["وَ", "A common glue word meaning 'and'.", "وَالكَاتِب"], // written joined, as the lessons teach (QA-73)
     maa: ["مَعَ", "A common glue word meaning 'with'.", "مَعَ الكَاتِب"],
     // L3-5 audit (2026-12-16): one plain line for مِنْ and its variant مِنَ, which has its own card, name and clip.
-    min: ["مِنْ", "مِنْ means from. Before الـ, you say مِنَ instead.", "مِنْ مَخْرَج"],
-    mina: ["مِنَ", "مِنْ means from. Before الـ, you say مِنَ instead.", "مِنَ المَكْتَبَة"],
+    min: ["مِنْ", "مِنْ means from. مِنْ becomes مِنَ when the next word starts with الـ.", "مِنْ مَخْرَج"],
+    mina: ["مِنَ", "مِنْ means from. مِنْ becomes مِنَ when the next word starts with الـ.", "مِنَ المَكْتَبَة"],
   };
   // Arabic-named terms: the name is the vetted text itself (= the symbol), with an English name for screen readers.
   // Letters show their full names (jīm, sīn, lām: the owner's 2026-12-15 call, so "jim" is never read as the English name).
@@ -2883,7 +2883,9 @@ test("L2-4 Beats 1 / 5 / 8: no deduction spoiler in preview labels, aria-labels,
   assert.ok(preview.kind === "story" && preview.display.type === "words");
   assert.deepEqual(preview.display.wordIds, ["nazara", "nazir", "manzar"]);
   assert.deepEqual(preview.display.hideGloss, ["nazir", "manzar"]);
-  assert.match(readFileSync("src/components/lesson/GuidedSteps.tsx", "utf8"), /const english = hideGloss\?\.includes\(id\) \? LESSON_UI\.newWord : w\.english;[\s\S]{0,400}aria-label=\{uiText\(UI_COPY\.common\.hear, \{ what: english \}\)\}/);
+  assert.match(readFileSync("src/components/lesson/GuidedSteps.tsx", "utf8"), /const english = hideGloss\?\.includes\(id\) \? LESSON_UI\.newWord : w\.english;[\s\S]{0,600}aria-label=\{badge \? UI_COPY\.common\.hearMysteryWord : uiText\(UI_COPY\.common\.hear, \{ what: english \}\)\}/);
+  // A mystery badge only ever stands in for a hidden word, and its accessible name names no meaning.
+  assert.match(readFileSync("src/components/lesson/GuidedSteps.tsx", "utf8"), /const badge = mystery && hideGloss\?\.includes\(id\);/);
   // Beats 5 / 8: the new word is captioned (and so aria-labelled) "New word"; it stays ink until Check.
   const decodeSrc = readFileSync("src/components/lesson/GuidedSteps.tsx", "utf8");
   // After Check it shows its real meaning (the right choice), never before.
@@ -3737,7 +3739,7 @@ test("QA-79 L3-4 audit: dot-family card, plain dot prompt, authored feedback rep
   assert.equal(glueGloss("fi", "The writer is in the office"), "in");
   assert.equal(glueGloss("fi"), "in");
   // Arabic tokens separated only by spaces read as one right-to-left run.
-  assert.match(readFileSync("src/components/ui/GlossaryText.tsx", "utf8"), /dir="rtl" className="whitespace-nowrap \[unicode-bidi:isolate\]" data-qa="arabic-run"/);
+  assert.match(readFileSync("src/components/ui/GlossaryText.tsx", "utf8"), /<bdi key=\{i\} dir="rtl" className="whitespace-nowrap \[unicode-bidi:isolate\]" data-qa="arabic-run">/);
 });
 
 test("L3-4 second re-audit: one-line letter heading, start-shape why, no eyebrow on the pattern note, answered decode gloss, article letters in popovers", () => {
@@ -3791,22 +3793,48 @@ test("L3-5 audit: خَارِج reads Outside everywhere, Action / State / Place 
   const decodes = steps.filter((s) => s.kind === "decode_word");
   assert.deepEqual(decodes.map((s) => s.note), ["What does {word:kharij} mean?", "What does {word:makhraj} mean?"]);
   assert.equal(decodes[0].onCorrect, "{wordref:kharij} means outside, the opposite of {wordref:dakhil}.");
-  assert.equal(steps[0].note, "Tap each word to hear it. All three share the {root:khrj} {root}.");
+  assert.equal(steps[0].note, "Tap each word to hear the {root:khrj} family. You'll work out the other two next.");
   // مِنَ: its own glossary card (name, symbol, clip, example) and the phrase tile that reads it opens that card.
   assert.equal(GLOSSARY.mina.arabicSymbol, GLUE_WORDS.min.variants?.[0]);
-  assert.equal(copyText(GLOSSARY.min.shortDef), "مِنْ means from. Before الـ, you say مِنَ instead.");
+  assert.equal(copyText(GLOSSARY.min.shortDef), "مِنْ means from. مِنْ becomes مِنَ when the next word starts with الـ.");
   const guided = readFileSync("src/components/lesson/GuidedSteps.tsx", "utf8");
   assert.match(guided, /const term = variantClip && isGlossaryId\(variantClip\) \? variantClip : glue && isGlossaryId\(glue\) \? glue : null;/);
-  // Steps 9 and 10: compact two-level header, "Hear phrase" plays the connected recording.
+  // Step 9 (the only phrase step since the second one was cut): a compact two-level header, "Hear phrase" plays the
+  // connected recording, and an active comprehension check (no English before Check; three English choices).
+  assert.equal(steps.length, 10);
   const phrases = steps.filter((s) => s.kind === "phrase_read");
-  assert.deepEqual(phrases.map((s) => [s.wholeClip, s.prompt]), [[true, "Tap any word to hear it, right to left."], [true, "Listen to how {mina} joins the next word."]]);
-  assert.equal(phrases[1].note, "Before {al}, {min} becomes {mina}. Listen for the short a in {mina} {definiteref:maktaba}.");
+  assert.deepEqual(phrases.map((s) => [s.wordId, s.wholeClip, s.prompt]), [["makhraj", true, "What does this phrase mean?"]]);
+  assert.equal(phrases[0].note, "New word: {min} means from. Tap any word to hear it.");
+  assert.equal(phrases[0].hint, "Check the first word ({wordref:kharaja}) and the place word ({wordref:makhraj}). Both use the {root:khrj} {root} for leaving.");
+  assert.equal(copyText(phrases[0].onCorrect ?? ""), `${WORDS.makhraj.phraseVoweled} means: the learner left through the library exit.`);
   const compiled = compileLesson("L3-5").steps.filter((s) => s.kind === "story" && s.display.type === "phrase");
-  assert.deepEqual(compiled.map((s) => (s.kind === "story" && s.display.type === "phrase" ? [s.display.wholeClip, Boolean(s.title)] : null)), [[true, true], [true, true]]);
+  assert.deepEqual(compiled.map((s) => (s.kind === "story" && s.display.type === "phrase" ? [s.id, s.display.wholeClip, Boolean(s.title), s.teaches] : null)), [["L3-5:phrase:makhraj", true, true, ["glue:min"]]]);
+  const check = compiled[0].kind === "story" && compiled[0].display.type === "phrase" ? compiled[0].display.check : undefined;
+  assert.ok(check, "the phrase step is a comprehension check");
+  assert.deepEqual([...check.choices].sort(), ["The learner entered through the library entrance.", "The learner left through the library exit.", "The learner sat in the library lounge."]);
+  assert.equal(check.choices[check.correctIndex], "The learner left through the library exit.");
+  assert.ok(check.copy.wrongHint && check.copy.onCorrect);
+  // Opt-in: every other phrase step in the course stays the passive card (no check).
+  for (const id of LESSON_IDS) {
+    for (const step of compileLesson(id).steps) {
+      if (step.kind === "story" && step.display.type === "phrase" && step.id !== "L3-5:phrase:makhraj") assert.equal(step.display.check, undefined, `${step.id} stays passive`);
+    }
+  }
+  // The check's card: no lookups or Show English before Check, glosses after; the passive card keeps both by default.
+  assert.match(guided, /<PhrasePlate wordId=\{display\.wordId\} wholeClip=\{display\.wholeClip\} glosses=\{ex\.checked\} englishToggle=\{false\} \/>/);
+  assert.match(guided, /function PhrasePlate\(\{ wordId, wholeClip, glosses = true, englishToggle = true \}/);
+  assert.match(guided, /if \(!glosses\) return tile;/);
+  // Step 1: the two words deduced later show the `?` badge, never a meaning.
+  const preview = compileLesson("L3-5").steps[0];
+  assert.ok(preview.kind === "story" && preview.display.type === "words" && preview.display.mystery === true);
+  assert.deepEqual(preview.kind === "story" && preview.display.type === "words" ? preview.display.hideGloss : [], ["kharij", "makhraj"]);
+  assert.equal(LESSON_UI.mysteryMark, "?");
   assert.match(guided, /wholeClip \? runs\.playWord\(phraseAudioKey\(wordId\)\) : runs\.playAll\(0, chunkPlayback\(chunks\)\)/);
   for (const key of ["makhraj_phrase", "kharaja_phrase", "glue_mina"]) assert.ok(AUDIO_CLIPS_BY_KEY.has(key) && existsSync(`public/audio/${key}.mp3`), `${key} exists`);
   // An Arabic-named term joins a quoted Arabic run (مِنَ المَكْتَبَة reads right to left).
   assert.match(readFileSync("src/components/ui/GlossaryText.tsx", "utf8"), /part\.lang === "term" && ARABIC\.test\(part\.text\)/);
+  // Every inline Arabic run, and every lone Arabic token, is its own right-to-left isolate (<bdi dir="rtl">).
+  assert.match(readFileSync("src/components/ui/GlossaryText.tsx", "utf8"), /<bdi key=\{i\} dir="rtl" className="\[unicode-bidi:isolate\]" data-qa="arabic-isolate">/);
   // Analogy gaps: numbered by position, right to left (aria-label and keys), at least 44px wide, one letter after Check.
   assert.match(guided, /const n = gapsRtl\.indexOf\(gap\) \+ 1;/);
   assert.match(guided, /aria-label=\{uiText\(UI_COPY\.decode\.putInGap, \{ n \}\)\}/);

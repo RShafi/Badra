@@ -182,8 +182,9 @@ function copyLines(step: LessonStep): Array<[string, string]> {
 }
 
 function rightAnswer(step: LessonStep): string | null {
-  // A story beat's light check carries its own choices.
-  const s = (step.kind === "story_sentence" ? (step.check ?? {}) : step) as unknown as { correctIndex?: number; choices?: readonly string[]; options?: readonly unknown[] };
+  // A story beat's light check, and a phrase card's opt-in check, carry their own choices.
+  const own = step.kind === "story_sentence" ? (step.check ?? {}) : step.kind === "story" && step.display.type === "phrase" ? (step.display.check ?? {}) : step;
+  const s = own as unknown as { correctIndex?: number; choices?: readonly string[]; options?: readonly unknown[] };
   if (typeof s.correctIndex !== "number") return null;
   if (s.choices?.[s.correctIndex] !== undefined) return copyText(s.choices[s.correctIndex]);
   const opt = s.options?.[s.correctIndex];
@@ -305,7 +306,7 @@ async function crawl(browser: Browser, base: string, id: LessonId, viewport: (ty
     pending = [];
     if (info.overflow) warnings.push(`horizontal overflow: ${info.overflow}`);
     if (info.played.length) warnings.push(`auto-play on entry: ${info.played.join(", ")}`);
-    const states = await captureStates(page, i, `step-${n}-${viewport.name}`, outDir, warnings);
+    const states = await captureStates(page, id, i, `step-${n}-${viewport.name}`, outDir, warnings);
     warnings.push(...pending);
     pending = [];
     steps.push({ heading: info.heading, text: info.text, warnings, states });
@@ -346,7 +347,7 @@ async function snapState(page: Page, index: number, file: string, outDir: string
  * States a step's first screen doesn't show: the Root Lens switched on (root letters gold, pattern letters green;
  * the Root / Pattern key must appear only then, and only where both colors show), then its nudge after a word tap.
  */
-async function captureStates(page: Page, index: number, file: string, outDir: string, warnings: string[]): Promise<StepState[]> {
+async function captureStates(page: Page, id: LessonId, index: number, file: string, outDir: string, warnings: string[]): Promise<StepState[]> {
   const root = page.locator(`[data-step-index="${index}"]`);
   const states: StepState[] = [];
   // A sight word's teach phase: Continue shows its check, which must not keep the word's card (or its meaning) on screen.
@@ -355,6 +356,22 @@ async function captureStates(page: Page, index: number, file: string, outDir: st
     await page.waitForTimeout(150);
     if (await root.locator("[data-qa=sight-word]").count()) warnings.push("sight word: the teaching card still shows above its check");
     states.push(await snapState(page, index, file, outDir, "check", warnings));
+  }
+  // A phrase card's opt-in check: before Check no English on the card (no word lookups, no Show English) and Check
+  // waits for a pick; then the right choice is checked, and the word lookups must come back.
+  if (await root.locator("[data-qa=phrase-check]").count()) {
+    const lookups = "[data-qa=phrase-lookup], [data-qa=phrase-glue], [data-qa=english-toggle], [data-qa=english-meaning]";
+    if (await root.locator(lookups).count()) warnings.push("phrase check: English shows on the card before Check");
+    const checkButton = page.locator("[data-qa=exercise-check]").filter({ visible: true }).first();
+    if (!(await checkButton.isDisabled())) warnings.push("phrase check: Check is enabled before a pick");
+    const step = buildLessonPlan(id).steps[index];
+    const answer = step ? rightAnswer(step) : null;
+    if (!answer) warnings.push("phrase check: no right answer in the plan");
+    await root.locator("[data-qa=option]").filter({ hasText: answer ?? "" }).first().click();
+    await checkButton.click();
+    states.push(await snapState(page, index, file, outDir, "checked", warnings));
+    if (!(await root.locator("[data-qa=phrase-lookup]").count())) warnings.push("phrase check: the word lookups did not come back after Check");
+    if (!(await page.locator("[data-qa=exercise-continue]").filter({ visible: true }).count())) warnings.push("phrase check: no Continue after Check");
   }
   // The Root lens pill lives in the lesson's top bar (portaled there by the step), so look for it page-wide.
   const toggle = page.locator("[data-qa=lesson-header] [data-qa=root-lens-toggle], [data-step-index] [data-qa=root-lens-toggle]");

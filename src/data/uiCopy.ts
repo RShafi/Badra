@@ -21,6 +21,8 @@ export const LESSON_UI = {
   patternLetters: "Pattern letters",
   rootLetters: "Root letters",
   newWord: "New word",
+  /** The small centered badge a preview's hidden word shows in place of its meaning (a later step works it out). */
+  mysteryMark: "?",
   everydayWords: "Everyday words",
   /** Word-family comparison row labels (a row with a word pattern shows the pattern's tag label instead). */
   familyRowVerb: "Action (verb)",
@@ -98,6 +100,8 @@ export const UI_COPY = {
     optionN: "Option {{n}}",
     tileN: "Tile {{n}}",
     hear: "Hear {{what}}",
+    /** A preview tile whose meaning a later step works out (its caption is the `?` badge). */
+    hearMysteryWord: "Hear a word you will work out next",
     hearQuoted: "Hear “{{what}}”",
     hearWordN: "Hear word {{n}}",
     hearTheWord: "Hear the word",
