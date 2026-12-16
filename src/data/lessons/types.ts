@@ -216,9 +216,10 @@ export type StepSpec = StepText &
      * A word pattern: its template, example words with the root marked, the plain rule + English bridge.
      * `compare` (a pattern note): no template plate and no "The … pattern" heading; the words sit side by side as
      * tap-to-hear cards, root letters gold and pattern letters green, with the key, and the `note` is the heading.
-     * `eyebrow` replaces "Word pattern" (e.g. "Pattern note").
+     * `eyebrow` replaces "Word pattern" (e.g. "Pattern note"). `compareGloss` picks one of a card's own vetted
+     * meanings for its caption and its popovers on this step (`Someone sitting / Seated` → `Seated`).
      */
-    | { kind: "pattern_intro"; pattern: PatternId; wordIds: readonly WordId[]; compare?: true; eyebrow?: string }
+    | { kind: "pattern_intro"; pattern: PatternId; wordIds: readonly WordId[]; compare?: true; eyebrow?: string; compareGloss?: Partial<Record<WordId, string>> }
     /** Words side by side with the 3 root letters highlighted (`tone: "gold"` for the gold highlight). */
     | { kind: "root_reveal"; rootId: RootId; wordIds: readonly WordId[]; tone?: "gold" }
     /** A vetted phrase to read aloud; tap any word. `introduces` glue words / الـ met here for the first time. */

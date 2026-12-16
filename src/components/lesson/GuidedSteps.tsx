@@ -83,7 +83,7 @@ function StoryBody({ display }: { display: StoryDisplay }) {
     case "words":
       return <WordRow wordIds={display.wordIds} hideGloss={display.hideGloss} />;
     case "pattern":
-      return display.compare ? <PatternCompare wordIds={display.wordIds} /> : <PatternPlate pattern={display.pattern} wordIds={display.wordIds} rootId={display.rootId} />;
+      return display.compare ? <PatternCompare wordIds={display.wordIds} glosses={display.compareGloss} /> : <PatternPlate pattern={display.pattern} wordIds={display.wordIds} rootId={display.rootId} />;
     case "root":
       return <RootPlate rootId={display.rootId} />;
     case "phrase":
@@ -375,12 +375,12 @@ export function WordRow({ wordIds, rootLetters, hideGloss }: { wordIds: readonly
  * root letters gold and pattern letters green, tap the word to hear it, its caption opens the word popover. The
  * “● Root ● Pattern” key sits under them, since both colors show.
  */
-function PatternCompare({ wordIds }: { wordIds: readonly WordId[] }) {
+function PatternCompare({ wordIds, glosses }: { wordIds: readonly WordId[]; glosses?: Partial<Record<WordId, string>> }) {
   return (
     <div className="flex flex-col items-center gap-2" data-qa="pattern-compare">
       <div dir="rtl" className="flex flex-wrap justify-center gap-3">
         {wordIds.map((id) => (
-          <PatternWord key={id} wordId={id} caption={firstGloss(id)} showRoot lookup />
+          <PatternWord key={id} wordId={id} caption={glosses?.[id] ?? firstGloss(id)} showRoot lookup />
         ))}
       </div>
       <PatternLegend showRoot />

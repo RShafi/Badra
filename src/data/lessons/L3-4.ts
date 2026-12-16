@@ -72,6 +72,7 @@ export const L3_4: LessonManifest = {
       wordIds: ["jalis", "dakhil"],
       compare: true,
       eyebrow: "Pattern note",
+      compareGloss: { jalis: "Seated" },
       note: "The same {pattern} that makes {wordref:jalis} also describes where someone is. From {root:dkhl}, that gives {wordref:dakhil}: inside.",
     },
     // 7. Sound and sight: دَخَلَ against دَاخِل (the long ā), Arabic only until Check.

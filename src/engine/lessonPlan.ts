@@ -171,7 +171,7 @@ export type StoryDisplay =
   | { type: "words"; wordIds: readonly WordId[]; hideGloss?: readonly WordId[] }
   | { type: "root"; rootId: RootId }
   | { type: "phrase"; wordId: WordId }
-  | { type: "pattern"; pattern: PatternId; wordIds: readonly WordId[]; rootId: RootId | null; compare?: true }
+  | { type: "pattern"; pattern: PatternId; wordIds: readonly WordId[]; rootId: RootId | null; compare?: true; compareGloss?: Partial<Record<WordId, string>> }
   /** Word families side by side: one column per root, words in matching rows (tap to hear); `extras` below. */
   /** `stack`: one root as a top anchor and one full-width row per word (`FamilyStack`), instead of the grid. */
   | { type: "families"; families: ReadonlyArray<{ rootId: RootId; wordIds: readonly WordId[] }>; extras?: FamilyExtras; stack?: FamilyStack }
@@ -1246,7 +1246,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         eyebrow: spec.eyebrow ?? T.pattern.eyebrow,
         ...(spec.compare ? {} : { title: fillTemplate(T.pattern.title, { category: p.categoryLabel.toLowerCase() }) }),
         copy: spec.note ?? `${p.plainRule} ${p.englishBridge}`,
-        display: { type: "pattern", pattern: spec.pattern, wordIds: spec.wordIds, rootId, ...(spec.compare ? { compare: true as const } : {}) },
+        display: { type: "pattern", pattern: spec.pattern, wordIds: spec.wordIds, rootId, ...(spec.compare ? { compare: true as const } : {}), ...(spec.compareGloss ? { compareGloss: spec.compareGloss } : {}) },
         teaches: [`pattern:${spec.pattern}`, ...spec.wordIds.filter((id) => WORDS[id].pattern === spec.pattern).map((id) => `word:${id}`)],
         requires: roots.map((r) => `root:${r}`),
       });

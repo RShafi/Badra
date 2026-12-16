@@ -214,7 +214,12 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
     const index = start.plan.steps.findIndex((s) => s.id === currentStep.id);
     // Words a later step asks the learner to deduce stay out of the lists until then (spoiler rule).
     // A compared word's caption (`compareGloss`) is also the meaning its word popovers show on this step.
-    const glosses = currentStep.kind === "decode" ? currentStep.compareGloss : undefined;
+    const glosses =
+      currentStep.kind === "decode"
+        ? currentStep.compareGloss
+        : currentStep.kind === "story" && currentStep.display.type === "pattern"
+          ? currentStep.display.compareGloss
+          : undefined;
     return {
       known: wordsTaughtBefore(lessonId, start.plan.steps, index),
       hidden: new Set([...stepDrillWords(currentStep), ...wordsDeducedAfter(start.plan.steps, index)]),

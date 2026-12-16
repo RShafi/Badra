@@ -3017,7 +3017,7 @@ test("L2-4 QA review: spoiler-safe build hint, one sound per blend label, one sh
   // Beats 8 / 11 / 12: مَنْظَر is "view" everywhere (lexicon, decode answer, stack row); the Office popover matches its card.
   assert.equal(WORDS.manzar.english, "View");
   assert.equal(wordRefInfo("maktab", "Office").meaning, "office");
-  assert.match(readFileSync("src/components/lesson/LessonRunner.tsx", "utf8"), /const glosses = currentStep\.kind === "decode" \? currentStep\.compareGloss : undefined;/);
+  assert.match(readFileSync("src/components/lesson/LessonRunner.tsx", "utf8"), /currentStep\.kind === "decode"\s*\?\s*currentStep\.compareGloss\s*:\s*currentStep\.kind === "story" && currentStep\.display\.type === "pattern"\s*\?\s*currentStep\.display\.compareGloss/, "a decode or pattern-note caption is also its popovers' meaning");
   assert.match(readFileSync("src/components/ui/WordRef.tsx", "utf8"), /const gloss = useCopyScope\(\)\.glosses\?\.\[wordId\];/);
   // Beat 10: each round has its own cue; the shared hint is gone.
   const payoff = steps[9];
@@ -3632,6 +3632,8 @@ test("QA-79 L3-4 audit: dot-family card, plain dot prompt, authored feedback rep
   // Step 6 teaches دَاخِل directly (a pattern note next to جَالِس); Steps 7 and 10 check it.
   const note = steps[5];
   assert.ok(note.kind === "pattern_intro" && note.compare && note.eyebrow === "Pattern note" && note.wordIds.join() === "jalis,dakhil", "Step 6: the pattern note");
+  assert.deepEqual(note.kind === "pattern_intro" ? note.compareGloss : undefined, { jalis: "Seated" }, "Step 6: جَالِس reads Seated (its second vetted meaning)");
+  assert.equal(WORDS.jalis.english, "Someone sitting / Seated");
   assert.equal(note.note, "The same {pattern} that makes {wordref:jalis} also describes where someone is. From {root:dkhl}, that gives {wordref:dakhil}: inside.");
   assert.ok(!steps.some((s) => s.kind === "decode_word" && s.wordId === "dakhil"), "no quiz asks for دَاخِل's meaning");
   assert.ok(steps.some((s) => s.kind === "vowel_contrast" && s.wordId === "dakhil") && steps.some((s) => s.kind === "payoff" && (s.words ?? []).includes("dakhil")), "Steps 7 and 10 still check it");
