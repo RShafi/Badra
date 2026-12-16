@@ -407,6 +407,8 @@
 - [x] `S10-4` Quiet in flow (`SessionSignals` tallies Root lens taps and story-check hints), `RootMasteryPanel` on every lesson, mini-passage and warm-up wrap-up, and the `/roots` tier plus "Ready to sharpen · muscle memory active".
 - [x] `S10-5` Dev QA: Seed 12 overdue, Reset today, Boost 60m / 15s, Simulate 14 days away. Tests: `test-mastery-warmup.ts` (20). Browser walk: `crawl-mastery.ts` (both sizes, 0 problems).
 
+- [x] Verified nine UI states at 1440×900 and 390×844 in Playwright. The 18 viewport captures are in `tmp/ui-audit/`. Both sizes show all three mastery cues, the 1★–3★ Codex tiers and the story Root lens key. All captures passed the console, page-error, hydration and horizontal overflow checks.
+
 ## Sprint 11: Warm Obsidian & Warm Ceramic dual-theme UI
 - [x] `S11-1` Dual theme: one token set in `globals.css` with Warm Obsidian (dark, default) and Warm Ceramic (light) values under `html[data-theme]`, mapped to Tailwind; saved in `badra-theme` and applied before first paint by an inline script (`src/lib/themeBoot.ts`), so there is no flash and no hydration warning; Dark / Light switch in Settings → Appearance (`src/lib/theme.ts`).
 - [x] `S11-2` Motion: framer-motion with `MotionConfig reducedMotion="user"`; one spring (`src/lib/motion.ts`: stiffness 380, damping 30), 0.97 press, 180 ms Root lens color fade, 60 ms stagger.
@@ -548,6 +550,8 @@
 - [x] (fixed in S13-10 with QA-59) At 1280×800 the Journey stage grew rather than overlap in two states: a brand-new learner (42px of page scroll, from the tall first-word card) and `L2-1` up next (about 12px). Both now fit with no page scroll; both already fit at 1440×900.
 - [ ] `tsconfig.json` includes `**/*.ts`, so a local git-ignored `tmp/*.ts` scratch script (e.g. `tmp/ui-audit-walk.ts`) can fail `npm run build` on this machine. Consider adding `"tmp"` to `exclude`.
 - [ ] On a phone the post-lesson ignition plays where its node sits on the chapter arc, which can be below the fold (e.g. `L2-P`, since the page loads scrolled to the top). Consider scrolling the ignited node into view on arrival.
+- [ ] At 390px the closed Dev Mode step selector truncates the Root Spotter and story sentence labels. See `tmp/ui-audit/beat-spotter-mobile.png` and `beat-passage-lens-mobile.png`.
+- [ ] In the Codex, the Muscle Memory message makes the Write root tile taller than its Open neighbor at both audited widths. The desktop family panel also shows “+5% Idle Ink” while Vaults are parked. See `tmp/ui-audit/roots-muscle-memory-desktop.png`.
 - [x] `QA-01` (verified in S2-06: automated clip checks pass on WordTiles, phrases, morph stage and option tiles in both fonts at both viewports) Confirm zero harakat clipping in `Amiri` and `Noto Naskh Arabic` across all ceramic tiles. Home chips, seal words, root rows, and the Tier 3 label pass automated clip checks in S1-06. `WordTile` still has no rendering surface until S2-03.
 - [x] `QA-02` (fixed in Sprint 1: `AppShell` now feeds the store milestone) `NavShell` got `SHELL_PREVIEW_MILESTONE = 4` from `src/app/layout.tsx`, so all 4 tabs show. Replace with the store-derived milestone in S1-04/S1-05 (M0 = Home + Learn only).
 - [ ] `QA-03` `CeramicButton`/`WordTile` author `border-[1.5px]`, but headless Chromium reports a computed `1px` (at 1x and 2x). Eyeball on a real high-DPI device.
