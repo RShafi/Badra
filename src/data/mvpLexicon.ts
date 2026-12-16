@@ -353,7 +353,7 @@ const WORD_LIST: readonly WordEntity[] = [
   }),
   defineWord({
     id: "kharij", rootId: "khrj", role: "unit", pattern: "faail",
-    voweled: "خَارِج", partial: "خارِج", unvoweled: "خارج", english: "Leaving / outside",
+    voweled: "خَارِج", partial: "خارِج", unvoweled: "خارج", english: "Outside",
     ttsOverride: "خَارِج",
     phraseVoweled: "الدَّارِس خَارِج المَدْرَسَة", phrasePartial: "الدارس خارِج المدرسة", phraseTargetIndex: 1,
     phraseEnglish: "The learner is outside the school",
@@ -364,7 +364,7 @@ const WORD_LIST: readonly WordEntity[] = [
     voweled: "مَخْرَج", partial: "مَخرَج", unvoweled: "مخرج", english: "Exit",
     ttsOverride: "مَخْرَج",
     phraseVoweled: "خَرَجَ الدَّارِس مِنْ مَخْرَج المَكْتَبَة", phrasePartial: "خرج الدارس من مَخرَج المكتبة", phraseTargetIndex: 3,
-    phraseEnglish: "The learner left by the library exit",
+    phraseEnglish: "The learner left through the library exit",
     craftInkCost: null, lessonId: "L3-5",
   }),
 ];

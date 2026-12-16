@@ -137,17 +137,22 @@ export interface WordRefInfo {
   patternNote?: PatternNote;
 }
 
-/** "Uses the same pattern as {word} …": plain English around one vetted word (rendered through `ArabicText`). */
+/**
+ * "Uses the same pattern as {word} …": plain English around one or more vetted words (each rendered through
+ * `ArabicText`, joined with "and"). A word's `gloss` follows it in brackets, inside the popover only, where a
+ * nested word popover can't open.
+ */
 export interface PatternNote {
   before: string;
-  wordId: WordId;
+  words: ReadonlyArray<{ wordId: WordId; gloss?: string }>;
   after: string;
 }
 
 /** Words whose pattern does a different job than its label says: the popover explains it instead of `Pattern: Person`. */
 export const WORD_PATTERN_NOTES: Partial<Record<WordId, PatternNote>> = {
-  jalis: { before: "Uses the same pattern as", wordId: "katib", after: "to describe a state: seated." },
-  dakhil: { before: "Uses the same pattern as", wordId: "jalis", after: "to describe where someone is: inside." },
+  jalis: { before: "Uses the same pattern as", words: [{ wordId: "katib" }], after: "to describe a state: seated." },
+  dakhil: { before: "Uses the same pattern as", words: [{ wordId: "jalis" }], after: "to describe where someone is: inside." },
+  kharij: { before: "Uses the same pattern as", words: [{ wordId: "jalis", gloss: "seated" }, { wordId: "dakhil", gloss: "inside" }], after: "to describe a state: outside." },
 };
 
 /**

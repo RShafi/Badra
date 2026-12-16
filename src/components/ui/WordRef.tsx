@@ -4,6 +4,7 @@ import { Fragment } from "react";
 import { ArabicText, CustomGlyph, ROLE_TONE, SurfacePlate } from "@/components/ceramic";
 import { wordRefInfo, type WordRefForm } from "@/data/entities/wordRef";
 import { WORDS } from "@/data/mvpLexicon";
+import { UI_COPY } from "@/data/uiCopy";
 import type { WordId } from "@/data/types";
 import { playAudio } from "@/lib/audio";
 import { cn } from "@/lib/cn";
@@ -87,7 +88,14 @@ function WordRefCard({ wordId, gloss, form }: { wordId: WordId; gloss?: string; 
       {info.patternNote ? (
         <span className="flex flex-col gap-1">
           <span className="text-xs leading-snug font-semibold text-ink-muted" data-qa="wordref-pattern-note">
-            {info.patternNote.before} <ArabicText className="mx-0.5 align-middle text-[1.35em] text-ink">{WORDS[info.patternNote.wordId].voweled}</ArabicText>{" "}
+            {info.patternNote.before}{" "}
+            {info.patternNote.words.map(({ wordId, gloss }, i) => (
+              <Fragment key={wordId}>
+                {i > 0 ? ` ${UI_COPY.read.and} ` : null}
+                <ArabicText className="mx-0.5 align-middle text-[1.35em] text-ink">{WORDS[wordId].voweled}</ArabicText>
+                {gloss ? ` (${gloss})` : null}
+              </Fragment>
+            ))}{" "}
             {info.patternNote.after}
           </span>
           <RoleKey />

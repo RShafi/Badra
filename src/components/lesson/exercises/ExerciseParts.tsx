@@ -271,7 +271,9 @@ export function ExerciseFooter({
 }) {
   if (ex.instant) return null;
   return (
-    <div className="flex flex-col gap-3">
+    // Inside a lesson the sheet and the button are portaled into the dock, so this wrapper is empty: `empty:hidden`
+    // keeps it from adding a blank flex gap under the step.
+    <div className="flex flex-col gap-3 empty:hidden">
       {ex.checked ? (
         <FooterFeedback correct={ex.correct}>
           <FeedbackLines correct={ex.correct} feedback={feedback} headline={headline} />
@@ -287,7 +289,7 @@ export function ExerciseFooter({
             </span>
           </CeramicButton>
         ) : (
-          <CeramicButton variant="learn" size="lg" fullWidth disabled={ex.selected === null} onClick={ex.check} data-qa="exercise-check">
+          <CeramicButton variant="learn" size="lg" fullWidth disabled={ex.selected === null || ex.needsPlay} onClick={ex.check} data-qa="exercise-check">
             {UI_COPY.common.check}
             <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
               {UI_COPY.keys.enter}

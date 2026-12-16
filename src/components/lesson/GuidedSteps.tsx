@@ -3,7 +3,7 @@
 import { UI_COPY, uiText } from "@/data/uiCopy";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ArabicRoles, ArabicSegments, ArabicText, CeramicButton, CustomGlyph, ROLE_TONE, SurfacePlate, WordTile } from "@/components/ceramic";
-import { ARTICLE_AUDIO_KEY, definiteAudioKey, glueAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
+import { ARTICLE_AUDIO_KEY, definiteAudioKey, glueAudioKey, phraseAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
 import { definiteForm, joinedWaForm } from "@/data/entities/lexicon";
 import { wordRefInfo } from "@/data/entities/wordRef";
 import { PATTERN_ENTITIES, familyPatternRows, type FamilyRowKey } from "@/data/entities/patterns";
@@ -17,7 +17,7 @@ import { WordRef } from "@/components/ui/WordRef";
 import { RootRef } from "@/components/ui/RootRef";
 import { LESSON_UI } from "@/data/promptTemplates";
 import type { GlueId, PatternId, RootId, WordId } from "@/data/types";
-import { copyText, type CopyLine } from "@/data/copy";
+import { copyText, resolveCopy, type CopyLine } from "@/data/copy";
 import { wordLetterRoles } from "@/data/entities/patterns";
 import { contextualCluster, letterClusters, letterForms, splitDefiniteArticle, stripPunctuation } from "@/engine/arabicUtils";
 import type { FamilyStack } from "@/data/lessons";
@@ -88,7 +88,7 @@ function StoryBody({ display }: { display: StoryDisplay }) {
     case "root":
       return <RootPlate rootId={display.rootId} />;
     case "phrase":
-      return <PhrasePlate wordId={display.wordId} />;
+      return <PhrasePlate wordId={display.wordId} wholeClip={display.wholeClip} />;
     case "families":
       return display.stack ? <FamilyStackView families={display.families} stack={display.stack} extras={display.extras} /> : <FamilyGrid families={display.families} extras={display.extras} />;
     case "story":
@@ -426,14 +426,15 @@ function phraseLookupLabel(wordId: WordId, form: "bare" | "definite" | "wa"): st
   return form === "definite" ? `the ${english.replace(/^(?:a|an|the)\s+/, "")}` : english;
 }
 
-function PhrasePlate({ wordId }: { wordId: WordId }) {
+function PhrasePlate({ wordId, wholeClip }: { wordId: WordId; wholeClip?: boolean }) {
   const word = WORDS[wordId];
   const [english, setEnglish] = useState(false);
   const words = phraseWords(word.phraseVoweled);
   const chunks = phraseChunks(words);
   const runs = usePhraseRuns();
-  // A joined word (وَالكَاتِب) plays its own natural clip, not its parts one by one.
-  const playAll = () => runs.playAll(0, chunkPlayback(chunks));
+  // A joined word (وَالكَاتِب) plays its own natural clip, not its parts one by one. `wholeClip`: the phrase's own
+  // connected recording instead (no word is outlined while it plays; each tile still plays its own word).
+  const playAll = () => (wholeClip ? runs.playWord(phraseAudioKey(wordId)) : runs.playAll(0, chunkPlayback(chunks)));
   const active = runs.activeIn(0);
   useLessonKeys({ onSpace: playAll });
   return (
@@ -450,9 +451,11 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
             const chunk = chunks[c];
             const on = active !== null && chunk.words.some((w) => w.index === active);
             const playable = chunk.key ? [{ key: chunk.key }] : chunk.words.filter((w) => w.key);
-            // A glue word with a glossary entry (هٰذَا) gets a lookup under its tile; the tile itself still plays it.
+            // A glue word with a glossary entry (هٰذَا) gets a lookup under its tile; the tile itself still plays it. A vetted
+            // variant with its own entry (مِنَ, `mina`) opens that entry: its own text, name and clip.
             const glue = GLUE_IDS.find((g) => GLUE_WORDS[g].text === chunk.text || GLUE_WORDS[g].variants?.includes(chunk.text));
-            const term = glue && isGlossaryId(glue) ? glue : null;
+            const variantClip = glue ? GLUE_WORDS[glue].variantClips?.[GLUE_WORDS[glue].variants?.indexOf(chunk.text) ?? -1] : undefined;
+            const term = variantClip && isGlossaryId(variantClip) ? variantClip : glue && isGlossaryId(glue) ? glue : null;
             // A vetted word (bare or with الـ) gets a word lookup under its tile (meaning, letters, clip). A sun letter's
             // added shadda (الدَّارِس) is not part of the word, and a definite token's lookup keeps its الـ: its own
             // clip, transliteration and meaning (the learner, the book).
@@ -772,38 +775,60 @@ export function AnalogyMirror({ step, onComplete }: ExerciseProps<Step<"analogy"
     correctIndex: step.correctIndex,
     onComplete,
     audioKey: wordAudioKey(step.fromId),
+    // Keys 1–3 follow the gaps' own numbers (right to left), not the order the options were drawn in.
+    onNumberKey: (n) => {
+      const gap = gapsRtl[n - 1];
+      if (gap !== undefined) ex.pick(gapOption(gap));
+    },
     // The letter snaps in on Check: a right answer plays the finished word (on that tap).
     onChecked: (correct) => {
       // A tap-to-play-only step leaves the finished word to its own tap-to-hear tile.
       if (correct && !step.tapOnly) void playAudio(wordAudioKey(step.wordId));
     },
   });
-  const gapOption = (gap: number) => step.options.indexOf(gap);
+  function gapOption(gap: number) {
+    return step.options.indexOf(gap);
+  }
+  // The offered gaps in reading order: gap 1 is the rightmost (right after the first letter), then leftward.
+  const gapsRtl = [...step.options].sort((a, b) => a - b);
+  // The prompt already shows the letter to place (`{letter:alif}`): the plate's caption would only repeat it.
+  const promptShowsLetter = step.copy?.prompt ? resolveCopy(step.copy.prompt).some((p) => p.lang === "ar" && p.text === step.insert) : false;
 
   const gapButton = (gap: number) => {
     const i = gapOption(gap);
     if (i < 0) return null;
+    const n = gapsRtl.indexOf(gap) + 1;
     const state = ex.optionState(i);
-    const filled = state === "selected" || state === "correct" || state === "wrong";
+    // After Check only the right gap holds the letter: a wrong pick stays empty, marked by its tint.
+    const filled = state === "selected" || state === "correct";
     return (
       <button
         key={`gap-${gap}`}
         type="button"
         onClick={() => ex.pick(i)}
         disabled={ex.checked}
-        aria-label={uiText(UI_COPY.decode.putInGap, { n: i + 1 })}
+        aria-label={uiText(UI_COPY.decode.putInGap, { n })}
         aria-pressed={state === "selected"}
         data-state={state}
+        data-gap={n}
         data-qa="analogy-gap"
         className={cn(
-          "flex h-[72px] min-w-9 shrink-0 items-center justify-center rounded-xl border px-0.5 lg:min-w-11 lg:px-1",
+          // At least 44px wide on a phone (a comfortable tap), recessed so it never reads as a letter tile.
+          "flex h-[72px] min-w-11 shrink-0 items-center justify-center rounded-xl border px-0.5 lg:min-w-12 lg:px-1",
           filled ? "border-transparent" : "well border-faint",
           state === "correct" && "border-ink! bg-surface-hover",
-          state === "wrong" && "bg-[color-mix(in_srgb,var(--error)_14%,var(--surface-elevated))]",
+          state === "wrong" && "border-[color-mix(in_srgb,var(--error)_55%,var(--line))]! bg-[color-mix(in_srgb,var(--error)_14%,var(--surface-elevated))]",
           state === "dim" && "opacity-55",
         )}
       >
-        {filled ? <ArabicText className={cn("text-[32px]", state === "wrong" ? "text-error" : "text-learn")}>{step.insert}</ArabicText> : null}
+        {filled ? (
+          <ArabicText className="text-[32px] text-learn">{step.insert}</ArabicText>
+        ) : (
+          // The gap's number, for the 1–3 keys (a desktop keyboard aid, like the other key labels).
+          <span aria-hidden className="hidden text-xs font-bold text-faint lg:inline">
+            {n}
+          </span>
+        )}
       </button>
     );
   };
@@ -815,16 +840,16 @@ export function AnalogyMirror({ step, onComplete }: ExerciseProps<Step<"analogy"
         <WordTile stars={1} voweled={from.voweled} english={from.english} showStars={false} size="md" onClick={() => void playAudio(wordAudioKey(step.fromId))} aria-label={uiText(UI_COPY.common.hear, { what: from.english })} />
         <CustomGlyph name="arrowRight" size={22} className="rotate-180 text-ink-muted" />
         <SurfacePlate tone="elevated" padding="sm" className="flex flex-col items-center px-4">
-          <span className="text-xs font-semibold text-ink-muted">{UI_COPY.decode.placeThis}</span>
+          {promptShowsLetter ? null : <span className="text-xs font-semibold text-ink-muted">{UI_COPY.decode.placeThis}</span>}
           <ArabicText className="text-[40px] text-learn">{step.insert}</ArabicText>
         </SurfacePlate>
       </div>
       {/* One RTL row, never wrapped (a word must not break across lines): tiles and gaps shrink on a phone. */}
-      <div dir="rtl" className="flex flex-nowrap items-center justify-center gap-1 lg:gap-1.5" role="group" aria-label={UI_COPY.decode.lettersAndGaps} data-qa="analogy-row">
+      <div dir="rtl" className="flex flex-nowrap items-center justify-center gap-1.5" role="group" aria-label={UI_COPY.decode.lettersAndGaps} data-qa="analogy-row">
         {gapButton(0)}
         {step.base.map((cluster, c) => (
           <span key={`c-${c}`} className="contents">
-            <SurfacePlate tone="elevated" padding="sm" className="flex h-[72px] w-12 shrink-0 items-center justify-center px-0 lg:w-14">
+            <SurfacePlate tone="elevated" padding="sm" className="flex h-[72px] w-11 shrink-0 items-center justify-center px-0 lg:w-14">
               <ArabicText className="text-[32px] text-ink">{cluster}</ArabicText>
             </SurfacePlate>
             {gapButton(c + 1)}
@@ -870,19 +895,22 @@ export function Decode({ step, onComplete }: ExerciseProps<Step<"decode"> | Step
   // The new word reads "New word" until Check, then its real meaning: the right choice, or its own first gloss.
   const answered = choices ? copyText(choices[step.correctIndex]) : firstGloss(step.wordId);
   return (
-    <div className="flex flex-col gap-5" data-qa={step.kind}>
+    // With words to compare, a phone gets a tighter rhythm and smaller Arabic, so after Check the question and the
+    // answers both stay clear of the header and the feedback sheet.
+    <div className={cn("flex flex-col", compareWith ? "gap-4 lg:gap-5" : "gap-5")} data-qa={step.kind}>
       <ExercisePrompt eyebrow={guess ? LESSON_UI.justAGuess : UI_COPY.decode.figureItOut} title={promptTitle(step.copy, UI_COPY.decode.whatMeans)} />
       {compareWith ? (
         <div className="flex flex-col items-center gap-2" data-qa="pattern-compare">
           <div dir="rtl" className="flex flex-wrap justify-center gap-2.5">
             {compareWith.map((id) => (
-              <PatternWord key={id} wordId={id} caption={(step.kind === "decode" ? step.compareGloss?.[id] : undefined) ?? firstGloss(id)} showRoot lookup size={compareWith.length > 1 ? "text-[40px]" : undefined} />
+              <PatternWord key={id} wordId={id} caption={(step.kind === "decode" ? step.compareGloss?.[id] : undefined) ?? firstGloss(id)} showRoot lookup size={compareWith.length > 1 ? "text-[34px] lg:text-[40px]" : "text-[40px] lg:text-[48px]"} />
             ))}
           </div>
           {/* The key labels the colored words above it, right under them. */}
           <PatternLegend showRoot />
-          <CustomGlyph name="arrowRight" size={20} className="rotate-90 text-ink-muted" />
-          <PatternWord wordId={step.wordId} caption={ex.checked ? answered : LESSON_UI.newWord} showRoot plain={plain} />
+          {/* The arrow is a desktop flourish: on a phone the key already separates the known words from the new one. */}
+          <CustomGlyph name="arrowRight" size={20} className="hidden rotate-90 text-ink-muted lg:block" />
+          <PatternWord wordId={step.wordId} caption={ex.checked ? answered : LESSON_UI.newWord} showRoot plain={plain} size="text-[40px] lg:text-[48px]" />
         </div>
       ) : (
         <div className="flex justify-center">
@@ -975,6 +1003,8 @@ export function PayoffRun({ step, onComplete }: ExerciseProps<Step<"payoff_run">
         step={{ kind: "blind_audio", id: `${step.id}:${round}`, wordId: current.wordId, options: current.options, correctIndex: current.correctIndex, copy: roundCopy, ...(step.definite ? { definite: step.definite } : {}), ...(step.tapOnly ? { tapOnly: true as const } : {}) }}
         onComplete={done}
         eyebrow={uiText(UI_COPY.decode.wordRound, { n: round + 1, count: step.rounds.length })}
+        // A blind listening round: Check waits until this round's word has played once.
+        requirePlay
       />
     </div>
   );

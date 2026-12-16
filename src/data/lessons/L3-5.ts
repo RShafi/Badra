@@ -3,11 +3,12 @@ import type { LessonManifest } from "./types";
 /**
  * Lesson 3-5: no new letters. The root خ-ر-ج (leaving) pairs خ and ج in one word, and the glue word مِنْ (from) joins
  * the path, with its light a link before الـ (مِنَ). The learner hears خَرَجَ, خَارِج and مَخْرَج, spots خ and ج inside
- * خَرَجَ, spells it by ear, deduces خَارِج (person) and places its ا, deduces مَخْرَج (place, the partner of مَدْخَل) and
- * finds its root, then a blind payoff against د-خ-ل, the phrase خَرَجَ الدَّارِس مِنْ مَخْرَج المَكْتَبَة (it introduces
- * مِنْ), the phrase خَرَجَ الدَّارِس مِنَ المَكْتَبَة مَعَ العَالِمَة (مِنَ before الـ) and the خ-ر-ج family.
- * Copy written for the 2026-12-13 brief, awaiting the owner's review (TASKS QA-55); tightened in the Chapter 3 sweep (QA-64):
- * the خَارِج analogy names both changes (the ا's long ā and the kasra under ر), as L3-1's does.
+ * خَرَجَ, spells it by ear, deduces خَارِج (outside: the same pattern as جَالِس and دَاخِل, a state) and places its ا,
+ * deduces مَخْرَج (place, the partner of مَدْخَل) and finds its root, then a blind payoff against د-خ-ل, the phrase
+ * خَرَجَ الدَّارِس مِنْ مَخْرَج المَكْتَبَة (it introduces مِنْ), the phrase خَرَجَ الدَّارِس مِنَ المَكْتَبَة مَعَ العَالِمَة
+ * (مِنَ before الـ, heard in the phrase's own connected recording) and the خ-ر-ج family (Action / State / Place).
+ * Copy written for the 2026-12-13 brief (TASKS QA-55), tightened in the Chapter 3 sweep (QA-64) and rewritten from
+ * the owner's L3-5 audit (2026-12-16).
  */
 export const L3_5: LessonManifest = {
   id: "L3-5",
@@ -17,7 +18,7 @@ export const L3_5: LessonManifest = {
       kind: "preview",
       words: ["kharaja", "kharij", "makhraj"],
       introducesRoot: "khrj",
-      note: "No new letters this time. Your last new {root} in Chapter 3 is {root:khrj}, built around leaving and being outside. Tap each word to hear it.",
+      note: "Tap each word to hear it. All three share the {root:khrj} {root}.",
     },
     // 2. Spot خ and ج inside خَرَجَ: the same shape, dots on opposite sides (no popover: خَرَجَ is spelled next).
     {
@@ -25,9 +26,9 @@ export const L3_5: LessonManifest = {
       wordId: "kharaja",
       letters: ["kha", "jim"],
       joinedTiles: true,
-      note: "Tap {kha} and {jim} inside {word:kharaja}. This {root} puts both in one word.",
-      hint: "Both share the {hha} shape. {kha} has its dot on top and starts the word; {jim} has its dot underneath and ends it.",
-      onCorrect: "In {wordref:kharaja}, {kha} starts on the right and {jim} ends on the left: one shape, with the dot on opposite sides.",
+      note: "Tap {kha} and {jim} in {word:kharaja}.",
+      hint: "Look for the dot above {kha} and the dot below {jim}.",
+      onCorrect: "{wordref:kharaja} starts with {kha} on the right and ends with {jim} on the left.",
     },
     // 3. Build خَرَجَ by ear from its bare letters: sound + meaning only, the spelling shows after the last tile.
     {
@@ -37,10 +38,10 @@ export const L3_5: LessonManifest = {
       hideTarget: true,
       meaning: "He left",
       note: "Listen, then fill the slots from right to left.",
-      hint: "Start on the right with rough {kha}, then {ra}, and finish on the left with {jim}.",
-      onCorrect: "Together, {kha}, {ra} and {jim} carry the core idea of leaving in {wordref:kharaja}.",
+      hint: "Start with {kha}, then {ra}, then {jim}.",
+      onCorrect: "The {root} {root:khrj} means leaving.",
     },
-    // 4. Deduction: دَاخِل and جَالِس above خَارِج (person pattern, new root); the new word stays ink until Check.
+    // 4. Deduction: دَاخِل and جَالِس above خَارِج (the same pattern, a state); the new word stays ink until Check.
     {
       kind: "decode_word",
       wordId: "kharij",
@@ -49,21 +50,21 @@ export const L3_5: LessonManifest = {
       choices: ["An exit", "Outside", "He left"],
       answer: "Outside",
       fixedOrder: true,
-      note: "What does {word:kharij} mean? Compare {wordref:dakhil} and {wordref:jalis}, which use the same {pattern}.",
-      hint: "Look at the {alif} right after the first {root} letter. {wordref:dakhil} means inside. This word means the opposite.",
-      onCorrect: "{wordref:kharij} names the one who has gone out, so it means outside: the opposite of {wordref:dakhil}.",
+      note: "What does {word:kharij} mean?",
+      hint: "{wordref:dakhil} means inside. Look for its opposite.",
+      onCorrect: "{wordref:kharij} means outside, the opposite of {wordref:dakhil}.",
     },
-    // 5. Analogy Mirror: place the ا in خَرَجَ to make خَارِج (silent Check; tap to hear it). The copy names both
-    //    changes: the ا's long ā and the kasra (short i) the ر takes.
+    // 5. Analogy Mirror: place the ا in خَرَجَ to make خَارِج (silent Check; tap to hear it). The right-answer line
+    //    names both changes: the ا's long ā and the kasra (short i) the ر takes.
     {
       kind: "analogy_mirror",
       from: "kharaja",
       wordId: "kharij",
       insert: "alif",
       tapToPlayOnly: true,
-      note: "Place one letter to turn {wordref:kharaja} into outside. The new letter makes a long ā, and {ra} takes a {kasra}.",
-      hint: "Drop {alif} right after {kha} for the long ā; the {kasra} goes under {ra}: khā-rij.",
-      onCorrect: "With {alif} after {kha} for the long ā and a {kasra} under {ra}, the action {wordref:kharaja} becomes {wordref:kharij}.",
+      note: "Tap the gap where {letter:alif} belongs to make the word for outside.",
+      hint: "Tap the gap immediately after {kha}.",
+      onCorrect: "{alif|Alif} makes the long ā, and {ra} takes a {kasra} in {wordref:kharij}.",
     },
     // 6. Deduction: مَدْخَل and مَجْلِس above مَخْرَج (place pattern); the new word stays ink until Check.
     {
@@ -74,17 +75,17 @@ export const L3_5: LessonManifest = {
       choices: ["Outside", "He left", "An exit"],
       answer: "An exit",
       fixedOrder: true,
-      note: "What does {word:makhraj} mean? Compare {wordref:madkhal} and {wordref:majlis}.",
-      hint: "Look at the {cluster:makhraj:0} at the front. Just like {wordref:madkhal}, it points to a place: here, the place where you leave.",
-      onCorrect: "{wordref:makhraj} is the place you go out through: an exit, the partner of {wordref:madkhal}.",
+      note: "What does {word:makhraj} mean?",
+      hint: "Like {wordref:madkhal} and {wordref:majlis}, {wordref:makhraj} starts with {cluster:makhraj:0} because it names a place.",
+      onCorrect: "{wordref:makhraj} means an exit. {wordref:madkhal} means an entrance.",
     },
     // 7. Root spotter on مَخْرَج: مَـ pattern (green), خ ر ج the root (gold).
     {
       kind: "root_spot",
       wordId: "makhraj",
       note: "Tap the three {root} letters inside {word:makhraj}.",
-      hint: "Skip {cluster:makhraj:0} at the front: it belongs to the place {pattern}, not the {root}.",
-      onCorrect: "The place {pattern} starts with {cluster:makhraj:0}, and {root:khrj} follows right after it.",
+      hint: "Skip {cluster:makhraj:0}. It marks the place {pattern}.",
+      onCorrect: "The three {root} letters are {root:khrj}.",
     },
     // 8. Blind payoff: the خ-ر-ج words against their د-خ-ل partners (the FSRS signal for all three).
     {
@@ -94,26 +95,30 @@ export const L3_5: LessonManifest = {
       tapToPlayOnly: true,
       note: "Which word did you hear?",
       roundHints: {
-        kharaja: "Listen for the rough kh at the start and three quick short a sounds: kharaja.",
+        kharaja: "Listen for kh at the start of kha-ra-ja.",
         kharij: "Listen for the long ā right after the kh: khārij.",
-        makhraj: "Listen for ma- at the start, then the rough kh: makhraj.",
+        makhraj: "Listen for makh- in makh-raj, compared with mad- in mad-khal.",
       },
       onCorrect: "Got it.",
     },
-    // 9. Phrase payoff: خَرَجَ الدَّارِس مِنْ مَخْرَج المَكْتَبَة. It introduces مِنْ.
+    // 9. Phrase payoff: خَرَجَ الدَّارِس مِنْ مَخْرَج المَكْتَبَة. It introduces مِنْ; "Hear phrase" plays the whole recording.
     {
       kind: "phrase_read",
       wordId: "makhraj",
       introduces: { glue: ["min"] },
-      note: "Meet one new glue word: {min} means 'from'. Tap any word or hear the whole phrase, then check the English.",
+      wholeClip: true,
+      prompt: "Tap any word to hear it, right to left.",
+      note: "{min} means from. Here, it tells you where the learner left from.",
     },
-    // 10. A second phrase: before الـ, مِنْ links into the next word with a light a (مِنَ).
+    // 10. A second phrase: before الـ, مِنْ becomes مِنَ. The connected recording lets the learner hear مِنَ المَكْتَبَة link.
     {
       kind: "phrase_read",
       wordId: "kharaja",
-      note: "Before {al}, {min} picks up a light a and becomes {glue:min:1}, so it links smoothly into the next word. Tap any word or hear the whole phrase.",
+      wholeClip: true,
+      prompt: "Listen to how {mina} joins the next word.",
+      note: "Before {al}, {min} becomes {mina}. Listen for the short a in {mina} {definiteref:maktaba}.",
     },
-    // 11. Wrap-up: the خ-ر-ج family as a root-to-family stack.
+    // 11. Wrap-up: the خ-ر-ج family as a root-to-family stack (Action / State / Place, like L3-4's د-خ-ل).
     {
       kind: "family_compare",
       families: [{ rootId: "khrj", wordIds: ["kharaja", "kharij", "makhraj"] }],
@@ -121,11 +126,11 @@ export const L3_5: LessonManifest = {
         subtitle: "Leaving · Outside",
         rows: {
           kharaja: { role: "Action", gloss: "He left" },
-          kharij: { role: "Person", gloss: "Leaving / outside" },
-          makhraj: { role: "Place pattern", gloss: "An exit" },
+          kharij: { role: "State", gloss: "Outside" },
+          makhraj: { role: "Place", gloss: "An exit" },
         },
       },
-      note: "You just grew the {root:khrj} family and finished every new {root} in Chapter 3. Next up, a short morning at the library that uses everything you know.",
+      note: "You can now read all four new {root|roots} from Chapter 3. Next, read a short story set in a library.",
     },
   ],
 };

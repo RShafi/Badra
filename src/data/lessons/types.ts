@@ -222,8 +222,12 @@ export type StepSpec = StepText &
     | { kind: "pattern_intro"; pattern: PatternId; wordIds: readonly WordId[]; compare?: true; eyebrow?: string; compareGloss?: Partial<Record<WordId, string>> }
     /** Words side by side with the 3 root letters highlighted (`tone: "gold"` for the gold highlight). */
     | { kind: "root_reveal"; rootId: RootId; wordIds: readonly WordId[]; tone?: "gold" }
-    /** A vetted phrase to read aloud; tap any word. `introduces` glue words / الـ met here for the first time. */
-    | { kind: "phrase_read"; wordId: WordId; introduces?: { glue?: readonly GlueId[]; article?: boolean } }
+    /**
+     * A vetted phrase to read aloud; tap any word. `introduces` glue words / الـ met here for the first time.
+     * `wholeClip`: "Hear phrase" plays the phrase's own connected recording (`{wordId}_phrase`, e.g. so مِنَ is heard
+     * linking into المَكْتَبَة) instead of each word's clip in turn; every word tile still plays its own clip.
+     */
+    | { kind: "phrase_read"; wordId: WordId; introduces?: { glue?: readonly GlueId[]; article?: boolean }; wholeClip?: true }
     /** The lesson's mini-passage, one sentence at a time. */
     | { kind: "passage_read" }
     /**

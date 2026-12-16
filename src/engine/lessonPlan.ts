@@ -170,7 +170,7 @@ export type StoryDisplay =
   /** `hideGloss`: words a later step asks the learner to deduce (`decode` / `guess`): shown as "New word", no meaning. */
   | { type: "words"; wordIds: readonly WordId[]; hideGloss?: readonly WordId[] }
   | { type: "root"; rootId: RootId }
-  | { type: "phrase"; wordId: WordId }
+  | { type: "phrase"; wordId: WordId; wholeClip?: true }
   | { type: "pattern"; pattern: PatternId; wordIds: readonly WordId[]; rootId: RootId | null; compare?: true; compareGloss?: Partial<Record<WordId, string>> }
   /** Word families side by side: one column per root, words in matching rows (tap to hear); `extras` below. */
   /** `stack`: one root as a top anchor and one full-width row per word (`FamilyStack`), instead of the grid. */
@@ -1264,7 +1264,7 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         // A `prompt` is the card's heading; the `note` then sits under it as a short supporting line.
         ...(spec.prompt ? { title: spec.prompt } : {}),
         copy: spec.note ?? P.phrase_read,
-        display: { type: "phrase", wordId: spec.wordId },
+        display: { type: "phrase", wordId: spec.wordId, ...(spec.wholeClip ? { wholeClip: true as const } : {}) },
         teaches,
         requires: phraseNeeds(spec.wordId).filter((x) => !teaches.includes(x)),
       });

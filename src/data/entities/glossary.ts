@@ -2,7 +2,7 @@
  * Glossary — the single source of truth for every Arabic term the app names in English copy (fatha,
  * kasra, damma, sukun, alif, waw, ya, the taught consonants ba, ta, kaf, mim, fa, ḥa, ʿayn, lam, ẓa, nun, ra and
  * (Chapter 3) dal, sin, tāʼ marbūṭa, jim and kha, root, pattern, and the prefix الـ and the glue words فِي, هٰذَا, وَ, مَعَ
- * and مِنْ, which are named by their own vetted Arabic). Copy lines name a term with a `{termId}` token
+ * and مِنْ (and its variant مِنَ), which are named by their own vetted Arabic). Copy lines name a term with a `{termId}` token
  * (shows `displayName`) or `{termId|label}` (shows `label`, e.g. `{root|roots}`), and the lesson UI
  * renders it as a dotted-underline term that opens this entry (`GlossaryTerm`).
  *
@@ -14,7 +14,7 @@
  * `audioKey` only names clips that already exist (`scripts/validate-content.ts` checks the manifest).
  */
 import { letterClusters, splitArabicTokens } from "@/engine/arabicUtils";
-import { ARTICLE_AUDIO_KEY, glueAudioKey, letterIdAudioKey, wordAudioKey } from "../audioKeys";
+import { ARTICLE_AUDIO_KEY, glueAudioKey, glueVariantAudioKey, letterIdAudioKey, wordAudioKey } from "../audioKeys";
 import { LESSONS_BY_ID } from "../mvpCurriculum";
 import { DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_WORDS, ROOTS, WORDS } from "../mvpLexicon";
 import type { WordId } from "../types";
@@ -25,7 +25,7 @@ import { MARK_DISPLAY, SHADDA_DISPLAY, SUKUN_DISPLAY, VOWEL_PAIRS, exampleAudioK
 export const GLOSSARY_IDS = [
   "fatha", "kasra", "damma", "sukun", "shadda", "alif", "waw", "ya", "ba", "ta", "kaf", "mim", "fa", "hha", "ayn", "lam", "dha", "nun", "ra",
   "dal", "sin", "tamarbuta", "jim", "kha",
-  "root", "pattern", "al", "fi", "hatha", "wa", "maa", "min",
+  "root", "pattern", "al", "fi", "hatha", "wa", "maa", "min", "mina",
 ] as const;
 export type GlossaryId = (typeof GLOSSARY_IDS)[number];
 
@@ -71,6 +71,10 @@ const phraseSlice = (wordId: WordId, from: number, to: number) => splitArabicTok
 const joinedSlice = (wordId: WordId, from: number, to: number) => splitArabicTokens(WORDS[wordId].phraseVoweled).slice(from, to + 1).join("");
 /** Whitespace tokens `from`–`to` (inclusive) of sentence `n` of the L1-P story (a pure split of owner-vetted text). */
 const storySlice = (n: number, from: number, to: number) => splitArabicTokens(LESSONS_BY_ID["L1-P"].story?.sentences[n]?.text ?? "").slice(from, to + 1).join(" ");
+
+/** مِنْ and its variant مِنَ share one definition. */
+const MIN_DEF = "{glue:min} means from. Before {article}, you say {glue:min:1} instead.";
+const MINA = GLUE_WORDS.min.variants?.[0] ?? "";
 
 const ENTRY_LIST: readonly GlossaryEntry[] = [
   {
@@ -368,10 +372,22 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     displayName: GLUE_WORDS.min.text,
     englishName: "min",
     arabicSymbol: GLUE_WORDS.min.text,
-    shortDef: "A common glue word meaning 'from'. Before the article it links in with a light a.",
+    shortDef: MIN_DEF,
     // مِنْ مَخْرَج is the middle of مَخْرَج's vetted phrase.
     example: { arabic: [phraseSlice("makhraj", 2, 3)], caption: "from an exit" },
     audioKey: glueAudioKey("min"),
+    audioOf: "letter",
+  },
+  {
+    // مِنْ's vetted variant before الـ (a phrase tile reading مِنَ, `{mina}` in copy): its own text, name and clip.
+    id: "mina",
+    displayName: MINA,
+    englishName: "mina",
+    arabicSymbol: MINA,
+    shortDef: MIN_DEF,
+    // مِنَ المَكْتَبَة is the middle of خَرَجَ's vetted phrase.
+    example: { arabic: [phraseSlice("kharaja", 2, 3)], caption: "from the library" },
+    audioKey: glueVariantAudioKey(GLUE_WORDS.min.variantClips?.[0] ?? ""),
     audioOf: "letter",
   },
 ];

@@ -18,7 +18,7 @@ type WordStep = Extract<LessonStep, { kind: "blind_audio" }>;
  * vowel callout (if any) sits under the prompt.
  * (Letter-level `sound_dot_match` is the Dot-Placer, SPEC §10A.)
  */
-export function SoundDotMatch({ step, onComplete, instant, eyebrow }: ExerciseProps<WordStep> & { instant?: boolean; eyebrow?: string }) {
+export function SoundDotMatch({ step, onComplete, instant, eyebrow, requirePlay }: ExerciseProps<WordStep> & { instant?: boolean; eyebrow?: string; requirePlay?: boolean }) {
   const ex = useChoiceExercise({
     optionCount: step.options.length,
     correctIndex: step.correctIndex,
@@ -28,6 +28,7 @@ export function SoundDotMatch({ step, onComplete, instant, eyebrow }: ExercisePr
     // A tap-to-play-only step never plays as it opens, even with "Auto-play listening drills" on.
     drill: !step.tapOnly,
     instant,
+    requirePlay,
   });
   return (
     <div className="flex flex-col gap-5">

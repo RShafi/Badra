@@ -36,7 +36,7 @@ type InlinePopoverProps = {
  * that opens a small flat card on hover or keyboard focus (desktop) and on tap (touch). It closes on
  * mouse leave / blur / `Escape`, on a tap outside, or when another popover opens. Opening never plays
  * audio. The card is portaled to `<body>` with fixed positioning, clamped inside the viewport (flipped
- * above the trigger when there's no room below), at `z-30`: above lesson cards and the lesson header
+ * above the trigger when there's no room below it, or above a lesson dock's buttons), at `z-30`: above lesson cards and the lesson header
  * (`z-20`), below the exit dialog / drawers (`z-40`+). The trigger is a `span role="button"`, so it is
  * valid inside any text, even a button.
  */
@@ -85,8 +85,11 @@ export function InlinePopover({ trigger, children, triggerLabel, popoverLabel, t
       const width = Math.min(MAX_WIDTH, vw - EDGE * 2);
       const left = Math.min(Math.max(r.left + r.width / 2 - width / 2, EDGE), vw - EDGE - width);
       const height = popoverRef.current?.offsetHeight ?? 0;
+      // Inside a lesson the card never covers the dock's buttons (Continue): it flips above a trigger near them.
+      const dock = document.querySelector("[data-qa=lesson-footer]");
+      const floor = dock && !dock.contains(anchor) ? Math.min(vh, dock.getBoundingClientRect().top) - EDGE : vh - EDGE;
       const below = r.bottom + GAP;
-      const top = below + height <= vh - EDGE || r.top - GAP - height < EDGE ? below : r.top - GAP - height;
+      const top = below + height <= floor || r.top - GAP - height < EDGE ? below : r.top - GAP - height;
       setPos({ left, top, width, placed: height > 0 });
     };
     place();

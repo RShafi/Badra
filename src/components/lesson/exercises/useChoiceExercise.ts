@@ -42,6 +42,8 @@ interface Options {
   onNumberKey?: (n: number) => void;
   /** Runs inside the Check tap (button or Enter), e.g. to play the finished word on a right answer. */
   onChecked?: (correct: boolean) => void;
+  /** A listening round that can't be answered blind: Check stays off until the clip has played once (the payoff run). */
+  requirePlay?: boolean;
 }
 
 const INSTANT_FEEDBACK_MS = 650;
@@ -51,7 +53,7 @@ const INSTANT_FEEDBACK_MS = 650;
  * `Space` play). Latency runs from the first play (or from mount, when nothing has played yet) to the
  * final pick before checking.
  */
-export function useChoiceExercise({ optionCount, correctIndex, onComplete, audioKey, drill = false, instant = false, onNumberKey, onChecked }: Options) {
+export function useChoiceExercise({ optionCount, correctIndex, onComplete, audioKey, drill = false, instant = false, onNumberKey, onChecked, requirePlay = false }: Options) {
   const [selected, setSelected] = useState<number | null>(null);
   const [checked, setChecked] = useState(false);
   const [replays, setReplays] = useState(0);
@@ -79,7 +81,7 @@ export function useChoiceExercise({ optionCount, correctIndex, onComplete, audio
 
   const check = useCallback(
     (index: number | null = selected) => {
-      if (index === null || checked) return;
+      if (index === null || checked || (requirePlay && !played)) return;
       outcome.current = {
         correct: index === correctIndex,
         latencyMs: Math.max(0, Math.round(pickedAt.current - startedAt.current)),
@@ -90,7 +92,7 @@ export function useChoiceExercise({ optionCount, correctIndex, onComplete, audio
       onChecked?.(index === correctIndex);
       if (instant) window.setTimeout(finish, INSTANT_FEEDBACK_MS);
     },
-    [selected, checked, correctIndex, hints, replays, instant, finish, onChecked],
+    [selected, checked, correctIndex, hints, replays, instant, finish, onChecked, requirePlay, played],
   );
 
   const pick = useCallback(
@@ -146,6 +148,8 @@ export function useChoiceExercise({ optionCount, correctIndex, onComplete, audio
     instant,
     /** The clip has played at least once (the Play button then reads "Play again"). */
     played,
+    /** Check waits for the first play (`requirePlay`). */
+    needsPlay: requirePlay && !played,
   };
 }
 

@@ -202,11 +202,14 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
       if (overlap() <= 0) return;
       room.style.height = `${height}px`;
       requestAnimationFrame(() => {
+        // Absolute targets (page offsets), so a second pass while a smooth scroll still runs never adds to the first.
+        const y = window.scrollY;
         const headerBottom = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
         const question = stepEl.querySelector("[data-qa=exercise-prompt], h2, h1") ?? stepEl;
-        const room = question.getBoundingClientRect().top - headerBottom - 8;
-        const by = Math.min(overlap(), room);
-        if (by > 0) window.scrollBy({ top: by, behavior: "smooth" });
+        const need = y + overlap();
+        const cap = y + question.getBoundingClientRect().top - headerBottom - 8;
+        const target = Math.min(need, cap);
+        if (target > y + 1) window.scrollTo({ top: target, behavior: "smooth" });
       });
     });
     observer.observe(feedbackSlot);
