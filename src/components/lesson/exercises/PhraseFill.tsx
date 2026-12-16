@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COPY, uiText } from "@/data/uiCopy";
 import { useState } from "react";
 import { ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
 import { phraseAudioKey } from "@/data/audioManifest";
@@ -15,9 +16,9 @@ import { useChoiceExercise, type ExerciseProps } from "./useChoiceExercise";
 type Step = Extract<LessonStep, { kind: "phrase_fill" }>;
 
 const STAR_COPY = {
-  1: "Fully voweled",
-  2: "Some vowels removed",
-  3: "No vowels — use the phrase",
+  1: UI_COPY.legacy.star1,
+  2: UI_COPY.legacy.star2,
+  3: UI_COPY.legacy.star3Phrase,
 } as const;
 
 /**
@@ -43,7 +44,7 @@ export function PhraseFill({ step, onComplete }: ExerciseProps<Step>) {
 
   return (
     <div className="flex flex-col gap-5">
-      <ExercisePrompt eyebrow={`Phrase fill · ${STAR_COPY[step.star]}`} title={promptTitle(step.copy, "Tap the missing word")} />
+      <ExercisePrompt eyebrow={uiText(UI_COPY.legacy.phraseFillEyebrow, { level: STAR_COPY[step.star] })} title={promptTitle(step.copy, UI_COPY.legacy.phraseFillTitle)} />
 
       <SurfacePlate tone="elevated" padding="md" className="flex flex-col items-center gap-2">
         <ArabicText variant="body" as="p" className="text-center text-[30px] text-ink lg:text-[34px]">
@@ -60,7 +61,7 @@ export function PhraseFill({ step, onComplete }: ExerciseProps<Step>) {
                     {definite ? <span data-qa="blank-article">{DEFINITE_BLANK_PREFIX}</span> : null}
                     <span
                       className="well inline-block h-[1.1em] w-[3.2em] translate-y-[0.2em] rounded-lg border-[1.5px]! border-line2! align-baseline"
-                      aria-label={definite ? "missing word, starting with al-" : "missing word"}
+                      aria-label={definite ? UI_COPY.legacy.missingWordAl : UI_COPY.legacy.missingWord}
                       data-qa="phrase-blank"
                     />
                   </span>
@@ -75,16 +76,16 @@ export function PhraseFill({ step, onComplete }: ExerciseProps<Step>) {
           <p className="text-sm text-ink-muted">{word.phraseEnglish}</p>
         ) : (
           <button type="button" onClick={revealEnglish} className="min-h-10 text-sm font-semibold text-ink-muted underline underline-offset-4 hover:text-ink">
-            Show English (hint)
+            {UI_COPY.legacy.showEnglishHint}
           </button>
         )}
       </SurfacePlate>
 
-      <ListenButton onClick={ex.replay} label="Hear the phrase" />
+      <ListenButton onClick={ex.replay} label={UI_COPY.teach.hearThePhrase} />
 
       <OptionGrid count={step.options.length}>
         {step.options.map((token, i) => (
-          <OptionButton key={token} index={i} state={ex.optionState(i)} onPick={ex.pick} label={`Option ${i + 1}`}>
+          <OptionButton key={token} index={i} state={ex.optionState(i)} onPick={ex.pick} label={uiText(UI_COPY.common.optionN, { n: i + 1 })}>
             <ArabicText variant="body" className="text-[26px]">
               {token}
             </ArabicText>
@@ -98,7 +99,7 @@ export function PhraseFill({ step, onComplete }: ExerciseProps<Step>) {
 }
 
 /** Lightweight "Say it aloud once" cue (SPEC §5 Beat 4). Never graded. */
-export function EchoCue({ audioKey, label = "Say it aloud once" }: { audioKey: string; label?: string }) {
+export function EchoCue({ audioKey, label = UI_COPY.read.sayAloud }: { audioKey: string; label?: string }) {
   const [said, setSaid] = useState(false);
   return (
     <SurfacePlate padding="sm" className="flex items-center justify-between gap-3 px-4" data-qa="echo-cue">
@@ -115,7 +116,7 @@ export function EchoCue({ audioKey, label = "Say it aloud once" }: { audioKey: s
         }}
         className={cn(said && "pointer-events-none")}
       >
-        {said ? "Nice" : "Hear it"}
+        {said ? UI_COPY.read.said : UI_COPY.common.hearIt}
       </CeramicButton>
     </SurfacePlate>
   );

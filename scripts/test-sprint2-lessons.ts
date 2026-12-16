@@ -3,7 +3,8 @@
  * Run: npx tsx scripts/test-sprint2-lessons.ts — pure Node, no browser, exits non-zero on failure.
  */
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import ts from "typescript";
 import { ARTICLE_AUDIO_KEY, AUDIO_CLIPS, AUDIO_CLIPS_BY_KEY, AUDIO_KEY_PATTERN, CLIPS_AWAITING_VOICE, contrastAudioKey, definiteAudioKey, wordAudioKey } from "../src/data/audioManifest";
 import { AUDIO_VERSION, staticClipUrl } from "../src/lib/audio";
 import { ONSET_CUTS, TRIM_COPIES, onsetEnd, onsetSource, pausalForm, ttsText } from "./generate-audio";
@@ -44,6 +45,7 @@ import { NODE_LABELS } from "../src/data/journeyLabels";
 import { VOWEL_PAIRS, exampleAudioKey, exampleText, sliceText, vowelPairExamples, vowelSyllables } from "../src/data/entities/vowels";
 import { LESSON_MANIFESTS } from "../src/data/lessons";
 import { LESSON_UI, PROMPT_TEMPLATES } from "../src/data/promptTemplates";
+import { UI_COPY } from "../src/data/uiCopy";
 import { checkCopyStrings, validateContent, wordRefSpoilers } from "./validate-content";
 import { CURRICULUM_VERSION, DOT_FAMILIES, LESSONS, LESSON_IDS, LETTER_NOTES, PLACEMENT_GATE, normalizeLessonIds } from "../src/data/mvpCurriculum";
 import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_WORDS, PATTERNS, ROOTS, WORDS, WORD_IDS, glueGloss } from "../src/data/mvpLexicon";
@@ -2878,7 +2880,7 @@ test("L2-4 Beats 1 / 5 / 8: no deduction spoiler in preview labels, aria-labels,
   assert.ok(preview.kind === "story" && preview.display.type === "words");
   assert.deepEqual(preview.display.wordIds, ["nazara", "nazir", "manzar"]);
   assert.deepEqual(preview.display.hideGloss, ["nazir", "manzar"]);
-  assert.match(readFileSync("src/components/lesson/GuidedSteps.tsx", "utf8"), /const english = hideGloss\?\.includes\(id\) \? LESSON_UI\.newWord : w\.english;[\s\S]{0,400}aria-label=\{`Hear \$\{english\}`\}/);
+  assert.match(readFileSync("src/components/lesson/GuidedSteps.tsx", "utf8"), /const english = hideGloss\?\.includes\(id\) \? LESSON_UI\.newWord : w\.english;[\s\S]{0,400}aria-label=\{uiText\(UI_COPY\.common\.hear, \{ what: english \}\)\}/);
   // Beats 5 / 8: the new word is captioned (and so aria-labelled) "New word"; it stays ink until Check.
   const decodeSrc = readFileSync("src/components/lesson/GuidedSteps.tsx", "utf8");
   assert.match(decodeSrc, /<PatternWord wordId=\{step\.wordId\} caption=\{LESSON_UI\.newWord\} showRoot plain=\{plain\} \/>/);
@@ -2963,7 +2965,7 @@ test("L2-4 Beat 12: a root-to-family stack (Action / Person / Place), the Person
   for (const id of ["nazara", "manzar"] as const) assert.ok(AUDIO_CLIPS_BY_KEY.has(id) && wordLetterRoles(id).some((r) => r.role === "root"), id);
   const src = readFileSync("src/components/lesson/GuidedSteps.tsx", "utf8");
   assert.match(src, /const key = \(definite \? definiteAudioKey\(id\) : null\) \?\? wordAudioKey\(id\);/);
-  assert.match(src, /aria-label=\{`Hear \$\{row \? copyText\(row\.gloss\) : WORDS\[id\]\.english\}`\}/, "the label reads the row's own gloss");
+  assert.match(src, /aria-label=\{uiText\(UI_COPY\.common\.hear, \{ what: row \? copyText\(row\.gloss\) : WORDS\[id\]\.english \}\)\}/, "the label reads the row's own gloss");
 });
 
 test("L2-4: ر's joining rule is taught by its own card (joins: [ra]); the human copy is verbatim", () => {
@@ -3412,7 +3414,7 @@ test("L3-1 / L3-2 review (QA-66): gold Root Spotter picks, per-card letter shape
   assert.ok(preview.kind === "story" && preview.display.type === "words");
   assert.deepEqual(preview.display.hideGloss, ["madrasa", "maktaba", "katiba", "alima_f"]);
   // L3-2 Beat 2: the example word is named by its sound, never its meaning (it is deduced in Beat 3).
-  assert.match(src("src/components/lesson/TeachBeat.tsx"), /<HearWord wordId=\{wordId\} ariaLabel=\{`Hear \$\{wordTransliteration\(wordId\)\}`\} \/>/);
+  assert.match(src("src/components/lesson/TeachBeat.tsx"), /<HearWord wordId=\{wordId\} ariaLabel=\{uiText\(UI_COPY\.common\.hear, \{ what: wordTransliteration\(wordId\) \}\)\} \/>/);
   // The wrap-up key sits once at the top of the stack; the vowel callout is a compact, muted card.
   const callout = src("src/components/lesson/VowelCallout.tsx");
   assert.match(callout, /text-\[13px\] leading-snug font-medium text-ink-muted lg:text-sm/);
@@ -3620,6 +3622,58 @@ test("Journey sky: every chapter lays out on one arc with zero label collisions,
   assert.ok(!/autoPlay|useEffect\(\(\) => \{\s*void play/.test(readFileSync("src/components/workspace/LessonDock.tsx", "utf8")), "dock letters are tap-to-hear only");
 });
 
+/**
+ * "Zero inline component micro-copy" (CLAUDE.md): lesson components show English only from `src/data/uiCopy.ts`
+ * (or a copy line). Fails on JSX text with words, a literal copy attribute (eyebrow, label, title, aria-label, …) and
+ * an English phrase typed as a string or template literal anywhere in `src/components/lesson/`.
+ */
+export function inlineMicroCopy(): string[] {
+  const root = "src/components/lesson";
+  const files = [root, `${root}/exercises`].flatMap((dir) => readdirSync(dir).filter((f) => /\.tsx?$/.test(f)).map((f) => `${dir}/${f}`));
+  const COPY_ATTR = /^(eyebrow|title|label|aria-label|ariaLabel|aria-description|placeholder|alt|caption|continueLabel|headline)$/;
+  const NOT_COPY_ATTR = /^(className|arClassName|key|variant|size|dir|type|role|tone|padding|id|href|mode|initial|animate|exit|layoutId|custom|lang|inputMode|autoComplete|qa|data-.*)$/;
+  const notCopy = (n: ts.Node): boolean => {
+    for (let p: ts.Node | undefined = n.parent; p; p = p.parent) {
+      if (ts.isJsxAttribute(p)) return NOT_COPY_ATTR.test(p.name.getText());
+      if (ts.isCallExpression(p) && /^(cn|useLessonKeys|playAudio)$/.test(p.expression.getText())) return true;
+      if (ts.isImportDeclaration(p) || ts.isCaseClause(p)) return true;
+      if (ts.isVariableDeclaration(p) && /CLASS|TILE|^PLAYING|STYLE/.test(p.name.getText())) return true;
+      if (ts.isBinaryExpression(p) && /^[!=]==$/.test(p.operatorToken.getText())) return true;
+      if (ts.isPropertyAssignment(p) && /^(kind|type|zone|tone|role|qa|className|variant)$/.test(p.name.getText())) return true;
+    }
+    return false;
+  };
+  const found: string[] = [];
+  for (const file of files) {
+    const src = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const at = (n: ts.Node) => `${file}:${src.getLineAndCharacterOfPosition(n.getStart()).line + 1}`;
+    const visit = (n: ts.Node) => {
+      if (ts.isJsxText(n) && /[A-Za-z]{2,}/.test(n.text)) found.push(`${at(n)} JSX text "${n.text.trim()}"`);
+      else if (ts.isJsxAttribute(n) && n.initializer && ts.isStringLiteral(n.initializer) && COPY_ATTR.test(n.name.getText()) && /[A-Za-z]{2,}/.test(n.initializer.text))
+        found.push(`${at(n)} ${n.name.getText()}="${n.initializer.text}"`);
+      else if (
+        (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateHead(n)) &&
+        !ts.isJsxAttribute(n.parent) &&
+        /^[A-Z“"][a-z]|[a-z]{2,} [a-z]{2,}/.test(n.text) &&
+        !/^[a-z-]+(:[a-z-]+)?( [a-z0-9:[\]()_./%!-]+)*$/.test(n.text) &&
+        !notCopy(n)
+      )
+        found.push(`${at(n)} string "${n.text}"`);
+      ts.forEachChild(n, visit);
+    };
+    visit(src);
+  }
+  return found;
+}
+
+test("UI copy: lesson components type no English inline; every label lives in src/data/uiCopy.ts", () => {
+  assert.deepEqual(inlineMicroCopy(), [], "move these strings into UI_COPY (or delete the slot if it adds nothing)");
+  // Deleted filler labels stay deleted.
+  const all = [...Object.values(UI_COPY).flatMap((g) => Object.values(g)), ...Object.values(LESSON_UI)] as string[];
+  for (const gone of ["Dot family", "your dots", "Your target"]) assert.ok(!all.includes(gone), `"${gone}" is deleted, not reworded`);
+  assert.ok(!/dot-caption[\s\S]{0,200}current \?/.test(readFileSync("src/components/lesson/exercises/DotPlacer.tsx", "utf8")), "no caption under the live preview before Check");
+});
+
 const KHA_CUE = "A raspy “kh” made right where you say “k.” Leave a tiny gap at the back of your tongue and breathe steadily through.";
 
 test("QA-79 L3-4 audit: dot-family card, plain dot prompt, authored feedback replaces the generic line, noun pairs stay together, فِي in / at", () => {
@@ -3632,8 +3686,17 @@ test("QA-79 L3-4 audit: dot-family card, plain dot prompt, authored feedback rep
   // Step 6 teaches دَاخِل directly (a pattern note next to جَالِس); Steps 7 and 10 check it.
   const note = steps[5];
   assert.ok(note.kind === "pattern_intro" && note.compare && note.eyebrow === "Pattern note" && note.wordIds.join() === "jalis,dakhil", "Step 6: the pattern note");
-  assert.deepEqual(note.kind === "pattern_intro" ? note.compareGloss : undefined, { jalis: "Seated" }, "Step 6: جَالِس reads Seated (its second vetted meaning)");
-  assert.equal(WORDS.jalis.english, "Someone sitting / Seated");
+  assert.equal(note.kind === "pattern_intro" ? note.compareGloss : undefined, undefined, "Step 6: جَالِس reads its own gloss, Seated");
+  assert.equal(WORDS.jalis.english, "Seated");
+  // One State arc: L3-3 seated, L3-4 inside (L3-5's outside comes with its audit).
+  const l33 = LESSON_MANIFESTS["L3-3"].steps;
+  const decodeJalis = l33.find((s) => s.kind === "decode_word" && s.wordId === "jalis");
+  assert.ok(decodeJalis?.kind === "decode_word" && decodeJalis.answer === "Seated" && decodeJalis.choices?.join() === "A lounge,Seated,He sat", "L3-3 Step 5 keeps its quiz");
+  assert.equal(decodeJalis?.kind === "decode_word" ? decodeJalis.onCorrect : "", "{wordref:jalis} means seated. The same {pattern} that names a person (writer, learner) also describes the state they're in.");
+  const wrap33 = l33.at(-1);
+  assert.deepEqual(wrap33?.kind === "family_compare" ? wrap33.stack?.rows?.jalis : undefined, { role: "State", gloss: "Seated" });
+  assert.equal(wordRefInfo("jalis").patternNote?.wordId, "katib");
+  assert.equal(wordRefInfo("jalis").patternNote?.after, "to describe a state: seated.");
   assert.equal(note.note, "The same {pattern} that makes {wordref:jalis} also describes where someone is. From {root:dkhl}, that gives {wordref:dakhil}: inside.");
   assert.ok(!steps.some((s) => s.kind === "decode_word" && s.wordId === "dakhil"), "no quiz asks for دَاخِل's meaning");
   assert.ok(steps.some((s) => s.kind === "vowel_contrast" && s.wordId === "dakhil") && steps.some((s) => s.kind === "payoff" && (s.words ?? []).includes("dakhil")), "Steps 7 and 10 still check it");
@@ -3647,7 +3710,7 @@ test("QA-79 L3-4 audit: dot-family card, plain dot prompt, authored feedback rep
   // The popover explains the pattern instead of labeling inside a person.
   const info = wordRefInfo("dakhil");
   assert.ok(!info.patternTag && info.patternNote?.wordId === "jalis" && info.patternNote.after === "to describe where someone is: inside.", "دَاخِل's popover note");
-  assert.equal(wordRefInfo("jalis").patternTag, "Pattern: Person", "other person words keep their tag");
+  assert.equal(wordRefInfo("daris").patternTag, "Pattern: Person", "person words keep their tag");
   // A letter card with its own copy in a dot family is the full card (with where its dots go); the row shows every member.
   const teachSrc = readFileSync("src/components/lesson/TeachBeat.tsx", "utf8");
   assert.match(teachSrc, /data-qa="dot-family-row"/);

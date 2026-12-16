@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COPY, uiText } from "@/data/uiCopy";
 import { motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
 import { ArabicText, CeramicButton, CustomGlyph } from "@/components/ceramic";
@@ -63,7 +64,7 @@ export function TileTray({
   used,
   bounce,
   onTap,
-  label = "Letter tiles",
+  label = UI_COPY.build.tiles,
 }: {
   tiles: readonly string[];
   used: readonly number[];
@@ -90,7 +91,7 @@ export function TileTray({
                 size="lg"
                 disabled={isUsed}
                 onClick={() => onTap(i)}
-                aria-label={`Tile ${i + 1}`}
+                aria-label={uiText(UI_COPY.common.tileN, { n: i + 1 })}
                 data-tile-index={i}
                 data-used={isUsed ? "1" : undefined}
                 className={cn("h-20 w-16 px-0", isUsed && "opacity-35", shaking && "border-error text-error-lip")}
@@ -115,16 +116,16 @@ export function BuildHelpers({ onHint, onReplay, children }: { onHint: () => voi
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
       {onReplay ? (
-        <CeramicButton variant="neutral" size="sm" onClick={onReplay} aria-label="Play again">
+        <CeramicButton variant="neutral" size="sm" onClick={onReplay} aria-label={UI_COPY.build.playAgain}>
           <CustomGlyph name="speaker" size={18} />
-          Play again
+          {UI_COPY.build.playAgain}
           <span aria-hidden className="hidden text-xs text-ink-muted lg:inline">
-            Space
+            {UI_COPY.keys.space}
           </span>
         </CeramicButton>
       ) : null}
       <CeramicButton variant="neutral" size="sm" onClick={onHint}>
-        Show me the next tile
+        {UI_COPY.build.showNextTile}
       </CeramicButton>
       {children}
     </div>
@@ -143,15 +144,15 @@ export function BuildDone({ mistakes, hints, onContinue, headline, children }: {
       <p className="flex items-center justify-center gap-2 text-center text-[15px] font-bold text-ink">
         {clean ? <CustomGlyph name="check" size={18} /> : null}
         {clean
-          ? (headline ?? (hints > 0 ? "You spelled the whole word, with help from a hint." : "You spelled the whole word correctly."))
-          : "The word took more than one try, so here is the finished word and its meaning."}
+          ? (headline ?? (hints > 0 ? UI_COPY.build.doneWithHint : UI_COPY.build.done))
+          : UI_COPY.build.revealed}
       </p>
       {children}
       <FooterAction>
         <CeramicButton variant="learn" size="lg" fullWidth onClick={onContinue} data-qa="build-continue">
-          Continue
+          {UI_COPY.common.continue}
           <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
-            Enter
+            {UI_COPY.keys.enter}
           </span>
         </CeramicButton>
       </FooterAction>

@@ -41,6 +41,10 @@
 
 8. **Root Mastery & Daily Warm-Up (SPEC §13):** root tiers, decay and the boost are pure functions of saved timestamps (`src/engine/rootMastery.ts`, `src/engine/warmUp.ts`), never a timer or a background job. Warm-up cards are graded invisibly (no rating buttons, no scheduler words on screen), nothing about points shows during a step, and help (hints, the Root lens) never costs points or shows a penalty line. Its copy lives in `MASTERY_UI`.
 
+9. **Lesson chrome copy (`src/data/uiCopy.ts`):**
+   - **Delete before rewriting.** If a box header, eyebrow or caption slot adds nothing beyond the visual or the main prompt, delete the slot. Never invent a placeholder label to fill it (the dot-family row has no header; the Dot-Placer preview has no caption before Check).
+   - **Zero inline component micro-copy.** Every piece of interactive lesson chrome (eyebrows, button and box labels, captions, accessible names, status lines) lives in `src/data/uiCopy.ts` (`UI_COPY`, filled with `uiText()`, and `LESSON_UI` for copy lines with tokens), never typed in JSX or as a string literal in `src/components/lesson/`. `test-sprint2-lessons.ts` fails on inline English there (`inlineMicroCopy`), and `npm run validate` lints every `uiCopy.ts` line. Every commit or PR that adds or changes a `uiCopy.ts` string lists those strings in its summary for human review.
+
 ## Dev Mode (testing only)
 - `?dev=1` or five quick taps on the Settings title reveal the QA drawer; its "Dev Mode (Unlock All)" switch (`src/store/devMode.ts`, its own localStorage key, never part of `GameState`) opens every lesson and root, adds a "DEV MODE" pill with 1-tap "Exit Dev", and runs lessons as ungraded previews with free Back / Next and a step jumper (SPEC §9). Dev Mode must never write progress: no completion, unlock, Ink or FSRS change. Gate on `lessonAccess()` / `canOpenLesson()` (`src/engine/devAccess.ts`), never on lesson IDs.
 

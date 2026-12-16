@@ -128,6 +128,7 @@ export interface PatternNote {
 
 /** Words whose pattern does a different job than its label says: the popover explains it instead of `Pattern: Person`. */
 export const WORD_PATTERN_NOTES: Partial<Record<WordId, PatternNote>> = {
+  jalis: { before: "Uses the same pattern as", wordId: "katib", after: "to describe a state: seated." },
   dakhil: { before: "Uses the same pattern as", wordId: "jalis", after: "to describe where someone is: inside." },
 };
 

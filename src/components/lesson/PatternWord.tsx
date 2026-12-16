@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COPY, uiText } from "@/data/uiCopy";
 import { ArabicRoles, SurfacePlate } from "@/components/ceramic";
 import { RoleKey } from "@/components/ui/RoleKey";
 import { WordRef } from "@/components/ui/WordRef";
@@ -29,7 +30,7 @@ export function PatternWord({ wordId, caption, size = "text-[48px]", showRoot = 
   return (
     <SurfacePlate tone="elevated" padding="sm" className="flex min-w-36 flex-col items-center px-5" aria-label={lookup ? undefined : label}>
       {lookup ? (
-        <button type="button" onClick={() => void playAudio(wordAudioKey(wordId))} aria-label={`Hear ${label}`} data-qa="pattern-word-play" className="satin-press rounded-xl px-1">
+        <button type="button" onClick={() => void playAudio(wordAudioKey(wordId))} aria-label={uiText(UI_COPY.common.hear, { what: label })} data-qa="pattern-word-play" className="satin-press rounded-xl px-1">
           {word}
         </button>
       ) : (

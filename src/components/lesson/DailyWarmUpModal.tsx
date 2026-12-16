@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COPY } from "@/data/uiCopy";
 import { useEffect, useRef, useState } from "react";
 import { CeramicButton, CustomGlyph, ProgressBar } from "@/components/ceramic";
 import { BoostPill } from "@/components/mastery/BoostPill";
@@ -122,7 +123,7 @@ function WarmUpBatch({ onClose, onMore }: { onClose: () => void; onMore: () => v
       onClose={onClose}
       header={
         <>
-          <ProgressBar value={result ? run.total : run.index} max={Math.max(run.total, 1)} label="Warm-up progress" size="xs" className="flex-1" />
+          <ProgressBar value={result ? run.total : run.index} max={Math.max(run.total, 1)} label={UI_COPY.warmUp.progress} size="xs" className="flex-1" />
           <span className="hidden text-sm font-semibold text-mut sm:inline">{MASTERY_UI.warmUp}</span>
         </>
       }
@@ -156,7 +157,7 @@ function WarmUpSummary({ result, preview, onClose, onMore }: { result: Result; p
   if (result.error) {
     return (
       <div className="glass flex flex-col gap-4 rounded-2xl p-6">
-        <h1 className="text-2xl font-extrabold text-ink">This warm-up couldn&apos;t be saved</h1>
+        <h1 className="text-2xl font-extrabold text-ink">{UI_COPY.warmUp.notSaved}</h1>
         <p className="text-[15px] text-mut">{result.error}</p>
         <CeramicButton variant="learn" onClick={onClose}>
           {MASTERY_UI.backHome}
@@ -175,7 +176,7 @@ function WarmUpSummary({ result, preview, onClose, onMore }: { result: Result; p
         <BoostPill clock className="h-8 px-3 text-sm" />
         {preview ? (
           <p className="text-[15px] text-mut" data-qa="dev-preview-note">
-            Dev preview: nothing was saved. Your progress and review schedule stay as they were.
+            {UI_COPY.runner.devNothingSaved}
           </p>
         ) : (
           <p className="max-w-prose text-[15px] text-mut" data-qa="boost-note">

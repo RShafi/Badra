@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COPY } from "@/data/uiCopy";
 import type { ReactNode } from "react";
 import { ArabicText, CeramicButton, CustomGlyph, WordTile } from "@/components/ceramic";
 import { ROOTS, WORDS } from "@/data/mvpLexicon";
@@ -122,7 +123,7 @@ export function TextTileOption({
         <span className="flex items-center gap-1 text-xs font-semibold text-ink-muted" data-qa="option-root">
           {rootLetters ? (
             <>
-              root
+              {UI_COPY.common.root}
               <ArabicText variant="calligraphy" className="text-lg text-gold-lip">
                 {rootLetters.join("-")}
               </ArabicText>
@@ -163,7 +164,7 @@ export function OptionGrid({ count, children }: { count: number; children: React
     <div
       className={cn("grid gap-3", count === 2 ? "grid-cols-2" : count === 4 ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-3")}
       role="group"
-      aria-label="Choices"
+      aria-label={UI_COPY.common.choices}
     >
       {children}
     </div>
@@ -206,7 +207,7 @@ export function ListenButton({
         <CustomGlyph name="speaker" size={big ? 24 : 20} />
         {blocked ? LESSON_UI.tapToHear : text}
         <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
-          Space
+          {UI_COPY.keys.space}
         </span>
       </CeramicButton>
       <VoiceNotice />
@@ -220,7 +221,7 @@ export function VoiceNotice() {
   if (!noArabicVoice) return null;
   return (
     <p className="max-w-xs text-center text-xs text-ink-muted" role="status" data-qa="voice-notice">
-      This device has no Arabic voice installed, so some sounds may be missing. Read along with the text.
+      {UI_COPY.common.noArabicVoice}
     </p>
   );
 }
@@ -257,7 +258,7 @@ export function ExerciseFooter({
   feedback,
   headline,
   children,
-  continueLabel = "Continue",
+  continueLabel = UI_COPY.common.continue,
 }: {
   ex: ChoiceExercise;
   /** Extra copy shown after checking (e.g. the explanation). */
@@ -282,14 +283,14 @@ export function ExerciseFooter({
           <CeramicButton variant="learn" size="lg" fullWidth onClick={ex.proceed} data-qa="exercise-continue">
             {continueLabel}
             <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
-              Enter
+              {UI_COPY.keys.enter}
             </span>
           </CeramicButton>
         ) : (
           <CeramicButton variant="learn" size="lg" fullWidth disabled={ex.selected === null} onClick={ex.check} data-qa="exercise-check">
-            Check
+            {UI_COPY.common.check}
             <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
-              Enter
+              {UI_COPY.keys.enter}
             </span>
           </CeramicButton>
         )}

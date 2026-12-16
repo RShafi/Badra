@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COPY } from "@/data/uiCopy";
 import { motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
 import { CustomGlyph } from "@/components/ceramic";
@@ -67,9 +68,9 @@ export function FullScreenOverlay({
             className="-ml-2 flex min-h-11 items-center gap-2 rounded-full px-2 text-[15px] font-bold text-mut transition-colors hover:bg-hover hover:text-ink"
           >
             <CustomGlyph name="arrowRight" size={20} className="rotate-180" />
-            Close
+            {UI_COPY.common.close}
             <span aria-hidden className="hidden text-xs font-semibold lg:inline">
-              Esc
+              {UI_COPY.keys.esc}
             </span>
           </button>
           <div className="flex flex-1 items-center gap-3">{header}</div>

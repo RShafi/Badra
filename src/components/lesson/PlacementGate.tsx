@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COPY, uiText } from "@/data/uiCopy";
 import { useEffect, useRef, useState } from "react";
 import { CeramicButton, CustomGlyph, ProgressBar, SurfacePlate } from "@/components/ceramic";
 import { LESSONS_BY_ID, PLACEMENT_GATE, lessonLabel } from "@/data/mvpCurriculum";
@@ -78,14 +79,14 @@ export function PlacementGate({ onClose }: { onClose: () => void }) {
 
   return (
     <FullScreenOverlay keys={{ onEnter: phase === "intro" ? begin : phase === "running" ? undefined : onClose }}
-      label="Placement check"
+      label={UI_COPY.placement.label}
       onClose={onClose}
       header={
         phase === "running" ? (
           <>
-            <ProgressBar value={remaining} max={TOTAL_MS} tone="gold" label="Time left" size="sm" className="flex-1" />
+            <ProgressBar value={remaining} max={TOTAL_MS} tone="gold" label={UI_COPY.placement.timeLeft} size="sm" className="flex-1" />
             <span className="w-10 text-right text-sm font-bold text-ink tabular-nums" data-qa="placement-seconds">
-              {seconds}s
+              {uiText(UI_COPY.placement.seconds, { n: seconds })}
             </span>
           </>
         ) : null
@@ -97,14 +98,13 @@ export function PlacementGate({ onClose }: { onClose: () => void }) {
             <CustomGlyph name="bolt" size={26} />
           </span>
           <div>
-            <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-ink">Already read Arabic?</h1>
+            <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-ink">{UI_COPY.placement.title}</h1>
             <p className="mt-1 text-[15px] text-ink-muted">
-              Hear {STEPS.length} words and tap each one. Get {PLACEMENT_GATE.passScore} of {STEPS.length} in{" "}
-              {PLACEMENT_GATE.durationSeconds} seconds to skip ahead to Lesson {lessonLabel(opens.id)}.
+              {uiText(UI_COPY.placement.body, { count: STEPS.length, pass: PLACEMENT_GATE.passScore, seconds: PLACEMENT_GATE.durationSeconds, lesson: lessonLabel(opens.id) })}
             </p>
           </div>
           <CeramicButton variant="learn" size="lg" onClick={begin}>
-            Start the 60s check
+            {UI_COPY.placement.start}
             <CustomGlyph name="arrowRight" size={20} />
           </CeramicButton>
         </SurfacePlate>
@@ -113,38 +113,39 @@ export function PlacementGate({ onClose }: { onClose: () => void }) {
       {phase === "running" ? (
         <div key={STEPS[index].id} data-qa="placement-step">
           <p className="mb-3 text-center text-sm font-semibold text-ink-muted tabular-nums">
-            {index + 1} of {STEPS.length}
+            {uiText(UI_COPY.placement.progress, { n: index + 1, count: STEPS.length })}
           </p>
-          <SoundDotMatch step={STEPS[index]} onComplete={answer} instant eyebrow="Placement" />
+          <SoundDotMatch step={STEPS[index]} onComplete={answer} instant eyebrow={UI_COPY.placement.eyebrow} />
         </div>
       ) : null}
 
       {phase === "passed" ? (
         <SurfacePlate tone="elevated" padding="lg" className="flex flex-col gap-4" data-qa="placement-passed">
           <p className="text-sm font-semibold text-mut">
-            {score} of {STEPS.length} — you can skip ahead
+            {uiText(UI_COPY.placement.passed, { score, count: STEPS.length })}
           </p>
-          <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-ink">Welcome in</h1>
+          <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-ink">{UI_COPY.placement.welcome}</h1>
           <ul className="flex flex-col gap-1.5 text-[15px] text-ink">
             <li className="flex items-center gap-2">
               <CustomGlyph name="check" size={18} className="text-ink" />
-              Lessons {PLACEMENT_GATE.completesLessonIds.map(lessonLabel).join(" and ")} marked complete
+              {uiText(UI_COPY.placement.marked, { lessons: PLACEMENT_GATE.completesLessonIds.map(lessonLabel).join(` ${UI_COPY.read.and} `) })}
             </li>
             {/* Ink and Workbench Charms belong to the Vault game, so they are parked with it. */}
             {!VAULTS_PARKED ? (
               <>
                 <li className="flex items-center gap-2">
-                  <CustomGlyph name="ink" size={18} className="text-gold-lip" />+{PLACEMENT_GATE.inkReward} Ink
+                  <CustomGlyph name="ink" size={18} className="text-gold-lip" />
+                  {uiText(UI_COPY.placement.ink, { ink: PLACEMENT_GATE.inkReward })}
                 </li>
                 <li className="flex items-center gap-2">
                   <CustomGlyph name="vault" size={18} className="text-play" />
-                  {PLACEMENT_GATE.autoCharms.map((id) => WORDS[id].english).join(" and ")} slotted as Workbench Charms
+                  {uiText(UI_COPY.placement.charms, { words: PLACEMENT_GATE.autoCharms.map((id) => WORDS[id].english).join(` ${UI_COPY.read.and} `) })}
                 </li>
               </>
             ) : null}
           </ul>
           <CeramicButton variant="learn" size="lg" onClick={onClose}>
-            Continue
+            {UI_COPY.common.continue}
           </CeramicButton>
         </SurfacePlate>
       ) : null}
@@ -152,15 +153,15 @@ export function PlacementGate({ onClose }: { onClose: () => void }) {
       {phase === "failed" ? (
         <SurfacePlate tone="elevated" padding="lg" className="flex flex-col gap-4" data-qa="placement-failed">
           <p className="text-sm font-semibold text-ink-muted">
-            {score} of {STEPS.length}
+            {uiText(UI_COPY.placement.progress, { n: score, count: STEPS.length })}
           </p>
-          <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-ink">Let&apos;s start from the first lesson</h1>
-          <p className="text-[15px] text-ink-muted">It only takes a few minutes, and it&apos;s where your first root appears.</p>
+          <h1 className="text-[26px] font-extrabold tracking-[-0.02em] text-ink">{UI_COPY.placement.startOver}</h1>
+          <p className="text-[15px] text-ink-muted">{UI_COPY.placement.startOverBody}</p>
           <CeramicButton href="/learn/L1-1" variant="learn" size="lg">
-            Start lesson 1-1
+            {UI_COPY.placement.startLesson}
           </CeramicButton>
           <CeramicButton variant="neutral" onClick={onClose}>
-            Not now
+            {UI_COPY.placement.notNow}
           </CeramicButton>
         </SurfacePlate>
       ) : null}

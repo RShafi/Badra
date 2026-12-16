@@ -57,12 +57,12 @@ export const L3_3: LessonManifest = {
       wordId: "jalis",
       compareWith: ["katib", "daris"],
       plainUntilCheck: true,
-      choices: ["A lounge", "Someone sitting", "He sat"],
-      answer: "Someone sitting",
+      choices: ["A lounge", "Seated", "He sat"],
+      answer: "Seated",
       fixedOrder: true,
       note: "What does {word:jalis} mean?",
       hint: "Compare {wordref:katib} and {wordref:daris}: the {alif} after the first {root} letter and the {kasra} under the second name the one doing the action.",
-      onCorrect: "{wordref:jalis} is someone sitting: the {alif} and the {kasra} make the person {pattern}, as in {wordref:katib} and {wordref:daris}.",
+      onCorrect: "{wordref:jalis} means seated. The same {pattern} that names a person (writer, learner) also describes the state they're in.",
     },
     // 6. Sound and sight: جَلَسَ against جَالِس (the long ā), Arabic only until Check.
     {
@@ -73,7 +73,7 @@ export const L3_3: LessonManifest = {
       tapToPlayOnly: true,
       note: "Which word did you hear? Listen to the first vowel.",
       hint: "Listen for the stretched ā right after {jim} in {wordref:jalis} versus the quick a in {wordref:jalasa}.",
-      onCorrect: "The stretched ā after {jim} comes from {alif}: {wordref:jalis} is someone sitting.",
+      onCorrect: "The stretched ā after {jim} comes from {alif}: that was {wordref:jalis}, seated.",
     },
     // 7. Connect or break: ج joins the ا after it in جَالِس (only ا then leaves a gap).
     {
@@ -92,7 +92,7 @@ export const L3_3: LessonManifest = {
       compareWith: ["maktab", "malam"],
       plainUntilCheck: true,
       compareGloss: { maktab: "Office" },
-      choices: ["Someone sitting", "He sat", "A lounge"],
+      choices: ["Seated", "He sat", "A lounge"],
       answer: "A lounge",
       fixedOrder: true,
       note: "The place {pattern} usually puts a {fatha} on the second {root} letter, as in {wordref:maktab}. It can also take a {kasra} there instead, and the {pattern} stays the same.",
@@ -136,7 +136,7 @@ export const L3_3: LessonManifest = {
         subtitle: "Sitting · Gathering",
         rows: {
           jalasa: { role: "Action", gloss: "He sat" },
-          jalis: { role: "Person", gloss: "Someone sitting" },
+          jalis: { role: "State", gloss: "Seated" },
           majlis: { role: "Place pattern", gloss: "A lounge" },
         },
       },

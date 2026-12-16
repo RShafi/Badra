@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COPY, uiText } from "@/data/uiCopy";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion, type Variants } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
@@ -327,7 +328,7 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
   };
 
   const progress = summary ? queue.total : queue.index;
-  const finishLabel = queue.onLastStep ? "Finish" : "Next";
+  const finishLabel = queue.onLastStep ? UI_COPY.common.finish : UI_COPY.common.next;
 
   return (
     <div className="flex min-h-[100dvh] flex-col" data-replay={replay ? "1" : undefined} data-dev-preview={devPreview ? "1" : undefined}>
@@ -337,24 +338,24 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
           <button
             type="button"
             onClick={() => (summary ? leaveForJourney() : setConfirmExit(true))}
-            aria-label="Exit lesson"
-            title="Exit lesson (Esc)"
+            aria-label={UI_COPY.runner.exit}
+            title={UI_COPY.runner.exitTitle}
             data-qa="lesson-exit"
             className="-ml-2 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-mut transition-colors hover:bg-hover hover:text-ink"
           >
             <CustomGlyph name="close" size={22} />
           </button>
-          <ProgressBar value={progress} max={queue.total} label={`Lesson ${lessonLabel(lessonId)} progress`} size="xs" className="min-w-8 flex-1" />
+          <ProgressBar value={progress} max={queue.total} label={uiText(UI_COPY.runner.progress, { lesson: lessonLabel(lessonId) })} size="xs" className="min-w-8 flex-1" />
           <LessonBoostPill />
           {/* A step's top-bar tool (the Root lens) lands here (HeaderAction). */}
           <div ref={setHeaderSlot} className="flex shrink-0 items-center empty:hidden" data-qa="lesson-tools" />
           {replay ? (
             <span
               className="flex h-7 shrink-0 items-center rounded-full border border-line2 px-2.5 text-xs font-bold text-ink"
-              title="You've finished this lesson, so you can move freely. Nothing here changes your progress."
+              title={UI_COPY.runner.reviewingTitle}
               data-qa="replay-pill"
             >
-              Reviewing
+              {UI_COPY.runner.reviewing}
             </span>
           ) : null}
         </div>
@@ -417,11 +418,11 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
                 disabled={!canGoBack}
                 aria-hidden={!canGoBack}
                 tabIndex={canGoBack ? undefined : -1}
-                aria-label="Back to the previous step"
+                aria-label={UI_COPY.runner.backAria}
                 data-qa="lesson-back"
                 className={cn("shrink-0 px-4", !canGoBack && "invisible")}
               >
-                Back
+                {UI_COPY.common.back}
               </CeramicButton>
               {/* The step's own Check / Continue lands here (FooterAction). */}
               <div ref={setFooterSlot} className="flex min-w-0 flex-1 justify-end gap-3 [&>*]:flex-1" data-qa="lesson-primary" />
@@ -431,7 +432,7 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
                   size="lg"
                   onClick={goNext}
                   disabled={!canGoNext}
-                  aria-label={queue.onLastStep ? "Finish the review" : "Skip to the next step"}
+                  aria-label={queue.onLastStep ? UI_COPY.runner.finishAria : UI_COPY.runner.nextAria}
                   data-qa="lesson-next"
                   className="shrink-0 px-4"
                 >
@@ -471,11 +472,11 @@ function LessonBoostPill() {
 function StepJumper({ steps, index, onJump }: { steps: readonly LessonStep[]; index: number; onJump: (index: number) => void }) {
   return (
     <label className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-ink-muted">
-      Step
+      {UI_COPY.runner.step}
       <select
         value={index}
         onChange={(e) => onJump(Number(e.target.value))}
-        aria-label="Jump to step"
+        aria-label={UI_COPY.runner.jumpToStep}
         data-qa="step-jumper"
         className="h-9 min-w-0 max-w-full rounded-lg border border-divider bg-surface-elevated px-2 text-sm font-bold text-ink"
       >
@@ -496,16 +497,16 @@ function ExitDialog({ onStay, onLeave }: { onStay: () => void; onLeave: () => vo
       <SurfacePlate tone="elevated" padding="lg" className="flex w-full max-w-sm flex-col gap-4">
         <div>
           <h2 id="exit-title" className="text-xl font-extrabold text-ink">
-            Leave this lesson?
+            {UI_COPY.runner.leaveTitle}
           </h2>
-          <p className="mt-1 text-[15px] text-ink-muted">You can start it again any time — it&apos;s always free.</p>
+          <p className="mt-1 text-[15px] text-ink-muted">{UI_COPY.runner.leaveBody}</p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row-reverse">
           <CeramicButton variant="learn" fullWidth onClick={onStay} autoFocus>
-            Keep going
+            {UI_COPY.runner.keepGoing}
           </CeramicButton>
           <CeramicButton variant="neutral" fullWidth onClick={onLeave}>
-            Leave lesson
+            {UI_COPY.runner.leave}
           </CeramicButton>
         </div>
       </SurfacePlate>
@@ -522,7 +523,7 @@ function LessonSummary({ lessonId, summary, onReplay, onJourney }: { lessonId: L
   const wrapUp = lessonWrapUp(lessonId);
   const primaryHref = vaultsUnlocked ? "/battle" : summary.next ? `/learn/${summary.next}` : "/";
   const primaryLabel = vaultsUnlocked
-    ? "Crack your first Vault"
+    ? UI_COPY.runner.firstVault
     : summary.next
       ? fillTemplate(MASTERY_UI.continueTo, { lesson: lessonLabel(summary.next) })
       : MASTERY_UI.backHome;
@@ -541,7 +542,7 @@ function LessonSummary({ lessonId, summary, onReplay, onJourney }: { lessonId: L
   if (summary.error) {
     return (
       <div className="glass flex flex-col gap-4 rounded-2xl p-6">
-        <h1 className="text-2xl font-extrabold text-ink">This lesson couldn&apos;t be saved</h1>
+        <h1 className="text-2xl font-extrabold text-ink">{UI_COPY.runner.notSaved}</h1>
         <p className="text-[15px] text-mut">{summary.error}</p>
         <CeramicButton href="/" variant="learn">
           {MASTERY_UI.backHome}
@@ -555,16 +556,13 @@ function LessonSummary({ lessonId, summary, onReplay, onJourney }: { lessonId: L
       <div className="flex flex-col items-center gap-1.5 text-center">
         <CelebrationEmblem kind={lesson.kind === "passage" ? "capstone" : "lesson"} />
         <p className="text-sm font-semibold text-mut" data-qa="lesson-complete">
-          {summary.devPreview
-            ? `Lesson ${lessonLabel(lessonId)} previewed`
-            : summary.isReplay
-              ? `Lesson ${lessonLabel(lessonId)} reviewed`
-              : `Lesson ${lessonLabel(lessonId)} complete`}
+          {uiText(summary.devPreview ? UI_COPY.runner.previewed : summary.isReplay ? UI_COPY.runner.reviewed : UI_COPY.runner.complete, { lesson: lessonLabel(lessonId) })}
         </p>
         <h1 className="text-[28px] font-extrabold tracking-[-0.02em] text-ink">{lesson.title}</h1>
         {showInk ? (
           <p className="mt-2 inline-flex items-center gap-1.5 text-lg font-extrabold text-gold-lip" data-qa="lesson-ink">
-            <CustomGlyph name="ink" size={20} />+{summary.ink} Ink
+            <CustomGlyph name="ink" size={20} />
+            {uiText(UI_COPY.runner.inkEarned, { ink: summary.ink })}
           </p>
         ) : null}
       </div>
@@ -577,31 +575,31 @@ function LessonSummary({ lessonId, summary, onReplay, onJourney }: { lessonId: L
 
       {summary.devPreview ? (
         <p className="text-center text-[15px] text-mut" data-qa="dev-preview-note">
-          Dev preview: nothing was saved. Your progress and review schedule stay as they were.
+          {UI_COPY.runner.devNothingSaved}
         </p>
       ) : summary.isReplay ? (
         <p className="text-center text-[15px] text-mut" data-qa="replay-note">
-          Replays are for practice: your progress and review schedule stay as they were.
+          {UI_COPY.runner.replayNothingSaved}
         </p>
       ) : null}
 
       {summary.mastery ? <RootMasteryPanel summary={summary.mastery} /> : null}
 
       <FamilyRecap lessonId={lessonId} newWords={summary.newWords} />
-      {!VAULTS_PARKED && summary.newWords.length > 0 && summary.milestoneAfter >= 1 ? <p className="text-center text-sm text-mut">New words also joined your Vault hand.</p> : null}
+      {!VAULTS_PARKED && summary.newWords.length > 0 && summary.milestoneAfter >= 1 ? <p className="text-center text-sm text-mut">{UI_COPY.runner.vaultHand}</p> : null}
 
       {summary.masteryChecks.length > 0 ? (
-        <div className="glass rounded-2xl px-4 py-3 text-center text-[15px] text-ink" aria-label="Mastery check">
-          <span className="font-bold">Mastery Check:</span> {summary.masteryChecks.map((id) => WORDS[id].english).join(", ")} — logged
-          as a review toward 2★
-          {summary.masteryChecks.some((id) => (unlockedWords[id]?.starTier ?? 1) >= 2) ? " (now 2★)" : ""}.
+        <div className="glass rounded-2xl px-4 py-3 text-center text-[15px] text-ink" aria-label={UI_COPY.runner.masteryCheck}>
+          {uiText(summary.masteryChecks.some((id) => (unlockedWords[id]?.starTier ?? 1) >= 2) ? UI_COPY.runner.masteryCheckNow : UI_COPY.runner.masteryCheckLine, {
+            words: summary.masteryChecks.map((id) => WORDS[id].english).join(", "),
+          })}
         </div>
       ) : null}
 
       {vaultsUnlocked ? (
         <SurfacePlate padding="sm" className="flex items-center gap-2 px-4 text-[15px] font-semibold text-play" aria-live="polite" data-qa="vaults-unlocked">
           <CustomGlyph name="vault" size={20} />
-          Vaults unlocked — your words are your hand, and {GUIDED_FIRST_CHARMS.map((id) => WORDS[id].english).join(" and ")} is slotted as your first charm.
+          {uiText(UI_COPY.runner.vaultsUnlocked, { words: GUIDED_FIRST_CHARMS.map((id) => WORDS[id].english).join(` ${UI_COPY.read.and} `) })}
         </SurfacePlate>
       ) : null}
 
@@ -612,7 +610,7 @@ function LessonSummary({ lessonId, summary, onReplay, onJourney }: { lessonId: L
         </CeramicButton>
         <div className="flex flex-col gap-2 sm:flex-row">
           <CeramicButton variant="neutral" size="lg" fullWidth onClick={onReplay} data-qa="replay-lesson">
-            Replay lesson
+            {UI_COPY.runner.replay}
           </CeramicButton>
           {primaryHref !== "/" ? (
             <CeramicButton href="/" onClick={onJourney} variant="neutral" size="lg" fullWidth data-qa="summary-home">

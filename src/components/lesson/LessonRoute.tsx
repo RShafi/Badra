@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COPY } from "@/data/uiCopy";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SurfacePlate } from "@/components/ceramic";
@@ -66,7 +67,7 @@ export function LessonRoute({ lessonId }: { lessonId: LessonId }) {
   return (
     <div className="mx-auto flex min-h-[100dvh] w-full max-w-2xl items-center px-4">
       <SurfacePlate tone="elevated" padding="lg" className="min-h-56 w-full" aria-busy="true">
-        <span className="sr-only">{access === "locked" ? "This lesson is locked. Returning to Learn." : "Loading lesson"}</span>
+        <span className="sr-only">{access === "locked" ? UI_COPY.runner.locked : UI_COPY.runner.loading}</span>
       </SurfacePlate>
     </div>
   );

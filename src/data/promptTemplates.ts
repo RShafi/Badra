@@ -115,70 +115,8 @@ export const TEACH_TEMPLATES = {
   sentence: { eyebrow: "Sentence" },
 } as const satisfies Record<string, { eyebrow: string; title?: CopyLine; body?: CopyLine }>;
 
-/** Small UI strings shared by lesson components. */
-export const LESSON_UI = {
-  showEnglish: "Show English",
-  hideEnglish: "Hide English",
-  playAudio: "Play audio",
-  playAgain: "Play again",
-  tapToHear: "Tap to hear",
-  justAGuess: "Just a guess",
-  patternLetters: "Pattern letters",
-  rootLetters: "Root letters",
-  newWord: "New word",
-  everydayWords: "Everyday words",
-  /** Word-family comparison row labels (a row with a word pattern shows the pattern's tag label instead). */
-  familyRowVerb: "Action (verb)",
-  familyRowOther: "More words",
-  /** An empty cell in a word-family grid: a root with no word for that pattern among the words taught. */
-  familyEmpty: "Not covered here",
-  /** The one-tap ear contrast under a hard letter's card. */
-  hearDifference: "Hear the difference",
-  /** A look-alike trap: the look-alike letter leaves a gap; the spotted letter joins the next one. */
-  gapAfter: "Gap after it",
-  joinsNext: "Joins the next letter",
-  hearSentence: "Hear the whole sentence",
-  /** One beat of a progressive story: its active sentence, word by word in reading order. */
-  hearStorySentence: "Hear the sentence",
-  /** The listening footer of a story card. */
-  tapWordAlone: "Tap any word to hear it on its own.",
-  /** A read-along story with one play button for every sentence, in reading order. */
-  hearPassage: "Hear the whole story",
-  /**
-   * The Root lens pill on a story (SPEC §12T): off at first; while on, root letters are gold, pattern letters
-   * green, the “● Root ● Pattern” key shows, and a tapped word shows its root's letters and core idea.
-   */
-  rootLens: "Root lens",
-  rootLensOn: "On",
-  rootLensOff: "Off",
-  /** The Root lens nudge before any word is tapped (a copy line). */
-  rootLensTap: "Tap any word to peek at its {root}.",
-  /** The Root lens nudge for a word with no root (an everyday word, a glue word; a copy line). */
-  rootLensNoRoot: "You learned this as a whole word.",
-  /** Eyebrow of a sight word's teach phase (a listening pick that `introduces` it shows the check only after it). */
-  sightWord: "Sight word",
-  /** Before a root's core meaning in the Root lens nudge ("Core idea: write"). */
-  coreIdea: "Core idea",
-  /** The sentences already read, dimmed above the active one in a progressive story. */
-  storySoFar: "The story so far",
-  /** The eyebrow over a light story check under a sentence beat. */
-  storyCheck: "Quick story check",
-  /** The default title of a listening pick. */
-  whichWord: "Which word did you hear?",
-  /** A letter-shapes strip (right to left): the letter on its own, then joined at the start / middle / end of a word. */
-  formAlone: "On its own",
-  formStart: "Start",
-  formMiddle: "Middle",
-  formEnd: "End",
-  atWordEnd: "At the end of a word",
-  /** A dot family shown side by side on a letter card (`familyRow`). */
-  dotFamilyRow: "Dot family",
-  /** A spelling-by-ear build: the word's meaning, shown instead of its spelling. */
-  meaning: "Meaning",
-  correct: "Yes, that's the right answer.",
-  wrong: "Your pick missed this time, so the right answer is highlighted.",
-  retry: "One more try. You've got this.",
-} as const;
+/** Lesson component chrome lives in `uiCopy.ts`; re-exported here for older imports. */
+export { LESSON_UI } from "./uiCopy";
 
 /**
  * Daily Warm-Up, the 2× Root Mastery Boost and the end-of-session Root Mastery breakdown (SPEC §13). Calm,

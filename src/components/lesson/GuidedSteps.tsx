@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COPY, uiText } from "@/data/uiCopy";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ArabicRoles, ArabicSegments, ArabicText, CeramicButton, CustomGlyph, ROLE_TONE, SurfacePlate, WordTile } from "@/components/ceramic";
 import { ARTICLE_AUDIO_KEY, definiteAudioKey, glueAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
@@ -111,7 +112,7 @@ function RootsPlate({ rootIds }: { rootIds: readonly RootId[] }) {
           <SurfacePlate key={id} padding="sm" className="flex max-w-44 min-w-0 flex-1 basis-0 flex-col items-center gap-0.5 px-2 lg:px-4" data-qa="preview-root" data-root={id}>
             <RootRef rootId={id} text={ROOTS[id].letters.join("-")} arClassName="mx-0 text-[32px]! text-ink! lg:text-[36px]!" heading />
             <span dir="ltr" className="text-center text-xs leading-tight font-semibold text-ink-muted">
-              {lessons.length > 1 ? `Lessons ${lessons.join(" and ")}` : `Lesson ${lessons[0]}`}
+              {lessons.length > 1 ? uiText(UI_COPY.read.lessonsList, { lessons: lessons.join(` ${UI_COPY.read.and} `) }) : uiText(UI_COPY.read.lessonOne, { lesson: lessons[0] })}
             </span>
           </SurfacePlate>
         );
@@ -150,7 +151,7 @@ function FamilyGrid({ families, extras }: Pick<Extract<StoryDisplay, { type: "fa
         key={id}
         variant="neutral"
         onClick={() => void playAudio(wordAudioKey(id))}
-        aria-label={`Hear ${WORDS[id].english}`}
+        aria-label={uiText(UI_COPY.common.hear, { what: WORDS[id].english })}
         data-qa="family-word"
         data-word={id}
         data-row={rowKey}
@@ -262,7 +263,7 @@ function FamilyStackFamily({ rootId, wordIds, subtitle, rows }: { rootId: RootId
             variant="neutral"
             onClick={() => void playAudio(key)}
             // The label reads the row's own gloss (e.g. "The observer" for النَّاظِر), as the screen shows it.
-            aria-label={`Hear ${row ? copyText(row.gloss) : WORDS[id].english}`}
+            aria-label={uiText(UI_COPY.common.hear, { what: row ? copyText(row.gloss) : WORDS[id].english })}
             data-qa="family-word"
             data-word={id}
             data-definite={definite ? "1" : undefined}
@@ -294,13 +295,13 @@ function FamilyStackFamily({ rootId, wordIds, subtitle, rows }: { rootId: RootId
 function EverydayWords({ extras }: { extras: NonNullable<Extract<StoryDisplay, { type: "families" }>["extras"]> }) {
   const tile = "h-auto min-w-20 flex-col gap-0 px-3 py-2";
   const word = (id: WordId) => (
-    <CeramicButton key={id} variant="neutral" onClick={() => void playAudio(wordAudioKey(id))} aria-label={`Hear ${WORDS[id].english}`} data-qa="extra-word" data-word={id} className={tile}>
+    <CeramicButton key={id} variant="neutral" onClick={() => void playAudio(wordAudioKey(id))} aria-label={uiText(UI_COPY.common.hear, { what: WORDS[id].english })} data-qa="extra-word" data-word={id} className={tile}>
       <ArabicText className="text-[34px] text-ink lg:text-[40px]">{WORDS[id].voweled}</ArabicText>
       <span className="text-xs font-semibold text-ink-muted">{firstGloss(id)}</span>
     </CeramicButton>
   );
   const glue = (id: GlueId) => (
-    <CeramicButton key={id} variant="neutral" onClick={() => void playAudio(glueAudioKey(id))} aria-label={`Hear ${GLUE_WORDS[id].english}`} data-qa="extra-word" data-glue={id} className={tile}>
+    <CeramicButton key={id} variant="neutral" onClick={() => void playAudio(glueAudioKey(id))} aria-label={uiText(UI_COPY.common.hear, { what: GLUE_WORDS[id].english })} data-qa="extra-word" data-glue={id} className={tile}>
       <ArabicText className="text-[34px] text-ink lg:text-[40px]">{GLUE_WORDS[id].text}</ArabicText>
       <span className="text-xs font-semibold text-ink-muted">{GLUE_WORDS[id].english}</span>
     </CeramicButton>
@@ -311,7 +312,7 @@ function EverydayWords({ extras }: { extras: NonNullable<Extract<StoryDisplay, {
       <div dir="rtl" className="flex flex-wrap justify-center gap-2.5">
         {(extras.words ?? []).map(word)}
         {extras.article ? (
-          <CeramicButton variant="neutral" onClick={() => void playAudio(ARTICLE_AUDIO_KEY)} aria-label={`Hear ${DEFINITE_PREFIX.english}`} data-qa="extra-word" data-article="1" className={tile}>
+          <CeramicButton variant="neutral" onClick={() => void playAudio(ARTICLE_AUDIO_KEY)} aria-label={uiText(UI_COPY.common.hear, { what: DEFINITE_PREFIX.english })} data-qa="extra-word" data-article="1" className={tile}>
             <ArabicText className="text-[34px] text-ink lg:text-[40px]">{DEFINITE_PREFIX.text}</ArabicText>
             <span className="text-xs font-semibold text-ink-muted">{DEFINITE_PREFIX.english}</span>
           </CeramicButton>
@@ -354,16 +355,16 @@ export function WordRow({ wordIds, rootLetters, hideGloss }: { wordIds: readonly
               size="lg"
               className={tileClass}
               onClick={() => void playAudio(wordAudioKey(id))}
-              aria-label={`Hear ${english}`}
+              aria-label={uiText(UI_COPY.common.hear, { what: english })}
             />
           );
         })}
       </div>
       <CeramicButton variant="neutral" size="md" onClick={playAll} data-qa="story-play">
         <CustomGlyph name="speaker" size={20} />
-        {wordIds.length > 1 ? "Hear them in order" : "Hear it"}
+        {wordIds.length > 1 ? UI_COPY.common.hearThemInOrder : UI_COPY.common.hearIt}
         <span aria-hidden className="hidden text-xs text-ink-muted lg:inline">
-          Space
+          {UI_COPY.keys.space}
         </span>
       </CeramicButton>
     </>
@@ -393,9 +394,9 @@ function PatternPlate({ pattern, wordIds, rootId }: { pattern: PatternId; wordId
   const p = PATTERN_ENTITIES[pattern];
   return (
     <>
-      <SurfacePlate tone="elevated" padding="sm" className="flex flex-col items-center px-8" aria-label="Word pattern" data-pattern={pattern}>
+      <SurfacePlate tone="elevated" padding="sm" className="flex flex-col items-center px-8" aria-label={UI_COPY.common.wordPattern} data-pattern={pattern}>
         <ArabicText className="text-[56px] text-ink">{p.arabicTemplate}</ArabicText>
-        <span className="text-xs font-semibold text-ink-muted">{p.categoryLabel.toLowerCase()} pattern</span>
+        <span className="text-xs font-semibold text-ink-muted">{uiText(UI_COPY.common.patternCaption, { category: p.categoryLabel.toLowerCase() })}</span>
       </SurfacePlate>
       <WordRow wordIds={wordIds} rootLetters={rootId ? ROOTS[rootId].letters : undefined} />
     </>
@@ -440,7 +441,7 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
       <SurfacePlate tone="elevated" padding="md" className="flex w-full flex-col items-center gap-3" data-qa="story-phrase">
         {/* A proclitic وَ is joined to the next word; tapping it plays the joined word's own clip. The row is as wide
             as its words (centered); a phrase too long for one row wraps like Arabic text, continuation rows right-aligned. */}
-        <div dir="rtl" className="flex w-fit max-w-full flex-wrap items-start justify-start gap-1.5 lg:gap-2" role="group" aria-label="Words in this phrase">
+        <div dir="rtl" className="flex w-fit max-w-full flex-wrap items-start justify-start gap-1.5 lg:gap-2" role="group" aria-label={UI_COPY.read.wordsInPhrase}>
           {/* Line groups: a glue word, or a word joined to its وَ, never ends a line (وَدَرَسَ stays with الكِتَاب), and a bare
               noun stays with the الـ word it belongs to (مَدْخَل المَكْتَبَة). A group never splits (flex-nowrap). */}
           {chunkLineGroups(chunks, { joinedLeads: true, nounPairs: true }).map((group) => (
@@ -470,7 +471,7 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
                 size="md"
                 onClick={() => (playable.length === 1 ? runs.playWord(playable[0].key!) : runs.playAll(0, chunk.words))}
                 disabled={playable.length === 0}
-                aria-label={`Hear word ${c + 1}`}
+                aria-label={uiText(UI_COPY.common.hearWordN, { n: c + 1 })}
                 aria-current={on ? "true" : undefined}
                 data-qa="phrase-word"
                 data-index={chunk.words[0].index}
@@ -512,9 +513,9 @@ function PhrasePlate({ wordId }: { wordId: WordId }) {
         <div className="flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-line pt-3" data-qa="phrase-controls">
           <CeramicButton variant="neutral" size="sm" onClick={playAll} data-qa="phrase-play">
             <CustomGlyph name="speaker" size={18} />
-            Hear phrase
+            {UI_COPY.read.hearPhrase}
             <span aria-hidden className="hidden text-xs text-ink-muted lg:inline">
-              Space
+              {UI_COPY.keys.space}
             </span>
           </CeramicButton>
           <button
@@ -594,13 +595,13 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
       ) : null}
       {plainScope ? (
         <CopyScopeProvider value={plainScope}>
-          <ExercisePrompt eyebrow="Find the letters" title={promptTitle(step.copy, need === 1 ? "Tap the letter" : `Tap the ${need} letters`)} />
+          <ExercisePrompt eyebrow={UI_COPY.spot.findEyebrow} title={promptTitle(step.copy, need === 1 ? UI_COPY.spot.tapLetter : uiText(UI_COPY.spot.tapLetters, { n: need }))} />
         </CopyScopeProvider>
       ) : (
-        <ExercisePrompt eyebrow={spot ? "Shape spotlight" : "Find the letters"} title={promptTitle(step.copy, need === 1 ? "Tap the letter" : `Tap the ${need} letters`)} />
+        <ExercisePrompt eyebrow={spot ? UI_COPY.spot.spotlightEyebrow : UI_COPY.spot.findEyebrow} title={promptTitle(step.copy, need === 1 ? UI_COPY.spot.tapLetter : uiText(UI_COPY.spot.tapLetters, { n: need }))} />
       )}
       {spot && !step.copy?.intro ? shapes : null}
-      <ListenButton onClick={() => void playAudio(wordAudioKey(step.wordId))} label="Hear the word" />
+      <ListenButton onClick={() => void playAudio(wordAudioKey(step.wordId))} label={UI_COPY.common.hearTheWord} />
 
       <div className="flex justify-center">
         {step.joined ? (
@@ -624,7 +625,7 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
         )}
       </div>
 
-      <div dir="rtl" className="flex flex-wrap justify-center gap-2" role="group" aria-label="Letters in the word">
+      <div dir="rtl" className="flex flex-wrap justify-center gap-2" role="group" aria-label={UI_COPY.spot.lettersInWord}>
         {clusters.map((c, i) => {
           const on = picked.includes(i);
           const target = step.targets.includes(i);
@@ -634,7 +635,7 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
               <CeramicButton
                 variant="neutral"
                 aria-pressed={on}
-                aria-label={`Letter ${i + 1}`}
+                aria-label={uiText(UI_COPY.common.letterN, { n: i + 1 })}
                 data-state={state}
                 data-qa="spot-letter"
                 onClick={() => toggle(i)}
@@ -665,9 +666,9 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
 
       <FooterAction>
         <CeramicButton variant="learn" size="lg" fullWidth disabled={!checked && !ready} onClick={checked ? proceed : check} data-qa={checked ? "exercise-continue" : "exercise-check"}>
-          {checked ? "Continue" : "Check"}
+          {checked ? UI_COPY.common.continue : UI_COPY.common.check}
           <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
-            Enter
+            {UI_COPY.keys.enter}
           </span>
         </CeramicButton>
       </FooterAction>
@@ -678,8 +679,8 @@ export function LetterSpot({ step, onComplete }: ExerciseProps<Step<"letter_spot
 /** The letter on its own next to its joined start shape (ZWJ only, no added letters). */
 function ShapePair({ letter }: { letter: string }) {
   const cells: Array<[string, string]> = [
-    ["On its own", letter],
-    ["Joined to the next letter", letterForms(letter).start],
+    [UI_COPY.spot.onItsOwn, letter],
+    [UI_COPY.spot.joinedToNext, letterForms(letter).start],
   ];
   return (
     <div className="grid grid-cols-2 gap-3" data-qa="shape-pair">
@@ -724,7 +725,7 @@ function LookAlikePairView({ pair }: { pair: LookAlikePair }) {
 
 /** Two look-alike words: hear one, pick it. Same flow as the blind check, with the guided prompt. */
 export function ListenContrast({ step, onComplete }: ExerciseProps<Step<"listen_contrast">>) {
-  return <SoundDotMatch step={{ ...step, kind: "blind_audio" }} onComplete={onComplete} eyebrow="Sound contrast" />;
+  return <SoundDotMatch step={{ ...step, kind: "blind_audio" }} onComplete={onComplete} eyebrow={UI_COPY.decode.soundContrast} />;
 }
 
 /**
@@ -735,7 +736,7 @@ export function ListenContrast({ step, onComplete }: ExerciseProps<Step<"listen_
 export function ArticleContrast({ step, onComplete }: ExerciseProps<Step<"article_contrast">>) {
   const word = WORDS[step.wordId];
   const definite = definiteForm(step.wordId) ?? word.voweled;
-  const form = (f: "bare" | "definite") => (f === "definite" ? { text: definite, key: definiteAudioKey(step.wordId) ?? wordAudioKey(step.wordId), english: `The ${firstGloss(step.wordId).toLowerCase()}` } : { text: word.voweled, key: wordAudioKey(step.wordId), english: firstGloss(step.wordId) });
+  const form = (f: "bare" | "definite") => (f === "definite" ? { text: definite, key: definiteAudioKey(step.wordId) ?? wordAudioKey(step.wordId), english: uiText(UI_COPY.decode.definiteEnglish, { english: firstGloss(step.wordId).toLowerCase() }) } : { text: word.voweled, key: wordAudioKey(step.wordId), english: firstGloss(step.wordId) });
   const ex = useChoiceExercise({
     optionCount: step.options.length,
     correctIndex: step.correctIndex,
@@ -745,7 +746,7 @@ export function ArticleContrast({ step, onComplete }: ExerciseProps<Step<"articl
   });
   return (
     <div className="flex flex-col gap-5" data-qa="article-contrast">
-      <ExercisePrompt eyebrow="Sound contrast" title={promptTitle(step.copy, LESSON_UI.whichWord)} />
+      <ExercisePrompt eyebrow={UI_COPY.decode.soundContrast} title={promptTitle(step.copy, LESSON_UI.whichWord)} />
       <ListenButton onClick={ex.replay} played={ex.played} prominent />
       <OptionGrid count={step.options.length}>
         {step.options.map((f, i) => (
@@ -790,7 +791,7 @@ export function AnalogyMirror({ step, onComplete }: ExerciseProps<Step<"analogy"
         type="button"
         onClick={() => ex.pick(i)}
         disabled={ex.checked}
-        aria-label={`Put it in gap ${i + 1}`}
+        aria-label={uiText(UI_COPY.decode.putInGap, { n: i + 1 })}
         aria-pressed={state === "selected"}
         data-state={state}
         data-qa="analogy-gap"
@@ -809,17 +810,17 @@ export function AnalogyMirror({ step, onComplete }: ExerciseProps<Step<"analogy"
 
   return (
     <div className="flex flex-col gap-5" data-qa="analogy">
-      <ExercisePrompt eyebrow="Word pattern" title={promptTitle(step.copy, `Turn “${from.english}” into “${target.english}”`)} />
+      <ExercisePrompt eyebrow={UI_COPY.common.wordPattern} title={promptTitle(step.copy, uiText(UI_COPY.decode.turnInto, { from: from.english, to: target.english }))} />
       <div className="flex items-center justify-center gap-3">
-        <WordTile stars={1} voweled={from.voweled} english={from.english} showStars={false} size="md" onClick={() => void playAudio(wordAudioKey(step.fromId))} aria-label={`Hear ${from.english}`} />
+        <WordTile stars={1} voweled={from.voweled} english={from.english} showStars={false} size="md" onClick={() => void playAudio(wordAudioKey(step.fromId))} aria-label={uiText(UI_COPY.common.hear, { what: from.english })} />
         <CustomGlyph name="arrowRight" size={22} className="rotate-180 text-ink-muted" />
         <SurfacePlate tone="elevated" padding="sm" className="flex flex-col items-center px-4">
-          <span className="text-xs font-semibold text-ink-muted">Place this</span>
+          <span className="text-xs font-semibold text-ink-muted">{UI_COPY.decode.placeThis}</span>
           <ArabicText className="text-[40px] text-learn">{step.insert}</ArabicText>
         </SurfacePlate>
       </div>
       {/* One RTL row, never wrapped (a word must not break across lines): tiles and gaps shrink on a phone. */}
-      <div dir="rtl" className="flex flex-nowrap items-center justify-center gap-1 lg:gap-1.5" role="group" aria-label="Letters and gaps" data-qa="analogy-row">
+      <div dir="rtl" className="flex flex-nowrap items-center justify-center gap-1 lg:gap-1.5" role="group" aria-label={UI_COPY.decode.lettersAndGaps} data-qa="analogy-row">
         {gapButton(0)}
         {step.base.map((cluster, c) => (
           <span key={`c-${c}`} className="contents">
@@ -836,7 +837,7 @@ export function AnalogyMirror({ step, onComplete }: ExerciseProps<Step<"analogy"
           <CeramicButton
             variant="neutral"
             onClick={() => void playAudio(wordAudioKey(step.wordId))}
-            aria-label={`Hear ${target.english}`}
+            aria-label={uiText(UI_COPY.common.hear, { what: target.english })}
             className="h-auto min-w-36 flex-col gap-0 px-5 py-2"
           >
             <ArabicRoles className="text-[48px] text-ink" roles={wordLetterRoles(step.wordId)} show={["root", "pattern"]} />
@@ -868,7 +869,7 @@ export function Decode({ step, onComplete }: ExerciseProps<Step<"decode"> | Step
   const plain = step.kind === "decode" && step.plainUntilCheck === true && !ex.checked;
   return (
     <div className="flex flex-col gap-5" data-qa={step.kind}>
-      <ExercisePrompt eyebrow={guess ? LESSON_UI.justAGuess : "Figure it out"} title={promptTitle(step.copy, "What do you think it means?")} />
+      <ExercisePrompt eyebrow={guess ? LESSON_UI.justAGuess : UI_COPY.decode.figureItOut} title={promptTitle(step.copy, UI_COPY.decode.whatMeans)} />
       {compareWith ? (
         <div className="flex flex-col items-center gap-2" data-qa="pattern-compare">
           <div dir="rtl" className="flex flex-wrap justify-center gap-2.5">
@@ -924,7 +925,7 @@ export function MeaningPick({ step, onComplete }: ExerciseProps<Step<"meaning_pi
   }
   return (
     <div className="flex flex-col gap-5" data-qa="meaning-pick">
-      <ExercisePrompt eyebrow="Match the meaning" title={promptTitle(step.copy, `Which word means “${WORDS[step.wordId].english}”?`)} />
+      <ExercisePrompt eyebrow={UI_COPY.decode.matchMeaning} title={promptTitle(step.copy, uiText(UI_COPY.decode.whichMeans, { english: WORDS[step.wordId].english }))} />
       <OptionGrid count={step.options.length}>
         {step.options.map((id, i) => (
           <WordOption key={id} index={i} wordId={id} state={ex.optionState(i)} onPick={pick} reveal={ex.checked} speaker />
@@ -971,7 +972,7 @@ export function PayoffRun({ step, onComplete }: ExerciseProps<Step<"payoff_run">
         key={round}
         step={{ kind: "blind_audio", id: `${step.id}:${round}`, wordId: current.wordId, options: current.options, correctIndex: current.correctIndex, copy: roundCopy, ...(step.definite ? { definite: step.definite } : {}), ...(step.tapOnly ? { tapOnly: true as const } : {}) }}
         onComplete={done}
-        eyebrow={`Word ${round + 1} of ${step.rounds.length}`}
+        eyebrow={uiText(UI_COPY.decode.wordRound, { n: round + 1, count: step.rounds.length })}
       />
     </div>
   );
@@ -985,12 +986,12 @@ export function Comprehension({ step, onComplete }: ExerciseProps<Step<"comprehe
   const ex = useChoiceExercise({ optionCount: step.options.length, correctIndex: step.correctIndex, onComplete, audioKey: sentenceAudioKey(step.lessonId, step.sentence) });
   return (
     <div className="flex flex-col gap-5" data-qa="comprehension">
-      <ExercisePrompt eyebrow="Reading check" title={promptTitle(step.copy, "What does this line mean?")} />
+      <ExercisePrompt eyebrow={UI_COPY.read.readingCheck} title={promptTitle(step.copy, UI_COPY.decode.whatLineMeans)} />
       <SurfacePlate tone="elevated" padding="md" className="flex justify-center">
         <ArabicText className="text-center text-[32px] text-ink lg:text-[36px]">{sentence}</ArabicText>
       </SurfacePlate>
       <ListenButton onClick={ex.replay} played={ex.played} />
-      <div className="flex flex-col gap-3" role="group" aria-label="Choices">
+      <div className="flex flex-col gap-3" role="group" aria-label={UI_COPY.common.choices}>
         {step.options.map((s, i) => (
           <OptionButton key={s} index={i} state={ex.optionState(i)} onPick={ex.pick} label={english[s]}>
             <span className="text-[15px] font-bold">{english[s]}</span>

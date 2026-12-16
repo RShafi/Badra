@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COPY, uiText } from "@/data/uiCopy";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArabicSegments, ArabicText, CeramicButton, CustomGlyph, ROLE_TONE } from "@/components/ceramic";
 import { getWordClusterRoles } from "@/engine/arabicUtils";
@@ -46,7 +47,7 @@ type RootSpotterProps = {
  * BossSealModal, so it takes a plain word + root letters rather than a lesson step.
  * Keys: `1`–`9` toggle letters (right to left), `Enter` checks / continues.
  */
-export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spotter", title, reveal, feedback, continueLabel = "Continue", audioKey, template, rootId }: RootSpotterProps) {
+export function RootSpotter({ word, rootLetters, onComplete, eyebrow = UI_COPY.spot.rootEyebrow, title, reveal, feedback, continueLabel = UI_COPY.common.continue, audioKey, template, rootId }: RootSpotterProps) {
   // The shared role rule (root / pattern / الـ prefix); roots stay ink until the learner checks.
   const segments = getWordClusterRoles(word, rootLetters, { template }).map((c) => ({ text: c.text, role: c.role, isRoot: c.role === "root" }));
   const rootIdx = segments.flatMap((s, i) => (s.isRoot ? [i] : []));
@@ -95,10 +96,10 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1 text-center">
         <p className="text-sm font-semibold text-ink-muted">{eyebrow}</p>
-        <h2 className="text-xl font-extrabold text-ink lg:text-2xl">{title ?? "Tap the 3 root letters"}</h2>
+        <h2 className="text-xl font-extrabold text-ink lg:text-2xl">{title ?? UI_COPY.spot.tapRoot}</h2>
       </div>
 
-      {hear ? <ListenButton onClick={hear} label="Hear the word" /> : null}
+      {hear ? <ListenButton onClick={hear} label={UI_COPY.common.hearTheWord} /> : null}
 
       <div className="flex justify-center">
         <ArabicSegments className="text-[60px] text-ink" segments={segments.map((s, i) => {
@@ -113,7 +114,7 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
       {checked && segments.some((s) => s.role === "pattern") ? <RoleKey /> : null}
 
       {/* A word longer than 5 letters (النَّاظِر: الـ + 4) gets narrower tiles on phones, so one row still fits 390px. */}
-      <div dir="rtl" className={cn("flex flex-wrap justify-center", tight ? "gap-1.5 lg:gap-2" : "gap-2")} role="group" aria-label="Letters">
+      <div dir="rtl" className={cn("flex flex-wrap justify-center", tight ? "gap-1.5 lg:gap-2" : "gap-2")} role="group" aria-label={UI_COPY.common.letters}>
         {segments.map((s, i) => {
           const on = selected.includes(i);
           const state = checked ? (s.isRoot ? "correct" : on ? "wrong" : "dim") : on ? "selected" : "idle";
@@ -122,7 +123,7 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
               <CeramicButton
                 variant="neutral"
                 aria-pressed={on}
-                aria-label={`Letter ${i + 1}`}
+                aria-label={uiText(UI_COPY.common.letterN, { n: i + 1 })}
                 data-state={state}
                 onClick={() => toggle(i)}
                 className={cn(
@@ -162,7 +163,7 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
               <CopyText line={fillTemplate(correct ? PROMPT_TEMPLATES.root_found : PROMPT_TEMPLATES.root_missed, { root: tok.root(rootId) })} />
             ) : (
               <>
-                {correct ? "Root found:" : "The root of this word is"}
+                {correct ? UI_COPY.spot.rootFound : UI_COPY.spot.rootIs}
                 <ArabicText variant="calligraphy" className="text-xl text-gold-lip">
                   {rootLetters.join("-")}
                 </ArabicText>
@@ -176,13 +177,13 @@ export function RootSpotter({ word, rootLetters, onComplete, eyebrow = "Root spo
       {!checked ? (
         <div className="flex justify-center">
           <CeramicButton variant="neutral" size="md" onClick={hint} disabled={hinted.length >= rootLetters.length - 1}>
-            Hint
+            {UI_COPY.common.hint}
           </CeramicButton>
         </div>
       ) : null}
       <FooterAction>
         <CeramicButton variant="learn" size="lg" fullWidth disabled={!checked && !ready} onClick={checked ? proceed : check} data-qa="root-spot-check">
-          {checked ? continueLabel : `Check (${selected.length}/${rootLetters.length})`}
+          {checked ? continueLabel : uiText(UI_COPY.common.checkCount, { picked: selected.length, need: rootLetters.length })}
         </CeramicButton>
       </FooterAction>
     </div>

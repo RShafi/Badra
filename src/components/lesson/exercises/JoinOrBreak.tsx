@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COPY } from "@/data/uiCopy";
 import { ArabicText, CeramicButton, SurfacePlate } from "@/components/ceramic";
 import { wordAudioKey } from "@/data/audioManifest";
 import { WORDS } from "@/data/mvpLexicon";
@@ -52,17 +53,17 @@ export function JoinOrBreak({ step, onComplete }: ExerciseProps<Step>) {
 
   return (
     <div className="flex flex-col gap-5" data-qa="connect-or-break">
-      <ExercisePrompt eyebrow="Connect or break" title={promptTitle(step.copy, "Does the first letter connect to the next one?")}>
-        {step.copy?.prompt ? null : "Arabic reads right to left, so the first letter is on the right. Is it a connecting or a non-connecting letter?"}
+      <ExercisePrompt eyebrow={UI_COPY.join.eyebrow} title={promptTitle(step.copy, UI_COPY.join.title)}>
+        {step.copy?.prompt ? null : UI_COPY.join.body}
       </ExercisePrompt>
 
-      <div dir="rtl" className="flex items-center justify-center" aria-label="Letter pair">
+      <div dir="rtl" className="flex items-center justify-center" aria-label={UI_COPY.join.pair}>
         {tile(first, "left")}
         <button
           type="button"
           onClick={toggle}
           disabled={ex.checked}
-          aria-label={seam === null ? "Join: not set" : seam === "bridge" ? "Join: connects" : "Join: does not connect"}
+          aria-label={seam === null ? UI_COPY.join.unset : seam === "bridge" ? UI_COPY.join.connectsAria : UI_COPY.join.breaksAria}
           data-seam={shown ?? "unset"}
           className="flex h-24 w-14 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-default"
         >
@@ -79,13 +80,13 @@ export function JoinOrBreak({ step, onComplete }: ExerciseProps<Step>) {
 
       <div className="grid grid-cols-2 gap-3">
         <CeramicButton variant="neutral" size="md" aria-pressed={seam === "bridge"} disabled={ex.checked} onClick={() => ex.pick(0)} data-state={ex.optionState(0)}>
-          Connects
+          {UI_COPY.join.connects}
           <span aria-hidden className="hidden text-xs text-ink-muted lg:inline">
             1
           </span>
         </CeramicButton>
         <CeramicButton variant="neutral" size="md" aria-pressed={seam === "wall"} disabled={ex.checked} onClick={() => ex.pick(1)} data-state={ex.optionState(1)}>
-          Does not connect
+          {UI_COPY.join.breaks}
           <span aria-hidden className="hidden text-xs text-ink-muted lg:inline">
             2
           </span>
@@ -110,7 +111,7 @@ export function JoinOrBreak({ step, onComplete }: ExerciseProps<Step>) {
             gold (root only), since the drill is about joining, not roles. */}
         {ex.checked ? (
           <p className="flex items-center justify-center gap-2 text-sm text-ink-muted">
-            In the word
+            {UI_COPY.join.inWord}
             {/* A word popover (meaning, clip, letters) once the drill is answered; the word itself stays ink. */}
             <span className="text-[22px]">
               <WordRef wordId={step.wordId} text={WORDS[step.wordId].voweled} />

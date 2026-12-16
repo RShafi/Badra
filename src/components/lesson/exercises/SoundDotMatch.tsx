@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COPY } from "@/data/uiCopy";
 import { definiteAudioKey, wordAudioKey } from "@/data/audioManifest";
 import { definiteForm } from "@/data/entities/lexicon";
 import { LESSON_UI } from "@/data/promptTemplates";
@@ -30,7 +31,7 @@ export function SoundDotMatch({ step, onComplete, instant, eyebrow }: ExercisePr
   });
   return (
     <div className="flex flex-col gap-5">
-      <ExercisePrompt eyebrow={eyebrow ?? "Listen first"} title={promptTitle(step.copy, LESSON_UI.whichWord)} />
+      <ExercisePrompt eyebrow={eyebrow ?? UI_COPY.read.listenFirst} title={promptTitle(step.copy, LESSON_UI.whichWord)} />
       {step.callout ? <VowelCalloutPlate callout={step.callout} /> : null}
       <ListenButton onClick={ex.replay} played={ex.played} prominent />
       <OptionGrid count={step.options.length}>

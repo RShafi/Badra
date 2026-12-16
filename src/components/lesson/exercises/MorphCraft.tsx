@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COPY, uiText } from "@/data/uiCopy";
 import { ArabicText, SurfacePlate } from "@/components/ceramic";
 import { CursiveMorphStage } from "@/components/morph/CursiveMorphStage";
 import { UiLabelText } from "@/components/UiLabelText";
@@ -29,7 +30,7 @@ export function MorphCraft(props: ExerciseProps<CraftStep | DeduceStep>) {
   return props.step.kind === "morph_craft" ? <Forge {...props} step={props.step} /> : <Deduce {...props} step={props.step} />;
 }
 
-const ORDINALS = ["1st", "2nd", "3rd"];
+const ORDINALS = UI_COPY.legacy.ordinals.split("|");
 
 function PatternLabel({ pattern }: { pattern: PatternId }) {
   const tier = useUiTier();
@@ -54,14 +55,14 @@ function Forge({ step, onComplete }: ExerciseProps<CraftStep>) {
 
   return (
     <div className="flex flex-col gap-5" data-qa="root-forge">
-      <ExercisePrompt eyebrow="Forge" title={`Forge “${word.english}”`}>
+      <ExercisePrompt eyebrow={UI_COPY.legacy.forgeEyebrow} title={uiText(UI_COPY.legacy.forgeTitle, { english: word.english })}>
         {step.copy?.prompt ? <CopyText line={step.copy.prompt} /> : <span className="flex flex-wrap items-center justify-center gap-x-1.5">
-          Tap the
+          {UI_COPY.legacy.forgeTap}
           <UiLabelText label={getLabel("root", tier)} />
           <ArabicText variant="calligraphy" className="text-xl text-gold-lip">
             {root.letters.join("-")}
           </ArabicText>
-          <span>(“{root.core}”) into the word pattern, right to left.</span>
+          <span>{uiText(UI_COPY.legacy.forgeInto, { core: root.core })}</span>
         </span>}
       </ExercisePrompt>
 
@@ -69,11 +70,11 @@ function Forge({ step, onComplete }: ExerciseProps<CraftStep>) {
         <CursiveMorphStage word={word.voweled} audioKey={audioKey} rootLetters={root.letters} />
       ) : (
         <>
-          <SurfacePlate padding="sm" className="flex flex-col items-center gap-1 px-4" aria-label="Word pattern">
+          <SurfacePlate padding="sm" className="flex flex-col items-center gap-1 px-4" aria-label={UI_COPY.common.wordPattern}>
             <PatternLabel pattern={pattern} />
           </SurfacePlate>
-          <SlotRow slots={slots} label="Root letter slots" captions={ORDINALS} tone="learn" />
-          <TileTray tiles={step.tray} used={seq.placed} bounce={seq.bounce} onTap={seq.tap} label="Letter tray" />
+          <SlotRow slots={slots} label={UI_COPY.legacy.rootSlots} captions={ORDINALS} tone="learn" />
+          <TileTray tiles={step.tray} used={seq.placed} bounce={seq.bounce} onTap={seq.tap} label={UI_COPY.legacy.letterTray} />
           <BuildHelpers onHint={seq.hint} />
         </>
       )}
@@ -101,7 +102,7 @@ function Deduce({ step, onComplete }: ExerciseProps<DeduceStep>) {
 
   return (
     <div className="flex flex-col gap-5">
-      <ExercisePrompt eyebrow="Deduce" title={promptTitle(step.copy, "Use the clues. What does this word mean?")} />
+      <ExercisePrompt eyebrow={UI_COPY.legacy.deduceEyebrow} title={promptTitle(step.copy, UI_COPY.legacy.deduceTitle)} />
 
       <div className="flex justify-center">
         <ArabicText variant="calligraphy" className="text-[56px] text-ink">

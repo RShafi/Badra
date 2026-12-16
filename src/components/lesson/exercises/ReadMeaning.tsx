@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COPY, uiText } from "@/data/uiCopy";
 import { ArabicSegments, SurfacePlate } from "@/components/ceramic";
 import { WORDS } from "@/data/mvpLexicon";
 import type { LessonStep } from "@/engine/lessonPlan";
@@ -8,7 +9,7 @@ import { useChoiceExercise, type ExerciseProps } from "./useChoiceExercise";
 
 type Step = Extract<LessonStep, { kind: "read_meaning" }>;
 
-const STAR_COPY = { 1: "Fully voweled", 2: "Some vowels removed", 3: "No vowels" } as const;
+const STAR_COPY = { 1: UI_COPY.legacy.star1, 2: UI_COPY.legacy.star2, 3: UI_COPY.legacy.star3 } as const;
 
 /**
  * Mastery Test read-for-meaning (`/roots` "Test for 2★ / 3★"): the word in its 2★ partial or 3★
@@ -20,7 +21,7 @@ export function ReadMeaning({ step, onComplete }: ExerciseProps<Step>) {
   const segments = step.tokens.flatMap((token, i) => [...(i > 0 ? [{ text: " " }] : []), { text: token, marked: i === step.targetIndex }]);
   return (
     <div className="flex flex-col gap-5" data-qa="read-meaning">
-      <ExercisePrompt eyebrow={`Read it · ${STAR_COPY[step.star]}`} title="What does the colored word mean?" />
+      <ExercisePrompt eyebrow={uiText(UI_COPY.legacy.readItEyebrow, { level: STAR_COPY[step.star] })} title={UI_COPY.legacy.readItTitle} />
       <SurfacePlate tone="elevated" padding="md" className="flex justify-center">
         <ArabicSegments variant="body" className="text-center text-[30px] text-ink lg:text-[34px]" segments={segments} />
       </SurfacePlate>

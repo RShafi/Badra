@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COPY } from "@/data/uiCopy";
 import { ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
 import { LETTERS } from "@/data/entities/letters";
 import { VOWEL_PAIRS, exampleAudioKey, exampleText, type VowelExample, type VowelPart, type VowelPairId } from "@/data/entities/vowels";
@@ -19,14 +20,14 @@ export function VowelPairCard({ pairId }: { pairId: VowelPairId }) {
   const pair = VOWEL_PAIRS[pairId];
   const letter = LETTERS[pair.letterAlone.letterId];
   const parts: ReadonlyArray<{ key: string; caption: string; part: VowelPart; examples: readonly VowelExample[]; badge: string | null }> = [
-    { key: "short", caption: "Short vowel", part: pair.shortMark, examples: [pair.shortMark.example], badge: null },
-    { key: "letter", caption: "Letter on its own", part: pair.letterAlone, examples: [pair.letterAlone.example], badge: letter.connectsLeft ? null : "Non-connecting" },
-    { key: "long", caption: "Together: long vowel", part: pair.combinedLong, examples: pair.combinedLong.examples, badge: null },
+    { key: "short", caption: UI_COPY.teach.shortVowel, part: pair.shortMark, examples: [pair.shortMark.example], badge: null },
+    { key: "letter", caption: UI_COPY.teach.letterAlone, part: pair.letterAlone, examples: [pair.letterAlone.example], badge: letter.connectsLeft ? null : UI_COPY.teach.nonConnectingBadge },
+    { key: "long", caption: UI_COPY.teach.longVowel, part: pair.combinedLong, examples: pair.combinedLong.examples, badge: null },
   ];
   const columns = parts.every((p) => p.part.label);
 
   return (
-    <ol className={cn(columns ? "grid grid-cols-1 gap-2 sm:grid-cols-3 lg:gap-3" : "flex flex-col gap-2.5")} aria-label="Vowel pair" data-qa="vowel-pair" data-pair={pairId} data-layout={columns ? "columns" : "rows"}>
+    <ol className={cn(columns ? "grid grid-cols-1 gap-2 sm:grid-cols-3 lg:gap-3" : "flex flex-col gap-2.5")} aria-label={UI_COPY.teach.vowelPair} data-qa="vowel-pair" data-pair={pairId} data-layout={columns ? "columns" : "rows"}>
       {parts.map(({ key, caption, part, examples, badge }, i) =>
         columns ? (
           <li key={key} className="flex">
@@ -82,7 +83,7 @@ function Badge({ text, compact = false }: { text: string; compact?: boolean }) {
 function ExampleButton({ example }: { example: VowelExample }) {
   const key = exampleAudioKey(example);
   return (
-    <CeramicButton variant="neutral" size="sm" onClick={() => key && void playAudio(key)} disabled={!key} aria-label="Hear this example" data-qa="vowel-example" className="px-2.5">
+    <CeramicButton variant="neutral" size="sm" onClick={() => key && void playAudio(key)} disabled={!key} aria-label={UI_COPY.common.hearThisExample} data-qa="vowel-example" className="px-2.5">
       <CustomGlyph name="speaker" size={16} />
       <ArabicText className="text-[24px]">{exampleText(example)}</ArabicText>
     </CeramicButton>

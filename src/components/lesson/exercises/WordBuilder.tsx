@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COPY, uiText } from "@/data/uiCopy";
 import { useState } from "react";
 import { ArabicText, SurfacePlate } from "@/components/ceramic";
 import { LESSON_UI } from "@/data/promptTemplates";
@@ -39,8 +40,8 @@ export function WordBuilder({ step, onComplete }: ExerciseProps<Step>) {
 
   return (
     <div className="flex flex-col gap-5" data-qa="word-builder">
-      <ExercisePrompt eyebrow="Build" title={promptTitle(step.copy, `Build “${word.english}”`)}>
-        {step.copy?.prompt ? null : "Tap the letters right to left — the first letter goes on the right."}
+      <ExercisePrompt eyebrow={UI_COPY.build.eyebrow} title={promptTitle(step.copy, uiText(UI_COPY.build.title, { english: word.english }))}>
+        {step.copy?.prompt ? null : UI_COPY.build.body}
       </ExercisePrompt>
       {step.callout ? <VowelCalloutPlate callout={step.callout} /> : null}
 
@@ -65,14 +66,14 @@ export function WordBuilder({ step, onComplete }: ExerciseProps<Step>) {
               </SurfacePlate>
             </div>
           ) : (
-            <SurfacePlate padding="sm" className="flex items-center justify-center gap-3 px-4" aria-label="Target word">
-              <span className="text-sm font-semibold text-ink-muted">Your target</span>
+            // The word to copy, with no box label: the heading already says what to build.
+            <SurfacePlate padding="sm" className="flex items-center justify-center gap-3 px-4" aria-label={UI_COPY.build.targetWord}>
               <ArabicText variant="calligraphy" className="text-[40px] text-ink-muted">
                 {word.voweled}
               </ArabicText>
             </SurfacePlate>
           )}
-          <SlotRow slots={slots} label="Word slots" />
+          <SlotRow slots={slots} label={UI_COPY.build.slots} />
           <TileTray tiles={step.tiles} used={seq.placed} bounce={seq.bounce} onTap={seq.tap} />
           {/* Right after a wrong tap: one clue for the slot being filled, while it can still help. */}
           {seq.missedSlot !== null ? (

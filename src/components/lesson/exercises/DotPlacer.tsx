@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COPY, uiText } from "@/data/uiCopy";
 import { ArabicSegments, ArabicText, SurfacePlate } from "@/components/ceramic";
 import { letterAudioKey, wordAudioKey } from "@/data/audioManifest";
 import { DOT_FAMILIES, LETTER_NOTES, type DotConfig, type DotFamilyId } from "@/data/mvpCurriculum";
@@ -18,12 +19,10 @@ import { useChoiceExercise, type ExerciseProps } from "./useChoiceExercise";
 
 type Step = Extract<LessonStep, { kind: "dot_placer" }>;
 
-const COUNT_WORD = ["no", "one", "two", "three"] as const;
-
-/** Plain-English dot placement: "one dot below", "two dots above", "no dots". */
+/** Plain-English dot placement ("one dot below", "two dots above", "no dots"), from `UI_COPY.dots`. */
 export function describeDots(config: DotConfig): string {
-  if (config.zone === "none" || config.count === 0) return "no dots";
-  return `${COUNT_WORD[config.count]} dot${config.count > 1 ? "s" : ""} ${config.zone}`;
+  if (config.zone === "none" || config.count === 0) return UI_COPY.dots.none;
+  return UI_COPY.dots[`${config.zone}-${config.count}` as `${"above" | "below"}-${1 | 2 | 3}`];
 }
 
 /** The dots themselves: small ink circles (UI marks only — the real letter glyph appears on Check). */
@@ -40,7 +39,7 @@ function Dots({ count, tone }: { count: number; tone: string }) {
 /** One dot choice drawn plainly: dots above or below a short base line, or the base alone. */
 function DotDiagram({ config, tone }: { config: DotConfig; tone: string }) {
   return (
-    <span className="flex h-12 flex-col items-center justify-center gap-1" aria-hidden>
+    <span className="flex h-9 flex-col items-center justify-center gap-1 sm:h-12" aria-hidden>
       <span className="flex h-3 items-end">{config.zone === "above" ? <Dots count={config.count} tone={tone} /> : null}</span>
       <span className="h-[3px] w-10 rounded-full bg-ink-muted" />
       <span className="flex h-3 items-start">{config.zone === "below" ? <Dots count={config.count} tone={tone} /> : null}</span>
@@ -118,53 +117,56 @@ export function DotPlacer({ step, onComplete }: ExerciseProps<Step>) {
   const target = letterByGlyph(step.letter);
   const targetTerms = target ? letterGlossaryIds(target.id) : [];
   const prompt = (
-    <ExercisePrompt eyebrow="Place the dots" title={promptTitle(step.copy, `Where do the dots go for the ${note?.name ?? step.letter} you hear?`)}>
-      {step.copy?.prompt ? null : "Pick how many dots the letter has and where they sit."}
+    <ExercisePrompt eyebrow={UI_COPY.dots.eyebrow} title={promptTitle(step.copy, uiText(UI_COPY.dots.title, { letter: note?.name ?? step.letter }))}>
+      {step.copy?.prompt ? null : UI_COPY.dots.body}
     </ExercisePrompt>
   );
 
   return (
-    <div className="flex flex-col gap-5" data-qa="dot-placer">
+    // Tighter gaps on a phone, so both rows of dot choices sit above the dock at 390x720.
+    <div className="flex flex-col gap-3 sm:gap-5" data-qa="dot-placer">
       {!ex.checked && targetTerms.length > 0 ? <CopyScopeProvider value={{ ...scope, plainTerms: new Set(targetTerms) }}>{prompt}</CopyScopeProvider> : prompt}
       <ListenButton onClick={ex.replay} played={ex.played} />
 
       <div className="flex flex-col items-center gap-2">
-        {/* A tall glyph box: the 1.9 line box holds a deep letter's tail (ح) clear of the caption under it. */}
-        {/* The live preview stays ink and unnamed until Check (its name would give the answer away). */}
+        {/* The glyph box keeps the 1.9 line box of a deep letter (ح) whole; no caption until Check, when it names the
+            right letter. The live preview stays ink and unnamed until then (its name would give the answer away). */}
         <SurfacePlate
           tone="elevated"
           padding="sm"
-          className="flex w-44 flex-col items-center gap-1"
-          aria-label={ex.checked ? "The right letter" : current ? "Your dots on the base shape" : "Base shape"}
+          className="flex w-36 flex-col items-center py-1 sm:w-44 sm:py-2"
+          aria-label={ex.checked ? UI_COPY.dots.glyphAfter : current ? UI_COPY.dots.glyphPicked : UI_COPY.dots.glyphBefore}
           aria-live="polite"
         >
-          <span className="relative flex h-36 w-full items-center justify-center" data-glyph={glyph} data-qa="dot-glyph" data-preview={!ex.checked && current ? "1" : undefined}>
-            <ArabicText variant="calligraphy" className="text-[72px] text-ink">
+          <span className="relative flex h-28 w-full items-center justify-center sm:h-36" data-glyph={glyph} data-qa="dot-glyph" data-preview={!ex.checked && current ? "1" : undefined}>
+            <ArabicText variant="calligraphy" className="text-[56px] text-ink sm:text-[72px]">
               {glyph}
             </ArabicText>
             {drawn ? <DrawnDots config={drawn} familyId={family.id} /> : null}
           </span>
-          <span className="text-xs font-semibold text-ink-muted" data-qa="dot-caption">
-            {ex.checked ? `the letter ${note?.name ?? ""}` : current ? "your dots" : "base shape"}
-          </span>
+          {ex.checked ? (
+            <span className="text-xs font-semibold text-ink-muted" data-qa="dot-caption">
+              {uiText(UI_COPY.dots.theLetter, { name: note?.name ?? "" })}
+            </span>
+          ) : null}
         </SurfacePlate>
         {placed ? (
           <p className="flex items-center gap-1.5 text-sm text-ink-muted" data-qa="dot-placed">
-            Your dots made
+            {UI_COPY.dots.madeLetter}
             <ArabicText className="text-2xl text-error">{placed.glyph}</ArabicText>
             {placed.name}
           </p>
         ) : ex.checked && !ex.correct && current ? (
           <p className="text-center text-sm text-ink-muted" data-qa="dot-placed">
-            {describeDots(current).replace(/^./, (c) => c.toUpperCase())} on this shape don&apos;t make an Arabic letter.
+            {uiText(UI_COPY.dots.noLetter, { dots: describeDots(current).replace(/^./, (c) => c.toUpperCase()) })}
           </p>
         ) : null}
       </div>
 
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5" role="group" aria-label="Dot choices" data-qa="dot-options">
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5" role="group" aria-label={UI_COPY.dots.choices} data-qa="dot-options">
         {step.options.map((config, i) => (
-          <OptionButton key={`${config.zone}-${config.count}`} index={i} state={ex.optionState(i)} onPick={ex.pick} label={describeDots(config)} className="flex-col gap-1">
-            <span data-dots={`${config.zone}-${config.count}`} className="flex flex-col items-center gap-1">
+          <OptionButton key={`${config.zone}-${config.count}`} index={i} state={ex.optionState(i)} onPick={ex.pick} label={describeDots(config)} className="flex-col gap-0.5 py-1.5 sm:gap-1 sm:py-2">
+            <span data-dots={`${config.zone}-${config.count}`} className="flex flex-col items-center gap-0.5 sm:gap-1">
               <DotDiagram config={config} tone={ex.optionState(i) === "wrong" ? "bg-error" : "bg-ink"} />
               <span className="text-xs leading-tight font-semibold">{describeDots(config)}</span>
             </span>
@@ -185,7 +187,7 @@ export function DotPlacer({ step, onComplete }: ExerciseProps<Step>) {
       >
         {ex.checked ? (
           <p className="flex items-center justify-center gap-2 text-sm text-ink-muted">
-            In
+            {UI_COPY.dots.inWord}
             {/* Not a root hunt: the letter stays ink and the rest of the word quiets (green is for pattern letters only). */}
             <ArabicSegments
               className="text-3xl text-ink"

@@ -57,6 +57,7 @@ import { LESSON_MANIFESTS, type StepSpec } from "../src/data/lessons";
 import { DOT_FAMILIES, LESSON_IDS, LESSONS_BY_ID } from "../src/data/mvpCurriculum";
 import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_IDS, GLUE_WORDS, ROOTS, WORD_IDS, WORDS } from "../src/data/mvpLexicon";
 import { CODEX_UI, LESSON_UI, MASTERY_UI, PROMPT_TEMPLATES, TEACH_TEMPLATES, WORKSPACE_UI } from "../src/data/promptTemplates";
+import { UI_COPY } from "../src/data/uiCopy";
 import type { WordId } from "../src/data/types";
 import { NON_CONNECTORS, letterClusters, matchesUnvoweled, splitArabicTokens, splitDefiniteArticle, stripHarakat, stripPunctuation } from "../src/engine/arabicUtils";
 import { DOT_OPTIONS, MAX_SAME_MECHANIC_RUN, compileLesson, isGradedStep, sameDots, stepSpoilerWords, storySentences, type LessonStep } from "../src/engine/lessonPlan";
@@ -318,6 +319,17 @@ for (const [k, t] of Object.entries(TEACH_TEMPLATES)) {
 for (const [k, t] of Object.entries(LESSON_UI)) {
   checkLine(`ui ${k}`, t, { label: !/[.!?]$/.test(t) });
   lintLine(`ui ${k}`, t);
+}
+// Lesson component chrome (`src/data/uiCopy.ts`): plain labels and lines, lower-case captions allowed. Lines that name
+// the parked game layer (Vaults, Ink, charms, the Forge) skip the game-term check; nothing else does.
+const GAME_LAYER_UI = new Set(["runner.inkEarned", "runner.vaultHand", "runner.vaultsUnlocked", "runner.firstVault", "placement.ink", "placement.charms", "legacy.forgeEyebrow", "legacy.forgeTitle"]);
+for (const [group, lines] of Object.entries(UI_COPY)) {
+  for (const [k, t] of Object.entries(lines as Record<string, string>)) {
+    const where = `uiCopy ${group}.${k}`;
+    // A slot reads as a plain word; a keyboard key (Esc) is a name, like a proper noun.
+    checkLine(where, t.replace(/\{\{\w+\}\}/g, "word").replace(/\(Esc\)/g, "(esc)"), { lowerStartOk: true, label: !/[.!?]$/.test(t) });
+    if (!GAME_LAYER_UI.has(`${group}.${k}`)) lintLine(where, t);
+  }
 }
 // Daily Warm-Up, the boost and the Root Mastery panel (SPEC §13): the miss lines are answer boxes.
 for (const [k, t] of Object.entries(MASTERY_UI)) {

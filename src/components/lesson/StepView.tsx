@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COPY, uiText } from "@/data/uiCopy";
 import { useState } from "react";
 import { ArabicRoles, ArabicText, CeramicButton, CustomGlyph, SurfacePlate, WordTile } from "@/components/ceramic";
 import { passageAudioKey, passageTokenAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
@@ -174,7 +175,7 @@ function StepBody({ step, onComplete, retry }: StepViewProps) {
           template={wordTemplate(step.wordId)}
           audioKey={step.audioKey ?? wordAudioKey(step.wordId)}
           onComplete={onComplete}
-          title={<SameRootHidden rootId={word.rootId!}>{promptTitle(step.copy, retry ? "Try again: tap the 3 root letters" : "Tap the 3 root letters")}</SameRootHidden>}
+          title={<SameRootHidden rootId={word.rootId!}>{promptTitle(step.copy, retry ? UI_COPY.spot.tapRootAgain : UI_COPY.spot.tapRoot)}</SameRootHidden>}
           feedback={(correct) => guidedFeedback(step.copy, correct)}
         />
       );
@@ -226,7 +227,7 @@ function RootReveal({ step, onContinue }: { step: Extract<LessonStep, { kind: "r
                 key={id}
                 variant="neutral"
                 onClick={() => void playAudio(wordAudioKey(id))}
-                aria-label={`Hear ${w.english}`}
+                aria-label={uiText(UI_COPY.common.hear, { what: w.english })}
                 data-qa="root-word"
                 className="h-auto min-w-36 flex-col gap-1 px-5 py-3"
               >
@@ -245,7 +246,7 @@ function RootReveal({ step, onContinue }: { step: Extract<LessonStep, { kind: "r
               showStars={false}
               size="lg"
               onClick={() => void playAudio(wordAudioKey(id))}
-              aria-label={`Hear ${w.english}`}
+              aria-label={uiText(UI_COPY.common.hear, { what: w.english })}
             />
           );
         })}
@@ -276,13 +277,13 @@ function Passage({ lessonId, text, copy, onContinue }: { lessonId: LessonId; tex
 
   return (
     <TeachFrame
-      eyebrow={`Mini-passage · sentence ${index + 1} of ${sentences.length}`}
-      title={promptTitle(copy, "Read it, then tap a word to hear it")}
+      eyebrow={uiText(UI_COPY.read.passageEyebrow, { n: index + 1, count: sentences.length })}
+      title={promptTitle(copy, UI_COPY.read.passageTitle)}
       onContinue={next}
-      continueLabel={last ? "Continue" : "Next sentence"}
+      continueLabel={last ? UI_COPY.common.continue : UI_COPY.read.nextSentence}
     >
       <SurfacePlate tone="elevated" padding="lg" className="flex flex-col items-center gap-3" data-qa="passage-sentence" data-sentence={index}>
-        <div dir="rtl" className="flex flex-wrap justify-center gap-2" role="group" aria-label="Words in this sentence">
+        <div dir="rtl" className="flex flex-wrap justify-center gap-2" role="group" aria-label={UI_COPY.read.wordsInSentence}>
           {splitArabicTokens(sentences[index]).map((token, i) => {
             const key = passageTokenAudioKey(token);
             return (
@@ -292,7 +293,7 @@ function Passage({ lessonId, text, copy, onContinue }: { lessonId: LessonId; tex
                 size="md"
                 onClick={() => key && void playAudio(key)}
                 disabled={!key}
-                aria-label={`Hear word ${i + 1}`}
+                aria-label={uiText(UI_COPY.common.hearWordN, { n: i + 1 })}
                 data-qa="passage-word"
                 className="px-3"
               >
@@ -307,12 +308,12 @@ function Passage({ lessonId, text, copy, onContinue }: { lessonId: LessonId; tex
       </SurfacePlate>
       <CeramicButton variant="neutral" onClick={() => void playAudio(sentenceKey)} className="self-center" data-qa="sentence-play">
         <CustomGlyph name="speaker" size={20} />
-        Hear the sentence
+        {UI_COPY.read.hearSentence}
         <span aria-hidden className="hidden text-xs text-ink-muted lg:inline">
-          Space
+          {UI_COPY.keys.space}
         </span>
       </CeramicButton>
-      {last ? <EchoCue audioKey={passageAudioKey(lessonId)} label="Now say the whole passage aloud once" /> : null}
+      {last ? <EchoCue audioKey={passageAudioKey(lessonId)} label={UI_COPY.read.sayPassage} /> : null}
     </TeachFrame>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COPY, uiText } from "@/data/uiCopy";
 import type { ReactNode } from "react";
 import { ArabicRoles, ArabicSegments, ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
 import type { CopyLine } from "@/data/copy";
@@ -31,7 +32,7 @@ export function TeachFrame({
   title,
   body,
   onContinue,
-  continueLabel = "Continue",
+  continueLabel = UI_COPY.common.continue,
   compact = false,
   children,
 }: {
@@ -57,7 +58,7 @@ export function TeachFrame({
         <CeramicButton variant="learn" size="lg" fullWidth onClick={onContinue} data-qa="teach-continue">
           {continueLabel}
           <span aria-hidden className="hidden text-xs opacity-80 lg:inline">
-            Enter
+            {UI_COPY.keys.enter}
           </span>
         </CeramicButton>
       </FooterAction>
@@ -81,14 +82,14 @@ function HearWord({ wordId, label, ariaLabel }: { wordId: WordId; label?: string
   const word = WORDS[wordId];
   useLessonKeys({ onSpace: () => void playAudio(wordAudioKey(wordId)) });
   return (
-    <CeramicButton variant="neutral" size="md" className="self-center" onClick={() => void playAudio(wordAudioKey(wordId))} aria-label={ariaLabel ?? `Hear ${word.english}`} data-qa="hear-word">
+    <CeramicButton variant="neutral" size="md" className="self-center" onClick={() => void playAudio(wordAudioKey(wordId))} aria-label={ariaLabel ?? uiText(UI_COPY.common.hear, { what: word.english })} data-qa="hear-word">
       <CustomGlyph name="speaker" size={20} />
-      {label ?? "Hear it in"}
+      {label ?? UI_COPY.common.hearItIn}
       <ArabicText variant="calligraphy" className="text-2xl">
         {word.voweled}
       </ArabicText>
       <span aria-hidden className="hidden text-xs text-ink-muted lg:inline">
-        Space
+        {UI_COPY.keys.space}
       </span>
     </CeramicButton>
   );
@@ -110,13 +111,13 @@ function MarkedWord({ wordId, mark, className }: { wordId: WordId; mark: (base: 
 function FormsStrip({ letter, only }: { letter: string; only?: readonly LetterFormId[] }) {
   const forms = letterForms(letter);
   const all: Array<[LetterFormId, string, string]> = [
-    ["start", "Start", forms.start],
-    ["middle", "Middle", forms.middle],
-    ["end", "End", forms.end],
+    ["start", LESSON_UI.formStart, forms.start],
+    ["middle", LESSON_UI.formMiddle, forms.middle],
+    ["end", LESSON_UI.formEnd, forms.end],
   ];
   const cells = all.filter(([id]) => !only || only.includes(id)).map(([, label, form]): [string, string] => [label, form]);
   return (
-    <div dir="rtl" className={cn("flex", only ? "gap-2" : "gap-1.5")} aria-label={`${cells.map(([label]) => label).join(", ")} forms`} data-qa="forms-strip">
+    <div dir="rtl" className={cn("flex", only ? "gap-2" : "gap-1.5")} aria-label={uiText(UI_COPY.teach.formsList, { forms: cells.map(([label]) => label).join(", ") })} data-qa="forms-strip">
       {cells.map(([label, form]) => (
         // A card's own picked shapes (`only`) are its teaching point, so they get larger cells.
         <span key={label} className={cn("flex flex-col items-center rounded-lg border border-divider bg-surface", only ? "w-20 py-1.5" : "w-12 py-1")}>
@@ -151,7 +152,7 @@ function FormsCard({ card, text, onContinue }: { card: Extract<TeachCard, { topi
   const key = letterAudioKey(card.letter);
   return (
     <CardFrame text={text} onContinue={onContinue} qa="forms-card">
-      <div dir="rtl" className="grid gap-2.5" style={{ gridTemplateColumns: `repeat(${card.forms.length}, minmax(0, 1fr))` }} aria-label="Letter shapes" data-qa="forms-row">
+      <div dir="rtl" className="grid gap-2.5" style={{ gridTemplateColumns: `repeat(${card.forms.length}, minmax(0, 1fr))` }} aria-label={UI_COPY.teach.letterShapes} data-qa="forms-row">
         {card.forms.map((form) => (
           <SurfacePlate key={form} tone="elevated" padding="sm" className="flex flex-col items-center gap-0.5 px-1" data-qa="form-cell" data-form={form}>
             <ArabicText variant="calligraphy" className="text-[52px] text-ink lg:text-[60px]">
@@ -165,16 +166,16 @@ function FormsCard({ card, text, onContinue }: { card: Extract<TeachCard, { topi
       </div>
       <div className="flex flex-wrap items-center justify-center gap-2.5">
         {key ? (
-          <CeramicButton variant="neutral" size="md" onClick={() => void playAudio(key)} aria-label={`Hear the letter ${entity?.name ?? ""}`} data-qa="letter-play" data-letter={card.letter}>
+          <CeramicButton variant="neutral" size="md" onClick={() => void playAudio(key)} aria-label={uiText(UI_COPY.common.hearTheLetterNamed, { name: entity?.name ?? "" })} data-qa="letter-play" data-letter={card.letter}>
             <CustomGlyph name="speaker" size={20} />
-            Hear the letter
+            {UI_COPY.common.hearTheLetter}
             <ArabicText variant="calligraphy" className="text-2xl">
               {card.letter}
             </ArabicText>
           </CeramicButton>
         ) : null}
         {/* The example word may be one a later step asks the learner to work out: no meaning in its label. */}
-        <HearWord wordId={card.wordId} ariaLabel="Hear the word" />
+        <HearWord wordId={card.wordId} ariaLabel={UI_COPY.common.hearTheWord} />
       </div>
     </CardFrame>
   );
@@ -219,15 +220,18 @@ function LettersCard({
     <CardFrame text={text} onContinue={onContinue} qa="letters-card">
       {family && familyRow ? (
         // The whole family on one shape, first member on the right as Arabic reads: each letter and where its dots go.
-        <SurfacePlate tone="elevated" padding="sm" className="flex flex-col items-center gap-1 px-4" aria-label="Dot family" data-qa="dot-family-row">
-          <span className="text-xs font-semibold text-ink-muted">{LESSON_UI.dotFamilyRow}</span>
-          <div dir="rtl" className="flex justify-center gap-2 lg:gap-4">
+        // No header (the heading above names the family). Equal columns keep the middle letter dead center, and every
+        // glyph sits in the same fixed-height box on one shared baseline, so خ never floats above ج and ح.
+        <SurfacePlate tone="elevated" padding="sm" className="px-2 sm:px-4" aria-label={UI_COPY.teach.dotFamily} data-qa="dot-family-row">
+          <div dir="rtl" className="mx-auto grid max-w-md items-start text-center" style={{ gridTemplateColumns: `repeat(${family.members.length}, minmax(0, 1fr))` }}>
             {family.members.map((m) => (
-              <span key={m.letter} className="flex w-24 flex-col items-center" data-member={m.letter}>
-                <ArabicText variant="calligraphy" className="text-[44px] text-ink">
-                  {m.letter}
-                </ArabicText>
-                <span dir="ltr" className="text-center text-xs leading-tight font-semibold text-ink-muted">
+              <span key={m.letter} className="flex min-w-0 flex-col items-center" data-member={m.letter}>
+                <span className="flex h-[72px] w-full items-end justify-center" data-qa="family-glyph">
+                  <ArabicText variant="calligraphy" className="block text-[44px] leading-[72px]! text-ink">
+                    {m.letter}
+                  </ArabicText>
+                </span>
+                <span dir="ltr" className="mt-1.5 text-center text-xs leading-tight font-semibold text-ink-muted">
                   {letterByGlyph(m.letter)?.name}
                   <br />
                   {describeDots(m)}
@@ -238,15 +242,15 @@ function LettersCard({
         </SurfacePlate>
       ) : family ? (
         <div className="flex justify-center">
-          <SurfacePlate tone="elevated" padding="sm" className="flex flex-col items-center px-6" aria-label="Shared base shape" data-qa="base-shape">
+          <SurfacePlate tone="elevated" padding="sm" className="flex flex-col items-center px-6" aria-label={UI_COPY.teach.sharedBaseShape} data-qa="base-shape">
             <ArabicText variant="calligraphy" className="text-[56px] text-ink-muted">
               {family.base}
             </ArabicText>
-            <span className="text-xs font-semibold text-ink-muted">same base shape</span>
+            <span className="text-xs font-semibold text-ink-muted">{UI_COPY.teach.sameBaseShape}</span>
           </SurfacePlate>
         </div>
       ) : null}
-      <div className={cn("grid gap-3", letters.length > 1 && (family ? "grid-cols-2" : "sm:grid-cols-2"))} aria-label="Letters">
+      <div className={cn("grid gap-3", letters.length > 1 && (family ? "grid-cols-2" : "sm:grid-cols-2"))} aria-label={UI_COPY.common.letters}>
         {letters.map((l) =>
           // A dot-family letter with its own card copy (a sound cue) takes the full card, with where its dots go.
           family && !cardNotes?.[l] ? (
@@ -263,7 +267,7 @@ function LettersCard({
             <MarkedWord wordId={wordId} mark={(base) => letters.includes(base)} />
           </div>
           {/* Named by its sound, never its meaning: the word may still be deduced later in the lesson. */}
-          <HearWord wordId={wordId} ariaLabel={`Hear ${wordTransliteration(wordId)}`} />
+          <HearWord wordId={wordId} ariaLabel={uiText(UI_COPY.common.hear, { what: wordTransliteration(wordId) })} />
         </>
       ) : null}
     </CardFrame>
@@ -285,7 +289,7 @@ function LetterButton({ letter, className }: { letter: string; className?: strin
     <CeramicButton
       variant="neutral"
       onClick={() => void playAudio(key)}
-      aria-label={`Hear the letter ${entity?.name ?? ""}`}
+      aria-label={uiText(UI_COPY.common.hearTheLetterNamed, { name: entity?.name ?? "" })}
       data-qa="letter-play"
       data-letter={letter}
       className={cn("h-auto flex-col gap-0 px-3 py-1", className)}
@@ -397,7 +401,7 @@ function EarContrast({ contrast, note, labels }: { contrast: EarContrastLetter; 
             key={side.id}
             variant="neutral"
             onClick={() => void playAudio(contrastAudioKey(side.id))}
-            aria-label={`Hear ${side.translit}, ${label ?? side.cue ?? side.meaning}${label || side.cue ? `, ${side.meaning}` : ""}`}
+            aria-label={uiText(UI_COPY.common.hear, { what: `${side.translit}, ${label ?? side.cue ?? side.meaning}${label || side.cue ? `, ${side.meaning}` : ""}` })}
             data-qa="contrast-play"
             data-side={side === pair.hard ? "hard" : "plain"}
             className="h-auto min-w-0 flex-col gap-0 px-2 py-1.5"
@@ -431,7 +435,7 @@ function JoinsCard({ letters, wordId, text, onContinue }: { letters: readonly st
   return (
     <CardFrame text={text} onContinue={onContinue}>
       <SurfacePlate padding="sm" className="flex flex-wrap items-center justify-center gap-x-2 px-4 text-[15px] text-ink">
-        Non-connecting letters:
+        {UI_COPY.teach.nonConnecting}
         <ArabicText variant="calligraphy" className="text-2xl">
           {[...NON_CONNECTORS].map((l, i) => (
             <span key={l} style={{ color: letters.includes(l) ? "var(--ink)" : "var(--mut)" }}>
@@ -441,8 +445,8 @@ function JoinsCard({ letters, wordId, text, onContinue }: { letters: readonly st
           ))}
         </ArabicText>
       </SurfacePlate>
-      <SlotRow slots={clusters} label="Example word, letter by letter" />
-      <p className="text-center text-xs text-ink-muted">A gold edge connects to the next letter. A dark edge is a non-connecting letter.</p>
+      <SlotRow slots={clusters} label={UI_COPY.teach.exampleWord} />
+      <p className="text-center text-xs text-ink-muted">{UI_COPY.teach.edgeKey}</p>
       <div className="flex justify-center">
         <MarkedWord wordId={wordId} mark={(base) => letters.includes(base)} />
       </div>
@@ -457,8 +461,8 @@ function JoinsCard({ letters, wordId, text, onContinue }: { letters: readonly st
  */
 function ConnectRuleCard({ card, text, onContinue }: { card: Extract<TeachCard, { topic: "connect_rule" }>; text: TeachText; onContinue: () => void }) {
   const cells = [
-    card.joined ? { key: "joined", label: "Joined", form: card.joined } : null,
-    card.gapped ? { key: "gapped", label: "Gap after it", form: card.gapped } : null,
+    card.joined ? { key: "joined", label: UI_COPY.teach.joined as string, form: card.joined } : null,
+    card.gapped ? { key: "gapped", label: UI_COPY.teach.gapAfter as string, form: card.gapped } : null,
   ].filter((c): c is { key: string; label: string; form: string } => c !== null);
   return (
     <CardFrame text={text} onContinue={onContinue} qa="connect-rule">
@@ -483,14 +487,14 @@ function DotsCard({ familyId, wordId, text, onContinue }: { familyId: DotFamilyI
   return (
     <CardFrame text={text} onContinue={onContinue}>
       <div className="flex justify-center">
-        <SurfacePlate tone="elevated" padding="sm" className="flex flex-col items-center px-6" aria-label="Base shape">
+        <SurfacePlate tone="elevated" padding="sm" className="flex flex-col items-center px-6" aria-label={UI_COPY.teach.baseShape}>
           <ArabicText variant="calligraphy" className="text-[72px] text-ink-muted">
             {family.base}
           </ArabicText>
-          <span className="text-xs font-semibold text-ink-muted">base shape</span>
+          <span className="text-xs font-semibold text-ink-muted">{UI_COPY.teach.sameBaseShape}</span>
         </SurfacePlate>
       </div>
-      <ul className="flex flex-col gap-2" aria-label="Dot family">
+      <ul className="flex flex-col gap-2" aria-label={UI_COPY.teach.dotFamily}>
         {family.members.map((m) => (
           <li key={m.letter}>
             <SurfacePlate padding="sm" className="flex items-center gap-4 px-4 text-[15px]" data-member={m.letter}>
@@ -513,7 +517,7 @@ function VowelsCard({ vowels, wordId, text, onContinue }: { vowels: readonly Vow
   const signs = clusters.map((c, i) => vowelSign(c, clusters[i - 1]));
   return (
     <CardFrame text={text} onContinue={onContinue}>
-      <div dir="rtl" className="flex flex-wrap justify-center gap-2" aria-label="Letters and their vowels">
+      <div dir="rtl" className="flex flex-wrap justify-center gap-2" aria-label={UI_COPY.teach.lettersAndVowels}>
         {clusters.map((c, i) => (
           <div key={i} className="flex flex-col items-center gap-1">
             <SurfacePlate tone="elevated" padding="none" className={cn("flex h-20 w-16 items-center justify-center", vowels.includes(signs[i]) && "border-learn")}>
@@ -525,7 +529,7 @@ function VowelsCard({ vowels, wordId, text, onContinue }: { vowels: readonly Vow
           </div>
         ))}
       </div>
-      <ul className="flex flex-col gap-1.5 text-[15px] text-ink" aria-label="New vowel marks">
+      <ul className="flex flex-col gap-1.5 text-[15px] text-ink" aria-label={UI_COPY.teach.newVowelMarks}>
         {vowels.map((v) => (
           <li key={v}>
             <SurfacePlate padding="sm" className="px-4">
@@ -545,7 +549,7 @@ function PatternCard({ pattern, wordId, text, onContinue }: { pattern: PatternId
   return (
     <CardFrame text={text} onContinue={onContinue}>
       <div className="flex justify-center">
-        <SurfacePlate tone="elevated" padding="sm" className="flex flex-col items-center px-8" aria-label="Word pattern">
+        <SurfacePlate tone="elevated" padding="sm" className="flex flex-col items-center px-8" aria-label={UI_COPY.common.wordPattern}>
           <ArabicText variant="calligraphy" className="text-[64px] text-ink">
             {PATTERNS[pattern]}
           </ArabicText>
@@ -556,7 +560,7 @@ function PatternCard({ pattern, wordId, text, onContinue }: { pattern: PatternId
           <ArabicText variant="calligraphy" className="text-2xl text-gold-lip">
             {root.letters.join("-")}
           </ArabicText>
-          (“{root.core.toLowerCase()}”) in this pattern gives “{word.english.toLowerCase()}”.
+          {uiText(UI_COPY.teach.patternGives, { core: root.core.toLowerCase(), english: word.english.toLowerCase() })}
         </SurfacePlate>
       ) : null}
     </CardFrame>
@@ -581,7 +585,7 @@ function SoundsCard({ duelId, text, onContinue }: { duelId: keyof typeof ACOUSTI
         {duel.pairs.map((pair, i) => (
           <div key={i} className="grid grid-cols-2 gap-3">
             {pair.map((syllable, side) => (
-              <CeramicButton key={side} variant="neutral" size="lg" onClick={() => void playAudio(duelAudioKey(duelId, i, side as 0 | 1))} aria-label={`Hear sound ${i + 1}${side === 0 ? "a" : "b"}`}>
+              <CeramicButton key={side} variant="neutral" size="lg" onClick={() => void playAudio(duelAudioKey(duelId, i, side as 0 | 1))} aria-label={uiText(UI_COPY.teach.hearSound, { n: i + 1, side: side === 0 ? "a" : "b" })}>
                 <CustomGlyph name="speaker" size={18} />
                 <ArabicText variant="calligraphy" className="text-[32px]">
                   {syllable}
@@ -600,22 +604,22 @@ function CousinsCard({ rootId, wordIds, lookAlikeId, text, onContinue }: { rootI
   return (
     <CardFrame text={text} onContinue={onContinue}>
       <SurfacePlate padding="sm" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 text-[15px] text-ink">
-        <span className="font-bold">Cousins</span>
+        <span className="font-bold">{UI_COPY.teach.cousins}</span>
         {wordIds.map((id) => (
           <ArabicRoles key={id} roles={wordLetterRoles(id)} className="text-[36px] text-ink" />
         ))}
-        <span className="text-ink-muted">share</span>
+        <span className="text-ink-muted">{UI_COPY.teach.share}</span>
         <ArabicText variant="calligraphy" className="text-2xl text-gold-lip">
           {root.letters.join("-")}
         </ArabicText>
       </SurfacePlate>
       {lookAlikeId ? (
         <SurfacePlate padding="sm" className="flex flex-wrap items-center justify-center gap-x-3 px-4 text-[15px] text-ink">
-          <span className="font-bold">Look-alike</span>
+          <span className="font-bold">{UI_COPY.teach.lookAlike}</span>
           <ArabicText variant="calligraphy" className="text-[36px] text-ink">
             {WORDS[lookAlikeId].voweled}
           </ArabicText>
-          <span className="text-ink-muted">shares a letter, not the root.</span>
+          <span className="text-ink-muted">{UI_COPY.teach.lookAlikeLine}</span>
         </SurfacePlate>
       ) : null}
     </CardFrame>
@@ -625,9 +629,9 @@ function CousinsCard({ rootId, wordIds, lookAlikeId, text, onContinue }: { rootI
 function GlueCard({ glueIds, article, text, onContinue }: { glueIds: readonly GlueId[]; article: boolean; text: TeachText; onContinue: () => void }) {
   return (
     <CardFrame text={text} onContinue={onContinue}>
-      <div className="flex flex-wrap justify-center gap-3" aria-label="Everyday words">
+      <div className="flex flex-wrap justify-center gap-3" aria-label={UI_COPY.teach.everydayWords}>
         {glueIds.map((id) => (
-          <CeramicButton key={id} variant="neutral" size="lg" onClick={() => void playAudio(glueAudioKey(id))} aria-label={`Hear “${GLUE_WORDS[id].english}”`} data-glue={id}>
+          <CeramicButton key={id} variant="neutral" size="lg" onClick={() => void playAudio(glueAudioKey(id))} aria-label={uiText(UI_COPY.common.hearQuoted, { what: GLUE_WORDS[id].english })} data-glue={id}>
             <ArabicText variant="calligraphy" className="text-[30px]">
               {GLUE_WORDS[id].text}
             </ArabicText>
@@ -635,11 +639,11 @@ function GlueCard({ glueIds, article, text, onContinue }: { glueIds: readonly Gl
           </CeramicButton>
         ))}
         {article ? (
-          <CeramicButton variant="neutral" size="lg" onClick={() => void playAudio(ARTICLE_AUDIO_KEY)} aria-label={`Hear “${DEFINITE_PREFIX.english}”`} data-article="1">
+          <CeramicButton variant="neutral" size="lg" onClick={() => void playAudio(ARTICLE_AUDIO_KEY)} aria-label={uiText(UI_COPY.common.hearQuoted, { what: DEFINITE_PREFIX.english })} data-article="1">
             <ArabicText variant="calligraphy" className="text-[30px]">
               {DEFINITE_PREFIX.text}
             </ArabicText>
-            <span className="text-sm text-ink-muted">“{DEFINITE_PREFIX.english}”, joined to the front of a word</span>
+            <span className="text-sm text-ink-muted">{uiText(UI_COPY.teach.articleCaption, { english: DEFINITE_PREFIX.english })}</span>
           </CeramicButton>
         ) : null}
       </div>
@@ -666,13 +670,13 @@ function ArticleCard({ wordId, tokenIndex, text, onContinue }: { wordId: WordId;
             { text: stem, marked: true, tone: "muted" },
           ]}
         />
-        {isWord ? <p className="text-sm text-ink-muted">“the {WORDS[wordId].english.toLowerCase()}”</p> : null}
+        {isWord ? <p className="text-sm text-ink-muted">{uiText(UI_COPY.teach.theWord, { english: WORDS[wordId].english.toLowerCase() })}</p> : null}
       </SurfacePlate>
-      <CeramicButton variant="neutral" size="md" className="self-center" onClick={() => void playAudio(audioKey)} aria-label="Hear it in the phrase">
+      <CeramicButton variant="neutral" size="md" className="self-center" onClick={() => void playAudio(audioKey)} aria-label={UI_COPY.teach.hearInPhrase}>
         <CustomGlyph name="speaker" size={20} />
-        Hear it in the phrase
+        {UI_COPY.teach.hearInPhrase}
         <span aria-hidden className="hidden text-xs text-ink-muted lg:inline">
-          Space
+          {UI_COPY.keys.space}
         </span>
       </CeramicButton>
     </CardFrame>
@@ -707,7 +711,7 @@ function ArticleBlendStrip({ clear, blended, labels }: { clear: WordId; blended:
               key={side}
               variant="neutral"
               onClick={() => (key ? void playAudio(key) : undefined)}
-              aria-label={`Hear ${translit}${label ? `, ${label}` : ""}`}
+              aria-label={uiText(UI_COPY.common.hear, { what: `${translit}${label ? `, ${label}` : ""}` })}
               data-qa="blend-play"
               data-side={side}
               className="h-auto min-w-0 flex-col gap-0 px-2 py-1.5"
@@ -764,7 +768,7 @@ function BareToDefinite({ wordId }: { wordId: WordId }) {
     <CeramicButton
       variant="neutral"
       onClick={() => void playAudio(info.audioKey)}
-      aria-label={`Hear ${caption}`}
+      aria-label={uiText(UI_COPY.common.hear, { what: caption })}
       data-qa="blend-play"
       data-side={which}
       className="h-auto min-w-0 flex-1 flex-col gap-0 px-2 py-1.5"
@@ -817,11 +821,11 @@ function SunLetterPhraseCard({ card, text, onContinue }: { card: Extract<TeachCa
       <div className="flex justify-center">
         <ArabicSegments className="text-[52px] text-ink" segments={[{ text: article, marked: true }, { text: stem }]} />
       </div>
-      <CeramicButton variant="neutral" size="md" className="self-center" onClick={() => void playAudio(audioKey)} aria-label="Hear the phrase">
+      <CeramicButton variant="neutral" size="md" className="self-center" onClick={() => void playAudio(audioKey)} aria-label={UI_COPY.teach.hearThePhrase}>
         <CustomGlyph name="speaker" size={20} />
-        Hear it in the phrase
+        {UI_COPY.teach.hearInPhrase}
         <span aria-hidden className="hidden text-xs text-ink-muted lg:inline">
-          Space
+          {UI_COPY.keys.space}
         </span>
       </CeramicButton>
     </CardFrame>

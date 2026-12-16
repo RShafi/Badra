@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COPY, uiText } from "@/data/uiCopy";
 import { ArabicText, WordTile } from "@/components/ceramic";
 import { UiLabelText } from "@/components/UiLabelText";
 import { duelAudioKey } from "@/data/audioManifest";
@@ -38,13 +39,13 @@ function Duel({ step, onComplete }: ExerciseProps<DuelStep>) {
   });
   return (
     <div className="flex flex-col gap-5">
-      <ExercisePrompt eyebrow="Listening duel" title={promptTitle(step.copy, "Which sound did you hear?")}>
+      <ExercisePrompt eyebrow={UI_COPY.legacy.duelEyebrow} title={promptTitle(step.copy, UI_COPY.legacy.duelTitle)}>
         <span className="flex items-center justify-center gap-2">
-          Listen for
+          {UI_COPY.legacy.listenFor}
           <ArabicText variant="calligraphy" className="text-2xl text-ink">
             {duel.contrast[0]}
           </ArabicText>
-          vs
+          {UI_COPY.legacy.versus}
           <ArabicText variant="calligraphy" className="text-2xl text-ink">
             {duel.contrast[1]}
           </ArabicText>
@@ -53,7 +54,7 @@ function Duel({ step, onComplete }: ExerciseProps<DuelStep>) {
       <ListenButton onClick={ex.replay} played={ex.played} prominent />
       <OptionGrid count={2}>
         {step.options.map((syllable, i) => (
-          <OptionButton key={syllable} index={i} state={ex.optionState(i)} onPick={ex.pick} label={`Option ${i + 1}`}>
+          <OptionButton key={syllable} index={i} state={ex.optionState(i)} onPick={ex.pick} label={uiText(UI_COPY.common.optionN, { n: i + 1 })}>
             <ArabicText variant="calligraphy" className="text-[44px]">
               {syllable}
             </ArabicText>
@@ -100,10 +101,12 @@ function Cousin({ step, onComplete }: ExerciseProps<CousinStep>) {
   const ex = useChoiceExercise({ optionCount: step.options.length, correctIndex: step.correctIndex, onComplete });
   return (
     <div className="flex flex-col gap-5">
-      <ExercisePrompt eyebrow="True cousin or impostor?" title={promptTitle(step.copy, "Which word is a true cousin of this one?")}>
+      <ExercisePrompt eyebrow={UI_COPY.legacy.cousinEyebrow} title={promptTitle(step.copy, UI_COPY.legacy.cousinTitle)}>
         {step.copy?.prompt ? null : (
           <>
-            True cousins share the same 3-letter <UiLabelText label={getLabel("root", tier)} />, in the same order.
+            {UI_COPY.legacy.cousinBody.split("{{root}}")[0]}
+            <UiLabelText label={getLabel("root", tier)} />
+            {UI_COPY.legacy.cousinBody.split("{{root}}")[1]}
           </>
         )}
       </ExercisePrompt>

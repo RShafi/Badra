@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COPY, uiText } from "@/data/uiCopy";
 import { motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { ArabicRoles, ArabicText, CeramicButton, CustomGlyph, SurfacePlate } from "@/components/ceramic";
@@ -151,7 +152,7 @@ export function ChunkButtons({
           else onChunk(chunk.words, c);
         }}
         disabled={playable.length === 0}
-        aria-label={`Hear word ${c + 1}`}
+        aria-label={uiText(UI_COPY.common.hearWordN, { n: c + 1 })}
         aria-current={on ? "true" : undefined}
         data-qa="phrase-word"
         data-index={chunk.words[0].index}
@@ -176,7 +177,7 @@ export function ChunkButtons({
     );
   };
   return (
-    <div dir="rtl" className={cn(SENTENCE_ROW, gap)} role="group" aria-label="Words in this sentence">
+    <div dir="rtl" className={cn(SENTENCE_ROW, gap)} role="group" aria-label={UI_COPY.read.wordsInSentence}>
       {chunkLineGroups(chunks).map((group) =>
         group.length === 1 ? (
           button(group[0])
@@ -227,7 +228,7 @@ function HearAllButton({ onClick, label, size = "md", keyHint = false, ghost = f
         {label}
         {keyHint ? (
           <span aria-hidden className="hidden rounded border border-divider px-1 text-[11px] text-ink-muted lg:inline">
-            Space
+            {UI_COPY.keys.space}
           </span>
         ) : null}
       </motion.button>
@@ -239,7 +240,7 @@ function HearAllButton({ onClick, label, size = "md", keyHint = false, ghost = f
       {label}
       {keyHint ? (
         <span aria-hidden className="hidden text-xs text-ink-muted lg:inline">
-          Space
+          {UI_COPY.keys.space}
         </span>
       ) : null}
     </CeramicButton>
@@ -297,7 +298,7 @@ function WordPair({ wordIds }: { wordIds: readonly [WordId, WordId] }) {
 /** English answer choices for a read check, each a copy line. */
 function ChoiceList({ choices, ex }: { choices: readonly CopyLine[]; ex: ChoiceExercise }) {
   return (
-    <div className="flex flex-col gap-3" role="group" aria-label="Choices">
+    <div className="flex flex-col gap-3" role="group" aria-label={UI_COPY.common.choices}>
       {choices.map((line, i) => (
         <OptionButton key={line} index={i} state={ex.optionState(i)} onPick={ex.pick} label={copyText(line)}>
           <span className="text-[15px] font-bold">
@@ -319,7 +320,7 @@ export function ReadCheck({ step, onComplete }: { step: Step<"read_check">; onCo
   const { show } = step;
   return (
     <div className="flex flex-col gap-5" data-qa="read-check" data-show={show.type} data-sentence={show.type === "sentence" ? show.index : undefined}>
-      <ExercisePrompt eyebrow={show.type === "pair" ? "Word pattern" : "Reading check"} title={promptTitle(step.copy, "Read it, then pick what it means")} />
+      <ExercisePrompt eyebrow={show.type === "pair" ? UI_COPY.common.wordPattern : UI_COPY.read.readingCheck} title={promptTitle(step.copy, UI_COPY.read.readThenPick)} />
       {show.type === "pair" ? <WordPair wordIds={show.wordIds} /> : <SentencePlate text={show.text} />}
       <ChoiceList choices={step.choices} ex={ex} />
       <ExerciseFooter ex={ex} headline={guidedHeadline(step.copy, ex.correct)} feedback={guidedFeedback(step.copy, ex.correct)} />
@@ -396,7 +397,7 @@ export function RootLensToggle({ on, onToggle }: { on: boolean; onToggle: () => 
 /** A root's three letters, right to left, gold, with English-font separators so the dots never read as nuqta. */
 export function RootLetterRow({ rootId, className }: { rootId: RootId; className?: string }) {
   return (
-    <span dir="rtl" className="flex items-center justify-center gap-3" aria-label={`Root ${ROOTS[rootId].letters.join(" ")}`} data-qa="root-letters">
+    <span dir="rtl" className="flex items-center justify-center gap-3" aria-label={uiText(UI_COPY.read.rootLetters, { letters: ROOTS[rootId].letters.join(" ") })} data-qa="root-letters">
       {ROOTS[rootId].letters.map((l, i) => (
         <span key={`${l}-${i}`} className="flex items-center gap-3">
           {i > 0 ? (
@@ -596,7 +597,7 @@ export function StoryPassage({ lessonId, fullPassage = false, rootLens = false }
   useLessonKeys({ onSpace: fullPassage ? playPassage : undefined });
   return (
     <div className={cn("flex w-full flex-col items-center", fullPassage ? "gap-5" : "gap-3")} data-qa="story-passage" data-lens={lens.on ? "1" : undefined}>
-      <ol className={cn("flex w-full flex-col", fullPassage ? "gap-4" : "gap-2.5")} aria-label="Story">
+      <ol className={cn("flex w-full flex-col", fullPassage ? "gap-4" : "gap-2.5")} aria-label={UI_COPY.read.story}>
         {sentences.map((s, i) => (
           <li key={i}>
             <SurfacePlate tone="elevated" padding="sm" className={cn("flex flex-col items-center gap-2 px-2 lg:px-3", fullPassage && "py-3")} data-qa="story-sentence" data-sentence={i}>
@@ -619,7 +620,7 @@ export function StoryPassage({ lessonId, fullPassage = false, rootLens = false }
                   {s.english}
                 </p>
               ) : null}
-              {fullPassage ? null : <HearAllButton onClick={() => runs.playAll(i, chunkPlayback(chunks[i]))} label={`Hear sentence ${i + 1}`} size="sm" />}
+              {fullPassage ? null : <HearAllButton onClick={() => runs.playAll(i, chunkPlayback(chunks[i]))} label={uiText(UI_COPY.read.hearSentenceN, { n: i + 1 })} size="sm" />}
             </SurfacePlate>
           </li>
         ))}
@@ -646,7 +647,7 @@ export function SightWordCard({ lexRef }: { lexRef: LexRef }) {
     <CeramicButton
       variant="neutral"
       onClick={() => void playAudio(lexAudioKey(lexRef))}
-      aria-label={`Hear ${lexEnglish(lexRef)}`}
+      aria-label={uiText(UI_COPY.common.hear, { what: lexEnglish(lexRef) })}
       data-qa="sight-word"
       data-lex={lexId(lexRef)}
       className="h-auto min-w-36 flex-col gap-0 self-center px-6 py-2"
@@ -668,7 +669,7 @@ export function ListenPick({ step, onComplete }: ExerciseProps<Step<"listen_pick
   const ex = useChoiceExercise({ optionCount: step.options.length, correctIndex: step.correctIndex, onComplete, audioKey: lexAudioKey(step.target), drill: true });
   return (
     <div className="flex flex-col gap-5" data-qa="listen-pick">
-      <ExercisePrompt eyebrow="Listen first" title={promptTitle(step.copy, LESSON_UI.whichWord)} />
+      <ExercisePrompt eyebrow={UI_COPY.read.listenFirst} title={promptTitle(step.copy, LESSON_UI.whichWord)} />
       <ListenButton onClick={ex.replay} played={ex.played} prominent />
       <OptionGrid count={step.options.length}>
         {step.options.map((ref, i) => {
