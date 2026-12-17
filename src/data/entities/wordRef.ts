@@ -156,6 +156,24 @@ export const WORD_PATTERN_NOTES: Partial<Record<WordId, PatternNote>> = {
 };
 
 /**
+ * A popover's default sense where the lexicon's first meaning is not the one the course teaches (the locked
+ * teaching glosses): مَكْتَب is taught as a place ("Office"), so its popover never reads "desk"; مَخْرَج reads "an
+ * exit" (its definite form still reads "the exit"); a bare نَاظِر is "an observer" (the lexicon's "Watcher" is a game
+ * meaning). Read by every teaching surface through `teachingGloss()`.
+ */
+const POPOVER_SENSE: Partial<Record<WordId, string>> = { maktab: "office", makhraj: "an exit", nazir: "an observer" };
+
+/**
+ * A word's standalone teaching gloss, sentence case (`An exit`, `Office`, `Seated`): the sense the course teaches,
+ * never a lexicon alternative (`Desk / Office`). Shared by popovers and the lesson completion recap, so what a tile
+ * shows and what it announces always agree.
+ */
+export function teachingGloss(wordId: WordId): string {
+  const sense = POPOVER_SENSE[wordId] ?? WORDS[wordId].english.split(" / ")[0];
+  return sense.charAt(0).toUpperCase() + sense.slice(1);
+}
+
+/**
  * Everything a word popover shows. `form`: a definite or وَ-joined token keeps its own text, sound,
  * transliteration and meaning (`ad-dāris`, "the learner", the `al_daris` clip); a form the vetted text lacks, or
  * one with no clip of its own, falls back to the bare word.
@@ -163,7 +181,7 @@ export const WORD_PATTERN_NOTES: Partial<Record<WordId, PatternNote>> = {
 export function wordRefInfo(wordId: WordId, gloss?: string, form: WordRefForm = "bare"): WordRefInfo {
   const word = WORDS[wordId];
   // `gloss`: the sense the step gives the word (a decode step's caption), so popover and card agree.
-  const meaning = (gloss ?? word.english.split(" / ")[0]).toLowerCase();
+  const meaning = (gloss ?? POPOVER_SENSE[wordId] ?? word.english.split(" / ")[0]).toLowerCase();
   const base: WordRefInfo = {
     wordId,
     voweled: word.voweled,

@@ -108,12 +108,21 @@ export const L1_2: LessonManifest = {
       onCorrect: "Got it!",
       hint: "Listen to how each word starts: 'ma-' or 'kā-'. Then listen for a long 'ū' near the end.",
     },
-    // 11. Phrase payoff: the first real Arabic phrase.
+    // 11. Phrase payoff: the first real Arabic phrase, as an active check. الكَاتِب (0) only plays before Check;
+    //     فِي and المَكْتَب open their popovers. The blank tests the person word.
     {
       kind: "phrase_read",
       wordId: "katib",
       introduces: { glue: ["fi"], article: true },
-      note: "Try reading this short phrase on your own. {article} at the front of a word means 'the', and {glue:fi} means 'in'. Tap any word if you want to hear it.",
+      wholeClip: true,
+      lockedWordIndices: [0],
+      prompt: "Complete the translation.",
+      note: "New words: {al} at the front means the, and {fi} means in.",
+      blankTemplate: "The _____ is in the office.",
+      choices: ["writer", "book", "door"],
+      answer: "writer",
+      hint: "The first word uses the {root:ktb} {root} in the person {pattern}.",
+      onCorrect: "{definiteref:katib} {fi} {definiteref:maktab} means: the writer is in the office.",
     },
     // 12. Word-family wrap-up: all five ك-ت-ب words, root letters in gold.
     {

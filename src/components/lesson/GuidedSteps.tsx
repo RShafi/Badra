@@ -2,29 +2,30 @@
 
 import { UI_COPY, uiText } from "@/data/uiCopy";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { ArabicRoles, ArabicSegments, ArabicText, CeramicButton, CustomGlyph, ROLE_TONE, SurfacePlate, WordTile } from "@/components/ceramic";
+import { ArabicRoles, ArabicSegments, ArabicText, CeramicButton, ceramicButtonClass, CustomGlyph, ROLE_TONE, SurfacePlate, WordTile } from "@/components/ceramic";
 import { ARTICLE_AUDIO_KEY, definiteAudioKey, glueAudioKey, phraseAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
-import { definiteForm, joinedWaForm } from "@/data/entities/lexicon";
+import { definiteForm } from "@/data/entities/lexicon";
 import { wordRefInfo } from "@/data/entities/wordRef";
 import { PATTERN_ENTITIES, familyPatternRows, type FamilyRowKey } from "@/data/entities/patterns";
 import { letterByGlyph } from "@/data/entities/letters";
 import { LESSONS, LESSONS_BY_ID, lessonLabel } from "@/data/mvpCurriculum";
-import { DEFINITE_PREFIX, GLUE_IDS, GLUE_WORDS, ROOTS, WORDS, WORD_IDS, glueGloss } from "@/data/mvpLexicon";
-import { isGlossaryId, letterGlossaryIds } from "@/data/entities/glossary";
+import { DEFINITE_PREFIX, GLUE_WORDS, ROOTS, WORDS, glueGloss } from "@/data/mvpLexicon";
+import { letterGlossaryIds } from "@/data/entities/glossary";
 import { GlossaryTerm } from "@/components/ui/GlossaryTerm";
 import { CopyScopeProvider, useCopyScope } from "@/components/ui/CopyScope";
-import { WordRef } from "@/components/ui/WordRef";
+import { WordRef, type PopoverTile } from "@/components/ui/WordRef";
 import { RootRef } from "@/components/ui/RootRef";
 import { LESSON_UI } from "@/data/promptTemplates";
 import type { GlueId, PatternId, RootId, WordId } from "@/data/types";
 import { copyText, resolveCopy, type CopyLine } from "@/data/copy";
 import { wordLetterRoles } from "@/data/entities/patterns";
-import { contextualCluster, letterClusters, letterForms, splitDefiniteArticle, stripPunctuation } from "@/engine/arabicUtils";
+import { contextualCluster, letterClusters, letterForms } from "@/engine/arabicUtils";
 import type { FamilyStack } from "@/data/lessons";
-import { passageSentences, type LessonStep, type LookAlikePair, type StoryDisplay } from "@/engine/lessonPlan";
+import { BLANK_FILL_SEP, blankFills, blankTemplateParts, passageSentences, phraseCheckTargets, type LessonStep, type LookAlikePair, type PhraseCheck as PhraseCheckData, type StoryDisplay } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
 import { chunkLineGroups, chunkPlayback, phraseChunks, phraseWords } from "@/lib/phrasePlayback";
+import { chunkLookup, isPeekTile, peekableTiles } from "@/lib/phraseLookup";
 import { cn } from "@/lib/cn";
 import { CopyText, guidedFeedback, guidedHeadline, promptTitle } from "./CopyText";
 import { ExerciseFooter, ExercisePrompt, FeedbackLines, ListenButton, OptionButton, OptionGrid, TextTileOption, WordOption } from "./exercises/ExerciseParts";
@@ -66,6 +67,8 @@ const STORY_TITLE = "block text-[17px] leading-relaxed font-bold text-ink lg:tex
  * Arabic is read from the data files; nothing plays until the learner taps.
  */
 export function StoryCard({ step, onContinue }: { step: Step<"story">; onContinue: () => void }) {
+  // Opt-in: a phrase with English choices is an active comprehension check (no English before Check).
+  if (step.display.type === "phrase" && step.display.check) return <PhraseCheck step={step} display={step.display} check={step.display.check} onContinue={onContinue} />;
   // A phrase card under a heading: the heading stays one line on a phone and the note under it is a compact muted line.
   const compact = Boolean(step.title) && step.display.type === "phrase";
   const noteClass = compact ? "block leading-snug text-mut" : "block text-[15px] leading-relaxed text-ink";
@@ -82,7 +85,7 @@ export function StoryCard({ step, onContinue }: { step: Step<"story">; onContinu
 function StoryBody({ display }: { display: StoryDisplay }) {
   switch (display.type) {
     case "words":
-      return <WordRow wordIds={display.wordIds} hideGloss={display.hideGloss} />;
+      return <WordRow wordIds={display.wordIds} hideGloss={display.hideGloss} mystery={display.mystery} />;
     case "pattern":
       return display.compare ? <PatternCompare wordIds={display.wordIds} glosses={display.compareGloss} /> : <PatternPlate pattern={display.pattern} wordIds={display.wordIds} rootId={display.rootId} />;
     case "root":
@@ -332,7 +335,7 @@ function EverydayWords({ extras }: { extras: NonNullable<Extract<StoryDisplay, {
 const PREVIEW_TILE = "min-w-[9.5rem] lg:min-w-40";
 const PREVIEW_TILE_3 = "w-[6.75rem] min-w-0! px-1! sm:w-auto sm:min-w-[9.5rem]! sm:px-3! lg:min-w-40!";
 
-export function WordRow({ wordIds, rootLetters, hideGloss }: { wordIds: readonly WordId[]; rootLetters?: readonly string[]; hideGloss?: readonly WordId[] }) {
+export function WordRow({ wordIds, rootLetters, hideGloss, mystery }: { wordIds: readonly WordId[]; rootLetters?: readonly string[]; hideGloss?: readonly WordId[]; mystery?: boolean }) {
   const alive = useAlive();
   const keys = wordIds.map(wordAudioKey);
   const playAll = () => void playInOrder(keys, alive);
@@ -344,18 +347,22 @@ export function WordRow({ wordIds, rootLetters, hideGloss }: { wordIds: readonly
         {wordIds.map((id) => {
           const w = WORDS[id];
           const english = hideGloss?.includes(id) ? LESSON_UI.newWord : w.english;
+          const badge = mystery && hideGloss?.includes(id);
           return (
             <WordTile
               key={id}
               stars={1}
               voweled={w.voweled}
-              english={english}
+              english={badge ? <MysteryBadge /> : english}
               rootLetters={rootLetters}
               showStars={false}
               size="lg"
               className={tileClass}
               onClick={() => void playAudio(wordAudioKey(id))}
-              aria-label={uiText(UI_COPY.common.hear, { what: english })}
+              // `mystery`: a hidden word shows a quiet `?` badge where its meaning would be, and its own accessible name.
+              aria-label={badge ? UI_COPY.common.hearMysteryWord : uiText(UI_COPY.common.hear, { what: english })}
+              data-qa="story-word"
+              data-hidden={badge ? "mystery" : english === LESSON_UI.newWord ? "new" : undefined}
             />
           );
         })}
@@ -368,6 +375,15 @@ export function WordRow({ wordIds, rootLetters, hideGloss }: { wordIds: readonly
         </span>
       </CeramicButton>
     </>
+  );
+}
+
+/** A preview tile's `?` in place of a hidden word's meaning: a small centered pill, muted ring and ink, the same height as a gloss line. */
+function MysteryBadge() {
+  return (
+    <span aria-hidden className="inline-flex h-5 min-w-7 items-center justify-center rounded-full border border-line2 px-2 text-xs leading-none font-bold text-mut" data-qa="mystery-badge">
+      {LESSON_UI.mysteryMark}
+    </span>
   );
 }
 
@@ -418,15 +434,116 @@ function RootPlate({ rootId }: { rootId: RootId }) {
  * "Hear phrase" (in the card's control row, beside Show English) plays each word's clip in logical reading order (index 0 first, shown
  * rightmost) and marks the word that is playing; tapping a word, stepping back or leaving cancels it.
  */
-/** A phrase tile's lookup label: the word's English as the lexicon writes it, with “the” for a definite token (the book). */
+/**
+ * A phrase tile's lookup label: the popover's own meaning for that token (the book, and he studied, office), so
+ * the label under a tile and the popover it opens always agree and use the taught sense of the word.
+ */
 function phraseLookupLabel(wordId: WordId, form: "bare" | "definite" | "wa"): string {
-  // A word joined to its وَ: the popover's own meaning (and he studied), from the same vetted data.
-  if (form === "wa") return wordRefInfo(wordId, undefined, "wa").meaning;
-  const english = WORDS[wordId].english.toLowerCase();
-  return form === "definite" ? `the ${english.replace(/^(?:a|an|the)\s+/, "")}` : english;
+  return wordRefInfo(wordId, undefined, form).meaning;
 }
 
-function PhrasePlate({ wordId, wholeClip }: { wordId: WordId; wholeClip?: boolean }) {
+/**
+ * A phrase card's active comprehension check (`phrase_read` with `choices`): the heading and its note, the phrase
+ * card with no English before Check (tiles and "Hear phrase" still play), full-width English choices, and the
+ * shared Check / feedback / Continue dock. After Check the word glosses and their lookups come back. Ungraded.
+ * `lockedWords`: before Check only those tiles stay play-only; the others are peek tiles (play + popover).
+ * `blankTemplate`: the English sentence sits between the card and the choices, its blanks filled by the picked
+ * choice (and by the right answer after Check); every blank keeps one width, so a pick never reflows the page.
+ */
+function PhraseCheck({ step, display, check, onContinue }: { step: Step<"story">; display: Extract<StoryDisplay, { type: "phrase" }>; check: PhraseCheckData; onContinue: () => void }) {
+  const ex = useChoiceExercise({ optionCount: check.choices.length, correctIndex: check.correctIndex, onComplete: () => onContinue() });
+  const shown = ex.checked ? check.correctIndex : ex.selected;
+  // Until Check, the tested words join the step's hidden set (spoiler rule): no popover on the card, the heading or
+  // the note shows them, a glossary example that contains one included (مِنْ's example names مَخْرَج). After
+  // either Check the scope is the runner's again, so every popover is whole.
+  const scope = useCopyScope();
+  const targets = phraseCheckTargets(display.wordId, check.lockedWords);
+  const preCheckScope = { ...scope, hidden: new Set([...(scope.hidden ?? []), ...targets]) };
+  // The peek line names the tiles that open a popover, counted from the card's own tiles.
+  const peekable = check.lockedWords ? peekableTiles(display.wordId, check.lockedWords) : 0;
+  const peekHelp = peekable === 0 ? null : peekable === 1 ? UI_COPY.read.peekHelpOne : UI_COPY.read.peekHelp;
+  const note = step.title ? step.copy : null;
+  return (
+    <CopyScopeProvider value={ex.checked ? scope : preCheckScope}>
+    {/* A phone keeps a tighter rhythm (and 14px choices, one line each), so after Check the feedback sheet clears the last choice. */}
+    <div className="flex flex-col gap-3 lg:gap-5" data-qa="phrase-check" data-checked={ex.checked ? "1" : undefined}>
+      <ExercisePrompt eyebrow={step.eyebrow} title={<CopyText line={step.title ?? step.copy} />}>
+        {note || peekHelp ? (
+          <span className="block leading-snug text-balance">
+            {note ? <CopyText line={note} /> : null}
+            {note && peekHelp ? " " : null}
+            {peekHelp ? <span data-qa="peek-help">{peekHelp}</span> : null}
+          </span>
+        ) : null}
+      </ExercisePrompt>
+      <PhrasePlate wordId={display.wordId} wholeClip={display.wholeClip} glosses={ex.checked} englishToggle={false} lockedWords={ex.checked ? undefined : check.lockedWords} />
+      {check.blankTemplate ? <BlankTemplate template={check.blankTemplate} fills={shown === null ? null : blankFills(check.choices[shown])} /> : null}
+      {/* Blank fills are short pairs: one row of three (each pair stacked on a phone, `left · exit` from sm up), so
+          after Check the feedback sheet clears them. Sentence choices stay full-width rows. */}
+      <div className={check.blankTemplate ? "grid grid-cols-3 gap-2 lg:gap-3" : "flex flex-col gap-2.5 lg:gap-3"} role="group" aria-label={UI_COPY.common.choices}>
+        {check.choices.map((line, i) => (
+          <OptionButton key={line} index={i} state={ex.optionState(i)} onPick={ex.pick} label={copyText(line)} className="min-h-11! px-2! lg:min-h-14! lg:px-6!">
+            {check.blankTemplate ? (
+              <span className="flex flex-col items-center text-[14px] leading-tight font-bold sm:flex-row sm:gap-1.5 sm:text-[15px]" data-qa="blank-choice">
+                {blankFills(line).map((fill, f) => (
+                  <Fragment key={f}>
+                    {f > 0 ? (
+                      <span aria-hidden className="hidden text-ink-muted sm:inline">
+                        {BLANK_FILL_SEP.trim()}
+                      </span>
+                    ) : null}
+                    <CopyText line={fill} />
+                  </Fragment>
+                ))}
+              </span>
+            ) : (
+              <span className="text-[14px] font-bold text-balance sm:text-[15px]">
+                <CopyText line={line} />
+              </span>
+            )}
+          </OptionButton>
+        ))}
+      </div>
+      <ExerciseFooter ex={ex} headline={guidedHeadline(check.copy, ex.correct)} feedback={guidedFeedback(check.copy, ex.correct)} />
+    </div>
+    </CopyScopeProvider>
+  );
+}
+
+/**
+ * A fill-in-the-blank English line: the template's text with one fixed-width slot per blank (a hairline under it).
+ * `fills`: the words shown in the slots (the picked choice, or the right answer after Check); empty slots read
+ * "Blank" to a screen reader. A slot is as wide as the longest fill, so filling it never moves the layout.
+ */
+function BlankTemplate({ template, fills }: { template: CopyLine; fills: readonly CopyLine[] | null }) {
+  const parts = blankTemplateParts(template);
+  return (
+    <p className="text-center text-[15px] leading-loose font-semibold text-balance text-ink lg:text-base" data-qa="blank-template" data-filled={fills ? "1" : undefined}>
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          {part ? <CopyText line={part} /> : null}
+          {i < parts.length - 1 ? (
+            <span className="mx-0.5 inline-block min-w-[5.5em] border-b border-line2 text-center leading-snug font-bold whitespace-nowrap" data-qa="blank-slot">
+              {fills?.[i] ? <CopyText line={fills[i]} /> : <span className="sr-only">{UI_COPY.read.blank}</span>}
+              {fills?.[i] ? null : <span aria-hidden>{" "}</span>}
+            </span>
+          ) : null}
+        </Fragment>
+      ))}
+    </p>
+  );
+}
+
+/** A peek tile's cue (a phrase check, before Check): the dotted underline every popover trigger carries, under its Arabic. */
+const PEEK_CUE = "underline decoration-ink-muted decoration-dotted decoration-[1.5px] underline-offset-[7px]";
+
+/**
+ * `glosses` (default on): each word's lookup (meaning popover) under its tile. A phrase check turns them off until
+ * Check, and `englishToggle` off, so nothing on the card gives the meaning away; the tiles still play their clips.
+ * `lockedWords` (a phrase check before Check, with `glosses` off): the tiles holding one of these word indices only
+ * play; every other tile with a lookup is a peek tile: a tap plays it and opens its word / glue popover in place.
+ */
+function PhrasePlate({ wordId, wholeClip, glosses = true, englishToggle = true, lockedWords }: { wordId: WordId; wholeClip?: boolean; glosses?: boolean; englishToggle?: boolean; lockedWords?: readonly number[] }) {
   const word = WORDS[wordId];
   const [english, setEnglish] = useState(false);
   const words = phraseWords(word.phraseVoweled);
@@ -450,40 +567,44 @@ function PhrasePlate({ wordId, wholeClip }: { wordId: WordId; wholeClip?: boolea
           {group.map((c) => {
             const chunk = chunks[c];
             const on = active !== null && chunk.words.some((w) => w.index === active);
-            const playable = chunk.key ? [{ key: chunk.key }] : chunk.words.filter((w) => w.key);
-            // A glue word with a glossary entry (هٰذَا) gets a lookup under its tile; the tile itself still plays it. A vetted
-            // variant with its own entry (مِنَ, `mina`) opens that entry: its own text, name and clip.
-            const glue = GLUE_IDS.find((g) => GLUE_WORDS[g].text === chunk.text || GLUE_WORDS[g].variants?.includes(chunk.text));
-            const variantClip = glue ? GLUE_WORDS[glue].variantClips?.[GLUE_WORDS[glue].variants?.indexOf(chunk.text) ?? -1] : undefined;
-            const term = variantClip && isGlossaryId(variantClip) ? variantClip : glue && isGlossaryId(glue) ? glue : null;
-            // A vetted word (bare or with الـ) gets a word lookup under its tile (meaning, letters, clip). A sun letter's
-            // added shadda (الدَّارِس) is not part of the word, and a definite token's lookup keeps its الـ: its own
-            // clip, transliteration and meaning (the learner, the book).
-            const { article, stem } = splitDefiniteArticle(stripPunctuation(chunk.text));
-            const bareStem = stem.replace(/\u0651/gu, "");
-            const single = !term && chunk.words.length === 1 ? WORD_IDS.find((id) => WORDS[id].voweled.replace(/\u0651/gu, "") === bareStem) : undefined;
-            // A word joined to its وَ (وَدَرَسَ) gets the joined form's lookup: its own clip, wa-darasa, "and he studied".
-            const joinedText = stripPunctuation(chunk.text);
-            const waLookup = !term && !single && chunk.words.length === 2 && chunk.words[0].token === GLUE_WORDS.wa.text ? WORD_IDS.find((id) => joinedWaForm(id) === joinedText) : undefined;
-            const lookup = single ?? waLookup;
-            const form = waLookup ? "wa" : lookup && article && definiteForm(lookup) === stripPunctuation(chunk.text) && definiteAudioKey(lookup) ? "definite" : "bare";
+            const { playable, glue, term, lookup, form } = chunkLookup(chunk);
+            const play = () => (playable.length === 1 ? runs.playWord(playable[0].key!) : runs.playAll(0, chunk.words));
+            const tileClass = cn("px-2 min-[420px]:px-2.5 lg:px-3", on && PLAYING);
             const tile = (
               <CeramicButton
                 key={`${c}-${chunk.text}`}
                 variant="neutral"
                 size="md"
-                onClick={() => (playable.length === 1 ? runs.playWord(playable[0].key!) : runs.playAll(0, chunk.words))}
+                onClick={play}
                 disabled={playable.length === 0}
                 aria-label={uiText(UI_COPY.common.hearWordN, { n: c + 1 })}
                 aria-current={on ? "true" : undefined}
                 data-qa="phrase-word"
                 data-index={chunk.words[0].index}
                 data-active={on ? "1" : undefined}
-                className={cn("px-2 min-[420px]:px-2.5 lg:px-3", on && PLAYING)}
+                className={tileClass}
               >
                 <ArabicText className="text-[26px] text-ink lg:text-[32px]">{chunk.text}</ArabicText>
               </CeramicButton>
             );
+            // A phrase check before Check: no meaning under any tile. A tested (locked) word, or every word when the
+            // check names none, is the tile alone (it still plays); an older word is a peek tile (plays + popover).
+            if (!glosses) {
+              if (!isPeekTile(chunk, lockedWords)) return tile;
+              const peekTile: PopoverTile = {
+                content: <ArabicText className={cn("text-[26px] text-ink lg:text-[32px]", PEEK_CUE)}>{chunk.text}</ArabicText>,
+                className: ceramicButtonClass({ variant: "neutral", size: "md", className: cn("cursor-pointer", tileClass) }),
+                label: uiText(UI_COPY.read.peekWordN, { n: c + 1 }),
+                qa: "phrase-word",
+                onTap: play,
+                triggerData: { "data-index": String(chunk.words[0].index), "data-active": on ? "1" : undefined, "data-peek": "1" },
+              };
+              return lookup ? (
+                <WordRef key={`${c}-${chunk.text}`} wordId={lookup} form={form} text={chunk.text} tile={peekTile} />
+              ) : (
+                <GlossaryTerm key={`${c}-${chunk.text}`} termId={term!} label={glueGloss(glue!, word.phraseEnglish)} tile={peekTile} />
+              );
+            }
             if (lookup) {
               return (
                 <span key={`${c}-${chunk.text}`} className="flex flex-col items-center gap-1" data-qa="phrase-lookup" data-word={lookup}>
@@ -507,7 +628,7 @@ function PhrasePlate({ wordId, wholeClip }: { wordId: WordId; wholeClip?: boolea
           </span>
           ))}
         </div>
-        {english ? (
+        {english && englishToggle ? (
           <p className="text-center text-[15px] text-ink" data-qa="english-meaning">
             {word.phraseEnglish}
           </p>
@@ -521,15 +642,17 @@ function PhrasePlate({ wordId, wholeClip }: { wordId: WordId; wholeClip?: boolea
               {UI_COPY.keys.space}
             </span>
           </CeramicButton>
-          <button
-            type="button"
-            onClick={() => setEnglish((v) => !v)}
-            aria-pressed={english}
-            className="min-h-10 text-sm font-semibold text-ink-muted underline underline-offset-4 hover:text-ink"
-            data-qa="english-toggle"
-          >
-            {english ? LESSON_UI.hideEnglish : LESSON_UI.showEnglish}
-          </button>
+          {englishToggle ? (
+            <button
+              type="button"
+              onClick={() => setEnglish((v) => !v)}
+              aria-pressed={english}
+              className="min-h-10 text-sm font-semibold text-ink-muted underline underline-offset-4 hover:text-ink"
+              data-qa="english-toggle"
+            >
+              {english ? LESSON_UI.hideEnglish : LESSON_UI.showEnglish}
+            </button>
+          ) : null}
         </div>
       </SurfacePlate>
     </>

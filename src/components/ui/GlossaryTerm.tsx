@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 import { useCopyScope } from "./CopyScope";
 import { InlinePopover } from "./InlinePopover";
 import { RoleKey } from "./RoleKey";
+import type { PopoverTile } from "./WordRef";
 
 const ARABIC = /[؀-ۿ]/;
 
@@ -18,7 +19,8 @@ const ARABIC = /[؀-ۿ]/;
  * `InlinePopover` interaction (hover / focus on desktop, tap on touch, Escape / outside tap closes, one
  * open at a time). Opening never plays audio; an entry with a clip shows a tap-to-play speaker.
  */
-export function GlossaryTerm({ termId, label }: { termId: GlossaryId; label: string }) {
+/** `tile`: the trigger is a whole word tile (a phrase check's peek tile on a glue word): a tap plays it and opens the card. */
+export function GlossaryTerm({ termId, label, tile }: { termId: GlossaryId; label: string; tile?: PopoverTile }) {
   const entry = GLOSSARY[termId];
   const { plainTerms } = useCopyScope();
   // A term named by its own Arabic (الـ, فِي) renders through ArabicText; screen readers get its English name.
@@ -28,13 +30,14 @@ export function GlossaryTerm({ termId, label }: { termId: GlossaryId; label: str
   const name = arabic ? (entry.englishName ?? label) : label;
   return (
     <InlinePopover
-      trigger={arabic ? <ArabicText className="mx-0.5 align-middle text-[1.35em] text-ink">{label}</ArabicText> : label}
-      triggerLabel={`${name}: what it means`}
+      trigger={tile?.content ?? (arabic ? <ArabicText className="mx-0.5 align-middle text-[1.35em] text-ink">{label}</ArabicText> : label)}
+      triggerLabel={tile?.label ?? `${name}: what it means`}
       popoverLabel={entry.englishName ?? entry.displayName}
-      triggerQa="glossary-term"
+      triggerQa={tile?.qa ?? "glossary-term"}
       popoverQa="glossary-popover"
       data={{ "data-term": termId }}
-      triggerClassName="cursor-help"
+      triggerClassName={tile?.className ?? "cursor-help"}
+      tile={tile ? { onTap: tile.onTap, triggerData: tile.triggerData } : undefined}
     >
       <GlossaryCard termId={termId} />
     </InlinePopover>
@@ -48,8 +51,13 @@ function GlossaryCard({ termId }: { termId: GlossaryId }) {
   // Spoiler rule: an example word the current drill asks for (`hidden`, e.g. the word being spelled) stays off
   // the card, with its caption, while that step runs.
   const { hidden } = useCopyScope();
-  const spoils = (entry.example.wordIds ?? []).some((id) => hidden?.has(id));
-  const example: GlossaryExample = spoils
+  // An example that contains a hidden word (مِنْ مَخْرَج while مَخْرَج is a phrase check's target) goes whole: its
+  // Arabic, caption and example clip. The definition, symbol and the term's own clip stay.
+  const blocked = (entry.example.contains ?? []).some((id) => hidden?.has(id));
+  const spoils = blocked || (entry.example.wordIds ?? []).some((id) => hidden?.has(id));
+  const example: GlossaryExample = blocked
+    ? { arabic: [] }
+    : spoils
     ? {
         arabic: entry.example.arabic.filter((_, i) => {
           const id = entry.example.wordIds?.[i];
@@ -66,6 +74,8 @@ function GlossaryCard({ termId }: { termId: GlossaryId }) {
   // A clip of the term itself (a letter, الـ, a glue word) sits beside its heading, never beside an example word it
   // doesn't say (خ's speaker plays خَ, not خَال). A clip of the example stays in the example row.
   const ownClip = audioKey && entry.audioOf === "letter" ? audioKey : null;
+  // The example's own clip would say the hidden word, so it goes with the example.
+  const exampleClip = audioKey && !ownClip && !(spoils && example.arabic.length === 0) ? audioKey : null;
   const speaker = (key: string) => (
     <button
       type="button"
@@ -108,7 +118,7 @@ function GlossaryCard({ termId }: { termId: GlossaryId }) {
           ),
         )}
       </span>
-      <span className={cn("flex flex-wrap items-center gap-x-2 border-t border-divider pt-1.5 text-ink-muted", example.arabic.length === 0 && (!audioKey || ownClip) && "hidden")} data-qa="glossary-example">
+      <span className={cn("flex flex-wrap items-center gap-x-2 border-t border-divider pt-1.5 text-ink-muted", example.arabic.length === 0 && !exampleClip && "hidden")} data-qa="glossary-example" data-blocked={blocked ? "1" : undefined}>
         {example.arabic.length > 0 ? <span className="text-xs font-bold">Example</span> : null}
         {example.arabic.map((text, i) => {
           const wordId = example.wordIds?.[i];
@@ -134,7 +144,7 @@ function GlossaryCard({ termId }: { termId: GlossaryId }) {
             {example.caption}
           </span>
         ) : null}
-        {audioKey && !ownClip ? speaker(audioKey) : null}
+        {exampleClip ? speaker(exampleClip) : null}
       </span>
       {termId === "pattern" ? <RoleKey className="justify-start" /> : null}
     </SurfacePlate>

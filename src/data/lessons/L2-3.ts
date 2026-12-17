@@ -135,7 +135,16 @@ export const L2_3: LessonManifest = {
     {
       kind: "phrase_read",
       wordId: "mahfuz",
-      note: "Read this phrase from right to left. Tap any word or hear the whole phrase, then check the English.",
+      // Active check: مَحْفُوظ (1) only plays before Check; the other three words open their popovers. Every choice
+      // has the same already-done pattern, so the root decides.
+      wholeClip: true,
+      lockedWordIndices: [1],
+      prompt: "Complete the translation.",
+      blankTemplate: "The book is _____ in the office.",
+      choices: ["protected", "written", "open"],
+      answer: "protected",
+      hint: "The word after {definiteref:kitab} uses the {root:hfz} {root}.",
+      onCorrect: "{definiteref:kitab} {wordref:mahfuz} {fi} {definiteref:maktab} means: the book is protected in the office.",
     },
     // 12. Wrap-up: the ح-ف-ظ family as a root-to-family stack (root on top, one row per word, then the key).
     {

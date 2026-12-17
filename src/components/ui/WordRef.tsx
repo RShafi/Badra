@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { ArabicText, CustomGlyph, ROLE_TONE, SurfacePlate } from "@/components/ceramic";
 import { wordRefInfo, type WordRefForm } from "@/data/entities/wordRef";
 import { WORDS } from "@/data/mvpLexicon";
@@ -23,26 +23,39 @@ const TONE_CLASS: Readonly<Record<NonNullable<(typeof ROLE_TONE)[keyof typeof RO
  * letters green (the shared role rule), and for a patterned word a compact tag (`Pattern: Place`) with the
  * “● Root ● Pattern” micro-key. For supporting / reference words only, never a drill's target before it
  * is answered (spoiler rule). `form`: a definite (الدَّارِس) or وَ-joined token keeps its own sound and meaning.
+ * `tile`: the trigger is a whole word tile (a phrase check's peek tile, `PopoverTile`): each tap plays the word and
+ * opens the card; never hover or focus.
  */
-export function WordRef({ wordId, text, arClassName, label, form = "bare" }: { wordId: WordId; text: string; arClassName?: string; label?: string; form?: WordRefForm }) {
+export function WordRef({ wordId, text, arClassName, label, form = "bare", tile }: { wordId: WordId; text: string; arClassName?: string; label?: string; form?: WordRefForm; tile?: PopoverTile }) {
   const gloss = useCopyScope().glosses?.[wordId];
   const info = wordRefInfo(wordId, gloss, form);
   return (
     <InlinePopover
       trigger={
         // `label`: an English trigger (a phrase tile's lookup under the Arabic word), like a glue word's term.
-        label ?? <ArabicText className={cn("mx-0.5 align-middle text-[1.35em] text-ink", arClassName)}>{text}</ArabicText>
+        tile?.content ?? label ?? <ArabicText className={cn("mx-0.5 align-middle text-[1.35em] text-ink", arClassName)}>{text}</ArabicText>
       }
-      triggerLabel={`${info.transliteration}, ${info.meaning}: about this word`}
+      triggerLabel={tile?.label ?? `${info.transliteration}, ${info.meaning}: about this word`}
       popoverLabel={`${info.transliteration}: ${info.meaning}`}
-      triggerQa="wordref"
+      triggerQa={tile?.qa ?? "wordref"}
       popoverQa="wordref-popover"
       data={{ "data-word": wordId, "data-form": form }}
-      triggerClassName="cursor-pointer"
+      triggerClassName={tile?.className ?? "cursor-pointer"}
+      tile={tile ? { onTap: tile.onTap, triggerData: tile.triggerData } : undefined}
     >
       <WordRefCard wordId={wordId} gloss={gloss} form={form} />
     </InlinePopover>
   );
+}
+
+/** A popover whose trigger is a whole tile: what it shows, its classes, accessible name and QA hooks, and its tap. */
+export interface PopoverTile {
+  content: ReactNode;
+  className: string;
+  label: string;
+  qa: string;
+  onTap: () => void;
+  triggerData?: Readonly<Record<`data-${string}`, string | undefined>>;
 }
 
 function WordRefCard({ wordId, gloss, form }: { wordId: WordId; gloss?: string; form: WordRefForm }) {

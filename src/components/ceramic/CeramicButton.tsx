@@ -51,6 +51,11 @@ function classesFor({ variant = "neutral", size = "md", fullWidth, className }: 
   );
 }
 
+/** The same classes for an element that can't be a `<button>` (a popover trigger shaped like a tile). */
+export function ceramicButtonClass(opts: Omit<CommonProps, "children">): string {
+  return classesFor({ ...opts, children: null });
+}
+
 export function CeramicButton(props: ButtonProps | LinkProps) {
   if (props.href !== undefined) {
     const { children, variant, size, fullWidth, className, ...linkProps } = props;

@@ -124,13 +124,20 @@ export const L3_4: LessonManifest = {
       },
       onCorrect: "Got it.",
     },
-    // 11. Phrase payoff: الدَّارِس فِي مَدْخَل المَكْتَبَة (every word has its own clip). The heading is the instruction; one
-    //     compact line under it explains the bare noun before a definite one ("library entrance"), with no grammar term.
+    // 11. Phrase payoff: الدَّارِس فِي مَدْخَل المَكْتَبَة, as an active check. مَدْخَل (2) only plays before Check; the
+    //     other words open their popovers. The note keeps the pair rule (no grammar term) without naming the target.
     {
       kind: "phrase_read",
       wordId: "madkhal",
-      prompt: "Tap any word to hear it, right to left.",
-      note: "Arabic puts entrance first in {wordref:madkhal} {definiteref:maktaba}. In this pair, {al} goes on library.",
+      wholeClip: true,
+      lockedWordIndices: [2],
+      prompt: "Complete the translation.",
+      note: "In the last two words, only the second starts with {al}.",
+      blankTemplate: "The learner is at the library _____.",
+      choices: ["entrance", "lounge", "office"],
+      answer: "entrance",
+      hint: "The word before {definiteref:maktaba} uses the {root:dkhl} {root}.",
+      onCorrect: "{definiteref:daris} {fi} {wordref:madkhal} {definiteref:maktaba} means: the learner is at the library entrance.",
     },
     // 12. Wrap-up: the د-خ-ل family as a root-to-family stack.
     {

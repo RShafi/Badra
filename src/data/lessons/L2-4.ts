@@ -135,7 +135,16 @@ export const L2_4: LessonManifest = {
     {
       kind: "phrase_read",
       wordId: "manzar",
-      note: "Read this phrase from right to left. Tap any word or hear the whole phrase, then check the English.",
+      // Active check: مَنْظَر (1) only plays before Check; هٰذَا and مَعْلُوم open their popovers. Every choice has the
+      // same place pattern, so the root decides.
+      wholeClip: true,
+      lockedWordIndices: [1],
+      prompt: "Complete the translation.",
+      blankTemplate: "This is a _____ we know.",
+      choices: ["view", "landmark", "office"],
+      answer: "view",
+      hint: "The word after {hatha} uses the {root:nzr} {root}.",
+      onCorrect: "{hatha} {wordref:manzar} {wordref:malum} means: this is a view we know.",
     },
     // 12. Wrap-up: the ن-ظ-ر family as a root-to-family stack (root on top, one row per word, then the key).
     {

@@ -134,7 +134,8 @@ export type StepSpec = StepText &
      * own copy names a brand-new root (a `{root:id}` popover with its letters), so the step teaches that root.
      */
     /** `allNew`: every tile reads "New word" (no meaning), not only the words a later step deduces. */
-    | { kind: "preview"; words: readonly WordId[]; introducesRoot?: RootId; allNew?: true }
+    /** `mystery`: a hidden word's tile shows a small centered `?` badge instead of the "New word" caption (opt-in). */
+    | { kind: "preview"; words: readonly WordId[]; introducesRoot?: RootId; allNew?: true; mystery?: true }
     | { kind: "preview"; rootId: RootId }
     /** A calm opener naming several root families (letters in neutral ink, each its own root popover); teaches nothing. */
     | { kind: "preview"; rootIds: readonly RootId[] }
@@ -226,8 +227,26 @@ export type StepSpec = StepText &
      * A vetted phrase to read aloud; tap any word. `introduces` glue words / الـ met here for the first time.
      * `wholeClip`: "Hear phrase" plays the phrase's own connected recording (`{wordId}_phrase`, e.g. so مِنَ is heard
      * linking into المَكْتَبَة) instead of each word's clip in turn; every word tile still plays its own clip.
+     * `choices` (opt-in, with `answer`, `hint` and `onCorrect`): an active comprehension check. Before Check the tiles
+     * show no English (no word glosses, no lookups, no Show English) but still play their clips, and full-width English
+     * choices sit under the card; after Check the word glosses and lookups come back and the feedback shows. Ungraded
+     * like `read_check`. Without `choices` the step is the passive phrase card, unchanged.
+     * `lockedWordIndices` (with `choices`): the phrase words the check tests (0-based whitespace tokens, as in
+     * `phraseTargetIndex`). Before Check those tiles only play; every other tile is a peek tile that plays and opens
+     * its word (or glue-word) popover, so an older word never blocks the check. Without it every tile only plays.
+     * `blankTemplate` (with `choices`): an English sentence with `_____` blanks shown between the card and the
+     * choices; each choice fills the blanks in order, its parts joined by ` · ` (`left · exit`).
      */
-    | { kind: "phrase_read"; wordId: WordId; introduces?: { glue?: readonly GlueId[]; article?: boolean }; wholeClip?: true }
+    | ({
+        kind: "phrase_read";
+        wordId: WordId;
+        introduces?: { glue?: readonly GlueId[]; article?: boolean };
+        wholeClip?: true;
+        choices?: readonly CopyLine[];
+        answer?: CopyLine;
+        lockedWordIndices?: readonly number[];
+        blankTemplate?: CopyLine;
+      } & FixedOrder)
     /** The lesson's mini-passage, one sentence at a time. */
     | { kind: "passage_read" }
     /**

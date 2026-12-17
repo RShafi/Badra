@@ -154,7 +154,7 @@ const WORD_LIST: readonly WordEntity[] = [
     voweled: "عَلِمَ", partial: "عَلِم", unvoweled: "علم", english: "He knew",
     ttsOverride: "عَلِمَ",
     phraseVoweled: "عَلِمَ العَالِم وَ الكَاتِب", phrasePartial: "عَلِم العالم و الكاتب", phraseTargetIndex: 0,
-    phraseEnglish: "The scholar and writer knew",
+    phraseEnglish: "The scholar and the writer knew",
     craftInkCost: null, lessonId: "L2-1",
   }),
   defineWord({
@@ -234,7 +234,7 @@ const WORD_LIST: readonly WordEntity[] = [
     voweled: "مَنْظَر", partial: "مَنظَر", unvoweled: "منظر", english: "View",
     ttsOverride: "مَنْظَر",
     phraseVoweled: "هٰذَا مَنْظَر مَعْلُوم", phrasePartial: "هذا مَنظَر معلوم", phraseTargetIndex: 1,
-    phraseEnglish: "This is a known view",
+    phraseEnglish: "This is a view we know",
     craftInkCost: null, lessonId: "L2-4",
   }),
   /* Chapter 3 (2026-12-13 brief): the words and meanings are the owner's; each context phrase is composed only

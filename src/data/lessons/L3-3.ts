@@ -126,7 +126,16 @@ export const L3_3: LessonManifest = {
     {
       kind: "phrase_read",
       wordId: "jalasa",
-      note: "Read this phrase from right to left. {wa} is written joined to the word after it. Tap any word or hear the whole phrase, then check the English.",
+      // Active check: جَلَسَ (0) only plays before Check; الدَّارِس, وَدَرَسَ and الكِتَاب open their popovers.
+      wholeClip: true,
+      lockedWordIndices: [0],
+      prompt: "Complete the translation.",
+      note: "{wa} is written joined to the word after it.",
+      blankTemplate: "The learner _____ and studied the book.",
+      choices: ["sat", "looked", "wrote"],
+      answer: "sat",
+      hint: "The first word uses the {root:jls} {root}.",
+      onCorrect: "{wordref:jalasa} {definiteref:daris} {waref:darasa} {definiteref:kitab} means: the learner sat and studied the book.",
     },
     // 12. Wrap-up: the ج-ل-س family as a root-to-family stack.
     {

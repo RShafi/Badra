@@ -136,7 +136,16 @@ export const L3_2: LessonManifest = {
       kind: "phrase_read",
       wordId: "alima_f",
       introduces: { glue: ["maa"] },
-      note: "Tap {maa} to hear it. Then listen to the whole phrase.",
+      // Active check: العَالِمَة (0) only plays before Check; مَعَ and الكَاتِب open their popovers.
+      wholeClip: true,
+      lockedWordIndices: [0],
+      prompt: "Complete the translation.",
+      note: "New word: {maa} means with.",
+      blankTemplate: "The _____ is with the writer.",
+      choices: ["scholar", "learner", "guardian"],
+      answer: "scholar",
+      hint: "The first word comes from the {root:alm} {root}.",
+      onCorrect: "{definiteref:alima_f} {maa} {definiteref:katib} means: the scholar is with the writer.",
     },
     // 12. Wrap-up: the four new words by family (one root-to-family stack).
     {

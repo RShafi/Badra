@@ -39,6 +39,12 @@ export interface GlossaryExample {
   caption?: string;
   /** The vetted words the example shows, so the card can color their root / pattern letters. */
   wordIds?: readonly WordId[];
+  /**
+   * Every vetted word the example's Arabic contains or sits in (`مِنْ مَخْرَج` → `makhraj`), for the spoiler rule only
+   * (never rendered): while one of them is a word the step asks for, the card drops the whole example, its caption
+   * and its example clip. A test checks this list against the example's own tokens.
+   */
+  contains?: readonly WordId[];
 }
 
 export interface GlossaryEntry {
@@ -73,7 +79,7 @@ const joinedSlice = (wordId: WordId, from: number, to: number) => splitArabicTok
 const storySlice = (n: number, from: number, to: number) => splitArabicTokens(LESSONS_BY_ID["L1-P"].story?.sentences[n]?.text ?? "").slice(from, to + 1).join(" ");
 
 /** مِنْ and its variant مِنَ share one definition. */
-const MIN_DEF = "{glue:min} means from. Before {article}, you say {glue:min:1} instead.";
+const MIN_DEF = "{glue:min} means from. {glue:min} becomes {glue:min:1} when the next word starts with {article}.";
 const MINA = GLUE_WORDS.min.variants?.[0] ?? "";
 
 const ENTRY_LIST: readonly GlossaryEntry[] = [
@@ -107,7 +113,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     arabicSymbol: SUKUN_DISPLAY,
     shortDef: "A small circle above a letter meaning no vowel follows it—just stop on the consonant.",
     // كْ is cluster 1 of مَكْتَب.
-    example: { arabic: [cluster(WORDS.maktab.voweled, 1)], inWord: WORDS.maktab.voweled, caption: "mak-tab" },
+    example: { arabic: [cluster(WORDS.maktab.voweled, 1)], inWord: WORDS.maktab.voweled, caption: "mak-tab", contains: ["maktab"] },
     audioKey: wordAudioKey("maktab"),
   },
   {
@@ -116,7 +122,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     arabicSymbol: SHADDA_DISPLAY,
     shortDef: "A small w-shaped mark above a letter: hold that letter's sound a beat longer.",
     // نَّ is cluster 2 of النَّاظِر, the first word of نَاظِر's vetted phrase (L2-4); its clip is al_nazir.
-    example: { arabic: [cluster(phraseSlice("nazir", 0, 0), 2)], inWord: phraseSlice("nazir", 0, 0), caption: "an-nā-ẓir" },
+    example: { arabic: [cluster(phraseSlice("nazir", 0, 0), 2)], inWord: phraseSlice("nazir", 0, 0), caption: "an-nā-ẓir", contains: ["nazir"] },
     audioKey: "al_nazir",
   },
   {
@@ -124,7 +130,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     displayName: LETTERS.alif.name,
     arabicSymbol: LETTERS.alif.glyph,
     shortDef: "A straight vertical letter with no consonant sound of its own; after a fatha, it stretches 'a' into a long 'ā'.",
-    example: { arabic: [WORDS.bab.voweled], caption: "bāb" },
+    example: { arabic: [WORDS.bab.voweled], caption: "bāb", contains: ["bab"] },
     audioKey: wordAudioKey("bab"),
   },
   {
@@ -132,7 +138,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     displayName: LETTERS.waw.name,
     arabicSymbol: LETTERS.waw.glyph,
     shortDef: "Makes a 'w' sound on its own; after a damma, it stretches 'u' into a long 'ū'.",
-    example: { arabic: [WORDS.maktub.voweled], caption: "maktūb" },
+    example: { arabic: [WORDS.maktub.voweled], caption: "maktūb", contains: ["maktub"] },
     audioKey: wordAudioKey("maktub"),
   },
   {
@@ -148,7 +154,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     displayName: LETTERS.ba.name,
     arabicSymbol: LETTERS.ba.glyph,
     shortDef: "Makes a 'b' sound. One dot underneath.",
-    example: { arabic: [WORDS.bab.voweled], caption: "bāb" },
+    example: { arabic: [WORDS.bab.voweled], caption: "bāb", contains: ["bab"] },
     audioKey: letterIdAudioKey("ba"),
     audioOf: "letter",
   },
@@ -157,7 +163,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     displayName: LETTERS.ta.name,
     arabicSymbol: LETTERS.ta.glyph,
     shortDef: "Makes a 't' sound. Two dots on top.",
-    example: { arabic: [WORDS.kataba.voweled], caption: "kataba" },
+    example: { arabic: [WORDS.kataba.voweled], caption: "kataba", contains: ["kataba"] },
     audioKey: letterIdAudioKey("ta"),
     audioOf: "letter",
   },
@@ -166,7 +172,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     displayName: LETTERS.kaf.name,
     arabicSymbol: LETTERS.kaf.glyph,
     shortDef: "Makes a 'k' sound. Flattens into {start:kaf} when connecting to the next letter.",
-    example: { arabic: [WORDS.kitab.voweled], caption: "kitāb" },
+    example: { arabic: [WORDS.kitab.voweled], caption: "kitāb", contains: ["kitab"] },
     audioKey: letterIdAudioKey("kaf"),
     audioOf: "letter",
   },
@@ -175,7 +181,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     displayName: LETTERS.mim.name,
     arabicSymbol: LETTERS.mim.glyph,
     shortDef: "Makes an 'm' sound. Tucks into a small circle ({start:mim}) at the start or middle of a word.",
-    example: { arabic: [WORDS.maktab.voweled], caption: "maktab" },
+    example: { arabic: [WORDS.maktab.voweled], caption: "maktab", contains: ["maktab"] },
     audioKey: letterIdAudioKey("mim"),
     audioOf: "letter",
   },
@@ -184,7 +190,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     displayName: LETTERS.fa.name,
     arabicSymbol: LETTERS.fa.glyph,
     shortDef: "Makes an 'f' sound. A small loop with one dot on top.",
-    example: { arabic: [WORDS.fataha.voweled], caption: "fataḥa" },
+    example: { arabic: [WORDS.fataha.voweled], caption: "fataḥa", contains: ["fataha"] },
     audioKey: letterIdAudioKey("fa"),
     audioOf: "letter",
   },
@@ -193,7 +199,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     displayName: LETTERS.hha.name,
     arabicSymbol: LETTERS.hha.glyph,
     shortDef: "Makes a crisp, breathy 'h' from deep in your throat. No dots.",
-    example: { arabic: [WORDS.fataha.voweled], caption: "fataḥa" },
+    example: { arabic: [WORDS.fataha.voweled], caption: "fataḥa", contains: ["fataha"] },
     audioKey: letterIdAudioKey("hha"),
     audioOf: "letter",
   },
@@ -318,7 +324,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     arabicSymbol: DEFINITE_PREFIX.text,
     shortDef: "Attached to the front of a noun to mean 'the'.",
     // البَاب is the first word of مَفْتُوح's vetted phrase.
-    example: { arabic: [phraseSlice("maftuh", 0, 0)], caption: "the door" },
+    example: { arabic: [phraseSlice("maftuh", 0, 0)], caption: "the door", contains: ["bab"] },
     // The prefix on its own (its vetted spoken form, DEFINITE_PREFIX.tts).
     audioKey: ARTICLE_AUDIO_KEY,
     audioOf: "letter",
@@ -330,7 +336,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     arabicSymbol: GLUE_WORDS.fi.text,
     shortDef: "A common glue word meaning 'in' or 'at'.",
     // فِي المَكْتَب is the end of كَاتِب's vetted phrase.
-    example: { arabic: [phraseSlice("katib", 1, 2)], caption: "in the office" },
+    example: { arabic: [phraseSlice("katib", 1, 2)], caption: "in the office", contains: ["maktab"] },
     audioKey: glueAudioKey("fi"),
     audioOf: "letter",
   },
@@ -341,7 +347,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     arabicSymbol: GLUE_WORDS.hatha.text,
     shortDef: "A common sight word meaning 'this'.",
     // هٰذَا البَاب is the start of the L1-P story's second sentence.
-    example: { arabic: [storySlice(1, 0, 1)], caption: "this door" },
+    example: { arabic: [storySlice(1, 0, 1)], caption: "this door", contains: ["bab"] },
     audioKey: glueAudioKey("hatha"),
     audioOf: "letter",
   },
@@ -352,7 +358,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     arabicSymbol: GLUE_WORDS.wa.text,
     shortDef: "A common glue word meaning 'and'.",
     // وَالكَاتِب (written joined, as the lessons teach) is the end of عَلِمَ's vetted phrase.
-    example: { arabic: [joinedSlice("alima", 2, 3)], caption: "and the writer" },
+    example: { arabic: [joinedSlice("alima", 2, 3)], caption: "and the writer", contains: ["katib"] },
     audioKey: glueAudioKey("wa"),
     audioOf: "letter",
   },
@@ -363,7 +369,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     arabicSymbol: GLUE_WORDS.maa.text,
     shortDef: "A common glue word meaning 'with'.",
     // مَعَ الكَاتِب is the end of عَالِمَة's vetted phrase.
-    example: { arabic: [phraseSlice("alima_f", 1, 2)], caption: "with the writer" },
+    example: { arabic: [phraseSlice("alima_f", 1, 2)], caption: "with the writer", contains: ["katib"] },
     audioKey: glueAudioKey("maa"),
     audioOf: "letter",
   },
@@ -374,7 +380,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     arabicSymbol: GLUE_WORDS.min.text,
     shortDef: MIN_DEF,
     // مِنْ مَخْرَج is the middle of مَخْرَج's vetted phrase.
-    example: { arabic: [phraseSlice("makhraj", 2, 3)], caption: "from an exit" },
+    example: { arabic: [phraseSlice("makhraj", 2, 3)], caption: "from an exit", contains: ["makhraj"] },
     audioKey: glueAudioKey("min"),
     audioOf: "letter",
   },
@@ -386,7 +392,7 @@ const ENTRY_LIST: readonly GlossaryEntry[] = [
     arabicSymbol: MINA,
     shortDef: MIN_DEF,
     // مِنَ المَكْتَبَة is the middle of خَرَجَ's vetted phrase.
-    example: { arabic: [phraseSlice("kharaja", 2, 3)], caption: "from the library" },
+    example: { arabic: [phraseSlice("kharaja", 2, 3)], caption: "from the library", contains: ["maktaba"] },
     audioKey: glueVariantAudioKey(GLUE_WORDS.min.variantClips?.[0] ?? ""),
     audioOf: "letter",
   },

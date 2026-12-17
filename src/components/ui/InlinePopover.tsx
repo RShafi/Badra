@@ -29,6 +29,12 @@ type InlinePopoverProps = {
   popoverQa: string;
   data?: Readonly<Record<`data-${string}`, string>>;
   triggerClassName?: string;
+  /**
+   * Tile mode (a phrase check's peek tile): the trigger is a whole tile, styled by `triggerClassName` alone (no
+   * dotted underline on it), opened only by a tap / Enter / Space (never hover or focus), and each tap also runs
+   * `onTap` (the tile plays its word). `triggerData`: extra data attributes on the trigger only.
+   */
+  tile?: { onTap: () => void; triggerData?: Readonly<Record<`data-${string}`, string | undefined>> };
 };
 
 /**
@@ -40,7 +46,7 @@ type InlinePopoverProps = {
  * (`z-20`), below the exit dialog / drawers (`z-40`+). The trigger is a `span role="button"`, so it is
  * valid inside any text, even a button.
  */
-export function InlinePopover({ trigger, children, triggerLabel, popoverLabel, triggerQa, popoverQa, data, triggerClassName }: InlinePopoverProps) {
+export function InlinePopover({ trigger, children, triggerLabel, popoverLabel, triggerQa, popoverQa, data, triggerClassName, tile }: InlinePopoverProps) {
   const popoverId = useId();
   const triggerRef = useRef<HTMLSpanElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -129,7 +135,7 @@ export function InlinePopover({ trigger, children, triggerLabel, popoverLabel, t
   useEffect(() => cancelHoverClose, []);
 
   const onPointerEnter = (e: PointerEvent) => {
-    if (e.pointerType === "mouse") show("hover");
+    if (e.pointerType === "mouse" && !tile) show("hover");
   };
   const onPointerLeave = (e: PointerEvent) => {
     if (e.pointerType !== "mouse" || openedBy !== "hover") return;
@@ -140,11 +146,14 @@ export function InlinePopover({ trigger, children, triggerLabel, popoverLabel, t
   const onClick = (e: MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
+    tile?.onTap();
     setOpenedBy((current) => (current === "tap" ? null : "tap"));
   };
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key !== " ") return;
+    if (e.key !== " " && !(tile && e.key === "Enter")) return;
     e.preventDefault();
+    e.stopPropagation();
+    tile?.onTap();
     setOpenedBy((current) => (current ? null : "tap"));
   };
 
@@ -159,18 +168,19 @@ export function InlinePopover({ trigger, children, triggerLabel, popoverLabel, t
         aria-label={triggerLabel}
         data-qa={triggerQa}
         {...data}
+        {...tile?.triggerData}
         onPointerEnter={onPointerEnter}
         onPointerLeave={onPointerLeave}
-        onFocus={() => show("focus")}
+        onFocus={() => !tile && show("focus")}
         onBlur={(e) => {
           if (openedBy === "focus" && !popoverRef.current?.contains(e.relatedTarget as Node | null)) close();
         }}
         onClick={onClick}
         onKeyDown={onKeyDown}
         className={cn(
-          "rounded-sm underline decoration-ink-muted decoration-dotted decoration-[1.5px] underline-offset-4",
-          "hover:decoration-learn focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-learn",
-          open && "decoration-learn",
+          !tile && "rounded-sm underline decoration-ink-muted decoration-dotted decoration-[1.5px] underline-offset-4 hover:decoration-learn",
+          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-learn",
+          open && !tile && "decoration-learn",
           triggerClassName,
         )}
       >

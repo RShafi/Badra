@@ -160,7 +160,15 @@ export const L3_1: LessonManifest = {
     {
       kind: "phrase_read",
       wordId: "darasa",
-      note: "Read this phrase from right to left. Tap any word or hear the whole phrase, then check the English.",
+      // Active check: دَرَسَ (0) and الدَّارِس (1) only play before Check; الكِتَاب opens its popover.
+      wholeClip: true,
+      lockedWordIndices: [0, 1],
+      prompt: "Complete the translation.",
+      blankTemplate: "The _____ _____ the book.",
+      choices: ["learner · studied", "scholar · studied", "learner · wrote"],
+      answer: "learner · studied",
+      hint: "The first two words share the {root:drs} {root}.",
+      onCorrect: "{wordref:darasa} {definiteref:daris} {definiteref:kitab} means: the learner studied the book.",
     },
     // 14. Wrap-up: the د-ر-س family as a root-to-family stack.
     {
