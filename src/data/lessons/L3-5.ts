@@ -14,13 +14,14 @@ import type { LessonManifest } from "./types";
 export const L3_5: LessonManifest = {
   id: "L3-5",
   steps: [
-    // 1. Preview: tap-to-hear tiles; خَارِج and مَخْرَج show a quiet `?` badge (deduced later). It names the new root.
+    // 1. Preview: tap-to-hear tiles; all three words show a quiet `?` badge (meanings worked out next). It names the new root.
     {
       kind: "preview",
       words: ["kharaja", "kharij", "makhraj"],
       introducesRoot: "khrj",
+      allNew: true,
       mystery: true,
-      note: "Tap each word to hear the {root:khrj} family. You'll work out the other two next.",
+      note: "Tap each word to hear the {root:khrj} family. You'll work out what all three mean next.",
     },
     // 2. Spot خ and ج inside خَرَجَ: the same shape, dots on opposite sides (no popover: خَرَجَ is spelled next).
     {

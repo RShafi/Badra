@@ -3793,7 +3793,7 @@ test("L3-5 audit: خَارِج reads Outside everywhere, Action / State / Place 
   const decodes = steps.filter((s) => s.kind === "decode_word");
   assert.deepEqual(decodes.map((s) => s.note), ["What does {word:kharij} mean?", "What does {word:makhraj} mean?"]);
   assert.equal(decodes[0].onCorrect, "{wordref:kharij} means outside, the opposite of {wordref:dakhil}.");
-  assert.equal(steps[0].note, "Tap each word to hear the {root:khrj} family. You'll work out the other two next.");
+  assert.equal(steps[0].note, "Tap each word to hear the {root:khrj} family. You'll work out what all three mean next.");
   // مِنَ: its own glossary card (name, symbol, clip, example) and the phrase tile that reads it opens that card.
   assert.equal(GLOSSARY.mina.arabicSymbol, GLUE_WORDS.min.variants?.[0]);
   assert.equal(copyText(GLOSSARY.min.shortDef), "مِنْ means from. مِنْ becomes مِنَ when the next word starts with الـ.");
@@ -3824,10 +3824,10 @@ test("L3-5 audit: خَارِج reads Outside everywhere, Action / State / Place 
   assert.match(guided, /<PhrasePlate wordId=\{display\.wordId\} wholeClip=\{display\.wholeClip\} glosses=\{ex\.checked\} englishToggle=\{false\} \/>/);
   assert.match(guided, /function PhrasePlate\(\{ wordId, wholeClip, glosses = true, englishToggle = true \}/);
   assert.match(guided, /if \(!glosses\) return tile;/);
-  // Step 1: the two words deduced later show the `?` badge, never a meaning.
+  // Step 1: all three words show the `?` badge, never a meaning.
   const preview = compileLesson("L3-5").steps[0];
   assert.ok(preview.kind === "story" && preview.display.type === "words" && preview.display.mystery === true);
-  assert.deepEqual(preview.kind === "story" && preview.display.type === "words" ? preview.display.hideGloss : [], ["kharij", "makhraj"]);
+  assert.deepEqual(preview.kind === "story" && preview.display.type === "words" ? preview.display.hideGloss : [], ["kharaja", "kharij", "makhraj"]);
   assert.equal(LESSON_UI.mysteryMark, "?");
   assert.match(guided, /wholeClip \? runs\.playWord\(phraseAudioKey\(wordId\)\) : runs\.playAll\(0, chunkPlayback\(chunks\)\)/);
   for (const key of ["makhraj_phrase", "kharaja_phrase", "glue_mina"]) assert.ok(AUDIO_CLIPS_BY_KEY.has(key) && existsSync(`public/audio/${key}.mp3`), `${key} exists`);
