@@ -433,12 +433,12 @@ function RootPlate({ rootId }: { rootId: RootId }) {
  * "Hear phrase" (in the card's control row, beside Show English) plays each word's clip in logical reading order (index 0 first, shown
  * rightmost) and marks the word that is playing; tapping a word, stepping back or leaving cancels it.
  */
-/** A phrase tile's lookup label: the word's English as the lexicon writes it, with “the” for a definite token (the book). */
+/**
+ * A phrase tile's lookup label: the popover's own meaning for that token (the book, and he studied, office), so
+ * the label under a tile and the popover it opens always agree and use the taught sense of the word.
+ */
 function phraseLookupLabel(wordId: WordId, form: "bare" | "definite" | "wa"): string {
-  // A word joined to its وَ: the popover's own meaning (and he studied), from the same vetted data.
-  if (form === "wa") return wordRefInfo(wordId, undefined, "wa").meaning;
-  const english = WORDS[wordId].english.toLowerCase();
-  return form === "definite" ? `the ${english.replace(/^(?:a|an|the)\s+/, "")}` : english;
+  return wordRefInfo(wordId, undefined, form).meaning;
 }
 
 /**

@@ -121,7 +121,16 @@ export const L2_2: LessonManifest = {
     {
       kind: "phrase_read",
       wordId: "malam",
-      note: "Read this phrase from right to left. Tap any word or hear the whole phrase, then check the English.",
+      // Active check: مَعْلَم (1) and مَعْلُوم (2) only play before Check; هٰذَا opens its popover.
+      wholeClip: true,
+      lockedWordIndices: [1, 2],
+      prompt: "Complete the translation.",
+      note: "Tap older words to peek.",
+      blankTemplate: "This is a _____ _____.",
+      choices: ["known · landmark", "written · landmark", "known · office"],
+      answer: "known · landmark",
+      hint: "Both words after {hatha} come from the {root:alm} {root}.",
+      onCorrect: "{hatha} {wordref:malam} {wordref:malum} means: this is a known landmark.",
     },
     // 12. Wrap-up: ع-ل-م, ك-ت-ب and ف-ت-ح side by side, one pattern per row (action, person, place, already done).
     {

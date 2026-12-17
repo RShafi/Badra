@@ -678,6 +678,11 @@ function checkStep(where: string, step: LessonStep) {
           const blanks = blankTemplateParts(q.blankTemplate).length - 1;
           check(blanks > 0, at, "a blank template needs a _____ blank");
           q.choices.forEach((line, c) => check(blankFills(line).length === blanks, at, `choice ${c + 1} does not fill every blank once`));
+          // Filled with the right answer, the template is the phrase's vetted English, word for word.
+          const parts = blankTemplateParts(q.blankTemplate);
+          const fills = blankFills(q.choices[q.correctIndex] ?? "");
+          const filled = parts.map((p, i) => p + (fills[i] ?? "")).join("");
+          check(filled === `${WORDS[step.display.wordId].phraseEnglish}.`, at, `the template filled with the answer reads "${filled}", not the phrase's English`);
         }
         // Locked words: the words the check tests, never a peek tile.
         if (q.lockedWords) {

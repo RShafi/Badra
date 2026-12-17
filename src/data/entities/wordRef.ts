@@ -156,6 +156,12 @@ export const WORD_PATTERN_NOTES: Partial<Record<WordId, PatternNote>> = {
 };
 
 /**
+ * A popover's default sense where the lexicon's first meaning is not the one the course teaches: مَكْتَب is taught as
+ * a place (the locked gloss "Office"), so its popover never reads "desk".
+ */
+const POPOVER_SENSE: Partial<Record<WordId, string>> = { maktab: "office" };
+
+/**
  * Everything a word popover shows. `form`: a definite or وَ-joined token keeps its own text, sound,
  * transliteration and meaning (`ad-dāris`, "the learner", the `al_daris` clip); a form the vetted text lacks, or
  * one with no clip of its own, falls back to the bare word.
@@ -163,7 +169,7 @@ export const WORD_PATTERN_NOTES: Partial<Record<WordId, PatternNote>> = {
 export function wordRefInfo(wordId: WordId, gloss?: string, form: WordRefForm = "bare"): WordRefInfo {
   const word = WORDS[wordId];
   // `gloss`: the sense the step gives the word (a decode step's caption), so popover and card agree.
-  const meaning = (gloss ?? word.english.split(" / ")[0]).toLowerCase();
+  const meaning = (gloss ?? POPOVER_SENSE[wordId] ?? word.english.split(" / ")[0]).toLowerCase();
   const base: WordRefInfo = {
     wordId,
     voweled: word.voweled,

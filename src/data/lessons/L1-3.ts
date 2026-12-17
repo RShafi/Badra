@@ -101,11 +101,19 @@ export const L1_3: LessonManifest = {
       onCorrect: "Spot on!",
       hint: "Listen to how each word starts, then for a long 'ā' or 'ū' near the end.",
     },
-    // 11. Phrase payoff: البَاب مَفْتُوح.
+    // 11. Phrase payoff: البَاب مَفْتُوح, as an active check. Two short words, so whole-phrase choices instead of a
+    //     blank: مَفْتُوح (1) only plays before Check; البَاب opens its popover.
     {
       kind: "phrase_read",
       wordId: "maftuh",
-      note: "Now put Lesson 1 and Lesson 3 together. Remember {al} means 'the'—and in Arabic, you don't need a separate word for 'is'. Tap any word or hear the whole phrase.",
+      wholeClip: true,
+      lockedWordIndices: [1],
+      prompt: "What does this phrase mean?",
+      note: "This phrase has no Arabic word for is. Tap older words to peek.",
+      choices: ["The door is open", "He opened the door", "The key to the door"],
+      answer: "The door is open",
+      hint: "The second word uses the {root:fth} {root} in the same {pattern} as {wordref:maktub}.",
+      onCorrect: "{definiteref:bab} {wordref:maftuh} means: the door is open.",
     },
     // 12. Cross-root wrap-up: ك-ت-ب next to ف-ت-ح, the same patterns in matching rows.
     {

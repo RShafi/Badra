@@ -508,7 +508,7 @@ test("L1-2: every line of copy is the human brief, verbatim", () => {
     [meaning.kind === "meaning_pick" ? text(meaning.copy?.prompt) : "", "Which of these words means desk or office?"],
     [buildKatib.kind === "word_build" ? text(buildKatib.copy?.prompt) : "", "Spell كَاتِب from right to left."],
     [payoff.kind === "payoff_run" ? text(payoff.copy?.prompt) : "", "No hints this time. Tap play and pick the word you hear."],
-    [phrase.kind === "story" ? text(phrase.copy) : "", "Try reading this short phrase on your own. الـ at the front of a word means 'the', and فِي means 'in'. Tap any word if you want to hear it."],
+    [phrase.kind === "story" ? text(phrase.copy) : "", "New words: الـ at the front means the, and فِي means in. Tap older words to peek."],
     [family.kind === "root_reveal" ? text(family.text.body) : "", "You can now read five different words from a single three-letter root. In Lesson 3, you'll use these exact same patterns to figure out a brand-new word family on your own."],
     [
       deduce.kind === "guess" ? text(deduce.copy?.prompt) : "",
@@ -1024,7 +1024,7 @@ test("L1-3: every line of copy is the human brief, verbatim; word popovers only 
     [contrast.kind === "listen_contrast" ? text(contrast.copy?.prompt) : "", "These two both start with mīm, but one is a tool and one describes something already opened. Tap play and pick the word you hear."],
     [contrast.kind === "listen_contrast" ? text(contrast.copy?.wrongHint) : "", "Listen for the alif near the end in مِفْتَاح versus the wāw in مَفْتُوح."],
     [payoff.kind === "payoff_run" ? text(payoff.copy?.prompt) : "", "No hints this time. Tap play and pick the word you hear."],
-    [phrase.kind === "story" ? text(phrase.copy) : "", "Now put Lesson 1 and Lesson 3 together. Remember الـ means 'the'—and in Arabic, you don't need a separate word for 'is'. Tap any word or hear the whole phrase."],
+    [phrase.kind === "story" ? text(phrase.copy) : "", "This phrase has no Arabic word for is. Tap older words to peek."],
     [families.kind === "story" ? text(families.copy) : "", "Look at both families side by side. Across two different roots, the exact same patterns keep repeating. Next up, you'll read your first full Arabic mini-passage in Lesson 1-P."],
   ];
   for (const [actual, brief] of lines) assert.equal(actual, brief);
@@ -1034,7 +1034,7 @@ test("L1-3: every line of copy is the human brief, verbatim; word popovers only 
   assert.deepEqual(letters.kind === "teach" ? terms(letters.text.body) : [], ["fa:Fāʼ", "hha:Ḥāʼ"]);
   assert.deepEqual(rootSpot.kind === "root_spotter" ? terms(rootSpot.copy?.prompt) : [], ["waw:wāw", "pattern:pattern", "root:root", "fa:fāʼ", "ta:tāʼ", "hha:ḥāʼ"]);
   // Beat 11 names الـ with the glossary term {al} (a popover); الـ and فِي stay plain in L1-2 Beat 11.
-  assert.deepEqual(phrase.kind === "story" ? terms(phrase.copy) : [], ["al:الـ"]);
+  assert.deepEqual(phrase.kind === "story" ? terms(phrase.copy) : [], [], "the phrase check's note names no term");
   // Word popovers on every non-spoiler word: فَتَحَ in the ف spotlight, كَاتِب (beat 5), فَتَحَ and فَاتِح in the
   // analogy (its answer is a gap), مَكْتُوب (beat 7) and words in the feedback after Check. Spelling targets,
   // the Root Spotter word and the unseen فَاتِح stay plain before the learner answers.
@@ -2003,7 +2003,7 @@ test("L2-1: every line of copy is the human brief, verbatim (Arabic as tokens); 
       hint: "Listen for the deep ʿayn sound at the start and check whether the first vowel is short or stretched.",
       onCorrect: "Got it!",
     },
-    { note: "Now put Chapter 1 and Lesson 2-1 together—check الـ if you need a quick refresher. Tap any word or hear the whole phrase." },
+    {} /* beat 11: the active phrase check, pinned by the phrase-check rollout test */,
     {
       note: "One quick sneak peek before Lesson 2-2. Look at مَكْتُوب and مَفْتُوح, then look at مَعْلُوم—same pattern, now with ع-ل-م. What does مَعْلُوم mean?",
       footnote: "Notice how ʿayn closes into a small triangle (ـعـ) in the middle of a word—you'll practice that shape next in Lesson 2-2.",
@@ -2016,12 +2016,11 @@ test("L2-1: every line of copy is the human brief, verbatim (Arabic as tokens); 
   steps.forEach((spec, i) => {
     const w = want[i];
     const s = spec as typeof spec & { callout?: { text: string }; choices?: readonly string[] };
+    if (spec.kind === "phrase_read") return;
     for (const key of ["prompt", "hint", "onCorrect", "footnote"] as const) assert.equal(s[key] && norm(s[key]!), w[key] && brief(w[key]!), `beat ${i + 1} ${key}`);
     assert.equal(s.callout && norm(s.callout.text), w.callout && brief(w.callout), `beat ${i + 1} callout`);
     assert.deepEqual(s.choices ? [...s.choices] : undefined, w.choices, `beat ${i + 1} choices`);
-    // Beat 11 keeps the brief's line verbatim after the one-sentence وَ intro (the glue word L2-P reads).
-    if (i === 10) assert.equal(norm(s.note!), `Meet one new glue word: ${GLUE_WORDS.wa.text} means 'and'. ${brief(w.note!)}`, "beat 11 note");
-    else assert.equal(s.note && norm(s.note), w.note && brief(w.note), `beat ${i + 1} note`);
+    assert.equal(s.note && norm(s.note), w.note && brief(w.note), `beat ${i + 1} note`);
   });
   // Beat 2's two card bodies, verbatim.
   const beat2 = steps[1];
@@ -2303,13 +2302,14 @@ test("L2-2: every line of copy is the human brief, verbatim (Arabic as tokens); 
       hint: "Listen for the deep ʿayn sound and check whether you hear a long ā, a long ū, or all short vowels.",
       onCorrect: "Got it!",
     },
-    { note: "Read this phrase from right to left. Tap any word or hear the whole phrase, then check the English." },
+    {} /* beat 11: the active phrase check, pinned by the phrase-check rollout test */,
     { note: "These are the ع-ل-م words you've learned so far, lined up with two more roots by pattern. Next, you'll add a new letter and start a brand-new root." },
   ];
   assert.equal(steps.length, want.length);
   steps.forEach((spec, i) => {
     const w = want[i];
     const s = spec as typeof spec & { choices?: readonly string[] };
+    if (spec.kind === "phrase_read") return;
     for (const key of ["note", "hint", "onCorrect", "footnote"] as const) assert.equal(s[key] && norm(s[key]!), w[key] && brief(w[key]!), `beat ${i + 1} ${key}`);
     assert.deepEqual(s.choices ? [...s.choices] : undefined, w.choices, `beat ${i + 1} choices`);
   });
@@ -2560,13 +2560,14 @@ test("L2-3: every line of copy is the human brief, verbatim (Arabic as tokens); 
       hint: "Listen for breathy ḥāʼ and heavy ẓāʼ, then check whether you hear short vowels, a long ā, or a long ū.",
       onCorrect: "Got it!",
     },
-    { note: "Read this phrase from right to left. Tap any word or hear the whole phrase, then check the English." },
+    {} /* beat 11: the active phrase check, pinned by the phrase-check rollout test */,
     { note: "Tap each word to hear how the same three root letters sound in all three. Next, heavy ẓāʼ comes right back in Lesson 2-4 with one new letter." },
   ];
   assert.equal(steps.length, want.length);
   steps.forEach((spec, i) => {
     const w = want[i];
     const s = spec as typeof spec & { choices?: readonly string[] };
+    if (spec.kind === "phrase_read") return;
     for (const key of ["note", "hint", "onCorrect", "footnote"] as const) assert.equal(s[key] && norm(s[key]!), w[key] && brief(w[key]!), `beat ${i + 1} ${key}`);
     assert.deepEqual(s.choices ? [...s.choices] : undefined, w.choices, `beat ${i + 1} choices`);
   });
@@ -3755,7 +3756,7 @@ test("L3-4 second re-audit: one-line letter heading, start-shape why, no eyebrow
   assert.equal(copy(8).hint, "Skip {cluster:madkhal:0}. It marks the place {pattern}.");
   const payoff = steps[9];
   assert.equal(payoff.kind === "payoff" ? payoff.roundHints?.dakhala : "", "Listen for the rough kh in the middle of da-kha-la.");
-  assert.match(copy(10).note ?? "", /In this pair, \{al\} goes on library\.$/);
+  assert.equal(copy(10).note, "In a two-word pair like this, {al} goes only on the second word. Tap older words to peek.");
   const wrap = steps[11];
   assert.deepEqual(wrap.kind === "family_compare" ? Object.values(wrap.stack?.rows ?? {}).map((r) => r.role) : [], ["Action", "State", "Place"]);
   assert.equal(copy(11).note, "Next, you'll see {letter:kha} and {letter:jim} in one {root}.");
@@ -3830,10 +3831,10 @@ test("L3-5 audit: خَارِج reads Outside everywhere, Action / State / Place 
   const bad = (extra: object) => () => compileManifest({ id: "L3-5", steps: [{ ...LESSON_MANIFESTS["L3-5"].steps[8], ...extra } as StepSpec] });
   assert.throws(bad({ choices: ["left", "entered · entrance"], answer: "left" }), /fills each blank once/);
   assert.throws(bad({ lockedWordIndices: [9] }), /lockedWordIndices/);
-  // Opt-in: every other phrase step in the course stays the passive card (no check).
+  // Every phrase step in the course is an active check (the rollout test pins each one's copy).
   for (const id of LESSON_IDS) {
     for (const step of compileLesson(id).steps) {
-      if (step.kind === "story" && step.display.type === "phrase" && step.id !== "L3-5:phrase:makhraj") assert.equal(step.display.check, undefined, `${step.id} stays passive`);
+      if (step.kind === "story" && step.display.type === "phrase") assert.ok(step.display.check?.lockedWords?.length && step.display.wholeClip, `${step.id} is an active check`);
     }
   }
   // The check's card: no lookups or Show English before Check, glosses after; the passive card keeps both by default.
@@ -3884,4 +3885,55 @@ void Promise.all(pending).then(() => {
     process.exit(1);
   }
   console.log(`${passed} passed, 0 failed`);
+});
+
+test("Phrase-check rollout: every phrase step is an active check (locked targets, peek tiles, a blank or whole-phrase choices, the phrase's own clip)", () => {
+  type Row = { id: string; locked: number[]; prompt: string; note: string; template?: string; choices: string[]; answer: string; hint: string; onCorrect: string };
+  const rows: Row[] = [
+    { id: "L1-2:phrase:katib", locked: [0], prompt: "Complete the translation.", note: "New words: {al} at the front means the, and {fi} means in. Tap older words to peek.", template: "The _____ is in the office.", choices: ["writer", "book", "door"], answer: "writer", hint: "The first word uses the {root:ktb} {root} in the person {pattern}.", onCorrect: "{definiteref:katib} {fi} {definiteref:maktab} means: the writer is in the office." },
+    { id: "L1-3:phrase:maftuh", locked: [1], prompt: "What does this phrase mean?", note: "This phrase has no Arabic word for is. Tap older words to peek.", choices: ["The door is open", "He opened the door", "The key to the door"], answer: "The door is open", hint: "The second word uses the {root:fth} {root} in the same {pattern} as {wordref:maktub}.", onCorrect: "{definiteref:bab} {wordref:maftuh} means: the door is open." },
+    { id: "L2-1:phrase:alima", locked: [0, 1], prompt: "Complete the translation.", note: "New word: {wa} means and. Tap older words to peek.", template: "The _____ and writer _____.", choices: ["scholar · knew", "scholar · wrote", "opener · knew"], answer: "scholar · knew", hint: "Both words before {wa} come from the {root:alm} {root}.", onCorrect: "{wordref:alima} {definiteref:alim} {waref:katib} means: the scholar and writer knew." },
+    { id: "L2-2:phrase:malam", locked: [1, 2], prompt: "Complete the translation.", note: "Tap older words to peek.", template: "This is a _____ _____.", choices: ["known · landmark", "written · landmark", "known · office"], answer: "known · landmark", hint: "Both words after {hatha} come from the {root:alm} {root}.", onCorrect: "{hatha} {wordref:malam} {wordref:malum} means: this is a known landmark." },
+    { id: "L2-3:phrase:mahfuz", locked: [1], prompt: "Complete the translation.", note: "Tap older words to peek.", template: "The book is _____ in the office.", choices: ["protected", "written", "open"], answer: "protected", hint: "The word after {definiteref:kitab} uses the {root:hfz} {root}.", onCorrect: "{definiteref:kitab} {wordref:mahfuz} {fi} {definiteref:maktab} means: the book is protected in the office." },
+    { id: "L2-4:phrase:manzar", locked: [1], prompt: "Complete the translation.", note: "Tap older words to peek.", template: "This is a known _____.", choices: ["view", "landmark", "office"], answer: "view", hint: "The word after {hatha} uses the {root:nzr} {root}.", onCorrect: "{hatha} {wordref:manzar} {wordref:malum} means: this is a known view." },
+    { id: "L3-1:phrase:darasa", locked: [0, 1], prompt: "Complete the translation.", note: "Tap older words to peek.", template: "The _____ _____ the book.", choices: ["learner · studied", "scholar · studied", "learner · wrote"], answer: "learner · studied", hint: "The first two words share the {root:drs} {root}.", onCorrect: "{wordref:darasa} {definiteref:daris} {definiteref:kitab} means: the learner studied the book." },
+    { id: "L3-2:phrase:alima_f", locked: [0], prompt: "Complete the translation.", note: "New word: {maa} means with. Tap older words to peek.", template: "The _____ is with the writer.", choices: ["scholar", "learner", "guardian"], answer: "scholar", hint: "The first word comes from the {root:alm} {root}.", onCorrect: "{definiteref:alima_f} {maa} {definiteref:katib} means: the scholar is with the writer." },
+    { id: "L3-3:phrase:jalasa", locked: [0], prompt: "Complete the translation.", note: "{wa} is written joined to the word after it. Tap older words to peek.", template: "The learner _____ and studied the book.", choices: ["sat", "looked", "wrote"], answer: "sat", hint: "The first word uses the {root:jls} {root}.", onCorrect: "{wordref:jalasa} {definiteref:daris} {waref:darasa} {definiteref:kitab} means: the learner sat and studied the book." },
+    { id: "L3-4:phrase:madkhal", locked: [2], prompt: "Complete the translation.", note: "In a two-word pair like this, {al} goes only on the second word. Tap older words to peek.", template: "The learner is at the library _____.", choices: ["entrance", "lounge", "office"], answer: "entrance", hint: "The word before {definiteref:maktaba} uses the {root:dkhl} {root}.", onCorrect: "{definiteref:daris} {fi} {wordref:madkhal} {definiteref:maktaba} means: the learner is at the library entrance." },
+    { id: "L3-5:phrase:makhraj", locked: [0, 3], prompt: "Complete the translation.", note: "New word: {min} means from. Tap older words to peek.", template: "The learner _____ through the library _____.", choices: ["left · exit", "entered · entrance", "sat · lounge"], answer: "left · exit", hint: "Check {wordref:kharaja} and {wordref:makhraj}. Both use the {root:khrj} {root} for leaving.", onCorrect: "{wordref:kharaja} {definiteref:daris} {min} {wordref:makhraj} {definiteref:maktaba} means: the learner left through the library exit." },
+  ];
+  const compiled = LESSON_IDS.flatMap((id) => compileLesson(id).steps).filter((s) => s.kind === "story" && s.display.type === "phrase");
+  assert.deepEqual(compiled.map((s) => s.id), rows.map((r) => r.id), "every phrase step in the course, in order");
+  for (const row of rows) {
+    const step = compiled.find((s) => s.id === row.id)!;
+    assert.ok(step.kind === "story" && step.display.type === "phrase");
+    if (step.kind !== "story" || step.display.type !== "phrase") continue;
+    const check = step.display.check!;
+    const word = WORDS[step.display.wordId];
+    assert.equal(step.display.wholeClip, true, `${row.id}: Hear phrase plays its own clip`);
+    assert.equal(step.title, row.prompt, `${row.id} heading`);
+    assert.equal(step.copy, row.note, `${row.id} note`);
+    assert.deepEqual(check.lockedWords, row.locked, `${row.id} locked words`);
+    assert.equal(check.blankTemplate, row.template, `${row.id} template`);
+    assert.deepEqual([...check.choices].sort(), [...row.choices].sort(), `${row.id} choices`);
+    assert.equal(check.choices[check.correctIndex], row.answer, `${row.id} answer`);
+    assert.equal(check.copy.wrongHint, row.hint, `${row.id} hint`);
+    assert.equal(check.copy.onCorrect, row.onCorrect, `${row.id} onCorrect`);
+    // A blank template filled with the answer is the phrase's own English; whole-phrase choices name it outright.
+    if (row.template) {
+      const fills = blankFills(row.answer);
+      assert.equal(blankTemplateParts(row.template).map((p, i) => p + (fills[i] ?? "")).join(""), `${word.phraseEnglish}.`, `${row.id} filled template`);
+    } else assert.equal(row.answer, word.phraseEnglish, `${row.id} answer is the phrase's English`);
+    // Locked words are this lesson's own words (the ones the check tests); every peek tile is older or glue.
+    const tokens = splitArabicTokens(word.phraseVoweled);
+    for (const i of row.locked) {
+      const id = phraseTokenWord(tokens[i]);
+      assert.ok(id && WORDS[id].lessonId === row.id.split(":")[0], `${row.id}: locked word ${i} (${tokens[i]}) is this lesson's word`);
+    }
+    // Locked Chapter 3 glosses: a choice never names a taught word by another sense.
+    for (const c of row.choices) assert.doesNotMatch(c, /\b(desk|sitting room|sitting|outside of|inner)\b/i, `${row.id}: ${c}`);
+  }
+  // The phrase tiles' glosses and popovers read the taught sense: مَكْتَب is "office", never "desk".
+  assert.equal(wordRefInfo("maktab").meaning, "office");
+  assert.equal(wordRefInfo("maktab", undefined, "definite").meaning, "the office");
 });

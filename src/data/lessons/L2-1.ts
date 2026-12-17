@@ -118,7 +118,16 @@ export const L2_1: LessonManifest = {
       kind: "phrase_read",
       wordId: "alima",
       introduces: { glue: ["wa"] },
-      note: "Meet one new glue word: {wa} means 'and'. Now put Chapter 1 and Lesson 2-1 together—check {al} if you need a quick refresher. Tap any word or hear the whole phrase.",
+      // Active check: عَلِمَ (0) and العَالِم (1) only play before Check; وَالكَاتِب opens its popover.
+      wholeClip: true,
+      lockedWordIndices: [0, 1],
+      prompt: "Complete the translation.",
+      note: "New word: {wa} means and. Tap older words to peek.",
+      blankTemplate: "The _____ and writer _____.",
+      choices: ["scholar · knew", "scholar · wrote", "opener · knew"],
+      answer: "scholar · knew",
+      hint: "Both words before {wa} come from the {root:alm} {root}.",
+      onCorrect: "{wordref:alima} {definiteref:alim} {waref:katib} means: the scholar and writer knew.",
     },
     // 12. Unseen-word teaser: مَعْلُوم from مَكْتُوب and مَفْتُوح (ungraded, never scheduled; L2-2 teaches it).
     {
