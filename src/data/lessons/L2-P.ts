@@ -31,7 +31,7 @@ export const L2_P: LessonManifest = {
         prompt: "Where does this first line take place?",
         choices: ["At the landmark", "In the office", "At the door"],
         hint: "Turn on the Root lens and tap the word after {fi} to see its {root}.",
-        onCorrect: "Right—{definiteref:nazir} {fi} {definiteref:malam}: the observer is at the landmark.",
+        onCorrect: "{definiteref:malam} tells you where the observer is.",
       },
     },
     // 3. Sentence 2: the scene unfolds (sentence 1 dimmed above), pure reading, no question.
@@ -49,7 +49,7 @@ export const L2_P: LessonManifest = {
         prompt: "Who opened the book?",
         choices: ["The observer and the writer", "The guardian and the scholar", "The writer and the scholar"],
         hint: "Turn on the Root lens and tap the two words right after {wordref:fataha} to see their {root|roots}.",
-        onCorrect: "Exactly—{definiteref:nazir} {waref:katib}: the observer and the writer opened the book together.",
+        onCorrect: "{definiteref:nazir} {waref:katib} names the two people who opened the book.",
       },
     },
     // 5. The victory read: every sentence, "Hear the whole story", the Root lens and Show / Hide English (both off at first).

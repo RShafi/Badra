@@ -140,12 +140,11 @@ export const L2_4: LessonManifest = {
       wholeClip: true,
       lockedWordIndices: [1],
       prompt: "Complete the translation.",
-      note: "Tap older words to peek.",
-      blankTemplate: "This is a known _____.",
+      blankTemplate: "This is a _____ we know.",
       choices: ["view", "landmark", "office"],
       answer: "view",
       hint: "The word after {hatha} uses the {root:nzr} {root}.",
-      onCorrect: "{hatha} {wordref:manzar} {wordref:malum} means: this is a known view.",
+      onCorrect: "{hatha} {wordref:manzar} {wordref:malum} means: this is a view we know.",
     },
     // 12. Wrap-up: the ن-ظ-ر family as a root-to-family stack (root on top, one row per word, then the key).
     {

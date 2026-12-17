@@ -164,7 +164,6 @@ export const L3_1: LessonManifest = {
       wholeClip: true,
       lockedWordIndices: [0, 1],
       prompt: "Complete the translation.",
-      note: "Tap older words to peek.",
       blankTemplate: "The _____ _____ the book.",
       choices: ["learner · studied", "scholar · studied", "learner · wrote"],
       answer: "learner · studied",

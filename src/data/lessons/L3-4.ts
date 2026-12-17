@@ -132,7 +132,7 @@ export const L3_4: LessonManifest = {
       wholeClip: true,
       lockedWordIndices: [2],
       prompt: "Complete the translation.",
-      note: "In a two-word pair like this, {al} goes only on the second word. Tap older words to peek.",
+      note: "In the last two words, only the second starts with {al}.",
       blankTemplate: "The learner is at the library _____.",
       choices: ["entrance", "lounge", "office"],
       answer: "entrance",

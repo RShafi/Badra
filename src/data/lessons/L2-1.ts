@@ -122,12 +122,12 @@ export const L2_1: LessonManifest = {
       wholeClip: true,
       lockedWordIndices: [0, 1],
       prompt: "Complete the translation.",
-      note: "New word: {wa} means and. Tap older words to peek.",
-      blankTemplate: "The _____ and writer _____.",
+      note: "New word: {wa} means and.",
+      blankTemplate: "The _____ and the writer _____.",
       choices: ["scholar · knew", "scholar · wrote", "opener · knew"],
       answer: "scholar · knew",
       hint: "Both words before {wa} come from the {root:alm} {root}.",
-      onCorrect: "{wordref:alima} {definiteref:alim} {waref:katib} means: the scholar and writer knew.",
+      onCorrect: "{wordref:alima} {definiteref:alim} {waref:katib} means: the scholar and the writer knew.",
     },
     // 12. Unseen-word teaser: مَعْلُوم from مَكْتُوب and مَفْتُوح (ungraded, never scheduled; L2-2 teaches it).
     {

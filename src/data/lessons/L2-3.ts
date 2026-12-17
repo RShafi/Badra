@@ -140,7 +140,6 @@ export const L2_3: LessonManifest = {
       wholeClip: true,
       lockedWordIndices: [1],
       prompt: "Complete the translation.",
-      note: "Tap older words to peek.",
       blankTemplate: "The book is _____ in the office.",
       choices: ["protected", "written", "open"],
       answer: "protected",

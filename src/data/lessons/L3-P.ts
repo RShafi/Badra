@@ -32,7 +32,7 @@ export const L3_P: LessonManifest = {
         prompt: "Where did the learner go?",
         choices: ["The library", "The school"],
         hint: "Turn on the Root lens and tap the last word to see its {root}.",
-        onCorrect: "The learner entered the library: {wordref:dakhala} {definiteref:daris} {definiteref:maktaba}.",
+        onCorrect: "{definiteref:maktaba} tells you which place the learner entered.",
       },
     },
     // 3. Sentence 2 (sentence 1 dimmed above) + a light story check (who is in the lounge).
@@ -44,7 +44,7 @@ export const L3_P: LessonManifest = {
         prompt: "Who is in the lounge with the writer?",
         choices: ["The scholar", "The guardian"],
         hint: "Turn on the Root lens and tap the first word to see its {root}.",
-        onCorrect: "The scholar is in the lounge with the writer: {definiteref:alima_f} {fi} {definiteref:majlis}.",
+        onCorrect: "The first word, {definiteref:alima_f}, identifies the scholar.",
       },
     },
     // 4. Sentence 3 (sentences 1–2 dimmed above) + a light story check (what the learner did); وَدَرَسَ is one tile.
@@ -56,7 +56,7 @@ export const L3_P: LessonManifest = {
         prompt: "What did the learner do after sitting down?",
         choices: ["Studied the book", "Opened the door"],
         hint: "Turn on the Root lens and tap the word joined to {wa} to see its {root}.",
-        onCorrect: "The learner sat down and studied the book: {wordref:jalasa} {definiteref:daris} {waref:darasa} {definiteref:kitab}.",
+        onCorrect: "{waref:darasa} tells you what the learner did after sitting down.",
       },
     },
     // 5. Sentence 4 (sentences 1–3 dimmed above) + a light story check (who left with the learner).
@@ -67,8 +67,8 @@ export const L3_P: LessonManifest = {
       check: {
         prompt: "Who walked out of the library with the learner?",
         choices: ["The scholar", "The writer"],
-        hint: "Turn on the Root lens and tap the word after the last {maa} to see its {root}.",
-        onCorrect: "The learner left the library with the scholar: {maa} {definiteref:alima_f}.",
+        hint: "Turn on the Root lens and tap the word after {maa}.",
+        onCorrect: "{maa} {definiteref:alima_f} tells you who went with the learner.",
       },
     },
     // 6. The victory read: every sentence, "Hear the whole story", the Root lens and Show / Hide English (both off at first).

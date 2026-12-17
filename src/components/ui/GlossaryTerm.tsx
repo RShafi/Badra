@@ -51,8 +51,13 @@ function GlossaryCard({ termId }: { termId: GlossaryId }) {
   // Spoiler rule: an example word the current drill asks for (`hidden`, e.g. the word being spelled) stays off
   // the card, with its caption, while that step runs.
   const { hidden } = useCopyScope();
-  const spoils = (entry.example.wordIds ?? []).some((id) => hidden?.has(id));
-  const example: GlossaryExample = spoils
+  // An example that contains a hidden word (مِنْ مَخْرَج while مَخْرَج is a phrase check's target) goes whole: its
+  // Arabic, caption and example clip. The definition, symbol and the term's own clip stay.
+  const blocked = (entry.example.contains ?? []).some((id) => hidden?.has(id));
+  const spoils = blocked || (entry.example.wordIds ?? []).some((id) => hidden?.has(id));
+  const example: GlossaryExample = blocked
+    ? { arabic: [] }
+    : spoils
     ? {
         arabic: entry.example.arabic.filter((_, i) => {
           const id = entry.example.wordIds?.[i];
@@ -69,6 +74,8 @@ function GlossaryCard({ termId }: { termId: GlossaryId }) {
   // A clip of the term itself (a letter, الـ, a glue word) sits beside its heading, never beside an example word it
   // doesn't say (خ's speaker plays خَ, not خَال). A clip of the example stays in the example row.
   const ownClip = audioKey && entry.audioOf === "letter" ? audioKey : null;
+  // The example's own clip would say the hidden word, so it goes with the example.
+  const exampleClip = audioKey && !ownClip && !(spoils && example.arabic.length === 0) ? audioKey : null;
   const speaker = (key: string) => (
     <button
       type="button"
@@ -111,7 +118,7 @@ function GlossaryCard({ termId }: { termId: GlossaryId }) {
           ),
         )}
       </span>
-      <span className={cn("flex flex-wrap items-center gap-x-2 border-t border-divider pt-1.5 text-ink-muted", example.arabic.length === 0 && (!audioKey || ownClip) && "hidden")} data-qa="glossary-example">
+      <span className={cn("flex flex-wrap items-center gap-x-2 border-t border-divider pt-1.5 text-ink-muted", example.arabic.length === 0 && !exampleClip && "hidden")} data-qa="glossary-example" data-blocked={blocked ? "1" : undefined}>
         {example.arabic.length > 0 ? <span className="text-xs font-bold">Example</span> : null}
         {example.arabic.map((text, i) => {
           const wordId = example.wordIds?.[i];
@@ -137,7 +144,7 @@ function GlossaryCard({ termId }: { termId: GlossaryId }) {
             {example.caption}
           </span>
         ) : null}
-        {audioKey && !ownClip ? speaker(audioKey) : null}
+        {exampleClip ? speaker(exampleClip) : null}
       </span>
       {termId === "pattern" ? <RoleKey className="justify-start" /> : null}
     </SurfacePlate>

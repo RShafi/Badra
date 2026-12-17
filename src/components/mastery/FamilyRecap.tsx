@@ -4,44 +4,29 @@ import { motion } from "framer-motion";
 import type { CSSProperties } from "react";
 import { ArabicRoles, ArabicText, CustomGlyph } from "@/components/ceramic";
 import { CopyText } from "@/components/lesson/CopyText";
-import { wordGloss, wordSlotLabel } from "@/components/roots/codexData";
+import { wordGloss } from "@/components/roots/codexData";
 import { AudioWave } from "@/components/ui/AudioWave";
 import { rootLetters } from "@/components/workspace/JourneyTimeline";
 import { wordLetterRoles } from "@/data/entities/patterns";
 import { ROOT_ENTITIES } from "@/data/entities/roots";
-import { fillTemplate } from "@/data/copy";
-import { LESSONS, LESSONS_BY_ID } from "@/data/mvpCurriculum";
+import { copyText, fillTemplate } from "@/data/copy";
+import { UI_COPY, uiText } from "@/data/uiCopy";
+import { LESSONS_BY_ID } from "@/data/mvpCurriculum";
 import { wordAudioKey } from "@/data/audioKeys";
-import { WORDS, wordsOfRoot } from "@/data/mvpLexicon";
+import { WORDS } from "@/data/mvpLexicon";
+import { RECAP_ROW_MAX, familySoFar, recapCols, recapRoots, recapRows } from "./recapLayout";
 import { CODEX_UI, MASTERY_UI } from "@/data/promptTemplates";
 import type { LessonId, RootId, WordEntity, WordId } from "@/data/types";
 import { useTapAudio } from "@/hooks/useTapAudio";
 import { cn } from "@/lib/cn";
 import { TAP_SCALE } from "@/lib/motion";
 
-/**
- * The roots a wrap-up recaps: a lesson's own roots, or for a chapter's story every root its chapter grew.
- * Read from the curriculum only, so a replay or a Dev Mode preview shows the same recap.
- */
-export function recapRoots(lessonId: LessonId): RootId[] {
-  const lesson = LESSONS_BY_ID[lessonId];
-  const words = lesson.kind === "passage" ? LESSONS.filter((l) => l.chapter === lesson.chapter).flatMap((l) => l.wordIds) : lesson.wordIds;
-  return [...new Set(words.map((id) => WORDS[id].rootId).filter((r): r is RootId => Boolean(r)))];
-}
-
-/** A root's words taught up to and including this lesson, in teaching order. */
-function familySoFar(rootId: RootId, lessonId: LessonId): WordEntity[] {
-  const order = LESSONS_BY_ID[lessonId].order;
-  return wordsOfRoot(rootId).filter((w) => w.lessonId && LESSONS_BY_ID[w.lessonId].order <= order);
-}
-
-/**
- * Columns for a card whose largest group has `n` tiles: 3 across on a phone (a group of 4 as 2 × 2), and 3 from
- * `sm` (4 once a group has 4 or more). The tile width is fixed by the card, never stretched by a short group.
- * Rows stay full where they can, and a short last row is centered, so a card never ends in a lopsided gap.
- */
-export function recapCols(n: number): { base: number; sm: number } {
-  return { base: n === 4 ? 2 : 3, sm: n >= 4 ? 4 : 3 };
+/** Where a group's rows end (tile counts before each break), phone and desktop. */
+function rowBreaks(n: number, max: number): Set<number> {
+  const out = new Set<number>();
+  let at = 0;
+  for (const len of recapRows(n, max).slice(0, -1)) out.add((at += len));
+  return out;
 }
 
 /**
@@ -60,16 +45,16 @@ export function FamilyRecap({ lessonId, newWords }: { lessonId: LessonId; newWor
   if (families.length === 0 && everyday.length === 0) return null;
   const fresh = new Set(newWords);
   const oneRoot = families.length === 1;
-  const cols = recapCols(Math.max(everyday.length, ...families.map((f) => f.words.length)));
+  const cols = recapCols([everyday.length, ...families.map((f) => f.words.length)]);
   const gridVars = { "--cols": cols.base, "--cols-sm": cols.sm } as CSSProperties;
 
   const tile = (w: WordEntity) => (
-    <li key={w.id} className="flex basis-[calc((100%-(var(--cols)-1)*0.5rem)/var(--cols))] sm:basis-[calc((100%-(var(--cols-sm)-1)*0.75rem)/var(--cols-sm))]">
+    <li key={w.id} className="flex basis-[calc((100%-(var(--cols)-1)*0.5rem)/var(--cols))] py-1 sm:basis-[calc((100%-(var(--cols-sm)-1)*0.75rem)/var(--cols-sm))] sm:py-1.5">
       <motion.button
         type="button"
         whileTap={{ scale: TAP_SCALE }}
         onClick={() => void play(w.id, [wordAudioKey(w.id)])}
-        aria-label={fillTemplate(CODEX_UI.stationHear, { slot: wordSlotLabel(w), meaning: w.english })}
+        aria-label={uiText(UI_COPY.common.hearQuoted, { what: copyText(wordGloss(w)) })}
         data-playing={playing === w.id ? "1" : undefined}
         data-qa="recap-word"
         data-word={w.id}
@@ -90,11 +75,31 @@ export function FamilyRecap({ lessonId, newWords }: { lessonId: LessonId; newWor
     </li>
   );
 
-  const grid = (words: readonly WordEntity[]) => (
-    <ul className="flex flex-wrap justify-center gap-2 sm:gap-3" style={gridVars}>
-      {words.map(tile)}
-    </ul>
-  );
+  // Rows are explicit: a zero-height full-width item ends a row (phone breaks below `sm`, desktop breaks from it), so
+  // each group splits as `recapRows` says and every row is centered. Row spacing is the tiles' own padding.
+  const grid = (words: readonly WordEntity[]) => {
+    const phone = rowBreaks(words.length, RECAP_ROW_MAX.base);
+    const desktop = rowBreaks(words.length, RECAP_ROW_MAX.sm);
+    return (
+      <ul className="-my-1 flex flex-wrap justify-center gap-x-2 sm:-my-1.5 sm:gap-x-3" style={gridVars} data-qa="recap-grid">
+        {words.flatMap((w, i) => {
+          const items = [tile(w)];
+          const end = i + 1;
+          if (phone.has(end) || desktop.has(end)) {
+            items.push(
+              <li
+                key={`break-${end}`}
+                aria-hidden
+                className={cn("h-0 basis-full", !desktop.has(end) && "sm:hidden", !phone.has(end) && "hidden sm:block")}
+                data-qa="recap-row-break"
+              />,
+            );
+          }
+          return items;
+        })}
+      </ul>
+    );
+  };
 
   return (
     <section className="glass flex flex-col gap-4 rounded-2xl p-5 sm:p-6" aria-label={MASTERY_UI.familyRecap} data-qa="family-recap">

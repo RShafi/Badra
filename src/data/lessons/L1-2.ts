@@ -117,7 +117,7 @@ export const L1_2: LessonManifest = {
       wholeClip: true,
       lockedWordIndices: [0],
       prompt: "Complete the translation.",
-      note: "New words: {al} at the front means the, and {fi} means in. Tap older words to peek.",
+      note: "New words: {al} at the front means the, and {fi} means in.",
       blankTemplate: "The _____ is in the office.",
       choices: ["writer", "book", "door"],
       answer: "writer",

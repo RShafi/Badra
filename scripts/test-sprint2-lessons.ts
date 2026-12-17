@@ -35,10 +35,10 @@ import {
   queueNext,
   type StepQueueState,
 } from "../src/engine/stepQueue";
-import { GLOSSARY, GLOSSARY_IDS, glossaryEntryErrors, isGlossaryId, letterGlossaryIds } from "../src/data/entities/glossary";
+import { GLOSSARY, GLOSSARY_IDS, glossaryEntryErrors, isGlossaryId, letterGlossaryIds, type GlossaryId } from "../src/data/entities/glossary";
 import { LETTERS, LETTER_IDS, letterByGlyph, letterCardLabel } from "../src/data/entities/letters";
 import { PATTERN_ENTITIES, familyPatternRows, phraseTokenRoles, phraseTokenWord, wordClusterRoles, wordLetterRoles, wordTemplate } from "../src/data/entities/patterns";
-import { definiteTransliteration, wordRefInfo, wordTransliteration } from "../src/data/entities/wordRef";
+import { definiteTransliteration, teachingGloss, wordRefInfo, wordTransliteration } from "../src/data/entities/wordRef";
 import { ROLE_TONE } from "../src/components/ceramic/ArabicText";
 import { NODE_R, layoutProblems, skyLayout } from "../src/components/workspace/constellationLayout";
 import { NODE_LABELS } from "../src/data/journeyLabels";
@@ -48,7 +48,7 @@ import { LESSON_UI, PROMPT_TEMPLATES } from "../src/data/promptTemplates";
 import { UI_COPY } from "../src/data/uiCopy";
 import { checkCopyStrings, validateContent, wordRefSpoilers } from "./validate-content";
 import { CURRICULUM_VERSION, DOT_FAMILIES, LESSONS, LESSON_IDS, LETTER_NOTES, PLACEMENT_GATE, normalizeLessonIds } from "../src/data/mvpCurriculum";
-import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_WORDS, PATTERNS, ROOTS, WORDS, WORD_IDS, glueGloss } from "../src/data/mvpLexicon";
+import { ACOUSTIC_DUELS, COUSIN_FOIL_SETS, DEFINITE_PREFIX, EAR_CONTRASTS, GLUE_WORDS, PATTERNS, ROOTS, WORDS, WORD_IDS, glueGloss, wordsOfRoot } from "../src/data/mvpLexicon";
 import type { CousinOption, LessonId, WordId } from "../src/data/types";
 import {
   NON_CONNECTORS,
@@ -85,6 +85,7 @@ import {
   compileLesson,
   blankFills,
   blankTemplateParts,
+  phraseCheckTargets,
   compileManifest,
   conceptsAfter,
   isGradedStep,
@@ -108,6 +109,9 @@ import { ELEVENLABS_LANGUAGE_CODE, ELEVENLABS_MODEL_ID, ELEVENLABS_VOICE_SETTING
 import { TTS_CONTEXT } from "../src/data/mvpLexicon";
 import { normalizeState } from "../src/store/storage";
 import { SENTENCE_GAP_MS, chunkLineGroups, chunkPlayback, phraseChunks, phraseWords, playPassage, playPhrase, type PhraseChunk } from "../src/lib/phrasePlayback";
+import { chunkLookup, peekableTiles } from "../src/lib/phraseLookup";
+import { familySoFar, recapCols, recapRoots, recapRows, taughtThrough } from "../src/components/mastery/recapLayout";
+import { wordGloss } from "../src/components/roots/codexData";
 
 const CH1 = ["L1-1", "L1-2", "L1-3", "L1-P"] as const;
 
@@ -508,7 +512,7 @@ test("L1-2: every line of copy is the human brief, verbatim", () => {
     [meaning.kind === "meaning_pick" ? text(meaning.copy?.prompt) : "", "Which of these words means desk or office?"],
     [buildKatib.kind === "word_build" ? text(buildKatib.copy?.prompt) : "", "Spell كَاتِب from right to left."],
     [payoff.kind === "payoff_run" ? text(payoff.copy?.prompt) : "", "No hints this time. Tap play and pick the word you hear."],
-    [phrase.kind === "story" ? text(phrase.copy) : "", "New words: الـ at the front means the, and فِي means in. Tap older words to peek."],
+    [phrase.kind === "story" ? text(phrase.copy) : "", "New words: الـ at the front means the, and فِي means in."],
     [family.kind === "root_reveal" ? text(family.text.body) : "", "You can now read five different words from a single three-letter root. In Lesson 3, you'll use these exact same patterns to figure out a brand-new word family on your own."],
     [
       deduce.kind === "guess" ? text(deduce.copy?.prompt) : "",
@@ -1024,7 +1028,8 @@ test("L1-3: every line of copy is the human brief, verbatim; word popovers only 
     [contrast.kind === "listen_contrast" ? text(contrast.copy?.prompt) : "", "These two both start with mīm, but one is a tool and one describes something already opened. Tap play and pick the word you hear."],
     [contrast.kind === "listen_contrast" ? text(contrast.copy?.wrongHint) : "", "Listen for the alif near the end in مِفْتَاح versus the wāw in مَفْتُوح."],
     [payoff.kind === "payoff_run" ? text(payoff.copy?.prompt) : "", "No hints this time. Tap play and pick the word you hear."],
-    [phrase.kind === "story" ? text(phrase.copy) : "", "This phrase has no Arabic word for is. Tap older words to peek."],
+    // The check has its heading alone: its peek line ("Tap the underlined word for help.") comes from the card.
+    [phrase.kind === "story" ? text(phrase.copy) : "", "What does this phrase mean?"],
     [families.kind === "story" ? text(families.copy) : "", "Look at both families side by side. Across two different roots, the exact same patterns keep repeating. Next up, you'll read your first full Arabic mini-passage in Lesson 1-P."],
   ];
   for (const [actual, brief] of lines) assert.equal(actual, brief);
@@ -1078,7 +1083,7 @@ test("L1-P: four teaching beats, then the 6-beat progressive story (SPEC §12T),
   assert.deepEqual([text(copyOf(transfer)?.prompt), text(copyOf(transfer)?.wrongHint), text(copyOf(transfer)?.onCorrect)], [
     "Both words share the same pattern. What do they both describe?",
     "Look at the whole pattern both words share: an alif after the first root letter and a kasra under the second. You met it in Lesson 2.",
-    "Right—كَاتِب and فَاتِح share one pattern: an alif after the first root letter and a kasra under the second. It names the person who does the action: a writer and an opener.",
+    "كَاتِب and فَاتِح both name the person who does the action.",
   ]);
   // 4. هٰذَا on sight: teaches glue:hatha, then a 2-tile check.
   assert.ok(hatha.kind === "listen_pick" && hatha.target.glue === "hatha" && hatha.introduces?.join() === "hatha" && hatha.options.length === 2);
@@ -1116,8 +1121,8 @@ test("L1-P: four teaching beats, then the 6-beat progressive story (SPEC §12T),
   });
   assert.ok(s2.kind === "story_sentence" && !s2.check && s3.kind === "story_sentence" && !s3.check, "the scene breathes: no question on lines 2 and 3");
   const checks = [
-    ["Who did the opening in this first sentence?", "The writer", ["The door", "The opener"], "Turn on the Root lens and tap the word right after فَتَحَ to see its root.", "Spot on—this sentence starts with the action, فَتَحَ, followed by who did it: الكَاتِب."],
-    ["Look closely at the first two words—what is in the office?", "The written book", ["The open key", "The writer's door"], "Turn on the Root lens and tap the first two words to see the root they share.", "Exactly—in Arabic, describing words like المَكْتُوب come right after the noun they describe."],
+    ["Who did the opening in this first sentence?", "The writer", ["The opener"], "Turn on the Root lens and tap the word right after فَتَحَ to see its root.", "الكَاتِب follows فَتَحَ and tells you who opened the door."],
+    ["Look closely at the first two words—what is in the office?", "The written book", ["The open book", "The writer's book"], "Turn on the Root lens and tap the first two words to see the root they share.", "المَكْتُوب describes the book just before it, الكِتَاب."],
   ] as const;
   [s1, s4].forEach((st, n) => {
     assert.ok(st.kind === "story_sentence" && st.check, `check ${n + 1}`);
@@ -3009,7 +3014,7 @@ test("L2-4 QA review: spoiler-safe build hint, one sound per blend label, one sh
   assert.ok(stepDrillWords(steps[3]).has("nazara"));
   assert.deepEqual(GLOSSARY.nun.example.wordIds, ["nazara"]);
   const glossSrc = readFileSync("src/components/ui/GlossaryTerm.tsx", "utf8");
-  assert.match(glossSrc, /const spoils = \(entry\.example\.wordIds \?\? \[\]\)\.some\(\(id\) => hidden\?\.has\(id\)\);/);
+  assert.match(glossSrc, /const spoils = blocked \|\| \(entry\.example\.wordIds \?\? \[\]\)\.some\(\(id\) => hidden\?\.has\(id\)\);/);
   // Beat 2: the ن card copy no longer repeats its shapes inline; since QA-66 each card carries its own picked shapes at its foot.
   const beat2 = m[1];
   assert.ok(beat2.kind === "teach_letter" && !/\{(start|middle):nun\}/.test(beat2.cards?.nun ?? ""));
@@ -3507,7 +3512,8 @@ test("Mini-passage review fixes: no spoiler before a check, sentence-true feedba
   // …and its copy names the whole shared pattern, never one alif (كِتَاب has an alif too).
   const transfer = l1[2];
   assert.ok(transfer.kind === "read_check");
-  for (const line of [transfer.hint!, transfer.onCorrect!]) assert.match(line, /\{alif\} after the first \{root\} letter and a \{kasra\} under the second/);
+  assert.match(transfer.hint!, /\{alif\} after the first \{root\} letter and a \{kasra\} under the second/);
+  assert.equal(transfer.onCorrect, "{wordref:katib} and {wordref:fatih} both name the person who does the action.");
   // L1-P step 4: teach هٰذَا, then hide the card before the check (two phases on one step), and no raw gloss in the hint.
   const hatha = l1[3];
   assert.ok(hatha.kind === "listen_pick" && hatha.introduces?.includes("hatha"));
@@ -3520,7 +3526,7 @@ test("Mini-passage review fixes: no spoiler before a check, sentence-true feedba
   // L1-P step 6: the why names the first word, not a word-order rule, and shows الكَاتِب as the sentence writes it.
   const s1 = l1[5];
   assert.ok(s1.kind === "sentence_read" && s1.check);
-  assert.equal(copyText(s1.check.onCorrect), "Spot on—this sentence starts with the action, فَتَحَ, followed by who did it: الكَاتِب.");
+  assert.equal(copyText(s1.check.onCorrect), "الكَاتِب follows فَتَحَ and tells you who opened the door.");
   // L2-P step 4: the joined وَالكَاتِب stays joined in the why ({waref:katib}), never وَ + a bare كَاتِب.
   assert.equal(joinedWaForm("katib"), `${GLUE_WORDS.wa.text}الكَاتِب`);
   assert.equal(joinedWaForm("kitab"), null, "no vetted text joins وَ to كِتَاب");
@@ -3548,9 +3554,9 @@ test("Mini-passage review fixes: no spoiler before a check, sentence-true feedba
     assert.ok(info.meaning.startsWith("the ") && !/^the (?:a|an|the) /.test(info.meaning), `${id}: "${info.meaning}"`);
   }
   // A phrase card looks up a sun-letter token (الدَّارِس) despite its added shadda, and keeps its الـ.
-  const phraseSrc = readFileSync(new URL("../src/components/lesson/GuidedSteps.tsx", import.meta.url), "utf8");
+  const phraseSrc = readFileSync(new URL("../src/lib/phraseLookup.ts", import.meta.url), "utf8");
   assert.match(phraseSrc, /bareStem = stem\.replace\(\/\\u0651\/gu, ""\)/, "phrase lookups ignore a sun letter's shadda");
-  assert.match(phraseSrc, /<WordRef wordId=\{lookup\} form=\{form\}/, "a definite phrase token opens its definite popover");
+  assert.match(readFileSync(new URL("../src/components/lesson/GuidedSteps.tsx", import.meta.url), "utf8"), /<WordRef wordId=\{lookup\} form=\{form\}/, "a definite phrase token opens its definite popover");
   // Color rules (QA-60): a standalone vowel mark is ink; Root Spotter picks turn gold in the word as they are tapped (QA-71 replaces "never gold before Check").
   assert.doesNotMatch(readFileSync(new URL("../src/components/lesson/VowelCallout.tsx", import.meta.url), "utf8"), /text-learn/);
   assert.match(readFileSync(new URL("../src/components/lesson/exercises/RootSpotter.tsx", import.meta.url), "utf8"), /checked \? ROLE_TONE\[s\.role\] : selected\.includes\(i\) \? ROLE_TONE\.root : undefined/);
@@ -3756,7 +3762,7 @@ test("L3-4 second re-audit: one-line letter heading, start-shape why, no eyebrow
   assert.equal(copy(8).hint, "Skip {cluster:madkhal:0}. It marks the place {pattern}.");
   const payoff = steps[9];
   assert.equal(payoff.kind === "payoff" ? payoff.roundHints?.dakhala : "", "Listen for the rough kh in the middle of da-kha-la.");
-  assert.equal(copy(10).note, "In a two-word pair like this, {al} goes only on the second word. Tap older words to peek.");
+  assert.equal(copy(10).note, "In the last two words, only the second starts with {al}.");
   const wrap = steps[11];
   assert.deepEqual(wrap.kind === "family_compare" ? Object.values(wrap.stack?.rows ?? {}).map((r) => r.role) : [], ["Action", "State", "Place"]);
   assert.equal(copy(11).note, "Next, you'll see {letter:kha} and {letter:jim} in one {root}.");
@@ -3801,25 +3807,25 @@ test("L3-5 audit: خَارِج reads Outside everywhere, Action / State / Place 
   assert.equal(GLOSSARY.mina.arabicSymbol, GLUE_WORDS.min.variants?.[0]);
   assert.equal(copyText(GLOSSARY.min.shortDef), "مِنْ means from. مِنْ becomes مِنَ when the next word starts with الـ.");
   const guided = readFileSync("src/components/lesson/GuidedSteps.tsx", "utf8");
-  assert.match(guided, /const term = variantClip && isGlossaryId\(variantClip\) \? variantClip : glue && isGlossaryId\(glue\) \? glue : null;/);
+  assert.match(readFileSync("src/lib/phraseLookup.ts", "utf8"), /const term = variantClip && isGlossaryId\(variantClip\) \? variantClip : glue && isGlossaryId\(glue\) \? glue : null;/);
   // Step 9 (the only phrase step since the second one was cut): a compact two-level header, "Hear phrase" plays the
   // connected recording, and an active comprehension check (no English before Check): a fill-in-the-blank line and
   // three short pair choices; the tested words (خَرَجَ, مَخْرَج) stay play-only, the older words are peek tiles.
   assert.equal(steps.length, 10);
   const phrases = steps.filter((s) => s.kind === "phrase_read");
   assert.deepEqual(phrases.map((s) => [s.wordId, s.wholeClip, s.prompt]), [["makhraj", true, "Complete the translation."]]);
-  assert.equal(phrases[0].note, "New word: {min} means from. Tap older words to peek.");
+  assert.equal(phrases[0].note, "New word: {min} means from.");
   assert.equal(phrases[0].blankTemplate, "The learner _____ through the library _____.");
   assert.deepEqual(phrases[0].lockedWordIndices, [0, 3]);
   const phraseTokens = phraseWords(WORDS.makhraj.phraseVoweled).map((w) => w.token);
   assert.deepEqual([0, 3].map((i) => phraseTokens[i]), [WORDS.kharaja.voweled, WORDS.makhraj.voweled], "the locked tiles are the lesson's own words");
-  assert.equal(phrases[0].hint, "Check {wordref:kharaja} and {wordref:makhraj}. Both use the {root:khrj} {root} for leaving.");
+  assert.equal(phrases[0].hint, "Look for the {root:khrj} {root} in the first and fourth words.");
   assert.equal(copyText(phrases[0].onCorrect ?? ""), `${WORDS.makhraj.phraseVoweled} means: the learner left through the library exit.`);
   const compiled = compileLesson("L3-5").steps.filter((s) => s.kind === "story" && s.display.type === "phrase");
   assert.deepEqual(compiled.map((s) => (s.kind === "story" && s.display.type === "phrase" ? [s.id, s.display.wholeClip, Boolean(s.title), s.teaches] : null)), [["L3-5:phrase:makhraj", true, true, ["glue:min"]]]);
   const check = compiled[0].kind === "story" && compiled[0].display.type === "phrase" ? compiled[0].display.check : undefined;
   assert.ok(check, "the phrase step is a comprehension check");
-  assert.deepEqual([...check.choices].sort(), ["entered · entrance", "left · exit", "sat · lounge"]);
+  assert.deepEqual([...check.choices].sort(), ["entered · entrance", "left · entrance", "left · exit"]);
   assert.equal(check.choices[check.correctIndex], "left · exit");
   assert.ok(check.copy.wrongHint && check.copy.onCorrect);
   assert.deepEqual(check.lockedWords, [0, 3]);
@@ -3841,7 +3847,8 @@ test("L3-5 audit: خَارِج reads Outside everywhere, Action / State / Place 
   assert.match(guided, /<PhrasePlate wordId=\{display\.wordId\} wholeClip=\{display\.wholeClip\} glosses=\{ex\.checked\} englishToggle=\{false\} lockedWords=\{ex\.checked \? undefined : check\.lockedWords\} \/>/);
   assert.match(guided, /function PhrasePlate\(\{ wordId, wholeClip, glosses = true, englishToggle = true, lockedWords \}/);
   // Before Check: a locked tile (or every tile when the check names none) only plays; a peek tile plays and opens its popover.
-  assert.match(guided, /const peek = lockedWords !== undefined && playable\.length > 0 && \(lookup \|\| term\) && !chunk\.words\.some\(\(w\) => lockedWords\.includes\(w\.index\)\);\n\s*if \(!peek\) return tile;/);
+  assert.match(readFileSync("src/lib/phraseLookup.ts", "utf8"), /return playable\.length > 0 && Boolean\(lookup \|\| term\) && !chunk\.words\.some\(\(w\) => lockedWords\.includes\(w\.index\)\);/);
+  assert.match(guided, /if \(!isPeekTile\(chunk, lockedWords\)\) return tile;/);
   assert.match(guided, /onTap: play,/);
   // A peek tile opens only on a tap (never hover or focus), and each tap also plays the word.
   const popover = readFileSync("src/components/ui/InlinePopover.tsx", "utf8");
@@ -3888,20 +3895,29 @@ void Promise.all(pending).then(() => {
 });
 
 test("Phrase-check rollout: every phrase step is an active check (locked targets, peek tiles, a blank or whole-phrase choices, the phrase's own clip)", () => {
-  type Row = { id: string; locked: number[]; prompt: string; note: string; template?: string; choices: string[]; answer: string; hint: string; onCorrect: string };
+  // `note: null`: the heading stands alone; `peek`: how many tiles open a popover before Check (the peek line's form).
+  type Row = { id: string; locked: number[]; prompt: string; note: string | null; peek: number; template?: string; choices: string[]; answer: string; hint: string; onCorrect: string };
   const rows: Row[] = [
-    { id: "L1-2:phrase:katib", locked: [0], prompt: "Complete the translation.", note: "New words: {al} at the front means the, and {fi} means in. Tap older words to peek.", template: "The _____ is in the office.", choices: ["writer", "book", "door"], answer: "writer", hint: "The first word uses the {root:ktb} {root} in the person {pattern}.", onCorrect: "{definiteref:katib} {fi} {definiteref:maktab} means: the writer is in the office." },
-    { id: "L1-3:phrase:maftuh", locked: [1], prompt: "What does this phrase mean?", note: "This phrase has no Arabic word for is. Tap older words to peek.", choices: ["The door is open", "He opened the door", "The key to the door"], answer: "The door is open", hint: "The second word uses the {root:fth} {root} in the same {pattern} as {wordref:maktub}.", onCorrect: "{definiteref:bab} {wordref:maftuh} means: the door is open." },
-    { id: "L2-1:phrase:alima", locked: [0, 1], prompt: "Complete the translation.", note: "New word: {wa} means and. Tap older words to peek.", template: "The _____ and writer _____.", choices: ["scholar · knew", "scholar · wrote", "opener · knew"], answer: "scholar · knew", hint: "Both words before {wa} come from the {root:alm} {root}.", onCorrect: "{wordref:alima} {definiteref:alim} {waref:katib} means: the scholar and writer knew." },
-    { id: "L2-2:phrase:malam", locked: [1, 2], prompt: "Complete the translation.", note: "Tap older words to peek.", template: "This is a _____ _____.", choices: ["known · landmark", "written · landmark", "known · office"], answer: "known · landmark", hint: "Both words after {hatha} come from the {root:alm} {root}.", onCorrect: "{hatha} {wordref:malam} {wordref:malum} means: this is a known landmark." },
-    { id: "L2-3:phrase:mahfuz", locked: [1], prompt: "Complete the translation.", note: "Tap older words to peek.", template: "The book is _____ in the office.", choices: ["protected", "written", "open"], answer: "protected", hint: "The word after {definiteref:kitab} uses the {root:hfz} {root}.", onCorrect: "{definiteref:kitab} {wordref:mahfuz} {fi} {definiteref:maktab} means: the book is protected in the office." },
-    { id: "L2-4:phrase:manzar", locked: [1], prompt: "Complete the translation.", note: "Tap older words to peek.", template: "This is a known _____.", choices: ["view", "landmark", "office"], answer: "view", hint: "The word after {hatha} uses the {root:nzr} {root}.", onCorrect: "{hatha} {wordref:manzar} {wordref:malum} means: this is a known view." },
-    { id: "L3-1:phrase:darasa", locked: [0, 1], prompt: "Complete the translation.", note: "Tap older words to peek.", template: "The _____ _____ the book.", choices: ["learner · studied", "scholar · studied", "learner · wrote"], answer: "learner · studied", hint: "The first two words share the {root:drs} {root}.", onCorrect: "{wordref:darasa} {definiteref:daris} {definiteref:kitab} means: the learner studied the book." },
-    { id: "L3-2:phrase:alima_f", locked: [0], prompt: "Complete the translation.", note: "New word: {maa} means with. Tap older words to peek.", template: "The _____ is with the writer.", choices: ["scholar", "learner", "guardian"], answer: "scholar", hint: "The first word comes from the {root:alm} {root}.", onCorrect: "{definiteref:alima_f} {maa} {definiteref:katib} means: the scholar is with the writer." },
-    { id: "L3-3:phrase:jalasa", locked: [0], prompt: "Complete the translation.", note: "{wa} is written joined to the word after it. Tap older words to peek.", template: "The learner _____ and studied the book.", choices: ["sat", "looked", "wrote"], answer: "sat", hint: "The first word uses the {root:jls} {root}.", onCorrect: "{wordref:jalasa} {definiteref:daris} {waref:darasa} {definiteref:kitab} means: the learner sat and studied the book." },
-    { id: "L3-4:phrase:madkhal", locked: [2], prompt: "Complete the translation.", note: "In a two-word pair like this, {al} goes only on the second word. Tap older words to peek.", template: "The learner is at the library _____.", choices: ["entrance", "lounge", "office"], answer: "entrance", hint: "The word before {definiteref:maktaba} uses the {root:dkhl} {root}.", onCorrect: "{definiteref:daris} {fi} {wordref:madkhal} {definiteref:maktaba} means: the learner is at the library entrance." },
-    { id: "L3-5:phrase:makhraj", locked: [0, 3], prompt: "Complete the translation.", note: "New word: {min} means from. Tap older words to peek.", template: "The learner _____ through the library _____.", choices: ["left · exit", "entered · entrance", "sat · lounge"], answer: "left · exit", hint: "Check {wordref:kharaja} and {wordref:makhraj}. Both use the {root:khrj} {root} for leaving.", onCorrect: "{wordref:kharaja} {definiteref:daris} {min} {wordref:makhraj} {definiteref:maktaba} means: the learner left through the library exit." },
+    { id: "L1-2:phrase:katib", locked: [0], prompt: "Complete the translation.", note: "New words: {al} at the front means the, and {fi} means in.", peek: 2, template: "The _____ is in the office.", choices: ["writer", "book", "door"], answer: "writer", hint: "The first word uses the {root:ktb} {root} in the person {pattern}.", onCorrect: "{definiteref:katib} {fi} {definiteref:maktab} means: the writer is in the office." },
+    { id: "L1-3:phrase:maftuh", locked: [1], prompt: "What does this phrase mean?", note: null, peek: 1, choices: ["The door is open", "He opened the door", "The key to the door"], answer: "The door is open", hint: "The second word uses the {root:fth} {root} in the same {pattern} as {wordref:maktub}.", onCorrect: "{definiteref:bab} {wordref:maftuh} means “the door is open” even though Arabic leaves out “is” here." },
+    { id: "L2-1:phrase:alima", locked: [0, 1], prompt: "Complete the translation.", note: "New word: {wa} means and.", peek: 1, template: "The _____ and the writer _____.", choices: ["scholar · knew", "scholar · wrote", "opener · knew"], answer: "scholar · knew", hint: "Both words before {wa} come from the {root:alm} {root}.", onCorrect: "{wordref:alima} {definiteref:alim} {waref:katib} means: the scholar and the writer knew." },
+    { id: "L2-2:phrase:malam", locked: [1, 2], prompt: "Complete the translation.", note: null, peek: 1, template: "This is a _____ _____.", choices: ["known · landmark", "known · scholar", "written · book"], answer: "known · landmark", hint: "Both words after {hatha} come from the {root:alm} {root}.", onCorrect: "{hatha} {wordref:malam} {wordref:malum} means: this is a known landmark." },
+    { id: "L2-3:phrase:mahfuz", locked: [1], prompt: "Complete the translation.", note: null, peek: 3, template: "The book is _____ in the office.", choices: ["protected", "written", "open"], answer: "protected", hint: "The word after {definiteref:kitab} uses the {root:hfz} {root}.", onCorrect: "{definiteref:kitab} {wordref:mahfuz} {fi} {definiteref:maktab} means: the book is protected in the office." },
+    { id: "L2-4:phrase:manzar", locked: [1], prompt: "Complete the translation.", note: null, peek: 2, template: "This is a _____ we know.", choices: ["view", "landmark", "office"], answer: "view", hint: "The word after {hatha} uses the {root:nzr} {root}.", onCorrect: "{hatha} {wordref:manzar} {wordref:malum} means: this is a view we know." },
+    { id: "L3-1:phrase:darasa", locked: [0, 1], prompt: "Complete the translation.", note: null, peek: 1, template: "The _____ _____ the book.", choices: ["learner · studied", "scholar · studied", "learner · wrote"], answer: "learner · studied", hint: "The first two words share the {root:drs} {root}.", onCorrect: "{wordref:darasa} {definiteref:daris} {definiteref:kitab} means: the learner studied the book." },
+    { id: "L3-2:phrase:alima_f", locked: [0], prompt: "Complete the translation.", note: "New word: {maa} means with.", peek: 2, template: "The _____ is with the writer.", choices: ["scholar", "learner", "guardian"], answer: "scholar", hint: "The first word comes from the {root:alm} {root}.", onCorrect: "{definiteref:alima_f} {maa} {definiteref:katib} means: the scholar is with the writer." },
+    { id: "L3-3:phrase:jalasa", locked: [0], prompt: "Complete the translation.", note: "{wa} is written joined to the word after it.", peek: 3, template: "The learner _____ and studied the book.", choices: ["sat", "looked", "wrote"], answer: "sat", hint: "The first word uses the {root:jls} {root}.", onCorrect: "{wordref:jalasa} {definiteref:daris} {waref:darasa} {definiteref:kitab} means: the learner sat and studied the book." },
+    { id: "L3-4:phrase:madkhal", locked: [2], prompt: "Complete the translation.", note: "In the last two words, only the second starts with {al}.", peek: 3, template: "The learner is at the library _____.", choices: ["entrance", "lounge", "office"], answer: "entrance", hint: "The word before {definiteref:maktaba} uses the {root:dkhl} {root}.", onCorrect: "{definiteref:daris} {fi} {wordref:madkhal} {definiteref:maktaba} means: the learner is at the library entrance." },
+    { id: "L3-5:phrase:makhraj", locked: [0, 3], prompt: "Complete the translation.", note: "New word: {min} means from.", peek: 3, template: "The learner _____ through the library _____.", choices: ["left · exit", "entered · entrance", "left · entrance"], answer: "left · exit", hint: "Look for the {root:khrj} {root} in the first and fourth words.", onCorrect: "{wordref:kharaja} {definiteref:daris} {min} {wordref:makhraj} {definiteref:maktaba} means: the learner left through the library exit." },
   ];
+  // Each English word a choice names, and the vetted word it stands for: a choice only names what is already taught.
+  const CHOICE_WORDS: Record<string, WordId> = {
+    writer: "katib", "writer's": "katib", book: "kitab", door: "bab", wrote: "kataba", written: "maktub", office: "maktab",
+    open: "maftuh", opened: "fataha", key: "miftah", opener: "fatih", scholar: "alim", knew: "alima", known: "malum",
+    landmark: "malam", protected: "mahfuz", guardian: "hafiz", view: "manzar", looked: "nazara", learner: "daris",
+    studied: "darasa", sat: "jalasa", lounge: "majlis", entered: "dakhala", entrance: "madkhal", left: "kharaja", exit: "makhraj",
+  };
+  const FUNCTION_WORDS = new Set(["the", "is", "he", "to", "a", "an"]);
   const compiled = LESSON_IDS.flatMap((id) => compileLesson(id).steps).filter((s) => s.kind === "story" && s.display.type === "phrase");
   assert.deepEqual(compiled.map((s) => s.id), rows.map((r) => r.id), "every phrase step in the course, in order");
   for (const row of rows) {
@@ -3910,9 +3926,13 @@ test("Phrase-check rollout: every phrase step is an active check (locked targets
     if (step.kind !== "story" || step.display.type !== "phrase") continue;
     const check = step.display.check!;
     const word = WORDS[step.display.wordId];
+    const lessonId = row.id.split(":")[0] as LessonId;
     assert.equal(step.display.wholeClip, true, `${row.id}: Hear phrase plays its own clip`);
-    assert.equal(step.title, row.prompt, `${row.id} heading`);
-    assert.equal(step.copy, row.note, `${row.id} note`);
+    // The heading, then the note under it (or the heading alone); the peek line is the card's, never the manifest's.
+    assert.equal(step.title ?? step.copy, row.prompt, `${row.id} heading`);
+    assert.equal(step.title ? step.copy : null, row.note, `${row.id} note`);
+    assert.doesNotMatch(`${step.title ?? ""} ${step.copy}`, /peek|underlined/i, `${row.id}: no peek line in the manifest`);
+    assert.equal(peekableTiles(step.display.wordId, check.lockedWords ?? []), row.peek, `${row.id} peek tiles`);
     assert.deepEqual(check.lockedWords, row.locked, `${row.id} locked words`);
     assert.equal(check.blankTemplate, row.template, `${row.id} template`);
     assert.deepEqual([...check.choices].sort(), [...row.choices].sort(), `${row.id} choices`);
@@ -3928,12 +3948,162 @@ test("Phrase-check rollout: every phrase step is an active check (locked targets
     const tokens = splitArabicTokens(word.phraseVoweled);
     for (const i of row.locked) {
       const id = phraseTokenWord(tokens[i]);
-      assert.ok(id && WORDS[id].lessonId === row.id.split(":")[0], `${row.id}: locked word ${i} (${tokens[i]}) is this lesson's word`);
+      assert.ok(id && WORDS[id].lessonId === lessonId, `${row.id}: locked word ${i} (${tokens[i]}) is this lesson's word`);
+    }
+    assert.deepEqual(phraseCheckTargets(step.display.wordId, row.locked), row.locked.map((i) => phraseTokenWord(tokens[i])), `${row.id} hidden targets`);
+    // Every content word a choice names is taught by the end of this lesson (the curriculum's own word lists).
+    const taught = taughtThrough(lessonId);
+    for (const c of row.choices) {
+      for (const w of c.toLowerCase().split(/[\s·]+/).filter((x) => x && !FUNCTION_WORDS.has(x))) {
+        const id = CHOICE_WORDS[w];
+        assert.ok(id, `${row.id}: no vetted word for "${w}" (${c})`);
+        assert.ok(taught.has(id), `${row.id}: "${w}" (${id}) is not taught yet`);
+      }
     }
     // Locked Chapter 3 glosses: a choice never names a taught word by another sense.
     for (const c of row.choices) assert.doesNotMatch(c, /\b(desk|sitting room|sitting|outside of|inner)\b/i, `${row.id}: ${c}`);
   }
+  // The peek line is shared copy, worded from the card's own count of peek tiles.
+  assert.equal(UI_COPY.read.peekHelp, "Tap underlined words for help.");
+  assert.equal(UI_COPY.read.peekHelpOne, "Tap the underlined word for help.");
+  const guided = readFileSync("src/components/lesson/GuidedSteps.tsx", "utf8");
+  assert.match(guided, /const peekHelp = peekable === 0 \? null : peekable === 1 \? UI_COPY\.read\.peekHelpOne : UI_COPY\.read\.peekHelp;/);
+  assert.match(guided, /if \(!isPeekTile\(chunk, lockedWords\)\) return tile;/, "the card and the count share one peek rule");
   // The phrase tiles' glosses and popovers read the taught sense: مَكْتَب is "office", never "desk".
   assert.equal(wordRefInfo("maktab").meaning, "office");
   assert.equal(wordRefInfo("maktab", undefined, "definite").meaning, "the office");
+});
+
+test("Phrase checks: no glossary example names a locked target before Check (مِنْ's example names مَخْرَج), and Check restores it", () => {
+  // Every vetted word an example's Arabic holds (or sits in) is declared in `contains` or `wordIds`.
+  for (const id of GLOSSARY_IDS) {
+    const ex = GLOSSARY[id].example;
+    const declared = new Set([...(ex.contains ?? []), ...(ex.wordIds ?? [])]);
+    // A token is a vetted word bare, with الـ, or joined to its وَ (وَالكَاتِب).
+    const tokenWord = (t: string) => phraseTokenWord(t) ?? WORD_IDS.find((w) => joinedWaForm(w) === t) ?? null;
+    const found = [...ex.arabic, ex.inWord ?? ""].flatMap((a) => splitArabicTokens(a)).map(tokenWord).filter((w): w is WordId => w !== null);
+    for (const w of found) assert.ok(declared.has(w), `${id}: its example holds ${w} but does not declare it`);
+    for (const w of ex.contains ?? []) assert.ok(found.includes(w), `${id}: declares ${w}, which its example does not hold`);
+  }
+  assert.deepEqual(GLOSSARY.min.example.contains, ["makhraj"]);
+  // L3-5 Step 9: the two locked words are hidden before Check, so مِنْ's card (the note's {min} and the tile) drops its example.
+  const step = compileLesson("L3-5").steps.find((s) => s.id === "L3-5:phrase:makhraj")!;
+  assert.ok(step.kind === "story" && step.display.type === "phrase" && step.display.check);
+  if (step.kind !== "story" || step.display.type !== "phrase" || !step.display.check) return;
+  const targets = new Set(phraseCheckTargets("makhraj", step.display.check.lockedWords));
+  assert.deepEqual([...targets], ["kharaja", "makhraj"]);
+  assert.ok(GLOSSARY.min.example.contains?.some((w) => targets.has(w)), "the example would spoil the check");
+  // Across the course: every glossary card a phrase check can open before Check (its heading, note and glue tiles).
+  for (const s of LESSON_IDS.flatMap((id) => compileLesson(id).steps)) {
+    if (s.kind !== "story" || s.display.type !== "phrase" || !s.display.check) continue;
+    const hidden = new Set(phraseCheckTargets(s.display.wordId, s.display.check.lockedWords));
+    const terms = new Set([...glossaryTerms(`${s.title ?? ""} ${s.copy}`).map((t) => t.termId), ...phraseChunks(phraseWords(WORDS[s.display.wordId].phraseVoweled)).map((c) => chunkLookup(c).term).filter((t): t is GlossaryId => t !== null)]);
+    for (const term of terms) {
+      const ex = GLOSSARY[term].example;
+      const leaks = [...(ex.contains ?? []), ...(ex.wordIds ?? [])].filter((w) => hidden.has(w));
+      if (leaks.length) assert.ok((ex.contains ?? []).some((w) => hidden.has(w)) || (ex.wordIds ?? []).some((w) => hidden.has(w)), `${s.id}: {${term}} is blocked`);
+    }
+  }
+  // The card drops the whole example (Arabic, caption, example clip) for a hidden contained word; the definition,
+  // symbol and the term's own clip stay. The check's scope adds its targets only until Check.
+  const card = readFileSync("src/components/ui/GlossaryTerm.tsx", "utf8");
+  assert.match(card, /const blocked = \(entry\.example\.contains \?\? \[\]\)\.some\(\(id\) => hidden\?\.has\(id\)\);/);
+  assert.match(card, /const example: GlossaryExample = blocked\s*\? \{ arabic: \[\] \}/);
+  assert.match(card, /const exampleClip = audioKey && !ownClip && !\(spoils && example\.arabic\.length === 0\) \? audioKey : null;/);
+  assert.match(card, /\{ownClip \? speaker\(ownClip\) : null\}/, "the term's own clip stays");
+  const guided = readFileSync("src/components/lesson/GuidedSteps.tsx", "utf8");
+  assert.match(guided, /const targets = phraseCheckTargets\(display\.wordId, check\.lockedWords\);/);
+  assert.match(guided, /<CopyScopeProvider value=\{ex\.checked \? scope : preCheckScope\}>/);
+  const check = guided.slice(guided.indexOf("function PhraseCheck("), guided.indexOf("function BlankTemplate("));
+  assert.ok(check.indexOf("<CopyScopeProvider") < check.indexOf("<ExercisePrompt"), "the scope covers the heading and the note");
+  assert.ok(check.indexOf("<PhrasePlate") < check.indexOf("</CopyScopeProvider>"), "…and the tiles");
+});
+
+test("Completion recap: taught words only (no retired مِنْظَار), locked teaching glosses as tile text and name, balanced rows", () => {
+  // Families are cut from the curriculum's own word lists, so a lexicon word no lesson teaches never shows.
+  assert.deepEqual(familySoFar("nzr", "L2-4").map((w) => w.id), ["nazara", "nazir", "manzar"]);
+  const l2p = recapRoots("L2-P").flatMap((r) => familySoFar(r, "L2-P").map((w) => w.id));
+  assert.equal(l2p.length, 10, `L2-P: ${l2p.join()}`);
+  assert.ok(!l2p.includes("minzar"));
+  for (const id of LESSON_IDS) {
+    const taught = taughtThrough(id);
+    for (const rootId of recapRoots(id)) {
+      const words = familySoFar(rootId, id);
+      assert.ok(!words.some((w) => w.id === "minzar"), `${id}: no مِنْظَار`);
+      for (const w of words) assert.ok(taught.has(w.id), `${id}: ${w.id} is taught`);
+      // Nothing taught disappears: every taught word of the root is there.
+      assert.deepEqual(words.map((w) => w.id), wordsOfRoot(rootId).filter((w) => taught.has(w.id)).map((w) => w.id), `${id}/${rootId}`);
+    }
+  }
+  // Locked standalone teaching glosses: the tile's visible gloss, and its accessible name is built from the same line.
+  const locked: Partial<Record<WordId, string>> = { jalis: "Seated", dakhil: "Inside", kharij: "Outside", maktab: "An office", majlis: "A lounge", madkhal: "An entrance", makhraj: "An exit", nazir: "An observer" };
+  for (const [id, gloss] of Object.entries(locked) as [WordId, string][]) assert.equal(copyText(wordGloss(WORDS[id])), gloss, id);
+  assert.equal(teachingGloss("maktab"), "Office");
+  assert.equal(teachingGloss("makhraj"), "An exit");
+  assert.equal(teachingGloss("nazir"), "An observer");
+  // Popovers: مَخْرَج is "an exit"; a bare نَاظِر "an observer", النَّاظِر "the observer"; المَكْتَب "the office".
+  assert.equal(wordRefInfo("makhraj").meaning, "an exit");
+  assert.equal(wordRefInfo("makhraj", undefined, "definite").meaning, "an exit", "no vetted definite مَخْرَج: the bare popover");
+  assert.equal(wordRefInfo("nazir").meaning, "an observer");
+  assert.equal(wordRefInfo("nazir", undefined, "definite").meaning, "the observer");
+  const recap = readFileSync("src/components/mastery/FamilyRecap.tsx", "utf8");
+  assert.match(recap, /aria-label=\{uiText\(UI_COPY\.common\.hearQuoted, \{ what: copyText\(wordGloss\(w\)\) \}\)\}/);
+  assert.match(recap, /<CopyText line=\{wordGloss\(w\)\} \/>/);
+  assert.match(recap, /onClick=\{\(\) => void play\(w\.id, \[wordAudioKey\(w\.id\)\]\)\}/, "a tile plays its own bare clip (نَاظِر plays nazir)");
+  assert.doesNotMatch(recap, /stationHear|wordSlotLabel|w\.english/, "no role or lexicon meaning in a tile's name");
+  // Rows: as few as possible, longest first, never more than one tile apart; centered; one tile width per card.
+  assert.deepEqual(recapRows(3, 3), [3]);
+  assert.deepEqual(recapRows(4, 3), [2, 2]);
+  assert.deepEqual(recapRows(4, 4), [4]);
+  assert.deepEqual(recapRows(5, 3), [3, 2]);
+  assert.deepEqual(recapRows(5, 4), [3, 2]);
+  assert.deepEqual(recapRows(7, 3), [3, 2, 2]);
+  assert.deepEqual(recapRows(7, 4), [4, 3]);
+  assert.deepEqual(recapRows(1, 3), [1]);
+  assert.deepEqual(recapCols([3]), { base: 3, sm: 3 });
+  assert.deepEqual(recapCols([2, 1]), { base: 2, sm: 3 }, "a short card never stretches its tiles");
+  assert.deepEqual(recapCols([7, 4, 5]), { base: 3, sm: 4 });
+  assert.match(recap, /className=\{cn\("h-0 basis-full", !desktop\.has\(end\) && "sm:hidden", !phone\.has\(end\) && "hidden sm:block"\)\}/);
+  assert.doesNotMatch(recap, /RoleKey/, "no Root / Pattern legend on the card");
+});
+
+test("Capstones: a story check's why names what to notice, never the sentence's full English (that waits for the victory read)", () => {
+  const why: Record<string, string> = {
+    "L1-P:0": "{definiteref:katib} follows {wordref:fataha} and tells you who opened the door.",
+    "L1-P:3": "{definiteref:maktub} describes the book just before it, {definiteref:kitab}.",
+    "L2-P:0": "{definiteref:malam} tells you where the observer is.",
+    "L2-P:2": "{definiteref:nazir} {waref:katib} names the two people who opened the book.",
+    "L3-P:0": "{definiteref:maktaba} tells you which place the learner entered.",
+    "L3-P:1": "The first word, {definiteref:alima_f}, identifies the scholar.",
+    "L3-P:2": "{waref:darasa} tells you what the learner did after sitting down.",
+    "L3-P:3": "{maa} {definiteref:alima_f} tells you who went with the learner.",
+  };
+  const seen: string[] = [];
+  for (const id of ["L1-P", "L2-P", "L3-P"] as const) {
+    const english = STORIES[id]!.sentences.map((x) => x.english.replace(/\.$/, "").toLowerCase());
+    for (const spec of LESSON_MANIFESTS[id].steps) {
+      if (spec.kind !== "sentence_read" || !spec.check) continue;
+      const key = `${id}:${spec.sentence}`;
+      seen.push(key);
+      assert.equal(spec.check.onCorrect, why[key], key);
+      assert.ok(!copyText(spec.check.onCorrect!).toLowerCase().includes(english[spec.sentence]), `${key}: no full translation`);
+    }
+    // The victory read still has every sentence's English (Show English), the Root lens and the whole story.
+    const victory = LESSON_MANIFESTS[id].steps.find((s) => s.kind === "story_read");
+    assert.ok(victory?.kind === "story_read" && victory.fullPassage && victory.rootLens, `${id} victory read`);
+    assert.ok(STORIES[id]!.sentences.every((x) => x.english.length > 0));
+  }
+  assert.deepEqual(seen.sort(), Object.keys(why).sort());
+  // L1-P's checks: the approved choices, the right one first in the manifest.
+  const l1 = LESSON_MANIFESTS["L1-P"].steps.filter((s) => s.kind === "sentence_read" && s.check);
+  assert.deepEqual(l1.map((s) => (s.kind === "sentence_read" ? s.check?.choices : null)), [["The writer", "The opener"], ["The written book", "The open book", "The writer's book"]]);
+  const l3s3 = LESSON_MANIFESTS["L3-P"].steps.find((s) => s.kind === "sentence_read" && s.sentence === 3);
+  assert.equal(l3s3?.kind === "sentence_read" ? l3s3.check?.hint : "", "Turn on the Root lens and tap the word after {maa}.");
+  // The feedback sheet anchors on a story beat's check (its question and every choice clear the sheet), and reruns
+  // when the stage resizes (the Root lens after an answer).
+  const runner = readFileSync("src/components/lesson/LessonRunner.tsx", "utf8");
+  assert.match(runner, /const story = stepEl\.querySelector\("\[data-qa=story-question\]"\);/);
+  assert.match(runner, /const anchor = story \?\? stepEl;/);
+  assert.match(runner, /const question = story \?\? stepEl\.querySelector\("\[data-qa=exercise-prompt\], h2, h1"\) \?\? stepEl;/, "other steps keep their question anchor");
+  assert.match(runner, /observer\.observe\(stage\);/);
 });

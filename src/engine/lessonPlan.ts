@@ -14,7 +14,7 @@
 import { fillTemplate, glossInline, tok, type CopyLine } from "@/data/copy";
 import { LETTERS, letterByGlyph, type LetterId } from "@/data/entities/letters";
 import { isGlossaryId } from "@/data/entities/glossary";
-import { PATTERN_ENTITIES } from "@/data/entities/patterns";
+import { PATTERN_ENTITIES, phraseTokenWord } from "@/data/entities/patterns";
 import { ROOT_ENTITIES } from "@/data/entities/roots";
 import { MARK_DISPLAY, SUKUN_DISPLAY, VOWEL_PAIRS, vowelPairConcepts, type ShortMarkId, type VowelPairId } from "@/data/entities/vowels";
 import { definiteForm, lexId, type LexRef } from "@/data/entities/lexicon";
@@ -216,6 +216,15 @@ export function blankTemplateParts(template: string): string[] {
 export interface PhraseCheck extends StoryCheck {
   lockedWords?: readonly number[];
   blankTemplate?: CopyLine;
+}
+
+/**
+ * The vetted words a phrase check tests: its locked token indices read from the word's 1★ phrase (`الدَّارِس` →
+ * `daris`). Until Check no popover may show them (spoiler rule), glossary examples included.
+ */
+export function phraseCheckTargets(wordId: WordId, lockedWords: readonly number[] | undefined): WordId[] {
+  const tokens = splitArabicTokens(WORDS[wordId].phraseVoweled);
+  return [...new Set((lockedWords ?? []).map((i) => phraseTokenWord(tokens[i] ?? "")).filter((id): id is WordId => id !== null))];
 }
 
 /**
@@ -1313,9 +1322,10 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
         kind: "story",
         id,
         eyebrow: T.phrase_read.eyebrow,
-        // A `prompt` is the card's heading; the `note` then sits under it as a short supporting line.
-        ...(spec.prompt ? { title: spec.prompt } : {}),
-        copy: spec.note ?? P.phrase_read,
+        // A `prompt` is the card's heading; the `note` then sits under it as a short supporting line. A phrase check
+        // with a heading and no note has the heading alone (its peek line comes from the card, not the manifest).
+        ...(spec.prompt && (spec.note || !check) ? { title: spec.prompt } : {}),
+        copy: spec.note ?? (check && spec.prompt ? spec.prompt : P.phrase_read),
         display: { type: "phrase", wordId: spec.wordId, ...(spec.wholeClip ? { wholeClip: true as const } : {}), ...(check ? { check } : {}) },
         teaches,
         requires: phraseNeeds(spec.wordId).filter((x) => !teaches.includes(x)),

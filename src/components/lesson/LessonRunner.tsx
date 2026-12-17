@@ -186,9 +186,14 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
   // a spacer adds room under the step and the page scrolls just enough to show it; the Arabic never jumps. The
   // scroll stops before the step's question (its first heading) would slide under the sticky header: on a phone a
   // tall step keeps its question readable and lets the sheet cover the bottom of the step instead.
+  // A story beat's check (`story-question`, under a sentence with earlier lines dimmed above it) is the anchor
+  // instead: the question and every choice scroll clear of the sheet with breathing room, and the earlier story
+  // context may scroll up under the header. The pass reruns when the stage resizes (the Root lens opening or closing
+  // after an answer), and only ever scrolls to one absolute target, so two passes never stack.
   useEffect(() => {
     if (!feedbackSlot) return;
-    const observer = new ResizeObserver(() => {
+    let frame = 0;
+    const realign = () => {
       const room = spacer.current;
       if (!room) return;
       const height = feedbackSlot.offsetHeight;
@@ -198,22 +203,33 @@ function LessonSession({ lessonId, devPreview, onReplay }: { lessonId: LessonId;
       }
       const stepEl = document.querySelector("[data-step-index]");
       if (!stepEl) return;
-      const overlap = () => stepEl.getBoundingClientRect().bottom - feedbackSlot.getBoundingClientRect().top + 16;
+      const story = stepEl.querySelector("[data-qa=story-question]");
+      const anchor = story ?? stepEl;
+      const clearance = 16;
+      const overlap = () => anchor.getBoundingClientRect().bottom - feedbackSlot.getBoundingClientRect().top + clearance;
       if (overlap() <= 0) return;
-      room.style.height = `${height}px`;
-      requestAnimationFrame(() => {
+      // Room under the step for the scroll: the sheet's measured height (and the clearance, for a story check).
+      room.style.height = `${story ? height + clearance : height}px`;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
         // Absolute targets (page offsets), so a second pass while a smooth scroll still runs never adds to the first.
         const y = window.scrollY;
         const headerBottom = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
-        const question = stepEl.querySelector("[data-qa=exercise-prompt], h2, h1") ?? stepEl;
+        const question = story ?? stepEl.querySelector("[data-qa=exercise-prompt], h2, h1") ?? stepEl;
         const need = y + overlap();
-        const cap = y + question.getBoundingClientRect().top - headerBottom - 8;
+        const cap = y + question.getBoundingClientRect().top - headerBottom - (story ? 12 : 8);
         const target = Math.min(need, cap);
         if (target > y + 1) window.scrollTo({ top: target, behavior: "smooth" });
       });
-    });
+    };
+    const observer = new ResizeObserver(realign);
     observer.observe(feedbackSlot);
-    return () => observer.disconnect();
+    const stage = document.querySelector("[data-qa=lesson-stage]");
+    if (stage) observer.observe(stage);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, [feedbackSlot]);
 
   // Popovers that list words see what was taught before this step, never the step's own drill words.

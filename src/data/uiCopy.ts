@@ -255,6 +255,9 @@ export const UI_COPY = {
     hearPhrase: "Hear phrase",
     /** A phrase check's peek tile (an older word, before Check): a tap plays it and opens its meaning. */
     peekWordN: "Hear word {{n}} and see what it means",
+    /** A phrase check's line under its note, from the number of peek tiles on the card (before Check). */
+    peekHelp: "Tap underlined words for help.",
+    peekHelpOne: "Tap the underlined word for help.",
     /** An empty blank in a fill-in-the-blank line, read by a screen reader. */
     blank: "Blank",
     hearSentence: "Hear the sentence",

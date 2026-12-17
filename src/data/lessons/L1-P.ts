@@ -37,7 +37,7 @@ export const L1_P: LessonManifest = {
       choices: ["A person who does the action", "A tool used for the action", "A place where it happens"],
       prompt: "Both words share the same {pattern}. What do they both describe?",
       hint: "Look at the whole {pattern} both words share: an {alif} after the first {root} letter and a {kasra} under the second. You met it in Lesson 2.",
-      onCorrect: "Right—{wordref:katib} and {wordref:fatih} share one {pattern}: an {alif} after the first {root} letter and a {kasra} under the second. It names the person who does the action: a writer and an opener.",
+      onCorrect: "{wordref:katib} and {wordref:fatih} both name the person who does the action.",
     },
     // 4. Sight word هٰذَا: a tap-to-hear card, then a 2-tile check (هٰذَا or فِي).
     {
@@ -63,9 +63,9 @@ export const L1_P: LessonManifest = {
       note: "Read this first sentence from right to left. Remember {al} means 'the'. Tap any word to hear it, or toggle the Root lens if you want a nudge.",
       check: {
         prompt: "Who did the opening in this first sentence?",
-        choices: ["The writer", "The opener", "The door"],
+        choices: ["The writer", "The opener"],
         hint: "Turn on the Root lens and tap the word right after {wordref:fataha} to see its {root}.",
-        onCorrect: "Spot on—this sentence starts with the action, {wordref:fataha}, followed by who did it: {definiteref:katib}.",
+        onCorrect: "{definiteref:katib} follows {wordref:fataha} and tells you who opened the door.",
       },
     },
     // 7–8. Story Beat 3: the scene unfolds (هٰذَا البَاب مَفْتُوح, then الكَاتِب فِي المَكْتَب), pure reading, no question.
@@ -86,9 +86,9 @@ export const L1_P: LessonManifest = {
       note: "Read the last line from right to left to see how the scene ends. Tap any word to hear it, or toggle the Root lens if you want a nudge.",
       check: {
         prompt: "Look closely at the first two words—what is in the office?",
-        choices: ["The written book", "The open key", "The writer's door"],
+        choices: ["The written book", "The open book", "The writer's book"],
         hint: "Turn on the Root lens and tap the first two words to see the {root} they share.",
-        onCorrect: "Exactly—in Arabic, describing words like {definiteref:maktub} come right after the noun they describe.",
+        onCorrect: "{definiteref:maktub} describes the book just before it, {definiteref:kitab}.",
       },
     },
     // 10. Story Beat 5: the victory read. Every sentence, "Hear the whole story", the Root lens and Show / Hide English (both off at first).

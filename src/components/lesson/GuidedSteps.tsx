@@ -4,13 +4,13 @@ import { UI_COPY, uiText } from "@/data/uiCopy";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ArabicRoles, ArabicSegments, ArabicText, CeramicButton, ceramicButtonClass, CustomGlyph, ROLE_TONE, SurfacePlate, WordTile } from "@/components/ceramic";
 import { ARTICLE_AUDIO_KEY, definiteAudioKey, glueAudioKey, phraseAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
-import { definiteForm, joinedWaForm } from "@/data/entities/lexicon";
+import { definiteForm } from "@/data/entities/lexicon";
 import { wordRefInfo } from "@/data/entities/wordRef";
 import { PATTERN_ENTITIES, familyPatternRows, type FamilyRowKey } from "@/data/entities/patterns";
 import { letterByGlyph } from "@/data/entities/letters";
 import { LESSONS, LESSONS_BY_ID, lessonLabel } from "@/data/mvpCurriculum";
-import { DEFINITE_PREFIX, GLUE_IDS, GLUE_WORDS, ROOTS, WORDS, WORD_IDS, glueGloss } from "@/data/mvpLexicon";
-import { isGlossaryId, letterGlossaryIds } from "@/data/entities/glossary";
+import { DEFINITE_PREFIX, GLUE_WORDS, ROOTS, WORDS, glueGloss } from "@/data/mvpLexicon";
+import { letterGlossaryIds } from "@/data/entities/glossary";
 import { GlossaryTerm } from "@/components/ui/GlossaryTerm";
 import { CopyScopeProvider, useCopyScope } from "@/components/ui/CopyScope";
 import { WordRef, type PopoverTile } from "@/components/ui/WordRef";
@@ -19,12 +19,13 @@ import { LESSON_UI } from "@/data/promptTemplates";
 import type { GlueId, PatternId, RootId, WordId } from "@/data/types";
 import { copyText, resolveCopy, type CopyLine } from "@/data/copy";
 import { wordLetterRoles } from "@/data/entities/patterns";
-import { contextualCluster, letterClusters, letterForms, splitDefiniteArticle, stripPunctuation } from "@/engine/arabicUtils";
+import { contextualCluster, letterClusters, letterForms } from "@/engine/arabicUtils";
 import type { FamilyStack } from "@/data/lessons";
-import { BLANK_FILL_SEP, blankFills, blankTemplateParts, passageSentences, type LessonStep, type LookAlikePair, type PhraseCheck as PhraseCheckData, type StoryDisplay } from "@/engine/lessonPlan";
+import { BLANK_FILL_SEP, blankFills, blankTemplateParts, passageSentences, phraseCheckTargets, type LessonStep, type LookAlikePair, type PhraseCheck as PhraseCheckData, type StoryDisplay } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
 import { chunkLineGroups, chunkPlayback, phraseChunks, phraseWords } from "@/lib/phrasePlayback";
+import { chunkLookup, isPeekTile, peekableTiles } from "@/lib/phraseLookup";
 import { cn } from "@/lib/cn";
 import { CopyText, guidedFeedback, guidedHeadline, promptTitle } from "./CopyText";
 import { ExerciseFooter, ExercisePrompt, FeedbackLines, ListenButton, OptionButton, OptionGrid, TextTileOption, WordOption } from "./exercises/ExerciseParts";
@@ -452,11 +453,28 @@ function phraseLookupLabel(wordId: WordId, form: "bare" | "definite" | "wa"): st
 function PhraseCheck({ step, display, check, onContinue }: { step: Step<"story">; display: Extract<StoryDisplay, { type: "phrase" }>; check: PhraseCheckData; onContinue: () => void }) {
   const ex = useChoiceExercise({ optionCount: check.choices.length, correctIndex: check.correctIndex, onComplete: () => onContinue() });
   const shown = ex.checked ? check.correctIndex : ex.selected;
+  // Until Check, the tested words join the step's hidden set (spoiler rule): no popover on the card, the heading or
+  // the note shows them, a glossary example that contains one included (مِنْ's example names مَخْرَج). After
+  // either Check the scope is the runner's again, so every popover is whole.
+  const scope = useCopyScope();
+  const targets = phraseCheckTargets(display.wordId, check.lockedWords);
+  const preCheckScope = { ...scope, hidden: new Set([...(scope.hidden ?? []), ...targets]) };
+  // The peek line names the tiles that open a popover, counted from the card's own tiles.
+  const peekable = check.lockedWords ? peekableTiles(display.wordId, check.lockedWords) : 0;
+  const peekHelp = peekable === 0 ? null : peekable === 1 ? UI_COPY.read.peekHelpOne : UI_COPY.read.peekHelp;
+  const note = step.title ? step.copy : null;
   return (
-    // A phone keeps a tighter rhythm (and 14px choices, one line each), so after Check the feedback sheet clears the last choice.
+    <CopyScopeProvider value={ex.checked ? scope : preCheckScope}>
+    {/* A phone keeps a tighter rhythm (and 14px choices, one line each), so after Check the feedback sheet clears the last choice. */}
     <div className="flex flex-col gap-3 lg:gap-5" data-qa="phrase-check" data-checked={ex.checked ? "1" : undefined}>
       <ExercisePrompt eyebrow={step.eyebrow} title={<CopyText line={step.title ?? step.copy} />}>
-        {step.title ? <CopyText line={step.copy} className="block leading-snug text-balance" /> : null}
+        {note || peekHelp ? (
+          <span className="block leading-snug text-balance">
+            {note ? <CopyText line={note} /> : null}
+            {note && peekHelp ? " " : null}
+            {peekHelp ? <span data-qa="peek-help">{peekHelp}</span> : null}
+          </span>
+        ) : null}
       </ExercisePrompt>
       <PhrasePlate wordId={display.wordId} wholeClip={display.wholeClip} glosses={ex.checked} englishToggle={false} lockedWords={ex.checked ? undefined : check.lockedWords} />
       {check.blankTemplate ? <BlankTemplate template={check.blankTemplate} fills={shown === null ? null : blankFills(check.choices[shown])} /> : null}
@@ -488,6 +506,7 @@ function PhraseCheck({ step, display, check, onContinue }: { step: Step<"story">
       </div>
       <ExerciseFooter ex={ex} headline={guidedHeadline(check.copy, ex.correct)} feedback={guidedFeedback(check.copy, ex.correct)} />
     </div>
+    </CopyScopeProvider>
   );
 }
 
@@ -548,23 +567,7 @@ function PhrasePlate({ wordId, wholeClip, glosses = true, englishToggle = true, 
           {group.map((c) => {
             const chunk = chunks[c];
             const on = active !== null && chunk.words.some((w) => w.index === active);
-            const playable = chunk.key ? [{ key: chunk.key }] : chunk.words.filter((w) => w.key);
-            // A glue word with a glossary entry (هٰذَا) gets a lookup under its tile; the tile itself still plays it. A vetted
-            // variant with its own entry (مِنَ, `mina`) opens that entry: its own text, name and clip.
-            const glue = GLUE_IDS.find((g) => GLUE_WORDS[g].text === chunk.text || GLUE_WORDS[g].variants?.includes(chunk.text));
-            const variantClip = glue ? GLUE_WORDS[glue].variantClips?.[GLUE_WORDS[glue].variants?.indexOf(chunk.text) ?? -1] : undefined;
-            const term = variantClip && isGlossaryId(variantClip) ? variantClip : glue && isGlossaryId(glue) ? glue : null;
-            // A vetted word (bare or with الـ) gets a word lookup under its tile (meaning, letters, clip). A sun letter's
-            // added shadda (الدَّارِس) is not part of the word, and a definite token's lookup keeps its الـ: its own
-            // clip, transliteration and meaning (the learner, the book).
-            const { article, stem } = splitDefiniteArticle(stripPunctuation(chunk.text));
-            const bareStem = stem.replace(/\u0651/gu, "");
-            const single = !term && chunk.words.length === 1 ? WORD_IDS.find((id) => WORDS[id].voweled.replace(/\u0651/gu, "") === bareStem) : undefined;
-            // A word joined to its وَ (وَدَرَسَ) gets the joined form's lookup: its own clip, wa-darasa, "and he studied".
-            const joinedText = stripPunctuation(chunk.text);
-            const waLookup = !term && !single && chunk.words.length === 2 && chunk.words[0].token === GLUE_WORDS.wa.text ? WORD_IDS.find((id) => joinedWaForm(id) === joinedText) : undefined;
-            const lookup = single ?? waLookup;
-            const form = waLookup ? "wa" : lookup && article && definiteForm(lookup) === stripPunctuation(chunk.text) && definiteAudioKey(lookup) ? "definite" : "bare";
+            const { playable, glue, term, lookup, form } = chunkLookup(chunk);
             const play = () => (playable.length === 1 ? runs.playWord(playable[0].key!) : runs.playAll(0, chunk.words));
             const tileClass = cn("px-2 min-[420px]:px-2.5 lg:px-3", on && PLAYING);
             const tile = (
@@ -587,8 +590,7 @@ function PhrasePlate({ wordId, wholeClip, glosses = true, englishToggle = true, 
             // A phrase check before Check: no meaning under any tile. A tested (locked) word, or every word when the
             // check names none, is the tile alone (it still plays); an older word is a peek tile (plays + popover).
             if (!glosses) {
-              const peek = lockedWords !== undefined && playable.length > 0 && (lookup || term) && !chunk.words.some((w) => lockedWords.includes(w.index));
-              if (!peek) return tile;
+              if (!isPeekTile(chunk, lockedWords)) return tile;
               const peekTile: PopoverTile = {
                 content: <ArabicText className={cn("text-[26px] text-ink lg:text-[32px]", PEEK_CUE)}>{chunk.text}</ArabicText>,
                 className: ceramicButtonClass({ variant: "neutral", size: "md", className: cn("cursor-pointer", tileClass) }),

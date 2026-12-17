@@ -8,6 +8,7 @@ import { LESSON_MANIFESTS } from "@/data/lessons";
 import { LESSONS, LESSONS_BY_ID, rootHomeWords } from "@/data/mvpCurriculum";
 import { ROOT_IDS, wordsOfRoot } from "@/data/mvpLexicon";
 import { CODEX_UI } from "@/data/promptTemplates";
+import { teachingGloss } from "@/data/entities/wordRef";
 import type { CopyLine } from "@/data/copy";
 import type { LessonId, PatternId, RootId, WordEntity, WordId } from "@/data/types";
 
@@ -28,7 +29,8 @@ function stacks(): Stacks {
       } else {
         for (const [rootId, line] of Object.entries(subtitle) as [RootId, CopyLine][]) out.subtitles[rootId] ??= line;
       }
-      for (const [wordId, row] of Object.entries(rows) as [WordId, { gloss: CopyLine }][]) out.glosses[wordId] ??= row.gloss;
+      // A definite row's gloss names its الـ form (`The observer`), not the bare word a recap or the Codex shows.
+      for (const [wordId, row] of Object.entries(rows) as [WordId, { gloss: CopyLine; definite?: boolean }][]) if (!row.definite) out.glosses[wordId] ??= row.gloss;
     }
   }
   cache = out;
@@ -40,9 +42,12 @@ export function rootSubtitle(rootId: RootId): CopyLine | null {
   return stacks().subtitles[rootId] ?? null;
 }
 
-/** A word's owner-written family gloss (`A writer`), falling back to its lexicon meaning. */
+/**
+ * A word's standalone gloss: its owner-written family gloss (`A writer`), falling back to its teaching gloss (`An
+ * observer` for a bare نَاظِر, never the lexicon's game meaning or a `Desk / Office` alternative).
+ */
 export function wordGloss(word: WordEntity): CopyLine {
-  return stacks().glosses[word.id] ?? word.english.split(" / ")[0];
+  return stacks().glosses[word.id] ?? teachingGloss(word.id);
 }
 
 /**

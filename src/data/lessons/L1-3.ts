@@ -109,11 +109,10 @@ export const L1_3: LessonManifest = {
       wholeClip: true,
       lockedWordIndices: [1],
       prompt: "What does this phrase mean?",
-      note: "This phrase has no Arabic word for is. Tap older words to peek.",
       choices: ["The door is open", "He opened the door", "The key to the door"],
       answer: "The door is open",
       hint: "The second word uses the {root:fth} {root} in the same {pattern} as {wordref:maktub}.",
-      onCorrect: "{definiteref:bab} {wordref:maftuh} means: the door is open.",
+      onCorrect: "{definiteref:bab} {wordref:maftuh} means “the door is open” even though Arabic leaves out “is” here.",
     },
     // 12. Cross-root wrap-up: ك-ت-ب next to ف-ت-ح, the same patterns in matching rows.
     {

@@ -130,7 +130,7 @@ export const L3_3: LessonManifest = {
       wholeClip: true,
       lockedWordIndices: [0],
       prompt: "Complete the translation.",
-      note: "{wa} is written joined to the word after it. Tap older words to peek.",
+      note: "{wa} is written joined to the word after it.",
       blankTemplate: "The learner _____ and studied the book.",
       choices: ["sat", "looked", "wrote"],
       answer: "sat",

@@ -140,7 +140,7 @@ export const L3_2: LessonManifest = {
       wholeClip: true,
       lockedWordIndices: [0],
       prompt: "Complete the translation.",
-      note: "New word: {maa} means with. Tap older words to peek.",
+      note: "New word: {maa} means with.",
       blankTemplate: "The _____ is with the writer.",
       choices: ["scholar", "learner", "guardian"],
       answer: "scholar",
