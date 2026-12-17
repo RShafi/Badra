@@ -253,6 +253,10 @@ export const UI_COPY = {
     wordsInPhrase: "Words in this phrase",
     wordsInSentence: "Words in this sentence",
     hearPhrase: "Hear phrase",
+    /** A phrase check's peek tile (an older word, before Check): a tap plays it and opens its meaning. */
+    peekWordN: "Hear word {{n}} and see what it means",
+    /** An empty blank in a fill-in-the-blank line, read by a screen reader. */
+    blank: "Blank",
     hearSentence: "Hear the sentence",
     hearSentenceN: "Hear sentence {{n}}",
     story: "Story",

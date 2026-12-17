@@ -174,7 +174,7 @@ export type StoryDisplay =
   | { type: "words"; wordIds: readonly WordId[]; hideGloss?: readonly WordId[]; mystery?: true }
   | { type: "root"; rootId: RootId }
   /** `check`: an active comprehension check under the phrase (no English before Check; see `phrase_read`). */
-  | { type: "phrase"; wordId: WordId; wholeClip?: true; check?: StoryCheck }
+  | { type: "phrase"; wordId: WordId; wholeClip?: true; check?: PhraseCheck }
   | { type: "pattern"; pattern: PatternId; wordIds: readonly WordId[]; rootId: RootId | null; compare?: true; compareGloss?: Partial<Record<WordId, string>> }
   /** Word families side by side: one column per root, words in matching rows (tap to hear); `extras` below. */
   /** `stack`: one root as a top anchor and one full-width row per word (`FamilyStack`), instead of the grid. */
@@ -192,6 +192,30 @@ export interface StoryCheck {
   choices: readonly CopyLine[];
   correctIndex: number;
   copy: StepCopy;
+}
+
+/** A blank in a fill-in-the-blank template (`_____`), and the separator between a choice's fills (`left · exit`). */
+export const BLANK_RE = /_{3,}/g;
+export const BLANK_FILL_SEP = " · ";
+
+/** A choice's fills for a blank template, in order (`left · exit` → `left`, `exit`). */
+export function blankFills(choice: string): string[] {
+  return choice.split(BLANK_FILL_SEP);
+}
+
+/** A template split around its blanks: `parts.length` is always one more than the number of blanks. */
+export function blankTemplateParts(template: string): string[] {
+  return template.split(BLANK_RE);
+}
+
+/**
+ * A phrase card's active check (`phrase_read` with `choices`). `lockedWords`: the phrase word indices the check
+ * tests; before Check they only play, every other tile is a peek tile (it plays and opens its popover). Absent,
+ * every tile only plays. `blankTemplate`: an English sentence with blanks the choices fill.
+ */
+export interface PhraseCheck extends StoryCheck {
+  lockedWords?: readonly number[];
+  blankTemplate?: CopyLine;
 }
 
 /**
@@ -1263,15 +1287,28 @@ function compileSpec(spec: StepSpec, c: CompileContext): void {
       const teaches = [...(spec.introduces?.glue ?? []).map((g) => `glue:${g}`), ...(spec.introduces?.article ? ["article"] : [])];
       const id = `${seed}:phrase:${spec.wordId}`;
       // Opt-in comprehension check: English choices, the answer among them, and both feedback lines.
-      let check: StoryCheck | undefined;
+      let check: PhraseCheck | undefined;
       if (spec.choices) {
         const answer = need(spec.answer, "phrase_read: choices need an answer");
         need(spec.choices.length >= 2 && new Set(spec.choices).size === spec.choices.length && spec.choices.includes(answer) ? true : null, "phrase_read: choices must be distinct and include the answer");
         const wrongHint = need(spec.hint, "phrase_read: a phrase check needs a hint");
         const onCorrect = need(spec.onCorrect, "phrase_read: a phrase check needs an onCorrect line");
         const choices = fixed ? [...spec.choices] : seededShuffle(spec.choices, `${id}:check:choices`);
-        check = { choices, correctIndex: choices.indexOf(answer), copy: { wrongHint, onCorrect } };
-      } else need(spec.answer === undefined ? true : null, "phrase_read: an answer needs choices");
+        // Locked words: real, distinct phrase word indices (the words the check tests).
+        const locked = spec.lockedWordIndices;
+        if (locked) {
+          const count = splitArabicTokens(WORDS[spec.wordId].phraseVoweled).length;
+          need(locked.length > 0 && new Set(locked).size === locked.length && locked.every((i) => Number.isInteger(i) && i >= 0 && i < count) ? true : null, "phrase_read: lockedWordIndices must be distinct phrase word indices");
+        }
+        // A blank template: at least one blank, and every choice fills each blank once.
+        const template = spec.blankTemplate;
+        if (template) {
+          const blanks = blankTemplateParts(template).length - 1;
+          need(blanks > 0 ? true : null, "phrase_read: a blankTemplate needs a _____ blank");
+          need(spec.choices.every((c) => blankFills(c).length === blanks && blankFills(c).every((f) => f.trim() === f && f.length > 0)) ? true : null, "phrase_read: every choice fills each blank once (parts joined by ' · ')");
+        }
+        check = { choices, correctIndex: choices.indexOf(answer), copy: { wrongHint, onCorrect }, ...(locked ? { lockedWords: [...locked] } : {}), ...(template ? { blankTemplate: template } : {}) };
+      } else need(spec.answer === undefined && spec.lockedWordIndices === undefined && spec.blankTemplate === undefined ? true : null, "phrase_read: an answer, locked words or a blank template need choices");
       return t.add({
         kind: "story",
         id,

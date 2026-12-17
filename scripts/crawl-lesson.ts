@@ -367,7 +367,8 @@ async function captureStates(page: Page, id: LessonId, index: number, file: stri
     const step = buildLessonPlan(id).steps[index];
     const answer = step ? rightAnswer(step) : null;
     if (!answer) warnings.push("phrase check: no right answer in the plan");
-    await root.locator("[data-qa=option]").filter({ hasText: answer ?? "" }).first().click();
+    // By its accessible name (the whole choice line): a blank-fill pair is shown stacked on a phone (`left` / `exit`).
+    await root.locator(`[data-qa=option][aria-label=${JSON.stringify(answer ?? "")}]`).first().click();
     await checkButton.click();
     states.push(await snapState(page, index, file, outDir, "checked", warnings));
     if (!(await root.locator("[data-qa=phrase-lookup]").count())) warnings.push("phrase check: the word lookups did not come back after Check");

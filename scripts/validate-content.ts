@@ -60,7 +60,7 @@ import { CODEX_UI, LESSON_UI, MASTERY_UI, PROMPT_TEMPLATES, TEACH_TEMPLATES, WOR
 import { UI_COPY } from "../src/data/uiCopy";
 import type { WordId } from "../src/data/types";
 import { NON_CONNECTORS, letterClusters, matchesUnvoweled, splitArabicTokens, splitDefiniteArticle, stripHarakat, stripPunctuation } from "../src/engine/arabicUtils";
-import { DOT_OPTIONS, MAX_SAME_MECHANIC_RUN, compileLesson, isGradedStep, sameDots, stepSpoilerWords, storySentences, type LessonStep } from "../src/engine/lessonPlan";
+import { DOT_OPTIONS, MAX_SAME_MECHANIC_RUN, blankFills, blankTemplateParts, compileLesson, isGradedStep, sameDots, stepSpoilerWords, storySentences, type LessonStep } from "../src/engine/lessonPlan";
 import { phraseChunks, phraseWords } from "../src/lib/phrasePlayback";
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -443,7 +443,9 @@ function checkSpecRefs(where: string, spec: StepSpec) {
       for (const w of f.wordIds) check(WORDS[w]?.rootId === f.rootId, where, `${w} is not in the ${f.rootId} family`);
     }
   }
-  checkCopyStrings(where, spec);
+  // A phrase check with a blank template: its choices (and answer) are the words that fill the blanks, so they
+  // continue the template's sentence in lowercase (`left · exit`).
+  checkCopyStrings(where, spec, "", true, true, typeof s.blankTemplate === "string");
   if (typeof s.setId === "string") check(COUSIN_FOIL_SETS.some((c) => c.id === s.setId), where, `unknown cousin set "${s.setId}"`);
   if (typeof s.family === "string" || typeof s.dots === "string") {
     const fam = (s.family ?? s.dots) as string;
@@ -495,24 +497,26 @@ const ID_KEYS: ReadonlySet<string> = new Set([
  * Arabic) and the guardrails (game terms, roots named by meaning, `Arabic (English)` glosses), so no slot
  * can slip past the validator. A new ID field fails the sentence-case check until it is listed in ID_KEYS.
  */
-export function checkCopyStrings(where: string, value: unknown, path = "", copy = true, glosses = true) {
+export function checkCopyStrings(where: string, value: unknown, path = "", copy = true, glosses = true, blankFills = false) {
   if (typeof value === "string") {
     if (!copy) {
       check(!ARABIC.test(value), `${where} ${path}`, `typed Arabic in an ID field: "${value}"`);
       return;
     }
-    // Ear-contrast side labels are sound cues, lowercase like the lexicon's own `cue` (`light th`).
-    checkLine(`${where} ${path}`, value, path.startsWith("contrastLabels.") ? { lowerStartOk: true } : {});
+    // Ear-contrast side labels are sound cues, lowercase like the lexicon's own `cue` (`light th`); blank fills
+    // (`blankFills`: a phrase check's choices and answer) continue their template's sentence.
+    const lowerStartOk = path.startsWith("contrastLabels.") || (blankFills && /^(?:choices\[\d+\]|answer)$/.test(path));
+    checkLine(`${where} ${path}`, value, lowerStartOk ? { lowerStartOk: true } : {});
     const key = path.split(".").pop()!.replace(/\[\d+\]$/, "");
     lintLine(`${where} ${path}`, value, { glosses, postCheck: POST_CHECK_KEYS.has(key) });
     return;
   }
   if (Array.isArray(value)) {
-    value.forEach((item, i) => checkCopyStrings(where, item, `${path}[${i}]`, copy, glosses));
+    value.forEach((item, i) => checkCopyStrings(where, item, `${path}[${i}]`, copy, glosses, blankFills));
     return;
   }
   if (value && typeof value === "object") {
-    for (const [key, item] of Object.entries(value)) checkCopyStrings(where, item, path ? `${path}.${key}` : key, copy && !ID_KEYS.has(key), glosses);
+    for (const [key, item] of Object.entries(value)) checkCopyStrings(where, item, path ? `${path}.${key}` : key, copy && !ID_KEYS.has(key), glosses, blankFills);
   }
 }
 
@@ -668,8 +672,20 @@ function checkStep(where: string, step: LessonStep) {
         check(new Set(q.choices.map((l) => l.toLowerCase())).size === q.choices.length, at, "two choices say the same thing");
         check(q.copy.wrongHint && q.copy.onCorrect, at, "needs a wrong-answer hint and a right-answer line");
         for (const [k, v] of Object.entries(q.copy)) checkLine(`${at} copy.${k}`, v);
+        // A blank template: a full sentence with blanks; its choices fill them (lowercase, one part per blank).
+        if (q.blankTemplate) {
+          checkLine(`${at} blankTemplate`, q.blankTemplate);
+          const blanks = blankTemplateParts(q.blankTemplate).length - 1;
+          check(blanks > 0, at, "a blank template needs a _____ blank");
+          q.choices.forEach((line, c) => check(blankFills(line).length === blanks, at, `choice ${c + 1} does not fill every blank once`));
+        }
+        // Locked words: the words the check tests, never a peek tile.
+        if (q.lockedWords) {
+          const count = phraseWords(WORDS[step.display.wordId].phraseVoweled).length;
+          check(q.lockedWords.length > 0 && q.lockedWords.every((i) => i >= 0 && i < count), at, "a locked word index is outside the phrase");
+        }
         q.choices.forEach((line, c) => {
-          checkLine(`${at} choice ${c + 1}`, line);
+          checkLine(`${at} choice ${c + 1}`, line, q.blankTemplate ? { lowerStartOk: true } : {});
           check(wordRefIds(line).length === 0, at, `choice ${c + 1} has a word popover before Check`);
         });
         for (const line of [step.title, step.copy]) if (line) check(wordRefIds(line).length === 0, at, "a word popover before Check would gloss the phrase");

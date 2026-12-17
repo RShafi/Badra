@@ -104,18 +104,21 @@ export const L3_5: LessonManifest = {
       },
       onCorrect: "Got it.",
     },
-    // 9. Phrase check: خَرَجَ الدَّارِس مِنْ مَخْرَج المَكْتَبَة. It introduces مِنْ; no English before Check, three English
-    //    choices under the card; "Hear phrase" plays the whole recording, every tile its own word.
+    // 9. Phrase check: خَرَجَ الدَّارِس مِنْ مَخْرَج المَكْتَبَة. It introduces مِنْ; no English before Check. The tested words
+    //    (خَرَجَ, مَخْرَج) only play; the older ones (الدَّارِس, مِنْ, المَكْتَبَة) play and open their popover. Choices fill the
+    //    blanks of the English template; "Hear phrase" plays the whole recording, every tile its own word.
     {
       kind: "phrase_read",
       wordId: "makhraj",
       introduces: { glue: ["min"] },
       wholeClip: true,
-      prompt: "What does this phrase mean?",
-      note: "New word: {min} means from. Tap any word to hear it.",
-      choices: ["The learner left through the library exit.", "The learner entered through the library entrance.", "The learner sat in the library lounge."],
-      answer: "The learner left through the library exit.",
-      hint: "Check the first word ({wordref:kharaja}) and the place word ({wordref:makhraj}). Both use the {root:khrj} {root} for leaving.",
+      lockedWordIndices: [0, 3],
+      prompt: "Complete the translation.",
+      note: "New word: {min} means from. Tap older words to peek.",
+      blankTemplate: "The learner _____ through the library _____.",
+      choices: ["left · exit", "entered · entrance", "sat · lounge"],
+      answer: "left · exit",
+      hint: "Check {wordref:kharaja} and {wordref:makhraj}. Both use the {root:khrj} {root} for leaving.",
       onCorrect: "{wordref:kharaja} {definiteref:daris} {min} {wordref:makhraj} {definiteref:maktaba} means: the learner left through the library exit.",
     },
     // 10. Wrap-up: the خ-ر-ج family as a root-to-family stack (Action / State / Place, like L3-4's د-خ-ل).

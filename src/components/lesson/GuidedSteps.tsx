@@ -2,7 +2,7 @@
 
 import { UI_COPY, uiText } from "@/data/uiCopy";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { ArabicRoles, ArabicSegments, ArabicText, CeramicButton, CustomGlyph, ROLE_TONE, SurfacePlate, WordTile } from "@/components/ceramic";
+import { ArabicRoles, ArabicSegments, ArabicText, CeramicButton, ceramicButtonClass, CustomGlyph, ROLE_TONE, SurfacePlate, WordTile } from "@/components/ceramic";
 import { ARTICLE_AUDIO_KEY, definiteAudioKey, glueAudioKey, phraseAudioKey, sentenceAudioKey, wordAudioKey } from "@/data/audioManifest";
 import { definiteForm, joinedWaForm } from "@/data/entities/lexicon";
 import { wordRefInfo } from "@/data/entities/wordRef";
@@ -13,7 +13,7 @@ import { DEFINITE_PREFIX, GLUE_IDS, GLUE_WORDS, ROOTS, WORDS, WORD_IDS, glueGlos
 import { isGlossaryId, letterGlossaryIds } from "@/data/entities/glossary";
 import { GlossaryTerm } from "@/components/ui/GlossaryTerm";
 import { CopyScopeProvider, useCopyScope } from "@/components/ui/CopyScope";
-import { WordRef } from "@/components/ui/WordRef";
+import { WordRef, type PopoverTile } from "@/components/ui/WordRef";
 import { RootRef } from "@/components/ui/RootRef";
 import { LESSON_UI } from "@/data/promptTemplates";
 import type { GlueId, PatternId, RootId, WordId } from "@/data/types";
@@ -21,7 +21,7 @@ import { copyText, resolveCopy, type CopyLine } from "@/data/copy";
 import { wordLetterRoles } from "@/data/entities/patterns";
 import { contextualCluster, letterClusters, letterForms, splitDefiniteArticle, stripPunctuation } from "@/engine/arabicUtils";
 import type { FamilyStack } from "@/data/lessons";
-import { passageSentences, type LessonStep, type LookAlikePair, type StoryCheck, type StoryDisplay } from "@/engine/lessonPlan";
+import { BLANK_FILL_SEP, blankFills, blankTemplateParts, passageSentences, type LessonStep, type LookAlikePair, type PhraseCheck as PhraseCheckData, type StoryDisplay } from "@/engine/lessonPlan";
 import { useLessonKeys } from "@/hooks/useLessonKeys";
 import { playAudio } from "@/lib/audio";
 import { chunkLineGroups, chunkPlayback, phraseChunks, phraseWords } from "@/lib/phrasePlayback";
@@ -445,22 +445,44 @@ function phraseLookupLabel(wordId: WordId, form: "bare" | "definite" | "wa"): st
  * A phrase card's active comprehension check (`phrase_read` with `choices`): the heading and its note, the phrase
  * card with no English before Check (tiles and "Hear phrase" still play), full-width English choices, and the
  * shared Check / feedback / Continue dock. After Check the word glosses and their lookups come back. Ungraded.
+ * `lockedWords`: before Check only those tiles stay play-only; the others are peek tiles (play + popover).
+ * `blankTemplate`: the English sentence sits between the card and the choices, its blanks filled by the picked
+ * choice (and by the right answer after Check); every blank keeps one width, so a pick never reflows the page.
  */
-function PhraseCheck({ step, display, check, onContinue }: { step: Step<"story">; display: Extract<StoryDisplay, { type: "phrase" }>; check: StoryCheck; onContinue: () => void }) {
+function PhraseCheck({ step, display, check, onContinue }: { step: Step<"story">; display: Extract<StoryDisplay, { type: "phrase" }>; check: PhraseCheckData; onContinue: () => void }) {
   const ex = useChoiceExercise({ optionCount: check.choices.length, correctIndex: check.correctIndex, onComplete: () => onContinue() });
+  const shown = ex.checked ? check.correctIndex : ex.selected;
   return (
     // A phone keeps a tighter rhythm (and 14px choices, one line each), so after Check the feedback sheet clears the last choice.
     <div className="flex flex-col gap-3 lg:gap-5" data-qa="phrase-check" data-checked={ex.checked ? "1" : undefined}>
       <ExercisePrompt eyebrow={step.eyebrow} title={<CopyText line={step.title ?? step.copy} />}>
-        {step.title ? <CopyText line={step.copy} className="block leading-snug" /> : null}
+        {step.title ? <CopyText line={step.copy} className="block leading-snug text-balance" /> : null}
       </ExercisePrompt>
-      <PhrasePlate wordId={display.wordId} wholeClip={display.wholeClip} glosses={ex.checked} englishToggle={false} />
-      <div className="flex flex-col gap-2.5 lg:gap-3" role="group" aria-label={UI_COPY.common.choices}>
+      <PhrasePlate wordId={display.wordId} wholeClip={display.wholeClip} glosses={ex.checked} englishToggle={false} lockedWords={ex.checked ? undefined : check.lockedWords} />
+      {check.blankTemplate ? <BlankTemplate template={check.blankTemplate} fills={shown === null ? null : blankFills(check.choices[shown])} /> : null}
+      {/* Blank fills are short pairs: one row of three (each pair stacked on a phone, `left · exit` from sm up), so
+          after Check the feedback sheet clears them. Sentence choices stay full-width rows. */}
+      <div className={check.blankTemplate ? "grid grid-cols-3 gap-2 lg:gap-3" : "flex flex-col gap-2.5 lg:gap-3"} role="group" aria-label={UI_COPY.common.choices}>
         {check.choices.map((line, i) => (
           <OptionButton key={line} index={i} state={ex.optionState(i)} onPick={ex.pick} label={copyText(line)} className="min-h-11! px-2! lg:min-h-14! lg:px-6!">
-            <span className="text-[14px] font-bold text-balance sm:text-[15px]">
-              <CopyText line={line} />
-            </span>
+            {check.blankTemplate ? (
+              <span className="flex flex-col items-center text-[14px] leading-tight font-bold sm:flex-row sm:gap-1.5 sm:text-[15px]" data-qa="blank-choice">
+                {blankFills(line).map((fill, f) => (
+                  <Fragment key={f}>
+                    {f > 0 ? (
+                      <span aria-hidden className="hidden text-ink-muted sm:inline">
+                        {BLANK_FILL_SEP.trim()}
+                      </span>
+                    ) : null}
+                    <CopyText line={fill} />
+                  </Fragment>
+                ))}
+              </span>
+            ) : (
+              <span className="text-[14px] font-bold text-balance sm:text-[15px]">
+                <CopyText line={line} />
+              </span>
+            )}
           </OptionButton>
         ))}
       </div>
@@ -470,10 +492,39 @@ function PhraseCheck({ step, display, check, onContinue }: { step: Step<"story">
 }
 
 /**
+ * A fill-in-the-blank English line: the template's text with one fixed-width slot per blank (a hairline under it).
+ * `fills`: the words shown in the slots (the picked choice, or the right answer after Check); empty slots read
+ * "Blank" to a screen reader. A slot is as wide as the longest fill, so filling it never moves the layout.
+ */
+function BlankTemplate({ template, fills }: { template: CopyLine; fills: readonly CopyLine[] | null }) {
+  const parts = blankTemplateParts(template);
+  return (
+    <p className="text-center text-[15px] leading-loose font-semibold text-balance text-ink lg:text-base" data-qa="blank-template" data-filled={fills ? "1" : undefined}>
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          {part ? <CopyText line={part} /> : null}
+          {i < parts.length - 1 ? (
+            <span className="mx-0.5 inline-block min-w-[5.5em] border-b border-line2 text-center leading-snug font-bold whitespace-nowrap" data-qa="blank-slot">
+              {fills?.[i] ? <CopyText line={fills[i]} /> : <span className="sr-only">{UI_COPY.read.blank}</span>}
+              {fills?.[i] ? null : <span aria-hidden>{" "}</span>}
+            </span>
+          ) : null}
+        </Fragment>
+      ))}
+    </p>
+  );
+}
+
+/** A peek tile's cue (a phrase check, before Check): the dotted underline every popover trigger carries, under its Arabic. */
+const PEEK_CUE = "underline decoration-ink-muted decoration-dotted decoration-[1.5px] underline-offset-[7px]";
+
+/**
  * `glosses` (default on): each word's lookup (meaning popover) under its tile. A phrase check turns them off until
  * Check, and `englishToggle` off, so nothing on the card gives the meaning away; the tiles still play their clips.
+ * `lockedWords` (a phrase check before Check, with `glosses` off): the tiles holding one of these word indices only
+ * play; every other tile with a lookup is a peek tile: a tap plays it and opens its word / glue popover in place.
  */
-function PhrasePlate({ wordId, wholeClip, glosses = true, englishToggle = true }: { wordId: WordId; wholeClip?: boolean; glosses?: boolean; englishToggle?: boolean }) {
+function PhrasePlate({ wordId, wholeClip, glosses = true, englishToggle = true, lockedWords }: { wordId: WordId; wholeClip?: boolean; glosses?: boolean; englishToggle?: boolean; lockedWords?: readonly number[] }) {
   const word = WORDS[wordId];
   const [english, setEnglish] = useState(false);
   const words = phraseWords(word.phraseVoweled);
@@ -514,25 +565,44 @@ function PhrasePlate({ wordId, wholeClip, glosses = true, englishToggle = true }
             const waLookup = !term && !single && chunk.words.length === 2 && chunk.words[0].token === GLUE_WORDS.wa.text ? WORD_IDS.find((id) => joinedWaForm(id) === joinedText) : undefined;
             const lookup = single ?? waLookup;
             const form = waLookup ? "wa" : lookup && article && definiteForm(lookup) === stripPunctuation(chunk.text) && definiteAudioKey(lookup) ? "definite" : "bare";
+            const play = () => (playable.length === 1 ? runs.playWord(playable[0].key!) : runs.playAll(0, chunk.words));
+            const tileClass = cn("px-2 min-[420px]:px-2.5 lg:px-3", on && PLAYING);
             const tile = (
               <CeramicButton
                 key={`${c}-${chunk.text}`}
                 variant="neutral"
                 size="md"
-                onClick={() => (playable.length === 1 ? runs.playWord(playable[0].key!) : runs.playAll(0, chunk.words))}
+                onClick={play}
                 disabled={playable.length === 0}
                 aria-label={uiText(UI_COPY.common.hearWordN, { n: c + 1 })}
                 aria-current={on ? "true" : undefined}
                 data-qa="phrase-word"
                 data-index={chunk.words[0].index}
                 data-active={on ? "1" : undefined}
-                className={cn("px-2 min-[420px]:px-2.5 lg:px-3", on && PLAYING)}
+                className={tileClass}
               >
                 <ArabicText className="text-[26px] text-ink lg:text-[32px]">{chunk.text}</ArabicText>
               </CeramicButton>
             );
-            // A phrase check before Check: the tile alone (it still plays), no meaning under it.
-            if (!glosses) return tile;
+            // A phrase check before Check: no meaning under any tile. A tested (locked) word, or every word when the
+            // check names none, is the tile alone (it still plays); an older word is a peek tile (plays + popover).
+            if (!glosses) {
+              const peek = lockedWords !== undefined && playable.length > 0 && (lookup || term) && !chunk.words.some((w) => lockedWords.includes(w.index));
+              if (!peek) return tile;
+              const peekTile: PopoverTile = {
+                content: <ArabicText className={cn("text-[26px] text-ink lg:text-[32px]", PEEK_CUE)}>{chunk.text}</ArabicText>,
+                className: ceramicButtonClass({ variant: "neutral", size: "md", className: cn("cursor-pointer", tileClass) }),
+                label: uiText(UI_COPY.read.peekWordN, { n: c + 1 }),
+                qa: "phrase-word",
+                onTap: play,
+                triggerData: { "data-index": String(chunk.words[0].index), "data-active": on ? "1" : undefined, "data-peek": "1" },
+              };
+              return lookup ? (
+                <WordRef key={`${c}-${chunk.text}`} wordId={lookup} form={form} text={chunk.text} tile={peekTile} />
+              ) : (
+                <GlossaryTerm key={`${c}-${chunk.text}`} termId={term!} label={glueGloss(glue!, word.phraseEnglish)} tile={peekTile} />
+              );
+            }
             if (lookup) {
               return (
                 <span key={`${c}-${chunk.text}`} className="flex flex-col items-center gap-1" data-qa="phrase-lookup" data-word={lookup}>

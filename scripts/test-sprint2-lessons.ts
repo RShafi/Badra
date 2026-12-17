@@ -43,7 +43,7 @@ import { ROLE_TONE } from "../src/components/ceramic/ArabicText";
 import { NODE_R, layoutProblems, skyLayout } from "../src/components/workspace/constellationLayout";
 import { NODE_LABELS } from "../src/data/journeyLabels";
 import { VOWEL_PAIRS, exampleAudioKey, exampleText, sliceText, vowelPairExamples, vowelSyllables } from "../src/data/entities/vowels";
-import { LESSON_MANIFESTS } from "../src/data/lessons";
+import { LESSON_MANIFESTS, type StepSpec } from "../src/data/lessons";
 import { LESSON_UI, PROMPT_TEMPLATES } from "../src/data/promptTemplates";
 import { UI_COPY } from "../src/data/uiCopy";
 import { checkCopyStrings, validateContent, wordRefSpoilers } from "./validate-content";
@@ -83,6 +83,8 @@ import {
   buildLessonPlan,
   buildMasteryTestSteps,
   compileLesson,
+  blankFills,
+  blankTemplateParts,
   compileManifest,
   conceptsAfter,
   isGradedStep,
@@ -3800,20 +3802,34 @@ test("L3-5 audit: خَارِج reads Outside everywhere, Action / State / Place 
   const guided = readFileSync("src/components/lesson/GuidedSteps.tsx", "utf8");
   assert.match(guided, /const term = variantClip && isGlossaryId\(variantClip\) \? variantClip : glue && isGlossaryId\(glue\) \? glue : null;/);
   // Step 9 (the only phrase step since the second one was cut): a compact two-level header, "Hear phrase" plays the
-  // connected recording, and an active comprehension check (no English before Check; three English choices).
+  // connected recording, and an active comprehension check (no English before Check): a fill-in-the-blank line and
+  // three short pair choices; the tested words (خَرَجَ, مَخْرَج) stay play-only, the older words are peek tiles.
   assert.equal(steps.length, 10);
   const phrases = steps.filter((s) => s.kind === "phrase_read");
-  assert.deepEqual(phrases.map((s) => [s.wordId, s.wholeClip, s.prompt]), [["makhraj", true, "What does this phrase mean?"]]);
-  assert.equal(phrases[0].note, "New word: {min} means from. Tap any word to hear it.");
-  assert.equal(phrases[0].hint, "Check the first word ({wordref:kharaja}) and the place word ({wordref:makhraj}). Both use the {root:khrj} {root} for leaving.");
+  assert.deepEqual(phrases.map((s) => [s.wordId, s.wholeClip, s.prompt]), [["makhraj", true, "Complete the translation."]]);
+  assert.equal(phrases[0].note, "New word: {min} means from. Tap older words to peek.");
+  assert.equal(phrases[0].blankTemplate, "The learner _____ through the library _____.");
+  assert.deepEqual(phrases[0].lockedWordIndices, [0, 3]);
+  const phraseTokens = phraseWords(WORDS.makhraj.phraseVoweled).map((w) => w.token);
+  assert.deepEqual([0, 3].map((i) => phraseTokens[i]), [WORDS.kharaja.voweled, WORDS.makhraj.voweled], "the locked tiles are the lesson's own words");
+  assert.equal(phrases[0].hint, "Check {wordref:kharaja} and {wordref:makhraj}. Both use the {root:khrj} {root} for leaving.");
   assert.equal(copyText(phrases[0].onCorrect ?? ""), `${WORDS.makhraj.phraseVoweled} means: the learner left through the library exit.`);
   const compiled = compileLesson("L3-5").steps.filter((s) => s.kind === "story" && s.display.type === "phrase");
   assert.deepEqual(compiled.map((s) => (s.kind === "story" && s.display.type === "phrase" ? [s.id, s.display.wholeClip, Boolean(s.title), s.teaches] : null)), [["L3-5:phrase:makhraj", true, true, ["glue:min"]]]);
   const check = compiled[0].kind === "story" && compiled[0].display.type === "phrase" ? compiled[0].display.check : undefined;
   assert.ok(check, "the phrase step is a comprehension check");
-  assert.deepEqual([...check.choices].sort(), ["The learner entered through the library entrance.", "The learner left through the library exit.", "The learner sat in the library lounge."]);
-  assert.equal(check.choices[check.correctIndex], "The learner left through the library exit.");
+  assert.deepEqual([...check.choices].sort(), ["entered · entrance", "left · exit", "sat · lounge"]);
+  assert.equal(check.choices[check.correctIndex], "left · exit");
   assert.ok(check.copy.wrongHint && check.copy.onCorrect);
+  assert.deepEqual(check.lockedWords, [0, 3]);
+  // The right choice fills the template into the phrase's own English.
+  const parts = blankTemplateParts(check.blankTemplate ?? "");
+  const fills = blankFills(check.choices[check.correctIndex]);
+  assert.equal(parts.map((p, i) => p + (fills[i] ?? "")).join(""), `${WORDS.makhraj.phraseEnglish}.`);
+  // The compiler refuses a blank template a choice can't fill, and locked words outside the phrase.
+  const bad = (extra: object) => () => compileManifest({ id: "L3-5", steps: [{ ...LESSON_MANIFESTS["L3-5"].steps[8], ...extra } as StepSpec] });
+  assert.throws(bad({ choices: ["left", "entered · entrance"], answer: "left" }), /fills each blank once/);
+  assert.throws(bad({ lockedWordIndices: [9] }), /lockedWordIndices/);
   // Opt-in: every other phrase step in the course stays the passive card (no check).
   for (const id of LESSON_IDS) {
     for (const step of compileLesson(id).steps) {
@@ -3821,9 +3837,20 @@ test("L3-5 audit: خَارِج reads Outside everywhere, Action / State / Place 
     }
   }
   // The check's card: no lookups or Show English before Check, glosses after; the passive card keeps both by default.
-  assert.match(guided, /<PhrasePlate wordId=\{display\.wordId\} wholeClip=\{display\.wholeClip\} glosses=\{ex\.checked\} englishToggle=\{false\} \/>/);
-  assert.match(guided, /function PhrasePlate\(\{ wordId, wholeClip, glosses = true, englishToggle = true \}/);
-  assert.match(guided, /if \(!glosses\) return tile;/);
+  assert.match(guided, /<PhrasePlate wordId=\{display\.wordId\} wholeClip=\{display\.wholeClip\} glosses=\{ex\.checked\} englishToggle=\{false\} lockedWords=\{ex\.checked \? undefined : check\.lockedWords\} \/>/);
+  assert.match(guided, /function PhrasePlate\(\{ wordId, wholeClip, glosses = true, englishToggle = true, lockedWords \}/);
+  // Before Check: a locked tile (or every tile when the check names none) only plays; a peek tile plays and opens its popover.
+  assert.match(guided, /const peek = lockedWords !== undefined && playable\.length > 0 && \(lookup \|\| term\) && !chunk\.words\.some\(\(w\) => lockedWords\.includes\(w\.index\)\);\n\s*if \(!peek\) return tile;/);
+  assert.match(guided, /onTap: play,/);
+  // A peek tile opens only on a tap (never hover or focus), and each tap also plays the word.
+  const popover = readFileSync("src/components/ui/InlinePopover.tsx", "utf8");
+  assert.match(popover, /if \(e\.pointerType === "mouse" && !tile\) show\("hover"\);/);
+  assert.match(popover, /onFocus=\{\(\) => !tile && show\("focus"\)\}/);
+  assert.match(popover, /tile\?\.onTap\(\);\n\s*setOpenedBy\(\(current\) => \(current === "tap" \? null : "tap"\)\);/);
+  // The blank line: the picked choice fills it, the right answer after Check; one fixed width per blank.
+  assert.match(guided, /const shown = ex\.checked \? check\.correctIndex : ex\.selected;/);
+  assert.match(guided, /min-w-\[5\.5em\]/);
+  assert.equal(UI_COPY.read.blank, "Blank");
   // Step 1: all three words show the `?` badge, never a meaning.
   const preview = compileLesson("L3-5").steps[0];
   assert.ok(preview.kind === "story" && preview.display.type === "words" && preview.display.mystery === true);

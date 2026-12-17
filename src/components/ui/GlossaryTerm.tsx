@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 import { useCopyScope } from "./CopyScope";
 import { InlinePopover } from "./InlinePopover";
 import { RoleKey } from "./RoleKey";
+import type { PopoverTile } from "./WordRef";
 
 const ARABIC = /[؀-ۿ]/;
 
@@ -18,7 +19,8 @@ const ARABIC = /[؀-ۿ]/;
  * `InlinePopover` interaction (hover / focus on desktop, tap on touch, Escape / outside tap closes, one
  * open at a time). Opening never plays audio; an entry with a clip shows a tap-to-play speaker.
  */
-export function GlossaryTerm({ termId, label }: { termId: GlossaryId; label: string }) {
+/** `tile`: the trigger is a whole word tile (a phrase check's peek tile on a glue word): a tap plays it and opens the card. */
+export function GlossaryTerm({ termId, label, tile }: { termId: GlossaryId; label: string; tile?: PopoverTile }) {
   const entry = GLOSSARY[termId];
   const { plainTerms } = useCopyScope();
   // A term named by its own Arabic (الـ, فِي) renders through ArabicText; screen readers get its English name.
@@ -28,13 +30,14 @@ export function GlossaryTerm({ termId, label }: { termId: GlossaryId; label: str
   const name = arabic ? (entry.englishName ?? label) : label;
   return (
     <InlinePopover
-      trigger={arabic ? <ArabicText className="mx-0.5 align-middle text-[1.35em] text-ink">{label}</ArabicText> : label}
-      triggerLabel={`${name}: what it means`}
+      trigger={tile?.content ?? (arabic ? <ArabicText className="mx-0.5 align-middle text-[1.35em] text-ink">{label}</ArabicText> : label)}
+      triggerLabel={tile?.label ?? `${name}: what it means`}
       popoverLabel={entry.englishName ?? entry.displayName}
-      triggerQa="glossary-term"
+      triggerQa={tile?.qa ?? "glossary-term"}
       popoverQa="glossary-popover"
       data={{ "data-term": termId }}
-      triggerClassName="cursor-help"
+      triggerClassName={tile?.className ?? "cursor-help"}
+      tile={tile ? { onTap: tile.onTap, triggerData: tile.triggerData } : undefined}
     >
       <GlossaryCard termId={termId} />
     </InlinePopover>
