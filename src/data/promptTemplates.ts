@@ -163,7 +163,9 @@ export const MASTERY_UI = {
   backHome: "Back to your journey",
   /** The lesson wrap-up's primary button and its family recap. */
   continueTo: "Continue to Lesson {{lesson}}",
-  familyRecap: "Root to family",
+  familyRecap: "Words learned",
+  /** The accessible name of a root pill on the recap, e.g. `Root k-t-b`. */
+  recapRoot: "Root {{root}}",
   /** Under the family recap: how many words this lesson added. */
   newWords: "{{count}} new {{words}} added to your library",
   /** A quiet tag on a recap word this lesson added. */
